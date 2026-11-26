@@ -46,7 +46,21 @@ A.add({id:'tennis',name:'COURT TENNIS',cat:'SPORTS',vs:1,how:'MOVE. A SWINGS. HO
   if((oy-1)*(b.y-1)<=0&&oy!==b.y&&b.z<.13){point(1-b.last,'NET!');return;}
   if(b.z<0){b.z=0;b.vz*=-.72;b.bn++;const p=pr(b.x,b.y);fx.spark(p[0],p[1],'#e8d8b0',4,1.2);const inb=Math.abs(b.x)<=1.02&&(b.last===0?b.y>1&&b.y<=2.03:b.y<1&&b.y>=-.03);
    if(b.bn===1&&!inb)point(1-b.last,'OUT!');else if(b.bn===2)point(b.last,'POINT!');else S('blip');}};
- g.draw=()=>{X.cache('tennisbg',()=>{X.sky(['#4a8ad8','#a8d8f8'],70);crowd(40,70,3);X.vg(0,68,W,H-68,['#1a5a3a','#2a7a4a','#1a5a3a']);const q=(x,y)=>pr(x,y);X.poly([q(-1.25,-.15),q(1.25,-.15),q(1.25,2.15),q(-1.25,2.15)],'#2a8a5a');X.poly([q(-1,0),q(1,0),q(1,2),q(-1,2)],X.lg(0,70,0,218,['#3a7ad0','#2a6ab8']));
+ g.draw=()=>{X.cache('tennisbg2',()=>{const cc=A.c;X.sky(['#3a7ad0','#8ac4f0','#d8ecf8'],40);X.glow(270,10,60,'#fff4c0',.4);
+   // stadium roof rim and tiered stands
+   X.vg(0,14,W,8,['#d8dce4','#9098a8']);for(let x=0;x<W;x+=16)cc.fillRect&&(cc.fillStyle='rgba(0,0,0,.18)',cc.fillRect(x,14,1,8));
+   X.vg(0,22,W,46,['#2a3040','#3a4458']);
+   for(let r=0;r<6;r++){const y=24+r*7;cc.fillStyle='rgba(0,0,0,.25)';cc.fillRect(0,y+6,W,1);for(let x=(r%2)*3;x<W;x+=6){const k=((x*31+r*17)%9+9)%9;if(k===8)continue;cc.fillStyle=['#ff4f6d','#4dabff','#ffcf3f','#e8e0d0','#3ddc84','#c86dff','#ff9838','#ffffff'][k];cc.fillRect(x,y+2,4,4);cc.fillStyle='rgba(0,0,0,.25)';cc.fillRect(x,y+5,4,1);cc.fillStyle=['#f1c7a3','#c68a5e','#6e4428','#e8b890'][k%4];cc.fillRect(x+1,y,2.2,2.2);}}
+   cc.fillStyle='rgba(20,30,40,.35)';cc.fillRect(0,22,W,10);
+   // sponsor boards (fictional) on the back wall
+   X.vg(0,66,W,10,['#1e4a34','#163a28']);[['ACE COLA',40,'#ff4f6d'],['VOLLEY TIME',120,'#ffcf3f'],['NETSPRING',200,'#4dabff'],['ACE COLA',280,'#ff4f6d']].forEach(b=>{X.rr(b[1]-34,67,68,8,1,'#0e2a1c');X.ot(b[0],b[1],69,b[2],1,'c');});
+   X.vg(0,76,W,H-76,['#2a7a4a','#2f8a52','#1e6a3e']);cc.fillStyle='rgba(255,255,255,.035)';for(let y=80;y<H;y+=12)cc.fillRect(0,y,W,6);
+   const q=(x,y)=>pr(x,y);X.poly([q(-1.25,-.15),q(1.25,-.15),q(1.25,2.15),q(-1.25,2.15)],'#2a8a5a');X.poly([q(-1,0),q(1,0),q(1,2),q(-1,2)],X.lg(0,70,0,218,['#3a7ad0','#2a6ab8']));
+   for(let i=0;i<500;i++){const u=-1+((i*73)%200)/100,v=((i*131)%200)/100,pp=q(u,v);cc.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,0,40,.07)';cc.fillRect(pp[0],pp[1],1,1);}
+   for(const v of[0,2]){const a=q(-.3,v),b2=q(.3,v);X.ell((a[0]+b2[0])/2,a[1]+(v?2:-2),(b2[0]-a[0])/2,3*(v?.6:1),'rgba(140,170,220,.18)');}
+   // umpire chair at the net post
+   const np=q(1.18,1);X.rr(np[0]+4,np[1]-26,3,26,0,'#e8e8f0');X.rr(np[0]+9,np[1]-26,3,26,0,'#e8e8f0');X.rr(np[0]+2,np[1]-30,12,5,1,'#2a5a3a');X.rr(np[0]+4,np[1]-38,8,8,2,'#1a3a6a');X.disc(np[0]+8,np[1]-41,2.4,'#f1c7a3');X.rr(np[0]+5,np[1]-44,6,2,1,'#ffffff');
+   X.glow(270,0,140,'#fff6d0',.12);X.vignette(.3);
    [[-1,0,1,0],[-1,2,1,2],[-1,0,-1,2],[1,0,1,2],[-.75,0,-.75,2],[.75,0,.75,2],[-.75,.5,.75,.5],[-.75,1.5,.75,1.5],[0,.5,0,1.5]].forEach(l=>{const a=q(l[0],l[1]),c=q(l[2],l[3]);L(a[0],a[1],c[0],c[1],'rgba(255,255,255,.9)',1.2);});});
   const ents=[{y:pl[1].y,f:()=>man(1)},{y:1,f:()=>{const a=pr(-1.1,1),c=pr(1.1,1),t=pr(-1.1,1,.13),cx=A.c;cx.fillStyle='rgba(20,20,30,.35)';cx.fillRect(a[0],t[1],c[0]-a[0],a[1]-t[1]);cx.strokeStyle='rgba(255,255,255,.25)';cx.lineWidth=.5;cx.beginPath();for(let x=a[0];x<c[0];x+=3){cx.moveTo(x,t[1]);cx.lineTo(x,a[1]);}for(let y=t[1];y<a[1];y+=2){cx.moveTo(a[0],y);cx.lineTo(c[0],y);}cx.stroke();L(a[0],t[1],c[0],t[1],'#ffffff',1.5);X.vg(a[0]-2,t[1]-2,2,a[1]-t[1]+2,['#ddd','#888']);X.vg(c[0],t[1]-2,2,a[1]-t[1]+2,['#ddd','#888']);}},
    {y:b.y,f:()=>{const s=pr(b.x,b.y),p=pr(b.x,b.y,b.z);X.shadow(s[0],s[1],3*s[2]+.6,1.4*s[2]+.3,.35);X.glow(p[0],p[1],7*p[2]+2,'#e8ff60',.35);X.orb(p[0],p[1],2.8*p[2]+.8,'#e0ff40');}},{y:pl[0].y,f:()=>man(0)}];

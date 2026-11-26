@@ -2,7 +2,17 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branch `round35`)
+## Unreleased (on branch `round36`)
+
+### Round 36, batch 1 (v106): five scenes rebuilt, one new rule
+Controls, time limits, results screens and CPU difficulty are unchanged, except Pig Chase's mud.
+- **Path Link.** The board is now a paved town square in a living map: wheat fields, a river bend, flower beds, fences and three cottages. Road tiles have curbs and lane dashes, and a delivery van drives each finished route to the shop.
+- **Snow Rescue.** Two ranges of snowy peaks, a pine treeline and a sunset sky sit behind the snowfield.
+- **Pig Chase.** Plank barns with cross-braced doors, a farmhouse and silo on the hill, hay bales, flowers and a mud wallow in the middle. New rule: the mud slows anyone who runs through it.
+- **Sky Joust.** A castle skyline with spires, pennants and lit windows; the floating ledges get moss, rocky undersides and flickering torches.
+- **Court Tennis.** Tiered stands packed with fans, sponsor boards with made-up brands, and an umpire chair by the net.
+
+## Round 35 (merged to `main` as v105)
 
 ### Round 35, batch 8 (v105): four more scenes from the audit repainted
 Controls, rules, time limits, results screens and CPU difficulty are unchanged.
