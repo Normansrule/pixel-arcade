@@ -294,11 +294,22 @@ A.add({id:'dinodig',name:'DINO DIG',cat:'PUZZLE',tags:'fossil dig brush archaeol
   const i=cur.y*GW+cur.x;if(h.a&&dirt[i]){dirt[i]--;S('blip');fx.debris(OX+cur.x*CS+9,OY+cur.y*CS+9,'#b88a5a',4,1.2);if(!dirt[i]&&bone[i]){g.score+=10;fx.pop(OX+cur.x*CS+9,OY+cur.y*CS-4,'+10','#fff0d0');S('coin');}}
   if(h.b&&dirt[i]){if(bone[i]){crack[i]=1;cracks++;g.score=Math.max(0,g.score-15);S('lose');fx.pop(OX+cur.x*CS+9,OY+cur.y*CS-4,'CRACK!','#ff6a5a');A.shake=3;if(cracks>=6){g.over='MUSEUM SAYS NO';return;}}dirt[i]=0;S('hit');fx.debris(OX+cur.x*CS+9,OY+cur.y*CS+9,'#9a7a4a',8,1.8);if(bone[i]&&!crack[i])g.score+=10;}
   if(!left()){g.score+=100;wait=90;S('win');A.confetti();fx.pop(160,30,'SKELETON COMPLETE!','#ffe27a');}};
- g.draw=()=>{const c=A.c;X.cache('fr_dig',()=>{const c=A.c;X.sky(['#7ab8e0','#c8e0f0','#f0e8d0'],46);X.hills(40,10,'#c8a070',0,.02,3);X.vg(0,40,W,H-40,['#c89a62','#a87a48','#7a5432']);
-   for(let i=0;i<80;i++){c.fillStyle='rgba(60,30,10,.15)';c.fillRect(hash(i,7)*W,40+hash(i,8)*200,2+hash(i,9)*4,1);}X.rrs(OX-3,OY-3,GW*CS+5,GH*CS+5,2,'#e8e0d0',1.4);for(let i=0;i<=GW;i+=2){X.rr(OX-3+i*CS,OY-8,1.4,6,0,'#e8e0d0');}
-   X.rr(4,200,24,14,2,'#d8c098');X.rr(4,198,24,3,1,'#b89a70');X.rr(292,60,22,30,2,'#e8e0d0');for(let i=0;i<4;i++)X.rr(295,64+i*6,16,1,0,'#8a8a90');});
-  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const i=y*GW+x,px=OX+x*CS,py=OY+y*CS;X.rr(px,py,CS-1,CS-1,1,'#8a6440');if(bone[i]){const cc=crack[i]?'#a89a80':'#f4ead4';X.rr(px+2,py+5,CS-5,7,3,cc);X.disc(px+3,py+6,3.2,cc);X.disc(px+CS-4,py+11,3.2,cc);if(crack[i])X.stroke([[px+5,py+4],[px+9,py+9],[px+7,py+13]],'#3a2a20',.8);}
-   if(dirt[i]){X.rr(px,py,CS-1,CS-1,2,dirt[i]===3?'#6a4a2a':dirt[i]===2?'#a87a4a':'#c8985e');c.fillStyle='rgba(0,0,0,.12)';c.fillRect(px+2+(i*5)%9,py+4+(i*3)%8,3,1.5);c.fillStyle='rgba(255,255,255,.1)';c.fillRect(px,py,CS-1,1);if(dirt[i]===3){X.disc(px+5,py+12,2,'#5a5a5a');X.disc(px+12,py+6,1.6,'#6a6a6a');}}}
+ g.draw=()=>{const c=A.c;X.cache('fr_dig2',()=>{const c=A.c;X.sky(['#4a90d0','#9ccbe8','#f4e0b8'],46);X.disc(276,18,9,'#fff8d8');X.glow(276,18,40,'#fff0b0',.4);
+   const mesa=(x0,x1,y,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(x0-10,46);c.lineTo(x0,y);c.lineTo(x1,y);c.lineTo(x1+12,46);c.closePath();c.fill();c.fillStyle='rgba(0,0,0,.12)';c.fillRect(x0,y+6,x1-x0,1.5);c.fillRect(x0+2,y+14,x1-x0-4,1);};
+   mesa(20,70,24,'#c87a50');mesa(150,220,30,'#b86a46');mesa(250,300,20,'#d08a5a');X.hills(46,6,'#d8a878',0,.03,3);
+   X.vg(0,40,W,H-40,['#d8aa70','#b8884e','#8a5e36']);for(let i=0;i<160;i++){c.fillStyle=i%3?'rgba(60,30,10,.16)':'rgba(255,240,200,.14)';c.fillRect(hash(i,7)*W,40+hash(i,8)*200,1+hash(i,9)*3,1);}
+   // the excavation pit
+   X.rr(OX-6,OY-6,GW*CS+11,GH*CS+11,3,'#5a3a1e');X.rr(OX-4,OY-4,GW*CS+7,GH*CS+7,2,'#6a4628');c.fillStyle=X.lg(0,OY-4,0,OY+10,['rgba(0,0,0,.45)','rgba(0,0,0,0)']);c.fillRect(OX-4,OY-4,GW*CS+7,14);
+   // rope grid with stakes
+   for(let i=0;i<=GW;i+=2){X.rr(OX-3+i*CS,OY-10,2,8,0,'#8a5a30');X.rr(OX-3+i*CS,OY-11,2,2,0,'#e85a3a');}c.strokeStyle='rgba(240,230,200,.8)';c.lineWidth=.8;c.beginPath();c.moveTo(OX-3,OY-7);c.lineTo(OX-3+GW*CS,OY-7);c.stroke();
+   // tent, crate, bucket and sieve
+   X.shadow(16,40,16,3,.3);X.poly([[2,40],[16,22],[30,40]],'#e8d8b0');X.poly([[16,22],[30,40],[22,40]],'#c8b890');X.poly([[13,40],[16,30],[19,40]],'#5a4a30');
+   X.shadow(16,214,14,3,.35);X.rr(4,200,24,14,2,'#c8a070');c.fillStyle='rgba(0,0,0,.2)';c.fillRect(4,206,24,1);c.fillRect(15,200,1,14);X.rr(4,198,24,3,1,'#a88050');
+   X.shadow(303,92,12,3,.35);X.rr(292,60,22,30,2,'#e8e0d0');for(let i=0;i<4;i++)X.rr(295,64+i*6,16,1,0,'#8a8a90');
+   X.shadow(303,226,8,2,.35);X.poly([[296,212],[310,212],[308,226],[298,226]],'#5a7a9a');X.ell(303,212,7,2,'#3a5a7a');X.ell(303,212,5.5,1.4,'#8a5e36');
+   X.vignette(.25);});
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const i=y*GW+x,px=OX+x*CS,py=OY+y*CS;X.rr(px,py,CS-1,CS-1,1,(x+y)%2?'#86603c':'#8e6844');if(bone[i]){const cc=crack[i]?'#a89a80':'#f4ead4';X.rr(px+2,py+5,CS-5,7,3,cc);X.disc(px+3,py+6,3.2,cc);X.disc(px+CS-4,py+11,3.2,cc);if(crack[i])X.stroke([[px+5,py+4],[px+9,py+9],[px+7,py+13]],'#3a2a20',.8);}
+   if(dirt[i]){X.rr(px,py,CS-1,CS-1,2,dirt[i]===3?'#6a4a2a':dirt[i]===2?((i*7)%3?'#a87a4a':'#b0824e'):'#c8985e');X.rr(px,py+CS-4,CS-1,3,1,'rgba(0,0,0,.12)');c.fillStyle='rgba(0,0,0,.12)';c.fillRect(px+2+(i*5)%9,py+4+(i*3)%8,3,1.5);c.fillStyle='rgba(255,255,255,.1)';c.fillRect(px,py,CS-1,1);if(dirt[i]===3){X.disc(px+5,py+12,2,'#5a5a5a');X.disc(px+12,py+6,1.6,'#6a6a6a');}}}
   const px=OX+cur.x*CS,py=OY+cur.y*CS;X.rrs(px-1,py-1,CS+1,CS+1,2,A.t%30<20?'#ffe27a':'#fff',1.5);
   hero(Math.min(W-14,px+28),py+30,{s:.8,d:-1,top:'#e8c060',bot:'#6a5a3a',hat:'straw',hatC:'#6a4a2a',style:2,hair:'#c86a2a',seed:9,bob:0,arm:-1+Math.sin(A.t*.3)*.3,hold:c=>{X.rr(-1,0,2,6,.5,'#7a5430');X.rr(-2.5,6,5,3,1,'#e8d8a0');}});
   fx.draw();X.bar('DIG '+lvl,String(g.score),left()+' BONES LEFT','#ffd87a','#ffe27a');for(let i=0;i<6;i++)X.disc(120+i*8,30,2.4,i<cracks?'#ff5a4a':'rgba(255,255,255,.25)');T('CRACKS',112,27,'#fff0d0',1,'r');};

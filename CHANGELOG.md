@@ -4,6 +4,15 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round36`)
 
+### Round 36, batch 2 (v107): six more scenes repainted
+Controls, rules, time limits, results screens and CPU difficulty are unchanged.
+- **Leaf Pile.** A low autumn sun, a blazing treeline, a white picket fence, stepping stones, pumpkins by the cottage and a wheelbarrow full of leaves.
+- **Turf Tag.** Sunlit turf with soft light patches and trees hanging over the corners.
+- **Pool Shark.** A polished wood rail with grain, felt with nap and cushion shadows, two pools of lamp light, pearl diamond sights and leather pocket rims.
+- **Table Tennis.** The table now stands in a parquet sports hall between red court barriers, under ceiling lights.
+- **Chimney Sweep.** A dusk sky with stars and clouds, a distant cathedral and a glowing clock tower, evening haze, brick walls and chimney pots.
+- **Dino Dig.** Desert mesas, a sunken excavation pit with roped stakes, a camp tent, a crate and a water bucket.
+
 ### Round 36, batch 1 (v106): five scenes rebuilt, one new rule
 Controls, time limits, results screens and CPU difficulty are unchanged, except Pig Chase's mud.
 - **Path Link.** The board is now a paved town square in a living map: wheat fields, a river bend, flower beds, fences and three cottages. Road tiles have curbs and lane dashes, and a delivery van drives each finished route to the shop.
