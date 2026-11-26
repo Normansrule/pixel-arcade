@@ -20,6 +20,7 @@ src = re.sub(r'url\((docs/[a-z0-9]+\.png)\)', lambda m: 'url(' + BASE + m.group(
 src = re.sub(r'src="(docs/[a-z0-9]+\.png)"', lambda m: 'src="' + BASE + m.group(1) + '"', src)
 src = src.replace('href="fonts/fonts.css"', 'href="' + BASE + 'fonts/fonts.css"')
 src = src.replace("im.src='docs/thumbs/'", "im.src='" + BASE + "docs/thumbs/'")
+src = src.replace("querySelector('img').src='docs/thumbs/'", "querySelector('img').src='" + BASE + "docs/thumbs/'")  # filmstrip frames
 os.makedirs('dist', exist_ok=True)
 open('dist/pixel-arcade.html', 'w', encoding='utf-8').write(src)
 print('dist/pixel-arcade.html', len(src) // 1024, 'KB')

@@ -1,6 +1,8 @@
 {
   "_about": "Progress tracker data for the README. tools/gen_docs.py turns this into the <!-- gen:progress --> block. Game counts for the newest release come from the live registry; older releases keep the counts they shipped with.",
   "releases": [
+    {"v": "v108", "date": "26 Nov 2026", "branch": "round36", "round": 36, "games": 600, "worlds": 56,
+     "added": "Hub interface pass: a new Now showing section with two drifting film reels of cabinets (each frame shows the game, its number and its story; drag the reels or pick a frame to play), editorial section numbers on every main heading, and sections that fold gently into place as you scroll."},
     {"v": "v107", "date": "26 Nov 2026", "branch": "round36", "round": 36, "games": 600, "worlds": 56,
      "added": "Six more scenes repainted: Leaf Pile (an autumn treeline, a picket fence, pumpkins and a wheelbarrow), Turf Tag (sun-dappled turf under overhanging trees), Pool Shark (a polished wood rail, felt nap, lamp light and pearl diamonds), Table Tennis (a parquet sports hall with court barriers), Chimney Sweep (a dusk sky, a cathedral and clock tower, brick walls and chimney pots) and Dino Dig (desert mesas, a roped excavation pit, a tent and a bucket)."},
     {"v": "v106", "date": "26 Nov 2026", "branch": "round36", "round": 36, "games": 600, "worlds": 56,

@@ -4,6 +4,12 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round36`)
 
+### Round 36, batch 3 (v108): hub interface pass
+Games are unchanged in this batch.
+- **Now showing.** A new section above the library: two film reels of cabinets drift in opposite directions, with sprocket holes and frame numbers. Each frame shows the game, its name and its story line. Drag a reel, or click or tap a frame to play. Reels pause on hover, on keyboard focus and off screen, and stand still with reduced motion. A new set of 36 games is picked each day.
+- **Section numbers.** Every main section heading now carries an editorial number (01 /, 02 / ...).
+- **Fold-in reveals.** Sections below the first screen fold gently into place as they scroll into view. The library is left out so no huge layer is drawn, and nothing moves with reduced motion.
+
 ### Round 36, batch 2 (v107): six more scenes repainted
 Controls, rules, time limits, results screens and CPU difficulty are unchanged.
 - **Leaf Pile.** A low autumn sun, a blazing treeline, a white picket fence, stepping stones, pumpkins by the cottage and a wheelbarrow full of leaves.
