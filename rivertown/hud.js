@@ -77,7 +77,7 @@ export class Hud{
   this.flyout();g.onTool();if(t.group){const D=SERV[this.sub[id]];this.autoView(D.cov||'');}else if(id==='inspect'||id==='doze')this.autoView('');else this.autoView('');}
  autoView(k){this.setView(this.userView||k,true);}
  setView(k,auto){if(!auto)this.userView=k;this.view=k;document.querySelectorAll('#ovl .vl button').forEach(b=>b.classList.toggle('on',b.dataset.v===(k||'')));if(this.vhead){const V=VIEWS.find(v=>v[0]===(k||''));this.vhead.innerHTML=`<u style="background:${V[2]}"></u>VIEW · ${V[1]} ▾`;this.vhead.classList.toggle('on',!!k);}this.g.c3.setOverlay(k,0);}
- flyout(){const f=$('flyout'),t=this.tdef();if(!t||!t.group){f.hidden=true;return;}f.hidden=false;f.innerHTML='';const C=this.g.sim.cities[0];
+ flyout(){const f=$('flyout'),t=this.tdef();document.body.classList.toggle('fly',!!(t&&t.group));if(!t||!t.group){f.hidden=true;return;}f.hidden=false;f.innerHTML='';const C=this.g.sim.cities[0];
   for(const id of t.group){const D=SERV[id],lock=D.unlock&&C.peakPop<D.unlock,built=D.lm&&C.lms.includes(id);const b=document.createElement('button');
    b.className='item'+(this.sub[t.id]===id?' on':'')+(lock||built?' lock':'')+(!lock&&C.funds<D.cost?' poor':'');b.dataset.id=id;
    b.innerHTML=`<b>${D.name}</b><span>${D.blurb}</span><i>${built?'BUILT ✓':lock?'🔒 '+fmt(D.unlock)+' CITIZENS':money(D.cost)+(D.up?' · '+money(D.up)+'/mo':'')}</i>`;

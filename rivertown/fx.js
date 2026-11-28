@@ -30,3 +30,4 @@ const TiltShader={uniforms:{tDiffuse:{value:null},uDir:{value:new THREE.Vector2(
 export function tiltShift(fx,w,h,amt=2.2){if(!fx.composer)return null;const a=new ShaderPass(TiltShader),b=new ShaderPass(TiltShader);a.uniforms.uDir.value.set(1,0);b.uniforms.uDir.value.set(0,1);
  const i=fx.composer.passes.indexOf(fx.bloom);fx.composer.insertPass(a,i+1);fx.composer.insertPass(b,i+2);
  const set=(o)=>{for(const p of[a,b]){if(o.amt!==undefined)p.uniforms.uAmt.value=o.amt;if(o.focus!==undefined)p.uniforms.uFocus.value=o.focus;if(o.band!==undefined)p.uniforms.uBand.value=o.band;if(o.w)p.uniforms.uPx.value.set(1/o.w,1/o.h);}};set({amt,w,h});return{a,b,set};}
+

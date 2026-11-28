@@ -103,7 +103,7 @@ function atlas(){const S=128,c={width:S*NS,height:S*2};
  const t=new THREE.DataTexture(F,w,h);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;t.needsUpdate=true;return t;}
 
 export function buildingMaterial(){
- const U={uAtlas:{value:atlas()},uNight:{value:0},uGlass:{value:new THREE.Color('#3b4e63')},uSky:{value:new THREE.Color('#bcd6ee')},uWarm:{value:new THREE.Color(1,.72,.38)},uCool:{value:new THREE.Color(.75,.88,1)}};
+ const U={uAtlas:{value:atlas()},uNight:{value:0},uGlass:{value:new THREE.Color('#557089')},uSky:{value:new THREE.Color('#bcd6ee')},uWarm:{value:new THREE.Color(1,.72,.38)},uCool:{value:new THREE.Color(.75,.88,1)}};
  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aSd;varying float vSd;varying vec2 vU;')

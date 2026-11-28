@@ -147,7 +147,7 @@ export class Sim{
    C.powUse+=l*(ty===RES?1:ty===COM?1.4:2);C.watUse+=l*(ty===RES?1.2:ty===COM?1:1.5);}
   // power and water: when short, a stable share of buildings goes without
   for(const C of this.cities){C.powRatio=C.powUse<=C.powCap?1:C.powCap/C.powUse;C.watRatio=C.watUse<=C.watCap?1:C.watCap/C.watUse;
-   C.blackout=C.powUse>C.powCap&&C.built>8;C.dry=C.watUse>C.watCap&&C.built>12;}
+   C.blackout=C.powCap>0&&C.powUse>C.powCap&&C.built>8;C.dry=C.watCap>0&&C.watUse>C.watCap&&C.built>12;}
   for(let i=0;i<n;i++){const ty=t[i];if(ty<RES||ty>IND){if(this.pow[i]){this.pow[i]=0;}continue;}const o=m.own[i];if(o<0)continue;const C=this.cities[o];
    const h=hash2(i,5,this.seed),p=(C.powCap>0&&h<C.powRatio)?1:0,w=(C.watCap>0&&h<C.watRatio)?1:0;
    if(p!==this.pow[i]&&L[i]){this.mark(i);}this.pow[i]=p;this.wat[i]=w;}
@@ -160,7 +160,7 @@ export class Sim{
    const wf=this.wdist[i]<=3?(4-this.wdist[i])/4:0;
    const tr=Math.max(0,this.traffic[i]-.6);
    this.lv[i]=clamp(.2+.26*cv.park[i]+.15*cv.edu[i]+.1*cv.police[i]+.09*cv.health[i]+.15*wf+.18*ext[i]-.55*this.poll[i]-.25*this.crime[i]-.12*tr+(C.happy-55)/600,0,1);
-   if(t[i]===RES&&L[i]){const hh=clamp(.48+.13*cv.edu[i]+.13*cv.health[i]+.09*cv.police[i]+.12*cv.park[i]+.07*wf-.5*this.poll[i]-.25*this.crime[i]-.1*tr+C.taxEff*1.4-(this.pow[i]?0:.14)-(this.wat[i]||L[i]<3?0:.1),0,1);
+   if(t[i]===RES&&L[i]){const hh=clamp(.58+.12*cv.edu[i]+.13*cv.health[i]+.09*cv.police[i]+.12*cv.park[i]+.07*wf-.5*this.poll[i]-.25*this.crime[i]-.1*tr+C.taxEff*1.4-(this.pow[i]?0:.07)-(this.wat[i]||L[i]<3?0:.06),0,1);
     this.happyT[i]=hh;const p=POP_R[L[i]]*(this.burn[i]>0?0:1);C.pop+=p;C.hSum+=hh*p;C.eduSum+=cv.edu[i]*p;}
    else if(t[i]===COM&&L[i]&&!this.burn[i])C.jobsC+=JOB_C[L[i]];else if(t[i]===IND&&L[i]&&!this.burn[i])C.jobsI+=JOB_I[L[i]];}
   for(const C of this.cities){C.edu=C.pop?C.eduSum/C.pop:0;C.workers=C.pop*.55;const jobs=C.jobsC+C.jobsI;C.unemp=C.workers>20?Math.max(0,C.workers-jobs)/C.workers:0;

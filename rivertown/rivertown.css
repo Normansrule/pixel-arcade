@@ -121,7 +121,7 @@ button.ghost:hover{border-color:var(--o)}
 a.back{position:fixed;right:16px;bottom:14px;font:700 .72rem var(--mono);color:var(--ink);text-decoration:none;border:1px solid rgba(23,23,26,.2);border-radius:999px;padding:8px 14px;z-index:5;background:rgba(255,255,255,.7)}
 body.playing a.back{display:none}
 @keyframes blink{50%{opacity:.3}}
-@media (max-width:1180px){#keys{display:none}.race p{display:none}}
+@media (max-width:1180px){#keys{left:12px;right:12px;width:auto;top:auto;bottom:12px;transform:none;z-index:30;max-height:70vh;overflow:auto}.race p{display:none}}
 @media (max-width:980px){.brand,.st.date{display:none}#ovl{display:none}#info{right:12px}}
 @media (max-width:760px){#top{flex-wrap:wrap;gap:5px;left:6px;right:6px;top:6px}.st{min-width:0;padding:4px 8px;flex:1}.st b{font-size:1.1rem}.st s{display:none}.race{min-width:0;flex:1 1 100%;order:9;padding:4px 10px}
  .clock{width:48px;min-width:48px}.clock b{font-size:.85rem}.tbtns .wide{padding:0 8px;font-size:.5rem}.sq{height:34px;min-width:34px}
@@ -129,3 +129,5 @@ body.playing a.back{display:none}
  #ticker{bottom:92px;left:6px;right:6px}#ticker p{font-size:.6rem}.tool{width:52px;height:58px}.tool svg{width:22px;height:22px}.tool kbd{display:none}#flyout{bottom:84px}.item{min-width:100px}
  #menu,#over,#pause{padding:0 6vw;background:linear-gradient(180deg,rgba(246,240,228,.96) 0%,rgba(246,240,228,.85) 70%,rgba(246,240,228,.6))}.how{font-size:.78rem;margin:12px 0}}
 @media (max-height:760px){h1{font-size:clamp(3.4rem,10vw,7rem)}.how{margin:10px 0 12px}.opts{gap:6px 14px;margin-bottom:12px}.seg button{padding:7px 12px}}
+body.fly #ticker{bottom:186px}
+@media (max-width:760px){body.fly #ticker{bottom:170px}}

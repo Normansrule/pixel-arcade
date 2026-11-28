@@ -79,13 +79,13 @@ export class World{
     float n1=vn(p*2.2+vec2(t*.35,t*.22)),n2=vn(p*4.1-vec2(t*.28,-t*.31)),n3=vn(p*9.+vec2(t*.6,t*.4));
     vec3 nrm=normalize(vec3((n1-.5)*.35+(n2-.5)*.22+(n3-.5)*.1,1.,(n2-.5)*.35+(n3-.5)*.14));
     vec3 V=normalize(cameraPosition-vW);float fr=pow(1.-max(dot(nrm,V),0.),3.);
-    vec3 shallow=mix(vec3(.50,.83,.80),vec3(.42,.76,.82),sea),deepc=mix(vec3(.20,.56,.66),vec3(.12,.40,.60),sea);
+    vec3 shallow=mix(vec3(.36,.76,.76),vec3(.32,.70,.80),sea),deepc=mix(vec3(.20,.56,.66),vec3(.12,.40,.60),sea);
     vec3 c=mix(shallow,deepc,smoothstep(.2,2.2,d));
-    c=mix(c,uSky,fr*.55+.08);
+    c=mix(c,uSky,fr*.4+.04);
     vec3 Hh=normalize(normalize(uSun)+V);float sp=pow(max(dot(nrm,Hh),0.),160.)*1.8;c+=uSunC*sp*(1.-uNight*.7);
     float foam=smoothstep(.55,.15,d+(n2-.5)*.25)*(.55+.45*sin(d*18.-t*2.2+n1*6.));c=mix(c,vec3(.97,.98,.96),clamp(foam,0.,1.)*.75);
     c*=mix(1.,.28,uNight);c+=vec3(.9,.7,.4)*sp*uNight*.0;
-    float a=mix(.62,.9,smoothstep(.1,1.4,d))+foam*.2;gl_FragColor=vec4(c,clamp(a,0.,1.));
+    float a=mix(.8,.96,smoothstep(.1,1.4,d))+foam*.2;gl_FragColor=vec4(c,clamp(a,0.,1.));
     #include <colorspace_fragment>
    }`});
   const geo=new THREE.PlaneGeometry(W,H,1,1);geo.rotateX(-Math.PI/2);const w=new THREE.Mesh(geo,mat);w.position.y=WL;w.renderOrder=2;this.board.add(w);this.waterMesh=w;}
