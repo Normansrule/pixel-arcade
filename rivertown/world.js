@@ -67,6 +67,8 @@ export class World{
    const x0=clamp(Math.floor(fx),0,W-1),z0=clamp(Math.floor(fz),0,H-1),x1=Math.min(W-1,x0+1),z1=Math.min(H-1,z0+1),u=clamp(fx-x0,0,1),v=clamp(fz-z0,0,1);
    const L=(X,Z)=>Math.min(4,this.landDist[idx(X,Z)]);const val=lerp(lerp(L(x0,z0),L(x1,z0),u),lerp(L(x0,z1),L(x1,z1),u),v);
    const k=(z*tw+x)*4;d[k]=clamp(val/4*255,0,255);d[k+1]=m.sea[idx(clamp(Math.round(fx),0,W-1),clamp(Math.round(fz),0,H-1))]?255:0;d[k+2]=0;d[k+3]=255;}
+  for(let pass=0;pass<3;pass++){const src=new Float32Array(tw*th);for(let k=0;k<tw*th;k++)src[k]=d[k*4];
+   for(let z=0;z<th;z++)for(let x=0;x<tw;x++){let s=0,n=0;for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=tw||Z>=th)continue;s+=src[Z*tw+X];n++;}const k=(z*tw+x)*4;d[k]=src[z*tw+x]===0?0:Math.max(8,s/n);}}
   const tex=new THREE.DataTexture(d,tw,th);tex.magFilter=tex.minFilter=THREE.LinearFilter;tex.needsUpdate=true;
   this.wU={uT:{value:0},uShore:{value:tex},uNight:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSky:{value:C('#bcd6ee')},uSunC:{value:C('#fff4e2')}};
   const mat=new THREE.ShaderMaterial({uniforms:this.wU,transparent:true,depthWrite:false,
@@ -79,13 +81,14 @@ export class World{
     float n1=vn(p*2.2+vec2(t*.35,t*.22)),n2=vn(p*4.1-vec2(t*.28,-t*.31)),n3=vn(p*9.+vec2(t*.6,t*.4));
     vec3 nrm=normalize(vec3((n1-.5)*.35+(n2-.5)*.22+(n3-.5)*.1,1.,(n2-.5)*.35+(n3-.5)*.14));
     vec3 V=normalize(cameraPosition-vW);float fr=pow(1.-max(dot(nrm,V),0.),3.);
-    vec3 shallow=mix(vec3(.36,.76,.76),vec3(.32,.70,.80),sea),deepc=mix(vec3(.20,.56,.66),vec3(.12,.40,.60),sea);
-    vec3 c=mix(shallow,deepc,smoothstep(.2,2.2,d));
-    c=mix(c,uSky,fr*.4+.04);
+    vec3 shallow=mix(vec3(.40,.78,.74),vec3(.34,.72,.80),sea),deepc=mix(vec3(.10,.42,.50),vec3(.06,.30,.48),sea);
+    vec3 c=pow(mix(shallow,deepc,smoothstep(.12,1.5,d)),vec3(2.2));
+    float caus=pow(vn(p*6.+vec2(t*.5,-t*.4))*vn(p*5.3-vec2(t*.3,t*.45)),2.);c+=vec3(.5,.8,.75)*caus*.22*(1.-smoothstep(.2,1.6,d));
+    c=mix(c,uSky*uSky,fr*.3+.02);
     vec3 Hh=normalize(normalize(uSun)+V);float sp=pow(max(dot(nrm,Hh),0.),160.)*1.8;c+=uSunC*sp*(1.-uNight*.7);
-    float foam=smoothstep(.55,.15,d+(n2-.5)*.25)*(.55+.45*sin(d*18.-t*2.2+n1*6.));c=mix(c,vec3(.97,.98,.96),clamp(foam,0.,1.)*.75);
-    c*=mix(1.,.28,uNight);c+=vec3(.9,.7,.4)*sp*uNight*.0;
-    float a=mix(.8,.96,smoothstep(.1,1.4,d))+foam*.2;gl_FragColor=vec4(c,clamp(a,0.,1.));
+    float foam=smoothstep(.42,.1,d+(n2-.5)*.22)*(.55+.45*sin(d*18.-t*2.2+n1*6.));c=mix(c,vec3(.97,.98,.96),clamp(foam,0.,1.)*.75);
+    c*=mix(1.,.07,uNight);c+=vec3(.55,.62,.8)*sp*uNight*.25;
+    float a=mix(.9,.985,smoothstep(.05,1.,d))+foam*.1;gl_FragColor=vec4(c,clamp(a,0.,1.));
     #include <colorspace_fragment>
    }`});
   const geo=new THREE.PlaneGeometry(W,H,1,1);geo.rotateX(-Math.PI/2);const w=new THREE.Mesh(geo,mat);w.position.y=WL;w.renderOrder=2;this.board.add(w);this.waterMesh=w;}
@@ -97,7 +100,7 @@ export class World{
     // the top of the wall follows the terrain
     let t0=h0,t1=h1;for(let L=0;L<lay.length-1;L++){const y0a=Math.min(t0,lay[L+1][0]),y1a=Math.min(t1,lay[L+1][1]);const c=L===0&&(h0>.05||h1>.05)?C('#8f8a70'):(L===0?soilTop:lay[L][2]);
      if(t0>y0a||t1>y1a)geo.quad([p0[0],y0a,p0[1]],[p1[0],y1a,p1[1]],[p1[0],t1,p1[1]],[p0[0],t0,p0[1]],nrm,c,[[80.5,1.5],[80.5,1.5],[80.5,1.5],[80.5,1.5]],-1);t0=y0a;t1=y1a;}
-    if(h0<WL||h1<WL){geo.quad([p0[0],Math.min(h0,WL),p0[1]],[p1[0],Math.min(h1,WL),p1[1]],[p1[0],WL,p1[1]],[p0[0],WL,p0[1]],nrm,C('#6fb8cc'),[[80.5,1.5],[80.5,1.5],[80.5,1.5],[80.5,1.5]],-1);}}};
+    if(h0<WL||h1<WL){geo.quad([p0[0],Math.min(h0,WL),p0[1]],[p1[0],Math.min(h1,WL),p1[1]],[p1[0],WL,p1[1]],[p0[0],WL,p0[1]],nrm,C('#3f8ca4'),[[80.5,1.5],[80.5,1.5],[80.5,1.5],[80.5,1.5]],-1);}}};
   const S=[],Nn=[],E=[],Wl=[];for(let a=0;a<VW;a++){S.push([a,VH-1]);Nn.push([VW-1-a,0]);}for(let b=0;b<VH;b++){Wl.push([0,b]);E.push([VW-1,VH-1-b]);}
   // split water strips into their own transparent mesh
   const soilG=new Geo(),watG=new Geo();const orig=geo;const run=(pts,n)=>{edge(pts,n);};

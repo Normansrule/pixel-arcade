@@ -146,13 +146,13 @@ function updateMarks(){const want=new Set();if(G.app==='play')for(let i=0;i<N;i+
  for(const i of want){let el=fireMk.get(i);if(!el){el=document.createElement('div');el.className='mk';el.innerHTML=ICON.flame+'FIRE · '+money(COST.fire);el.onclick=()=>fight(i);el.onpointerdown=e=>e.stopPropagation();marks.appendChild(el);fireMk.set(i,el);}
   const[sx,sy,on]=project(wx(i%W),.9,wz((i/W)|0));el.style.left=sx+'px';el.style.top=sy+'px';el.hidden=!on;el.classList.toggle('cov',sim.cov.fire[i]>.2);}
  // the first-road arrow at the tunnel
- let ar=$('arrow');if(G.app==='play'&&G.myRoads<=5&&G.elapsed>1){if(!ar){ar=document.createElement('div');ar.id='arrow';ar.className='arrow';ar.textContent='START HERE · DRAG A ROAD';marks.appendChild(ar);}
+ let ar=$('arrow');if(G.app==='play'&&G.myRoads<1&&G.elapsed>1){if(!ar){ar=document.createElement('div');ar.id='arrow';ar.className='arrow';ar.textContent='START HERE · DRAG A ROAD';marks.appendChild(ar);}
   const e=sim.map.entries[0];const[sx,sy,on]=project(wx(e%W+4),.4,wz((e/W)|0));ar.style.left=sx+'px';ar.style.top=sy+'px';ar.hidden=!on;}else if(ar)ar.remove();}
 
 /* ================= game flow ================= */
 function newSim(seed){sim=new Sim(seed);G.sim=sim;world.sim=sim;world.build();world.quality=gfx;applyQuality(gfx);
  c3.root.parent&&world.scene.remove(c3.root);c3=new City3D(sim,world);G.c3=c3;traffic.sim=sim;traffic.clear();traffic.roadList=null;smoke.life.fill(0);glow.life.fill(0);hud.setView(hud.view||'');}
-function start(){snd.init();applySound();newSim(1+(Math.random()*99999|0));G.term=opt.term;G.elapsed=0;G.tod=.3;G.paused=false;G.milestone=0;G.unlocked=new Set();G.lastAward=null;
+function start(){snd.init();applySound();newSim(1+(Math.random()*99999|0));G.term=opt.term;G.elapsed=0;G.tod=.3;G.paused=false;G.milestone=0;G.unlocked=new Set();G.roads0=null;G.myRoads=0;G.lastAward=null;
  G.rival=new Mayor(sim,1,opt.diff,(Math.random()*9999)|0);G.rivalName=NAMES[opt.diff];G.demo=null;$('r-name').textContent=G.rivalName.toUpperCase().replace('MAYOR ','')+' · '+DIFF[opt.diff].name;
  $('h-name').textContent='MAYOR · '+DIFF[opt.diff].name+' RIVAL';
  G.app='play';document.body.classList.add('playing');$('menu').hidden=true;$('keys').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('hud').hidden=false;hud.inspect(-1);hud.budget(false);
@@ -212,7 +212,7 @@ function firework(x,z){const cols=[['#ff4d00','#ffd27a'],['#7ad0ff','#ffffff'],[
 let statT=0;
 function stats(dt){statT+=dt;if(statT<1)return;statT=0;const C=sim.cities[0];let roads=0,jam=0,jr=0,sm=0,sn=0,lv=0,ln=0;
  for(let i=0;i<N;i++){if(sim.map.own[i]!==0)continue;const t=sim.type[i];if(t===ROAD&&sim.rconn[i]){roads++;jr++;jam+=sim.traffic[i]>.9?1:0;}else if(t===RES&&sim.lvl[i]){sn++;sm+=sim.poll[i]>.3?1:0;lv+=sim.lv[i];ln++;}}
- G.myRoads=roads;G.jam=jr?jam/jr:0;G.smogHomes=sn?sm/sn:0;G.avgLv=ln?lv/ln:.5;
+ if(G.roads0==null&&G.elapsed>.5)G.roads0=roads;G.myRoads=G.roads0==null?0:Math.max(0,roads-G.roads0);G.jam=jr?jam/jr:0;G.smogHomes=sn?sm/sn:0;G.avgLv=ln?lv/ln:.5;
  G.lmReady=['wheel','stadium','uni','tower'].some(k=>{const D=SERV[k];return C.peakPop>=D.unlock&&!C.lms.includes(k)&&C.funds>=D.cost;});
  G.liveScore=[sim.score(0).total,sim.score(1).total];
  if(G.rival){const l=G.rival.log[0];$('r-log').textContent=l?G.rivalName+' '+l:'';}}

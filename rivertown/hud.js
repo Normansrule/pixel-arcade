@@ -38,7 +38,7 @@ export const TOOLS=[
 export const VIEWS=[['','OFF','#ccc'],['lv','LAND VALUE','#3fb878'],['poll','POLLUTION','#c8a040'],['crime','CRIME','#d8402a'],['traffic','TRAFFIC','#e7702a'],['power','POWER','#f0c020'],['edu','SCHOOLS','#ff4d00'],['health','HEALTH','#ff4d00'],['police','POLICE','#ff4d00'],['fire','FIRE','#ff4d00'],['park','PARKS','#ff4d00']];
 
 export const GOALS=[
- ['Drag a road out of the highway tunnel',(C,s,g)=>clamp((g.myRoads-5)/4,0,1),300],
+ ['Drag a road out of the highway tunnel',(C,s,g)=>clamp(g.myRoads/4,0,1),300],
  ['Zone 12 homes beside your road (2)',C=>C.counts[RES]/12,300],
  ['Power up: build a wind turbine (5)',C=>C.powCap>0?1:0,400],
  ['Zone 8 industry lots for jobs (4)',C=>C.counts[IND]/8,300],
@@ -112,8 +112,8 @@ export class Hud{
  advisor(dt){this.tickT+=dt;if(this.tickT<5)return;const g=this.g,s=g.sim,C=s.cities[0],R=s.cities[1],now=g.elapsed;
   const can=k=>(this.tipCD[k]||-99)+28<now;
   const tips=[
-   ['start',g.myRoads<=5,'Welcome, Mayor! Pick ROAD (1) and drag out from the highway tunnel on the left.'],
-   ['homes',g.myRoads>5&&C.counts[RES]<6,'Now paint HOMES (2) beside the road. Zones need a road within 3 tiles.'],
+   ['start',g.myRoads<1,'Welcome, Mayor! Pick ROAD (1) and drag out from the highway tunnel on the left.'],
+   ['homes',g.myRoads>=1&&C.counts[RES]<6,'Now paint HOMES (2) beside the road. Zones need a road within 3 tiles.'],
    ['power',C.counts[RES]>4&&C.powCap===0,'Homes stay tiny without power. Build a wind turbine (5) next to a road.'],
    ['blackout',C.blackout,'Blackout! Power use beats supply. Build more power (5).',1],
    ['jobs',C.pop>60&&C.unemp>.25,'People need jobs! Zone industry (4) a little away from the homes.'],
