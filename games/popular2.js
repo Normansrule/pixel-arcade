@@ -134,12 +134,12 @@ A.add({id:'wordguess',name:'WORD GUESS',cat:'PUZZLE',typing:1,tags:'wordle word 
    if(r.every(v=>v===2)){streak++;const base=(7-rows.length)*100,tb=Math.max(0,200-Math.floor(wt/30)*5),mul=1+(streak-1)*.25;lastPts=Math.round((base+tb)*mul);g.score+=lastPts;msg='DECODED IN '+rows.length;mt=110;solvedT=110;A.confetti();cat.jump=24;mood(1,110);
     for(let i=0;i<5;i++)fx.spark(TX+i*TS+9.5,TY+(rows.length-1)*23+10,'#7dffa0',10,2.4);fx.ring(160,TY+(rows.length-1)*23+10,'#ffffff',60,22);fx.flash('#3caa58',6);}
    else if(rows.length>=6){msg='IT WAS '+ans;mt=130;g.fail=1;shk=14;mood(-2,130);A.shake=5;S('lose');}
-   else{const n=r.filter(v=>v===2).length;mood(n>=3?1:n?0:-1,50);}curW='';return;}
+   else{const n=r.filter(v=>v===2).length,y=r.filter(v=>v===1).length,pts=n*5+y*2;if(pts){g.score+=pts;fx.pop(160,TY+(rows.length-1)*23+10,'INTEL +'+pts,'#ffcf3f');}mood(n>=3?1:n?0:-1,50);}curW='';return;}
   if(curW.length<5){curW+=ch;typ=6;S('blip');}};
  g.update=()=>{rt++;wt++;if(shk)shk--;if(typ)typ--;if(cat.t>0&&--cat.t===0)cat.mood=0;if(cat.jump>0)cat.jump--;if(solvedT>0)solvedT--;if(kp&&--kp.t<=0)kp=null;
   if(mt>0){if(--mt===0&&(g.fail||rows.length&&rows[rows.length-1].r.every(v=>v===2))){if(g.fail){g.over='STREAK '+streak+' · '+g.score+' PTS';return;}round++;ans=WORDS[ri(WORDS.length)];rows=[];used={};wt=0;}if(rows.length&&rows[rows.length-1].r.every(v=>v===2)||g.fail)return;}
   if(A.mouse.t>=239){KB.forEach((row,y)=>[...row].forEach((ch,x)=>{const p=kpos(x,y);if(Math.abs(A.mouse.x-p[0])<p[2]/2+1&&Math.abs(A.mouse.y-p[1])<11)kc={x,y};}));}
-  while(A.typed.length)key(A.typed.shift());const h=A.hit(0);if(h.l)kc.x=(kc.x+KB[kc.y].length-1)%KB[kc.y].length;if(h.r)kc.x=(kc.x+1)%KB[kc.y].length;if(h.u){kc.y=(kc.y+2)%3;kc.x=Math.min(kc.x,KB[kc.y].length-1);}if(h.d){kc.y=(kc.y+1)%3;kc.x=Math.min(kc.x,KB[kc.y].length-1);}if(h.a)key(KB[kc.y][kc.x]);if(h.b)key('<');};
+  while(A.typed.length)key(A.typed.shift());const h=A.hit(0);if(h.l)kc.x=(kc.x+KB[kc.y].length-1)%KB[kc.y].length;if(h.r)kc.x=(kc.x+1)%KB[kc.y].length;if(h.u){kc.y=(kc.y+2)%3;kc.x=Math.min(kc.x,KB[kc.y].length-1);}if(h.d){kc.y=(kc.y+1)%3;kc.x=Math.min(kc.x,KB[kc.y].length-1);}if(h.a){const ch=KB[kc.y][kc.x];key(ch);if(ch!=='<'&&ch!=='>'&&curW.length===5)kc={x:9,y:1};}if(h.b)key('<');};
  const kpos=(x,y)=>{const ch=KB[y][x],wide=ch==='>'||ch==='<';return[24+x*28+(y===1?7:y===2?21:0)+(wide?6:0),166+y*24,wide?34:22];};
  // ---------- art ----------
  const bg=()=>{const c=A.c;
