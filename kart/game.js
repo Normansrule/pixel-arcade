@@ -63,13 +63,21 @@ const humansN=()=>racers.filter(r=>r.human>=0).length;
 let tipEl=null,tipT=0;function flashTip(s){if(!tipEl){tipEl=document.createElement('div');tipEl.className='tip';document.body.appendChild(tipEl);}tipEl.textContent=s;tipEl.style.opacity=1;clearTimeout(tipT);tipT=setTimeout(()=>tipEl.style.opacity=0,1300);}
 
 /* ================= world loading ================= */
-function clearWorld(){if(W){scene.remove(W.grp);W.grp.traverse(o=>{if(o.geometry)o.geometry.dispose();});}for(const r of racers)scene.remove(r.g);racers=[];if(items)items.clear();if(haz)haz.clear();haz=null;fx.clear();doors=[];hubDeco=null;
+function clearWorld(){if(W){scene.remove(W.grp);W.grp.traverse(o=>{if(o.geometry)o.geometry.dispose();});}for(const r of racers){scene.remove(r.g);if(r.blob)scene.remove(r.blob);}racers=[];if(items)items.clear();if(haz)haz.clear();haz=null;fx.clear();doors=[];hubDeco=null;
  if(ghost){scene.remove(ghost.g);ghost=null;}if(podiumG){scene.remove(podiumG);podiumG=null;}}
 function loadWorld(d,themeKey,col){clearWorld();def=d;T={...THEMES[themeKey],key:themeKey};C=buildCourse(d);TR=buildTerrain(C,T);
  if(d.hub){C.berries=[];C.coins=[];C.pods=[];C.haz=[];}
  W=buildWorld(C,TR,T,{col,hub:!!d.hub});scene.add(W.grp);scene.environment=envFor(T);scene.fog=new THREE.FogExp2(T.fog,T.fogD*(d.veh==='plane'?.75:1));
  items=new Items(scene,C,TR,fx);haz=new Hazards(scene,C,TR,T,fx);applyQuality(gfx);}
-function addRacer(d,veh,o){const r=newRacer(d,veh,o);r.g=o.boss?makeBossRig(o.bossDef):makeVehicle(veh,d);r.cc={top:curCC.top,acc:curCC.acc};scene.add(r.g);racers.push(r);return r;}
+// soft contact shadow under every racer: grounds karts on every quality level (LOW has no shadow maps) and reads
+// as ambient occlusion under the chassis on the others; it stays on the ground, spreads and fades as a kart jumps
+const BLOB_TEX=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
+ g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.5,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+const BLOB_GEO=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+function makeBlob(){const m=new THREE.Mesh(BLOB_GEO,new THREE.MeshBasicMaterial({color:0x000000,map:BLOB_TEX,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.renderOrder=1;m.frustumCulled=false;return m;}
+function poseBlob(r){const b=r.blob;if(!b)return;const gy=r.gyPrev,h=gy===undefined?99:r.p.y-gy;const on=r.g.visible&&r.veh!=='plane'&&h<6&&!(r.rescueT>0);b.visible=on;if(!on)return;
+ const k=Math.max(0,1-Math.max(0,h)/5),s=1+Math.max(0,h)*.14,big=r.boss?2.2:1;b.position.set(r.p.x,gy+.06,r.p.z);b.rotation.y=r.yaw;b.scale.set(1.75*s*big,1,2.5*s*big);b.material.opacity=(gfx>0?.3:.5)*k;}
+function addRacer(d,veh,o){const r=newRacer(d,veh,o);r.g=o.boss?makeBossRig(o.bossDef):makeVehicle(veh,d);r.blob=makeBlob();scene.add(r.blob);r.cc={top:curCC.top,acc:curCC.acc};scene.add(r.g);racers.push(r);return r;}
 
 /* ================= race setup ================= */
 function startRace(id,o={}){const t=trackById(id)||TRACKS[0];snd.init();raceMode=o.mode||raceMode;const wd=WORLDS[t.w];
@@ -253,7 +261,8 @@ function toMenu(){clearWorld();gp=null;app='menu';views=[];document.body.classLi
 
 /* ================= visuals per frame ================= */
 const _f=new V(),_t=new V(),_w=new V();
-function poseRacer(r,dt){const g=r.g,U=g.userData;g.position.copy(r.p);g.visible=true;
+function poseRacer(r,dt){poseRacer0(r,dt);poseBlob(r);}
+function poseRacer0(r,dt){const g=r.g,U=g.userData;g.position.copy(r.p);g.visible=true;
  if(r.rescueT>0){if(!r.rescued){r.sink=(r.sink||0)+dt;g.position.y-=r.sink*r.sink*14;g.visible=r.sink<.75;}else{r.sink=0;g.position.y+=r.rescueT*12;}}else r.sink=0;
  g.rotation.set(-r.pitch,r.yaw,r.roll,'YXZ');const st=r.inp.steer||0;
  // tricks: flip / spin / twirl the whole kart; suspension bob and squash on landings
@@ -338,7 +347,7 @@ const POST={contrast:1.05,exposure:1.0,bloom:.32,bloomThreshold:.92,bloomRadius:
 let fxFull=null,fxSplit=[],lensSpd=0;const LENS_SUN=new THREE.Vector3();
 function applyQuality(q){gfx=q;R.shadowMap.enabled=true;if(W){W.sun.castShadow=q>0;W.sun.shadow.mapSize.set(q>=2?2048:1024,q>=2?2048:1024);if(W.sun.shadow.map){W.sun.shadow.map.dispose();W.sun.shadow.map=null;}}R.setPixelRatio(Math.min(devicePixelRatio,q>=2?1.5:q===1?1.25:1));fxFull=null;fxSplit=[];}
 bindQualityKey(()=>gfx,q=>applyQuality(q));
-function getFx(i,w,h,cam){const exp=(T&&T.exp)||1;if(i<0){if(!fxFull||fxFull.cam!==cam){fxFull=cinematic(R,scene,cam,{...POST,exposure:exp,ao:gfx>=2,lens:{flare:.85,occ:2.2}});fxFull.cam=cam;fxFull.w=0;}if(fxFull.w!==w*9999+h){fxFull.w=w*9999+h;fxFull.setSize(w,h);}
+function getFx(i,w,h,cam){const exp=(T&&T.exp)||1;if(i<0){if(!fxFull||fxFull.cam!==cam){fxFull=cinematic(R,scene,cam,{...POST,exposure:exp,ao:gfx>=2,lens:{flare:.85,occ:2.2},haze:T&&T.night?.15:.42,shafts:T&&T.night?false:.6,sunColor:T&&T.sunC});fxFull.cam=cam;fxFull.w=0;}if(fxFull.w!==w*9999+h){fxFull.w=w*9999+h;fxFull.setSize(w,h);}
   if(fxFull.setLens&&T){const r=views[0]&&views[0].r,v=r&&(app==='race'||app==='hub')?Math.abs(r.v||0):0;lensSpd+=(cl((v-24)/22,0,1)*.7+(r&&r.zipT>0?.3:0)-lensSpd)*.1;fxFull.setLens({speed:lensSpd,sun:T.night?null:LENS_SUN.set(...T.sun)});}return fxFull;}
  let f=fxSplit[i];if(!f||f.cam!==cam){f=fxSplit[i]=cinematic(R,scene,cam,{...POST,exposure:exp,ao:false,bloom:.28});f.cam=cam;f.w=0;}if(f.w!==w*9999+h){f.w=w*9999+h;f.setSize(w,h);}return f;}
 function renderView(cam,x,y,w,h,i){cam.aspect=w/h;cam.updateProjectionMatrix();fx.scale(cam,h*R.getPixelRatio());R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);getFx(i,w,h,cam).render();}

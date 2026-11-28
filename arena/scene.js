@@ -5,15 +5,15 @@ import {panelSet,floorSet,rockSet,grateSet,crateSet,hexTex,glowTex} from './tex.
 
 const C=(r,g,b)=>new THREE.Color(r,g,b);
 export const THEMES={
- space:{bg:0x02030a,fog:[0x0a0e1c,.0028],hemi:[0x8090c0,0x1a1620,.5],sun:[0xfff2e2,2.4,[-.45,.75,.35]],exp:1.02,bloom:.62,thr:.86,sat:1.06,tint:'#f2f6ff',
+ space:{bg:0x02030a,fog:[0x0a0e1c,.0028],hemi:[0x8a9ad0,0x262230,.95],sun:[0xfff2e2,2.4,[-.45,.75,.35]],exp:1.1,bloom:.62,thr:.86,sat:1.06,tint:'#f2f6ff',
   mats:{floor:['floor','#1a202c',{inlay:'#2b4a66'},.16,.55,.55],deck:['panel','#434a59',{},.5,.75],wall:['panel','#525a6a',{stripes:'#d8a020'},.5,.7],hull:['panel','#3a404c',{},.55,.75],metal:['plain',0x8d96a8,0,.28,1],
    plat:['panel','#5c6476',{},.35,.8],crate:['crate','#38404e','#ff4d00'],barrier:['panel','#2e3440',{stripes:'#ff4d00'},.45,.6],rail:['plain',0x23272f,0,.35,.9],reactor:['grate','#40d0ff']},
   trims:{c:C(.35,1.5,3.2),o:C(3.4,.95,.16),m:C(2.4,.35,2.6),b:C(.3,.85,3.4),k:C(2.4,1.25,.3)}},
- canyon:{bg:0x14061a,fog:[0x2a0c26,.0075],hemi:[0xc070b0,0x2a1410,.55],sun:[0xff9a60,1.7,[.6,.32,-.4]],exp:1.08,bloom:.72,thr:.8,sat:1.12,tint:'#fff0f4',
+ canyon:{bg:0x14061a,fog:[0x2a0c26,.0075],hemi:[0xc878b8,0x34181a,.9],sun:[0xff9a60,1.7,[.6,.32,-.4]],exp:1.08,bloom:.72,thr:.8,sat:1.12,tint:'#fff0f4',
   mats:{floor:['floor','#241a22',{inlay:'#4a2440'},.22,.35,.45],deck:['panel','#4a4250',{},.5,.7],wall:['panel','#4e4656',{},.5,.7],base:['panel','#3e3a48',{stripes:'#ff3d7f'},.45,.7],metal:['plain',0x8a7f90,0,.3,1],
    rock:['rock',[150,62,58],[58,22,34]],riverbed:['rock',[96,58,70],[34,18,28]],crate:['crate','#3a3240','#ff3d7f'],barrier:['panel','#30283a',{stripes:'#ff3d7f'},.45,.6],rail:['plain',0x28202c,0,.35,.9],plat:['panel','#5a5060',{},.4,.8]},
   trims:{c:C(.3,1.6,3.2),o:C(3.4,.9,.15),m:C(3.2,.25,1.8),b:C(.3,.85,3.4),k:C(3,.5,1.4)}},
- sky:{bg:0x8fc4f0,fog:[0xa8c6e6,.0022],hemi:[0xbcd4ff,0x3a4050,.5],sun:[0xfff0d8,2.2,[.35,.82,.3]],exp:.74,bloom:.32,thr:.96,sat:1.14,tint:'#fff8f0',
+ sky:{bg:0x8fc4f0,fog:[0xa8c6e6,.0022],hemi:[0xbcd4ff,0x3a4050,.62],sun:[0xfff0d8,2.2,[.35,.82,.3]],exp:.74,bloom:.32,thr:.96,sat:1.14,tint:'#fff8f0',
   mats:{floor:['floor','#7d889a',{inlay:'#4f6d92'},.14,.35,.42],deck:['panel','#6f7888',{},.42,.6],wall:['panel','#7c8494',{},.42,.55],metal:['plain',0x9aa2ae,0,.22,1],plat:['panel','#8a93a3',{},.32,.55],
    crate:['crate','#5c6470','#2f8cff'],barrier:['panel','#5a6372',{stripes:'#2f8cff'},.4,.5],rail:['plain',0x7a808a,0,.25,1],rockF:['rock',[110,100,92],[52,48,50]]},
   trims:{c:C(.3,1.7,3.4),o:C(3.4,1.1,.2),m:C(2.6,.6,3.2),b:C(.3,.9,3.4),k:C(2.6,1.6,.5)}}};
@@ -59,7 +59,7 @@ function makeMat(key,spec,mirror){const[k,a,b,rough,metal,refl]=spec;let m;const
  else if(k==='rock'){const s=setCache[id]||(setCache[id]=rockSet(a,b,key.length*7));m=new THREE.MeshStandardMaterial({...s,roughness:1,metalness:0});}
  else if(k==='floor'){const s=floorSet(a,'#07080b',3,b);m=new THREE.MeshStandardMaterial({...s,roughness:rough,metalness:metal});if(mirror){reflective(m,mirror.U);mirror.U.uReflStr.value=refl??.5;}}
  else{const s=setCache[id]||(setCache[id]=panelSet(a,key.length*13+7,b));m=new THREE.MeshStandardMaterial({...s,roughness:rough,metalness:metal});}
- return m;}
+ m.envMapIntensity=k==='floor'?1.2:1.6;return m;}
 
 /* ---------- skies ---------- */
 const SKYV='varying vec3 vD;void main(){vD=normalize(position);vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}';
@@ -192,6 +192,20 @@ export function buildScene(D,R,gfx){const def=D.def,TH=THEMES[def.theme],root=ne
  if(def.theme==='canyon'){for(const[x,c]of[[-60,0xff3d7f],[60,0x2fd0ff],[0,0xff8a20]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(50,8),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(4),side:THREE.DoubleSide}));p.position.set(x,30,0);p.rotation.x=Math.PI/2;envScene.add(p);}}
  else{const p=new THREE.Mesh(new THREE.PlaneGeometry(40,6),new THREE.MeshBasicMaterial({color:new THREE.Color(2.4,2.4,2.6),side:THREE.DoubleSide}));p.position.set(0,40,0);p.rotation.x=Math.PI/2;envScene.add(p);}
  const pm=new THREE.PMREMGenerator(R);const env=pm.fromScene(envScene,.03).texture;pm.dispose();
+ // floating dust: a few hundred faint motes drifting through the arena, lit in the theme's trim colours; they catch
+ // the neon and the bloom and give the air depth (one draw call, sizes attenuate with distance, fade near the lens)
+ {const[b0,b1,b2,b3]=def.bounds,n=gfx>=2?900:gfx===1?520:260,P=new Float32Array(n*3),K=new Float32Array(n),r=rng(97);
+  for(let i=0;i<n;i++){P[i*3]=b0+r()*(b1-b0);P[i*3+1]=r()*14;P[i*3+2]=b2+r()*(b3-b2);K[i]=r();}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('k',new THREE.BufferAttribute(K,1));
+  const tc=[T.trims.c,T.trims.o,T.trims.m].map(c=>c.clone().multiplyScalar(.35).lerp(new THREE.Color(1,1,1),.35));
+  const DU={uT:{value:0},uC0:{value:tc[0]},uC1:{value:tc[1]},uC2:{value:tc[2]},uScale:{value:500}};
+  const dm=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:DU,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,
+   vertexShader:`attribute float k;uniform float uT,uScale;uniform vec3 uC0,uC1,uC2;varying vec3 vC;varying float vA;
+    void main(){vec3 p=position;p.y=mod(p.y+uT*(.08+k*.12),14.);p.x+=sin(uT*.3+k*40.)*.6;p.z+=cos(uT*.25+k*31.)*.6;
+     vec4 mv=modelViewMatrix*vec4(p,1.);float d=-mv.z;vA=smoothstep(.6,2.5,d)*smoothstep(45.,18.,d)*(.5+.5*sin(uT*1.7+k*90.));
+     vC=k<.55?uC0:k<.8?uC1:uC2;gl_PointSize=clamp((.05+k*.05)*uScale/d,1.,6.);gl_Position=projectionMatrix*mv;}`,
+   fragmentShader:'varying vec3 vC;varying float vA;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(vC*vA*smoothstep(.5,.1,r),1.);}'}));
+  dm.frustumCulled=false;dm.renderOrder=6;root.add(dm);anim.push(t=>DU.uT.value=t);root.userData.dust=DU;}
  // lights
  const hemi=new THREE.HemisphereLight(T.hemi[0],T.hemi[1],T.hemi[2]);root.add(hemi);
  const sun=new THREE.DirectionalLight(T.sun[0],T.sun[1]);const[b0,b1,b2,b3]=def.bounds,cx=(b0+b1)/2,cz=(b2+b3)/2,ext=Math.max(b1-b0,b3-b2)/2+6;

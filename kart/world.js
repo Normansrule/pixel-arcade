@@ -36,15 +36,30 @@ function makeSea(T,TR,fogU){const D=TR;const data=new Uint8Array(D.nx*D.nz);for(
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float wv(vec2 p){return n(p*.11+vec2(uT*.13,uT*.07))*.6+n(p*.31-vec2(uT*.21,-uT*.17))*.3+n(p*.9+vec2(uT*.5,uT*.4))*.12;}
+  // fine ripples (two crossing octaves), faded out with distance so they never shimmer far away
+  float rp(vec2 p){return n(p*2.3+vec2(uT*1.1,-uT*.7))*.5+n(p*4.1-vec2(uT*.9,uT*1.3))*.25;}
+  // caustics: the bright web that dances on a sandy bottom under shallow water
+  float caus(vec2 p){vec2 q=p*.55;float a=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.7+uT*.9),cos(q.x*1.5-uT*.8))*.55;a+=abs(sin(q.x+q.y));}return pow(1.-a/3.,4.);}
   void main(){vec2 uv=(vW.xz-uBox.xy)/uBox.zw;float dep=(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)?14.:texture2D(uDepth,uv).r*14.;
+   float fd=length(cameraPosition-vW);float near=1.-smoothstep(25.,140.,fd);
    float e=.6;float c0=wv(vW.xz),cx=wv(vW.xz+vec2(e,0.)),cz=wv(vW.xz+vec2(0.,e));vec3 N=normalize(vec3((c0-cx)*2.2,1.,(c0-cz)*2.2));
+   if(near>0.){float e2=.15,r0=rp(vW.xz),rx=rp(vW.xz+vec2(e2,0.)),rz=rp(vW.xz+vec2(0.,e2));N=normalize(N+vec3((r0-rx),0.,(r0-rz))*1.6*near);}
    vec3 V=normalize(cameraPosition-vW);float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
-   vec3 R=reflect(-V,N);vec3 sky=mix(uSky,uSkyT,smoothstep(0.,.6,R.y));
+   vec3 R=reflect(-V,N);R.y=abs(R.y);
+   // reflected sky: the sky's own gradient, its sun glow and soft streaks of cloud
+   vec3 sky=mix(uSky,uSkyT,smoothstep(0.,.6,R.y));float sd=max(dot(R,uSun),0.);sky+=uSunC*(pow(sd,8.)*.35+pow(sd,64.)*.6)*(1.-uNight*.7);
+   float cl=smoothstep(.55,.85,n(R.xz/(R.y+.25)*1.6+uT*.01));sky=mix(sky,mix(sky,vec3(1.),.75),cl*smoothstep(.02,.3,R.y)*(1.-uNight*.6));
    vec3 base=mix(uShal,uDeep,smoothstep(.3,7.,dep));base*=.75+.25*smoothstep(0.,2.,dep)+(1.-smoothstep(0.,1.2,dep))*.2;
+   // light through the wave crests: brighter, greener where a wave faces the viewer
+   base+=uShal*smoothstep(.45,.75,c0)*.25*(1.-uNight*.6);
+   base+=mix(uShal,vec3(1.),.5)*caus(vW.xz)*(1.-smoothstep(.2,3.,dep))*near*.35*(1.-uNight*.5);
    vec3 c=mix(base,sky,fr*.85);float sp=pow(max(dot(R,uSun),0.),220.)*3.+pow(max(dot(R,uSun),0.),24.)*.25;c+=uSunC*sp*(1.-uNight*.6);
-   float foam=(1.-smoothstep(0.,.9,dep))*(.55+.45*sin(uT*2.2-dep*9.+n(vW.xz*.4)*6.));foam+=smoothstep(.62,.7,n(vW.xz*.25+uT*.05))*.12*smoothstep(4.,1.,dep);c=mix(c,vec3(1.)*(uNight>.5?.55:1.),clamp(foam,0.,1.)*.85);
+   // sun glitter: tiny sparkles on the path of light toward the sun
+   float gl=step(.985,h(floor(vW.xz*3.)+floor(uT*7.)))*pow(max(dot(R,uSun),0.),18.);c+=uSunC*gl*5.*(1.-uNight*.8)*(.4+.6*near);
+   float foam=(1.-smoothstep(0.,.9,dep))*(.55+.45*sin(uT*2.2-dep*9.+n(vW.xz*.4)*6.));foam+=smoothstep(.62,.7,n(vW.xz*.25+uT*.05))*.12*smoothstep(4.,1.,dep);
+   foam*=.75+.5*n(vW.xz*1.7+uT*.3);c=mix(c,vec3(1.)*(uNight>.5?.55:1.),clamp(foam,0.,1.)*.85);
    if(uNight>.5)c+=vec3(.05,.3,.6)*smoothstep(.75,.95,n(vW.xz*.8+uT*.3))*.35;
-   float fd=length(cameraPosition-vW);float f=1.-exp(-uFogD*uFogD*fd*fd);c=mix(c,uFogC,clamp(f,0.,1.));
+   float f=1.-exp(-uFogD*uFogD*fd*fd);c=mix(c,uFogC,clamp(f,0.,1.));
    gl_FragColor=vec4(c,1.);${TONE}}`}));m.position.y=SEA;m.receiveShadow=false;m.userData.U=U;return m;}
 
 /* ================= terrain ================= */
@@ -60,7 +75,17 @@ function makeTerrain(T,TR){const nx=TR.nx,nz=TR.nz,g=new THREE.BufferGeometry(),
  // so grass reads as grass up close and sand / rock just look granular; untile() hides the 12 m repeat
  const det=ctex(512,512,(x,w,h)=>{speckle(x,w,h,'#c8c8c8',.18,14000,2);const r=Math.random;
   for(let i=0;i<7000;i++){const px=r()*w,py=r()*h,a=-1.57+(r()-.5)*1.4,l=3+r()*6,v=r();x.strokeStyle=v<.45?`rgba(0,0,0,${.08+r()*.12})`:`rgba(255,255,240,${.08+r()*.14})`;x.lineWidth=1;x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke();}});
- const m=new THREE.Mesh(g,untile(new THREE.MeshStandardMaterial({vertexColors:true,map:det,roughness:.95,metalness:0}),{freq:.3,drift:.12}));m.receiveShadow=true;return m;}
+ const tm=untile(new THREE.MeshStandardMaterial({vertexColors:true,map:det,roughness:.95,metalness:0}),{freq:.3,drift:.12});
+ // wind over the grass: slow bright bands roll across green ground (and only green), the way a breeze combs a meadow
+ const WU={uWind:{value:0}},prev=tm.onBeforeCompile,pk=tm.customProgramCacheKey;
+ tm.onBeforeCompile=(sh,r)=>{prev(sh,r);sh.uniforms.uWind=WU.uWind;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWindP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWindP=(modelMatrix*vec4(position,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWindP;uniform float uWind;').replace('#include <color_fragment>',`#include <color_fragment>
+  {float gr=smoothstep(.02,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b));vec2 q=vWindP.xz;
+   float w=sin(dot(q,vec2(.07,.045))-uWind*1.3+sin(q.y*.021+uWind*.2)*2.)*.5+.5;w=w*w*w;
+   float b=sin(dot(q,vec2(-.11,.06))-uWind*.9)*.5+.5;diffuseColor.rgb*=1.+gr*(w*.22+b*.06-.07);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.08,1.06,.86),gr*w*.5);}`);};
+ tm.customProgramCacheKey=()=>pk()+'|wind';
+ const m=new THREE.Mesh(g,tm);m.receiveShadow=true;m.userData.WU=WU;return m;}
 
 /* ================= road ================= */
 function roadTex(style){let em=null;const map=ctex(256,512,(x,w,h)=>{
@@ -190,7 +215,7 @@ export function buildWorld(C,TR,T,opts={}){const grp=new THREE.Group(),B=C.B,pla
  const sun=new THREE.DirectionalLight(T.sunC,T.sunI);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:500});sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;grp.add(sun,sun.target);
  const fill=new THREE.DirectionalLight(T.sky[0],.35);fill.position.set(-sunDir.x*100,60,-sunDir.z*100);grp.add(fill);
  const W={grp,sky,sea,ter,props,clouds:cl3,pods,pads,bIM,cIM,rings,sun,sunDir,hemi,fogU,T,t:0,anim,
-  update(dt,focus){this.t+=dt;for(const a of anim)a(this.t,dt);sky.material.uniforms.uT.value=this.t;sea.material.uniforms.uT.value=this.t;bt.offset.y-=dt*1.6;
+  update(dt,focus){this.t+=dt;for(const a of anim)a(this.t,dt);sky.material.uniforms.uT.value=this.t;sea.material.uniforms.uT.value=this.t;if(ter&&ter.userData.WU)ter.userData.WU.uWind.value=this.t;bt.offset.y-=dt*1.6;
    for(const p of C.pods){if(p.t>0){p.t-=dt;p.m.visible=p.t<=0;if(p.t<=0)p.m.scale.setScalar(.1);}const s=p.m.scale.x;if(s<1)p.m.scale.setScalar(Math.min(1,s+dt*3));p.m.userData.o.rotation.y+=dt*1.6;p.m.userData.o.rotation.x=Math.sin(this.t*1.3+p.i)*.3;p.m.userData.ring.rotation.z+=dt;p.m.position.y=p.home.y+Math.sin(this.t*2+p.i*.1)*.25;p.m.userData.m.emissive.setHSL((this.t*.15+p.i*.01)%1,.9,.5);}
    const tm=new THREE.Matrix4();C.berries.forEach((b,k)=>{if(b.t>0){b.t-=dt;}const s=b.t>0?0:1;bIM.setMatrixAt(k,tm.compose(new V(b.p.x,b.p.y+Math.sin(this.t*3+k)*.2,b.p.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,this.t*2+k,0)),new V(s,s,s)));});bIM.instanceMatrix.needsUpdate=true;
    if(cIM.visible){C.coins.forEach((c,k)=>{const s=c.got?0:1.2;cIM.setMatrixAt(k,tm.compose(c.p,new THREE.Quaternion().setFromEuler(new THREE.Euler(0,this.t*3+k,0)),new V(s,s,s)));});cIM.instanceMatrix.needsUpdate=true;}
