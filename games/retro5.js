@@ -3,7 +3,7 @@ const X=new Proxy({},{get:(_,k)=>A.gx[k]});const hi=()=>A.gfx==='high',lo=()=>A.
 const ax=k=>(k.r?1:0)-(k.l?1:0),ay=k=>(k.d?1:0)-(k.u?1:0);
 const car=(x,y,col,ang,s)=>{const c=A.c;c.save();c.translate(x,y);c.rotate(ang||0);c.scale(s||1,s||1);X.rr(-7,-12,14,25,3,'rgba(0,0,0,.3)');c.fillStyle='#1a1a1a';c.fillRect(-9,-9,3,6);c.fillRect(6,-9,3,6);c.fillRect(-9,4,3,6);c.fillRect(6,4,3,6);X.rr(-7.5,-13,15,25,4,X.lg(-7,0,7,0,[X.lt(col,1.35),col,X.lt(col,.6)]));X.rr(-5.5,-7,11,7,2,X.lg(0,-7,0,0,['#cfefff','#5a8ab0']));X.rr(-5,3,10,4,1.5,'#3a5a7a');c.fillStyle='rgba(255,255,255,.3)';c.fillRect(-6,-12,2,22);c.restore();};
 
-A.add({id:'skycab',name:'SKY CAB',cat:'CLASSICS',tags:'space taxi lander hover cab city',story:'NIGHT SHIFT FOR THE CITY\'S LAST FLYING CAB. EVERY FARE PAYS, EVERY CRASH COSTS.',how:'LEFT/RIGHT THRUST, HOLD A TO LIFT. LAND SOFTLY, PICK UP, FLY THEM TO THEIR PAD.',make(){
+A.add({id:'skycab',name:'SKY CAB',cat:'CLASSICS',tags:'space taxi lander hover cab city',story:'NIGHT SHIFT IN THE LAST FLYING CAB. EVERY FARE PAYS, EVERY CRASH COSTS.',how:'LEFT/RIGHT THRUST, HOLD A TO LIFT. LAND SOFTLY, PICK UP, FLY THEM TO THEIR PAD.',make(){
  /* pads are rooftops [x,top,w]; the building under a pad is solid. Land with vy<=1.6 or crash. Pad 2 has the fuel pump.
     A fare is worth more the sooner it lands; a soft touchdown adds a tip. After two fares an advert blimp drifts across. */
  const hash=(i,j)=>{let h=(i*374761393+j*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967296;};
