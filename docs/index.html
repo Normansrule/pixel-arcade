@@ -153,7 +153,7 @@ desktop/                the Electron desktop app</code></pre>
 <script>
 (function(){
  const tb=document.getElementById('themeBtn'),root=document.documentElement;
- const cur=()=>root.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+ const cur=()=>root.dataset.theme==='light'?'light':'dark';
  const lab=()=>tb.setAttribute('aria-label',cur()==='dark'?'Switch to light mode':'Switch to dark mode');
  tb.onclick=()=>{const t=cur()==='dark'?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('pxd_theme',t);}catch(e){}lab();};lab();
  // the page navigation marks the section you're reading
