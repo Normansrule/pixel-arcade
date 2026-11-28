@@ -247,20 +247,69 @@ A.add({id:'windowwash',name:'WINDOW WASHER',cat:'ACTION',tags:'skyscraper cleani
  return g;}});
 
 /* ================= BUS STOP ================= */
-A.add({id:'busstop',name:'BUS STOP',cat:'SIM',tags:'bus driver brake stop passengers',how:'RIGHT ACCELERATES, LEFT BRAKES. STOP WITH THE DOOR BY THE SIGN TO LET PEOPLE ON.',make(){
- const g={over:null,score:0},fx=X.fx(),DX=150;let bx=0,v=0,stop=420,still=0,lives=3,t=0,pax=0,board=0,look=0,stops=0;
- g.update=()=>{t++;const k=A.in(0);if(board){board--;if(board===0){stop=bx+500+rnd(400)+stops*10;look=ri(6);}return;}v=cl(v+(k.r?.05:0)-(k.l?.1:0)-.006,0,3.4);bx+=v;const dd=bx-stop;
-  if(v<.05&&Math.abs(dd)<40){still++;if(still>15){still=0;stops++;const e=Math.abs(dd),p=Math.max(5,40-Math.round(e));g.score+=p;pax+=3;board=60;S('coin');fx.pop(DX,140,(e<6?'PERFECT ':e<16?'NICE ':'OK ')+'+'+p,e<6?'#7dff9a':'#ffe27a');}}else still=0;
-  if(dd>60){lives--;S('lose');A.shake=4;fx.pop(DX,140,'MISSED THE STOP','#ff5a4a');stop=bx+500+rnd(400);look=ri(6);if(lives<=0){g.over='COMPLAINTS FROM THE TOWN';}}};
- g.draw=()=>{const c=A.c;X.cache('tf_bus2',()=>{const c=A.c;X.sky(['#4a90e0','#a8d0f0','#f4e8d8'],170);X.glow(280,46,60,'#fff4d0',.5);X.disc(280,46,11,'#fffaf0');cloud(60,40,1);cloud(230,30,.8);cloud(150,58,.55);c.fillStyle='rgba(150,170,200,.55)';c.beginPath();c.moveTo(0,150);for(let x=0;x<=W;x+=8){const u=x*.018;c.lineTo(x,112-22*(.5+.3*Math.sin(u+1)+.2*Math.sin(u*2.6)));}c.lineTo(W,150);c.fill();c.fillStyle='rgba(255,255,255,.6)';for(let x=0;x<=W;x+=8){const u=x*.018,y=112-22*(.5+.3*Math.sin(u+1)+.2*Math.sin(u*2.6));if(y<98)c.fillRect(x,y,8,2);}});X.skyline(150,'#a8b8d0',bx*.15,3,1);X.hills(170,8,'#8ab88a',bx*.3,.03,4);
-  for(let k=Math.floor(bx*.6/60)-1;k<Math.floor(bx*.6/60)+7;k++){const tx=k*60-bx*.6;if(hash(k,9)<.6)tree(tx,172,9+hash(k,2)*5,'#4a9a4a');else cottage(tx-14,172,28,22,['#e8d0a8','#c8b0c8'][k&1],'#a84a3a',1);}
-  X.rr(0,172,W,14,0,'#b8b8c0');X.vg(0,186,W,54,['#5a5a64','#4a4a54']);for(let i=-1;i<10;i++)X.rr(i*40-(bx%40),212,20,3,0,'#e8e8e8');
-  const sx=stop-bx+DX;if(sx>-60&&sx<W+60){X.rr(sx+6,124,3,50,0,'#5a5a64');X.disc(sx+7.5,124,9,'#3a8ad8');X.disc(sx+7.5,124,6,'#ffffff');T('B',sx+7.5,121,'#3a8ad8',1,'c');X.rr(sx+16,140,40,4,0,'#8a8a94');X.rr(sx+16,144,2,28,0,'#8a8a94');X.rr(sx+54,144,2,28,0,'#8a8a94');c.globalAlpha=.3;X.rr(sx+18,144,36,28,0,'#a8d8f0');c.globalAlpha=1;
-   if(!board)for(let q=0;q<3;q++){const L=LOOKS[(look+q)%6];hero(sx+24+q*12,174,{s:.75,top:L[0],bot:L[1],hat:L[2],hatC:L[3],style:L[4],seed:q+look,skin:SKIN[(q+look)%4],arm:q===0?-2.4:undefined,bob:0});}X.rr(sx-2,186,20,2,0,'#ffe27a');}
-  if(board){for(let q=0;q<3;q++){const p=Math.max(0,Math.min(1,(60-board-q*12)/18));if(p<1){const L=LOOKS[(look+q)%6];hero(sx+24+q*12-(sx+24+q*12-DX)*p,174,{s:.75,top:L[0],bot:L[1],hat:L[2],hatC:L[3],style:L[4],seed:q+look,st:A.t*.4,skin:SKIN[(q+look)%4]});}}}
-  const by=200,L0=DX-96;X.shadow(L0+60,by+2,64,4,.4);X.rr(L0,by-46,120,40,6,X.lg(0,by-46,0,by-6,['#ff6a4a','#e84a3a','#a82a1a']));X.rr(L0,by-46,120,6,4,'#ffffff');for(let w=0;w<5;w++){X.rr(L0+6+w*20,by-38,16,14,2,'#8ac8f0');if(w<Math.min(5,pax))X.disc(L0+14+w*20,by-28,4,SKIN[w%4]);}
-  X.rr(DX-12,by-38,14,30,1,board?'#2a2a3a':'#8ac8f0');X.rr(L0+112,by-38,8,16,2,'#c8e8f8');X.disc(L0+116,by-30,3,'#f2c29a');X.rr(L0,by-14,120,4,0,'#ffd84a');for(const wx of[L0+22,L0+98]){X.disc(wx,by-4,9,'#1a1a1a');X.disc(wx,by-4,4,'#8a8a94');}
-  X.rr(8,24,64,26,4,'rgba(0,0,0,.45)');X.meter(14,34,52,6,v/3.4,v>2.5?'#ff8a4a':'#7dff9a');T('SPEED',40,26,'#ffffff',1,'c');if(sx>DX)T((sx-DX|0)+' M',40,42,'#ffe27a',1,'c');
+A.add({id:'busstop',name:'BUS STOP',cat:'SIM',time:240,tags:'bus driver brake stop passengers traffic lights route',story:'MILO\'S FIRST DAY ON ROUTE 9. KEEP THE RIDERS SMILING FROM DAWN TILL THE LAMPS COME ON.',how:'RIGHT GAS, LEFT BRAKE. STOP THE DOOR AT THE SIGN. STOP AT RED LIGHTS. A HONKS.',make(){
+ /* round 37: dawn-to-night drive, riders who lurch when you brake hard, comfort multiplier, traffic lights, ducks, honk */
+ const g={over:null,score:0},fx=X.fx(),DX=150,BL=128,FR=26;
+ let bx=0,v=0,acc=0,stop=420,still=0,lives=3,t=0,riders=[],wait=3,board=0,alight=0,look=0,stops=0,comfort=1,honk=0,lights=[],ducks=null,lastStop=0,ring=0;
+ const PAL=[['#2a3a7a','#e8948a','#f8cca0'],['#4a90e0','#a8d0f0','#f4e8d8'],['#3a80e0','#90c8f0','#e8f4ff'],['#4a88d8','#b0d0e8','#f8e8c8'],['#3a3a8a','#e86a5a','#f8b060'],['#1a1a4a','#6a3a6a','#c86a5a'],['#05081a','#101a3a','#2a2a4a'],['#04060f','#0a1230','#1a2040']];
+ const phase=()=>Math.min(.999,t/(240*60)),night=()=>cl((phase()-.66)/.16,0,1);
+ const addLight=()=>{const lx=bx+300+rnd(Math.max(60,stop-bx-420));if(lx<stop-120)lights.push({x:lx,t:ri(240),ran:0});};
+ const setStop=()=>{stop=bx+540+rnd(380)+Math.min(200,stops*8);wait=1+ri(5);look=ri(6);if(Math.random()<.6)addLight();if(stops>=2&&Math.random()<.3)ducks={x:bx+260+rnd(Math.max(40,stop-bx-360)),p:0,go:0};};
+ g._ff=n=>{t+=n;};
+ const lightCol=l=>{const c=(l.t+t)%480;return c<240?0:c<300?1:2;};
+ g.update=()=>{t++;if(honk)honk--;if(ring)ring--;const k=A.in(0);
+  if(A.hit(0).a&&!honk){honk=24;S('jump');if(ducks)ducks.go=1;}
+  if(board){board--;if(board===0){for(let i=0;i<wait;i++)riders.push({look:(look+i)%6,ride:1+ri(4),seed:ri(99)});wait=0;setStop();}acc=0;}
+  else{const ov=v;v=cl(v+(k.r?.05:0)-(k.l?.11:0)-.006,0,3.4);acc=v-ov;bx+=v;
+   // hard braking or flooring it jolts the riders
+   if(riders.length){if(acc<-.075&&ov>.8){comfort=Math.max(0,comfort-.012);if(A.t%12===0)fx.pop(DX-40,120,'WHOA!','#ffb0a0');}else if(acc>.045&&ov<1.5&&k.r){comfort=Math.max(0,comfort-.002);}else comfort=Math.min(1,comfort+.0008);}
+   const dd=bx-stop;
+   if(v<.05&&Math.abs(dd)<40){still++;if(still>15){still=0;stops++;const e=Math.abs(dd),mul=.5+comfort,p=Math.round(Math.max(5,40-e)*mul)+Math.round(wait*6*mul);g.score+=p;lastStop=t;
+     const off=riders.filter(r=>--r.ride<=0).length;riders=riders.filter(r=>r.ride>0);alight=off;board=70;S('coin');fx.pop(DX,128,(e<6?'PERFECT ':e<16?'NICE ':'OK ')+'+'+p,e<6?'#7dff9a':'#ffe27a');if(off)fx.pop(DX-50,108,off+' OFF · THANKS!','#c8f0ff');}}
+   else still=0;
+   if(dd>60){lives--;S('lose');A.shake=4;fx.pop(DX,140,'MISSED THE STOP','#ff5a4a');comfort=Math.max(0,comfort-.2);setStop();if(lives<=0){g.over='COMPLAINTS FROM THE TOWN · '+stops+' STOPS';return;}}
+   // red lights: the bus nose must not cross the line on red
+   for(const l of lights){if(l.ran)continue;const nose=bx+FR,col=lightCol(l);if(nose>l.x&&nose-v<=l.x){if(col===2){l.ran=1;lives--;S('boom');A.shake=6;fx.flash('#ff2a2a',6);fx.pop(DX,130,'RAN A RED LIGHT!','#ff5a4a');if(lives<=0){g.over='RAN ONE RED TOO MANY · '+stops+' STOPS';return;}}else{l.ran=1;if(col===1){g.score+=5;fx.pop(DX+30,130,'JUST MADE IT','#ffe27a');}}}}
+   lights=lights.filter(l=>l.x>bx-400);
+   // ducks waddle across; honk hurries them
+   if(ducks){const nose=bx+FR,near=ducks.x-nose;if(near<180&&near>-20)ducks.p+=ducks.go?.02:.006;if(ducks.p<1&&nose>ducks.x-4&&nose-v<=ducks.x-4&&ducks.p>.05){lives--;S('lose');A.shake=4;fx.pop(DX,130,'QUACK! DUCKS FIRST','#ffcf3f');ducks.p=1.2;if(lives<=0){g.over='THE DUCKS COMPLAINED · '+stops+' STOPS';return;}}if(ducks.x<bx-300||ducks.p>1.3)ducks=null;}}};
+ // ---------- art ----------
+ const sky=ph=>{const c=A.c,P=PAL[ph],nf=ph>=6?1:ph===5?.5:0;X.sky(P,172);if(nf)X.stars(70,ph,0,0,120,nf);
+  const sa=ph/7,sx=30+sa*260,sy=110-Math.sin(sa*Math.PI)*84;if(ph<5){X.glow(sx,sy,70,ph===4||ph===0?'#ffb070':'#fff4d0',.55);X.disc(sx,sy,11,ph===4?'#ffd0a0':'#fffaf0');}else{X.glow(250,40,40,'#e0e8ff',.3);X.disc(250,40,8,'#f0f4ff');X.disc(253,38,7,P[0]);}
+  if(ph<6){cloud(60,40,1,ph>=4?'#f0b0a0':'#ffffff');cloud(230,30,.8,ph>=4?'#e8a0a0':'#ffffff');cloud(150,58,.55,ph>=4?'#f8c0a8':'#ffffff');}
+  c.fillStyle=ph>=5?'rgba(60,50,90,.6)':'rgba(150,170,200,.55)';c.beginPath();c.moveTo(0,150);for(let x=0;x<=W;x+=8){const u=x*.018;c.lineTo(x,112-22*(.5+.3*Math.sin(u+1)+.2*Math.sin(u*2.6)));}c.lineTo(W,150);c.fill();};
+ const person=(x,y,L,i,o)=>hero(x,y,Object.assign({s:.75,top:L[0],bot:L[1],hat:L[2],hatC:L[3],style:L[4],seed:i,skin:SKIN[i%4],bob:0},o||{}));
+ g.draw=()=>{const c=A.c,ph=Math.min(7,Math.floor(phase()*8)),nf=night();X.cache('tf_bus37_'+ph,()=>sky(ph));
+  X.skyline(150,nf>.3?'#2a3048':'#a8b8d0',bx*.15,3,nf>.3?'#ffd890':1);X.hills(170,8,nf>.3?'#2a4a3a':'#8ab88a',bx*.3,.03,4);
+  for(let k=Math.floor(bx*.6/60)-1;k<Math.floor(bx*.6/60)+7;k++){const tx=k*60-bx*.6;if(hash(k,9)<.6)tree(tx,172,9+hash(k,2)*5,nf>.3?'#2a5a3a':'#4a9a4a');else cottage(tx-14,172,28,22,['#e8d0a8','#c8b0c8'][k&1],'#a84a3a',nf>.2);}
+  if(nf>0){c.fillStyle='rgba(8,12,40,'+(.35*nf).toFixed(2)+')';c.fillRect(0,100,W,86);}
+  // pavement, kerb and road
+  X.rr(0,172,W,14,0,nf>.3?'#7a7a88':'#b8b8c0');for(let i=-1;i<18;i++)X.rr(i*20-(bx%20),172,1,14,0,'rgba(0,0,0,.12)');X.vg(0,186,W,54,nf>.3?['#2a2a34','#1e1e26']:['#5a5a64','#4a4a54']);for(let i=-1;i<10;i++)X.rr(i*40-(bx%40),212,20,3,0,nf>.3?'#b8b8a0':'#e8e8e8');
+  // street lamps (lit after dusk)
+  for(let k=Math.floor(bx/90)-1;k<Math.floor(bx/90)+5;k++){const lx=k*90-bx+40;X.rr(lx,128,2,46,0,'#3a3a44');X.rr(lx-6,126,10,3,1,'#3a3a44');if(nf>0){X.glow(lx-3,130,40,'#ffd890',.45*nf);c.fillStyle='rgba(255,216,144,'+(.12*nf).toFixed(2)+')';c.beginPath();c.moveTo(lx-6,130);c.lineTo(lx+10,186);c.lineTo(lx-22,186);c.closePath();c.fill();}X.disc(lx-3,130,2,nf>0?'#fff0c0':'#c8c8d0');}
+  // traffic lights
+  for(const l of lights){const x=l.x-bx+DX;if(x<-20||x>W+20)continue;const col=lightCol(l);X.rr(x-1,186,2,24,0,'#ffffff');X.rr(x+8,120,3,54,0,'#2a2a34');X.rr(x+3,102,13,30,3,'#1a1a22');['#ff3a3a','#ffcf3f','#3ddc84'].forEach((cc,n)=>{const on=(n===0&&col===2)||(n===1&&col===1)||(n===2&&col===0);X.disc(x+9.5,108+n*9,3.4,on?cc:'rgba(80,80,90,.8)');if(on)X.glow(x+9.5,108+n*9,12,cc,.6);});}
+  // ducks
+  if(ducks){const x=ducks.x-bx+DX,p=Math.min(1,ducks.p);for(let q=0;q<4;q++){const dy=176+p*60-q*7,dx=x-q*2,w=Math.sin(A.t*.4+q)*1;if(dy>240||dy<170)continue;X.ell(dx,dy,q?3.4:5,q?2.6:3.6,q?'#ffe27a':'#f4f2ec');X.disc(dx+(q?2.4:3.6),dy-2.4+w*.3,q?1.8:2.4,q?'#ffe27a':'#3a8a4a');X.poly([[dx+(q?4:5.6),dy-2.4],[dx+(q?6:8),dy-2],[dx+(q?4:5.6),dy-1.4]],'#ff9a30');}if(p<1&&p>0)T('QUACK',x,166,'#ffffff',1,'c');}
+  // the stop: shelter, sign and the waiting riders
+  const sx=stop-bx+DX;if(sx>-60&&sx<W+60){X.rr(sx+6,124,3,50,0,'#5a5a64');X.disc(sx+7.5,124,9,'#3a8ad8');X.disc(sx+7.5,124,6,'#ffffff');T('9',sx+7.5,121,'#3a8ad8',1,'c');X.rr(sx+16,138,44,5,1,'#6a6a78');X.rr(sx+16,143,2,29,0,'#8a8a94');X.rr(sx+58,143,2,29,0,'#8a8a94');c.globalAlpha=.3;X.rr(sx+18,143,40,29,0,'#a8d8f0');c.globalAlpha=1;if(nf>0)X.glow(sx+38,150,30,'#ffe0a0',.35*nf);
+   if(!board)for(let q=0;q<wait;q++){const L=LOOKS[(look+q)%6];person(sx+22+q*9,174,L,q+look,{arm:q===0&&bx>stop-300?-2.4:undefined,mood:A.t-lastStop>3000?'sad':'happy'});}X.rr(sx-4,186,24,2,0,'#ffe27a');T('STOP',sx+8,190,'#ffe27a',1,'c');}
+  if(board){for(let q=0;q<wait;q++){const p=Math.max(0,Math.min(1,(70-board-q*10)/16));if(p<1){const L=LOOKS[(look+q)%6];person(sx+22+q*9-(sx+22+q*9-DX)*p,174,L,q+look,{st:A.t*.4});}}
+   for(let q=0;q<alight;q++){const p=Math.max(0,Math.min(1,(70-board-q*10)/30));if(p>0&&p<1){const L=LOOKS[(q+3)%6];person(DX+p*60-q*4,174+p*2,L,q+20,{st:A.t*.4,d:-1});}}}
+  // the bus: body, lit windows, riders who lean with the brakes, Milo at the wheel
+  const by=200,L0=DX+FR-BL,lean=cl(-acc*30,-3,3);X.shadow(L0+BL/2,by+2,BL*.55,4,.45);
+  X.rr(L0,by-48,BL,42,6,X.lg(0,by-48,0,by-6,['#ff7a4a','#e84a3a','#a82a1a']));X.rr(L0,by-48,BL,7,4,'#ffffff');if(nf>0)X.rr(L0,by-48,BL,42,6,'rgba(20,10,40,'+(.3*nf).toFixed(2)+')');X.rr(L0+4,by-16,BL-8,3,1,'#ffd84a');T('ROUTE 9',L0+40,by-46,'#e84a3a',1,'c');
+  const seats=6;for(let w=0;w<seats;w++){const wx=L0+6+w*17;X.rr(wx,by-39,14,15,2,nf>.3?'#ffe6a8':'#8ac8f0');if(nf<=.3){c.fillStyle='rgba(255,255,255,.35)';c.fillRect(wx+2,by-38,3,13);}}
+  riders.slice(0,seats*2).forEach((r,n)=>{const w=n%seats,wx=L0+6+w*17+(n>=seats?9:4),L=LOOKS[r.look],hy=by-28-(n>=seats?1:0);c.save();c.beginPath();c.rect(L0+6+w*17,by-39,14,15);c.clip();X.disc(wx+lean+(n>=seats?0:0),hy,3.6,SKIN[r.seed%4]);X.ell(wx+lean,hy-2.6,3.8,2,L[2]?L[3]:'#3a2418');X.rr(wx-4+lean*.5,hy+3,8,6,2,L[0]);c.restore();});
+  X.rr(DX-2,by-40,15,32,1,board?'#2a2a3a':nf>.3?'#ffe6a8':'#8ac8f0');c.fillStyle='rgba(0,0,0,.35)';c.fillRect(DX+5,by-40,1,32);
+  X.rr(L0+BL-12,by-40,10,18,2,nf>.3?'#ffe6a8':'#c8e8f8');X.disc(L0+BL-7+lean*.4,by-31,3.4,'#c68a5e');X.ell(L0+BL-7+lean*.4,by-34,3.6,1.6,'#2a4a8a');
+  X.rr(L0+BL-2,by-14,4,5,1,'#fff6c0');if(nf>0){c.save();c.globalCompositeOperation='lighter';c.fillStyle=X.lg(L0+BL,0,L0+BL+90,0,['rgba(255,240,180,'+(.4*nf).toFixed(2)+')','rgba(255,240,180,0)']);c.beginPath();c.moveTo(L0+BL,by-14);c.lineTo(L0+BL+90,by-24);c.lineTo(L0+BL+90,by+6);c.closePath();c.fill();c.restore();}
+  if(acc<-.07&&v>.3){X.disc(L0+2,by-12,3,'#ff3a3a');X.glow(L0+2,by-12,10,'#ff3a3a',.6);}else X.disc(L0+2,by-12,2.4,'#a83a2a');
+  for(const wx of[L0+22,L0+BL-24]){X.disc(wx,by-4,9,'#1a1a1a');X.disc(wx,by-4,4,'#8a8a94');c.strokeStyle='#5a5a64';c.lineWidth=1;c.beginPath();const a=bx*.12;c.moveTo(wx+Math.cos(a)*4,by-4+Math.sin(a)*4);c.lineTo(wx-Math.cos(a)*4,by-4-Math.sin(a)*4);c.stroke();}
+  if(honk>12)T('HONK!',L0+BL+14,by-56,'#ffffff',1,'c');
+  // dashboard
+  X.rr(6,22,84,34,4,'rgba(0,0,0,.5)');X.meter(12,32,72,6,v/3.4,v>2.5?'#ff8a4a':'#7dff9a');A.text('SPEED',12,25,'#ffffff',1);const dd=sx-DX;A.text(dd>0?(dd|0)+' M TO STOP':'AT THE STOP',12,42,'#ffe27a',1);X.meter(12,49,72,4,comfort,comfort<.4?'#ff6a5a':'#8ad8ff');
+  A.text('RIDERS '+riders.length,W-6,25,'#ffffff',1,'r');A.text('SMILES x'+(.5+comfort).toFixed(1),W-6,34,comfort<.4?'#ff8a7a':'#8ad8ff',1,'r');
   fx.draw();X.bar('STOPS '+stops,String(g.score),'','#ffe27a','#ffe27a');hearts(lives,120);};
  return g;}});
 

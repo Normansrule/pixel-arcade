@@ -750,7 +750,7 @@ const goMCTS=(b0,v,ko0,hist,ms,lv)=>{const root={ch:[],N:0,W:0,un:shuf(goCands(b
   if(node.un.length){const mv=node.un.pop(),r=goPlay(b,mv,turn);if(r>=0){ko=goKo(b,mv,r,turn);const ch={ch:[],N:0,W:0,un:null,mv,who:turn};turn=3-turn;ch.un=shuf(goCands(b,turn,ko,null));node.ch.push(ch);node=ch;path.push(ch);}}
   const sc=goPlayout(b,turn,ko),win=sc>0?1:2;for(const n of path){n.N++;if(n.who===win)n.W++;}}
  if(!root.ch.length)return{mv:root.un[0]!==undefined?root.un[0]:-1,wr:.5};root.ch.sort((a,b)=>b.N-a.N);let pick=root.ch[0];if(lv===0&&root.ch.length>2&&Math.random()<.45)pick=root.ch[1+ri(Math.min(3,root.ch.length-1))];return{mv:pick.mv,wr:pick.W/pick.N,it};};
-A.add({id:'go7',name:'GO 7X7',cat:'BOARD',vs:1,warm:30,time:540,how:'PLACE STONES, SURROUND TO CAPTURE. B TWICE PASSES. TWO PASSES END IT. MOST AREA WINS.',make(){
+A.add({id:'go7',name:'GO 7X7',cat:'BOARD',vs:1,warm:30,time:540,tags:'go weiqi baduk igo stones territory',story:'SENSEI KAME HAS TAUGHT GO ON THIS MOUNTAIN FOR A HUNDRED YEARS. EARN HIS BOW.',how:'PLACE STONES, SURROUND TO CAPTURE. B TWICE PASSES. TWO PASSES END IT. MOST AREA WINS.',make(){
  const g=base();g.b=new Int8Array(49);g.hist=new Set([g.b.join('')]);g.ko=-1;g.caps=[0,0];g.c={x:3,y:3};g.last=-1;g.passes=0;g.pconf=0;g.msg='';g.mt=0;g.drop=null;
  const OX=26,OY=30,SP=28,cxy=i=>[OX+(i%7)*SP,OY+(i/7|0)*SP];
  const end=()=>{const a=goArea(g.b),d=a[1]-a[2]-KOMI;g.over=winT(g,d>0?0:1);g.msg='B '+a[1]+' - W '+a[2]+'+'+KOMI;g.fin=true;S('win');};
@@ -762,14 +762,43 @@ A.add({id:'go7',name:'GO 7X7',cat:'BOARD',vs:1,warm:30,time:540,how:'PLACE STONE
     if(r.mv<0||(g.passes>0&&ahead)||(r.wr<.03&&g.passes>0)||(ahead&&goSettled(g.b)&&r.wr>.85))pass();else place(r.mv);}return;}
   const I=inp(g,t);moveCur(I,g.c,7,7);if(I.mv){const X=Math.round((I.x-OX)/SP),Y=Math.round((I.y-OY)/SP);if(X>=0&&Y>=0&&X<7&&Y<7){g.c.x=X;g.c.y=Y;}}
   if(I.b){if(g.pconf){g.pconf=0;pass();}else{g.pconf=120;S('blip');}return;}if(I.a){const i=g.c.y*7+g.c.x;if(g.b[i]){S('lose');return;}place(i);}};
- g.draw=()=>{table('#18130d');const c=A.c,t=g.turn;frame(OX-18,OY-18,6*SP+36,6*SP+36,'walnut',5);wood(OX-18,OY-18,6*SP+36,6*SP+36,'kaya',27);c.strokeStyle='rgba(30,16,4,.85)';c.lineWidth=1;
+  /* round 37: a mountain tea room at dusk around the board, stone bowls for captures, Sensei Kame the tortoise */
+ const X=A.gx,petals=[];for(let k=0;k<14;k++)petals.push({x:Math.random()*W,y:Math.random()*H,s:.5+Math.random(),p:Math.random()*6});
+ const zen=()=>{X.cache('go7_zen37',()=>{const c=A.c;X.vg(0,0,W,H,['#2a1a12','#1e140e','#120c08']);
+   // tatami weave under the board
+   for(let y=0;y<H;y+=4){c.fillStyle=(y/4)%2?'rgba(200,180,110,.06)':'rgba(0,0,0,.08)';c.fillRect(0,y,W,2);}c.fillStyle='rgba(40,60,30,.5)';c.fillRect(0,118,W,3);
+   // shoji window: moon, mountain and bamboo through the paper
+   const sx=224,sy=4,sw=94,sh=92;X.rr(sx-2,sy-2,sw+4,sh+4,2,'#3a2414');X.vg(sx,sy,sw,sh,['#1a2440','#4a4a78','#c88a7a']);X.disc(sx+64,sy+28,13,'#fff2d8');X.glow(sx+64,sy+28,34,'#ffe0b0',.4);
+   X.poly([[sx,sy+sh],[sx+24,sy+50],[sx+44,sy+66],[sx+70,sy+44],[sx+sw,sy+70],[sx+sw,sy+sh]],'#2a2a48');X.poly([[sx+24,sy+50],[sx+30,sy+56],[sx+18,sy+58]],'#e8e8f4');
+   for(const bx of[sx+8,sx+16,sx+84]){c.fillStyle='rgba(20,40,20,.75)';c.fillRect(bx,sy,2.4,sh);for(let k=0;k<6;k++){c.fillRect(bx-1,sy+8+k*15,4.4,1.2);X.poly([[bx+2,sy+12+k*15],[bx+12,sy+8+k*15],[bx+4,sy+14+k*15]],'rgba(20,50,20,.7)');}}
+   c.fillStyle='rgba(255,240,220,.08)';c.fillRect(sx,sy,sw,sh);c.fillStyle='#3a2414';for(let k=1;k<3;k++){c.fillRect(sx+k*sw/3-1,sy,2,sh);}for(let k=1;k<4;k++)c.fillRect(sx,sy+k*sh/4-1,sw,2);
+   // paper lantern glow and a bonsai on its stand
+   X.glow(226,170,90,'#ffb060',.18);X.vignette(.45);});};
+ const bowl=(x,y,mat,n,lid)=>{const c=A.c;X.shadow(x,y+9,16,3.5,.45);X.ell(x,y+3,15,9,X.lg(x-15,0,x+15,0,['#6a3a1a','#c88a4a','#8a5a2a','#4a2a10']));X.ell(x,y-1,13,5,'#2a1608');
+   for(let k=0;k<Math.min(9,n);k++){const a=k*2.4,r=k?3+k*.6:0;piece(x+Math.cos(a)*r*1.4,y-2+Math.sin(a)*r*.5,3.4,mat,{flat:1});}
+   c.strokeStyle='rgba(255,220,170,.35)';c.lineWidth=.8;c.beginPath();c.ellipse(x,y-1,13,5,0,Math.PI*1.1,Math.PI*1.9);c.stroke();};
+ const kame=(x,y,mood,think)=>{const c=A.c,bob=Math.sin(A.t*.05)*.8;c.save();c.translate(x,y+bob);
+   X.ell(0,8,16,9,X.lg(0,0,0,16,['#6a8a4a','#3a5a2a']));for(let k=-1;k<=1;k++)X.ell(k*7,6,5,4,'rgba(30,50,20,.45)');X.ell(0,2,14,6,'rgba(150,190,110,.25)');
+   X.disc(0,-8,9,X.rg(-3,-11,1,0,-8,9,['#b8d890','#7aa05a','#4a7038']));X.ell(-10,6,4,2.4,'#7aa05a');X.ell(10,6,4,2.4,'#7aa05a');
+   c.strokeStyle='#2a1a10';c.lineWidth=.8;c.beginPath();c.arc(-3.5,-9,2.6,0,6.283);c.arc(3.5,-9,2.6,0,6.283);c.moveTo(-1,-9);c.lineTo(1,-9);c.stroke();
+   if(think){c.fillStyle='#1a1008';c.fillRect(-4.5,-9.4,2,.8);c.fillRect(2.5,-9.4,2,.8);}else{X.disc(-3.5,-9,1,'#1a1008');X.disc(3.5,-9,1,'#1a1008');}
+   c.fillStyle='#2a1a10';if(mood>0){c.beginPath();c.arc(0,-4.5,2,.2,Math.PI-.2);c.stroke();}else if(mood<0)c.fillRect(-2,-3.5,4,.8);else c.fillRect(-1.5,-4,3,.7);
+   X.poly([[-2,-1],[2,-1],[0,6]],'#f4f2ec');c.restore();};
+ const side=()=>{const c=A.c,a=goArea(g.b),x=228,w=88,think=isCPU(g,g.turn)&&!g.over,me=A.two?1:0;
+   for(const s of[1,0]){const y=s?100:166,on=!g.over&&g.turn===s,col=s?'#f4f2ec':'#2fd6c3';X.rr(x,y,w,s?62:60,4,'rgba(18,10,6,.82)');X.rrs(x+.5,y+.5,w-1,(s?62:60)-1,4,on?col:'rgba(255,220,170,.25)',on?1.4:1);
+    const tx=s&&!A.two?x+38:x+6;T(nm(g,s),tx,y+5,on?K.w:'#b8a890',1);T('AREA '+a[s+1],tx,y+15,'#e8dcc0',1);if(s)T('+'+KOMI+' KOMI',tx,y+24,'#b8a890',1);T('CAPS '+g.caps[s],tx,y+(s?33:24),'#b8a890',1);bowl(x+w-18,y+(s?44:40),s?'slate':'shell',g.caps[s],0);
+    if(on&&isCPU(g,s))for(let d=0;d<3;d++){const ph=((A.t>>3)-d)%3===0;disc(x+w-20+d*5,y+8,ph?1.8:1.2,ph?K.c:'rgba(47,214,195,.4)');}}
+   if(!A.two){kame(250,128,g.over?(/CPU/.test(g.over)?1:-1):g.mt&&/CAPTURED/.test(g.msg)?(g.turn===0?1:-1):0,think);A.text('SENSEI KAME',254,152,'#c8e0a8',1,'c');}
+   const lines=[[g.over?g.msg:g.mt?g.msg:'',g.over?K.c:K.y],[g.pconf?'B AGAIN TO PASS':'',K.r],[g.passes&&!g.over?'OPPONENT PASSED':'',K.o]].filter(l=>l[0]);
+   lines.forEach((l,k)=>{const tw=String(l[0]).length*4+10;X.rr(272-tw/2,226-k*11,tw,10,3,'rgba(0,0,0,.6)');T(l[0],272,228-k*11,l[1],1,'c');});
+   for(const p of petals){p.y+=.25*p.s;p.x+=Math.sin(A.t*.02+p.p)*.3;if(p.y>H){p.y=-4;p.x=Math.random()*W;}c.save();c.translate(p.x,p.y);c.rotate(A.t*.02+p.p);X.ell(0,0,2*p.s,1.1*p.s,'rgba(255,190,210,.75)');c.restore();}};
+ g.draw=()=>{zen();const c=A.c,t=g.turn;frame(OX-18,OY-18,6*SP+36,6*SP+36,'walnut',5);wood(OX-18,OY-18,6*SP+36,6*SP+36,'kaya',27);c.strokeStyle='rgba(30,16,4,.85)';c.lineWidth=1;
   for(let k=0;k<7;k++){c.beginPath();c.moveTo(OX+k*SP+.5,OY);c.lineTo(OX+k*SP+.5,OY+6*SP);c.stroke();c.beginPath();c.moveTo(OX,OY+k*SP+.5);c.lineTo(OX+6*SP,OY+k*SP+.5);c.stroke();}c.lineWidth=1.6;c.strokeRect(OX,OY,6*SP,6*SP);
   for(const i of[24,16,18,30,32])disc(cxy(i)[0]+.5,cxy(i)[1]+.5,i===24?2.6:2,'#2a1606');
   if(g.fin){const seen=new Uint8Array(49);for(let i=0;i<49;i++){if(g.b[i]||seen[i])continue;const st=[i],reg=[];seen[i]=1;let touch=0;while(st.length){const q=st.pop();reg.push(q);for(const k of GNB[q]){if(!g.b[k]){if(!seen[k]){seen[k]=1;st.push(k);}}else touch|=g.b[k];}}if(touch===1||touch===2)for(const q of reg){const[x,y]=cxy(q);c.fillStyle=touch===1?'#141418':'#f8f6f0';c.fillRect(x-4,y-4,8,8);}}}
   for(let i=0;i<49;i++){const v=g.b[i];if(!v)continue;const[x,y]=cxy(i);const dr=g.drop&&g.drop.i===i?(8-g.drop.k)*.9:0;piece(x,y-dr,12.6+dr*.08,v===1?'slate':'shell');if(i===g.last)ring2(x,y-dr,5,v===1?'#ffffff':'#202020',1.5);}
   const hum=!isCPU(g,t)&&!g.over;if(hum){const i=g.c.y*7+g.c.x,[x,y]=cxy(i);if(!g.b[i]){c.globalAlpha=.4;piece(x,y,12.6,t?'shell':'slate',{flat:1});c.globalAlpha=1;}ring2(x,y,14.5,t?K.p:K.c,2);}
-  const a=goArea(g.b);panel(g,{mat:['slate','shell'],stat:[0,1].map(o=>'AREA '+a[o+1]+(o?' +'+KOMI:'')),stat2:[0,1].map(o=>'CAPTURED '+g.caps[o]),
-   lines:[[g.over?g.msg:g.mt?g.msg:'',g.over?K.c:K.y],[g.pconf?'B AGAIN TO PASS':hum?'A PLACES A STONE':'',g.pconf?K.r:K.gr],[hum&&!g.pconf?'B B = PASS':'',K.gr],['KOMI '+KOMI+' TO WHITE',K.gr],[g.passes&&!g.over?'OPPONENT PASSED':'',K.o]]});};
+  side();};
  return g;}});
 
 /* ================= AMAZONS (8x8, four amazons each) ================= */
