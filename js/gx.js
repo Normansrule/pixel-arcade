@@ -9,6 +9,11 @@ const lg=(x0,y0,x1,y1,cols)=>{const c=A.c,g=c.createLinearGradient&&c.createLine
 const rg=(x,y,r0,x1,y1,r1,cols)=>{const c=A.c,g=c.createRadialGradient&&c.createRadialGradient(x,y,Math.max(0,r0),x1,y1,Math.max(.01,r1));return ok(g)?stops(g,cols):cols[0];};
 const fr=(x,y,w,h,f)=>{const c=A.c;c.fillStyle=f;c.fillRect(x,y,w,h);};
 const rrp=(x,y,w,h,r)=>{const c=A.c;r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();};
+/* cached radial sprites (64px) for glow and soft shadows; a falloff is a list of [stop, alpha] */
+const GLP=[[0,1],[.18,.82],[.42,.5],[.68,.2],[1,0]],SHP=[[0,1],[.45,.82],[.75,.36],[1,0]],SC=new Map();
+function spr(col,fall){const key=col+(fall===GLP?'g':'s');let s=SC.get(key);if(s!==undefined)return s;if(SC.size>160)SC.clear();s=null;
+ if(typeof document!=='undefined'){try{s=document.createElement('canvas');s.width=s.height=64;const x=s.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32),c=hx(col);fall.forEach(f=>g.addColorStop(f[0],'rgba('+c[0]+','+c[1]+','+c[2]+','+f[1]+')'));x.fillStyle=g;x.fillRect(0,0,64,64);}catch(e){s=null;}}
+ SC.set(key,s);return s;}
 const X={hx,lt,rgba,lg,rg,
  vg:(x,y,w,h,cols)=>fr(x,y,w,h,lg(0,y,0,y+h,cols)),
  hg:(x,y,w,h,cols)=>fr(x,y,w,h,lg(x,0,x+w,0,cols)),
@@ -16,12 +21,22 @@ const X={hx,lt,rgba,lg,rg,
  rr:(x,y,w,h,r,f)=>{rrp(x,y,w,h,r);A.c.fillStyle=f;A.c.fill();},
  rrs:(x,y,w,h,r,s,lw)=>{rrp(x,y,w,h,r);A.c.strokeStyle=s;A.c.lineWidth=lw||1;A.c.stroke();},
  ell:(x,y,rx,ry,f,rot)=>{const c=A.c;c.fillStyle=f;c.beginPath();if(c.ellipse)c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot||0,0,6.2832);c.fill();},
- shadow:(x,y,rx,ry,a)=>X.ell(x,y,rx,ry,'rgba(0,0,0,'+(a===undefined?.3:a)+')'),
+ /* contact shadow: a soft-edged ellipse from a cached sprite (flat on GFX off or without a canvas) */
+ shadow:(x,y,rx,ry,a)=>{a=a===undefined?.3:a;const c=A.c,s=A.gfx!=='off'&&spr('#000000',SHP);if(!s||!c.drawImage||rx<=0||ry<=0){X.ell(x,y,rx,ry,'rgba(0,0,0,'+a+')');return;}const sm=c.imageSmoothingEnabled,ga=c.globalAlpha;c.imageSmoothingEnabled=true;c.globalAlpha=ga*Math.min(1,a*1.25);c.drawImage(s,x-rx*1.2,y-ry*1.2,rx*2.4,ry*2.4);c.globalAlpha=ga;c.imageSmoothingEnabled=sm;},
+ /* soft drop shadow under a rounded box (panels, cards, platforms): three stacked translucent layers */
+ soft:(x,y,w,h,r,a,dy)=>{a=a===undefined?.35:a;dy=dy===undefined?2:dy;const c=A.c,ga=c.globalAlpha;for(let i=0;i<3;i++){c.globalAlpha=ga*a*(.45-i*.12);X.rr(x-i,y+dy-i+1,w+i*2,h+i*2,(r||0)+i,'#000');}c.globalAlpha=ga;},
+ /* moving highlight band across a box (buttons, meters, metal); t is usually A.t */
+ sheen:(x,y,w,h,t,a)=>{const c=A.c;if(A.gfx==='off'||w<=2)return;const p=((t||0)*1.6)%(w+60)-30;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle=lg(x+p-10,0,x+p+10,0,['rgba(255,255,255,0)','rgba(255,255,255,'+(a||.22)+')','rgba(255,255,255,0)']);c.fillRect(x+p-10,y,20,h);c.restore();},
+ /* rim light: a thin bright crescent on the side of a round shape away from the key light */
+ rim:(x,y,r,col,a)=>{const c=A.c;if(r<2)return;c.strokeStyle=col?rgba(col,a===undefined?.55:a):'rgba(255,255,255,'+(a===undefined?.35:a)+')';c.lineWidth=Math.max(.6,r*.12);c.beginPath();c.arc(x,y,r*.86,.15,1.55);c.stroke();},
  disc:(x,y,r,f)=>{const c=A.c;c.fillStyle=f;c.beginPath();c.arc(x,y,Math.max(.1,r),0,6.2832);c.fill();},
  /* glossy sphere: base color, rim shade, specular dot */
- orb:(x,y,r,col,spec)=>{r=Math.max(.6,r);X.disc(x,y,r,rg(x-r*.35,y-r*.4,r*.05,x,y,r,[lt(col,1.55),col,lt(col,.45)]));if(spec!==0&&r>2.5)X.ell(x-r*.33,y-r*.42,r*.32,r*.2,'rgba(255,255,255,.75)',-.5);},
+ orb:(x,y,r,col,spec)=>{r=Math.max(.6,r);X.disc(x,y,r,rg(x-r*.35,y-r*.4,r*.05,x,y,r,[lt(col,1.55),col,lt(col,.45)]));if(r>3.5&&A.gfx!=='off')X.ell(x+r*.12,y+r*.6,r*.52,r*.18,rgba(lt(col,1.7),.22));if(spec!==0&&r>2.5)X.ell(x-r*.33,y-r*.42,r*.32,r*.2,'rgba(255,255,255,.75)',-.5);if(spec!==0&&r>5)X.disc(x-r*.48,y-r*.5,r*.07,'rgba(255,255,255,.9)');},
  /* soft additive glow */
- glow:(x,y,r,col,a)=>{const c=A.c,o=c.globalCompositeOperation;c.globalCompositeOperation='lighter';X.disc(x,y,r,rg(x,y,0,x,y,r,[rgba(col,a===undefined?.55:a),rgba(col,0)]));c.globalCompositeOperation=o||'source-over';},
+ /* soft additive glow, drawn from a cached sprite per colour with a smooth (not conical) falloff */
+ glow:(x,y,r,col,a)=>{const c=A.c,o=c.globalCompositeOperation;a=a===undefined?.55:a;c.globalCompositeOperation='lighter';const s=r>.5&&A.gfx!=='off'&&c.drawImage&&spr(col,GLP);
+  if(s){const sm=c.imageSmoothingEnabled,ga=c.globalAlpha;c.imageSmoothingEnabled=true;c.globalAlpha=ga*Math.min(1,a*1.12);c.drawImage(s,x-r,y-r,r*2,r*2);c.globalAlpha=ga;c.imageSmoothingEnabled=sm;}
+  else X.disc(x,y,r,rg(x,y,0,x,y,r,[rgba(col,a),rgba(col,0)]));c.globalCompositeOperation=o||'source-over';},
  /* beveled glossy block (bricks, tiles, platforms) */
  block:(x,y,w,h,col,r)=>{r=r===undefined?Math.min(3,w/4,h/4):r;X.rr(x,y,w,h,r,lg(0,y,0,y+h,[lt(col,1.35),col,lt(col,.62)]));const c=A.c;c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x+r,y+1,w-2*r,Math.max(1,h*.22));c.fillStyle='rgba(0,0,0,.25)';c.fillRect(x+r,y+h-1.2,w-2*r,1.2);X.rrs(x+.5,y+.5,w-1,h-1,r,'rgba(0,0,0,.35)',1);},
  /* gem / crystal cell */
@@ -37,11 +52,11 @@ const X={hx,lt,rgba,lg,rg,
  vignette:(a)=>fr(0,0,W,H,rg(W/2,H/2,H*.35,W/2,H/2,H*.95,['rgba(0,0,0,0)','rgba(0,0,0,'+(a||.45)+')'])),
  grid:(y0,col,off,n)=>{const c=A.c;c.strokeStyle=col;c.lineWidth=.6;c.beginPath();for(let i=-12;i<=12;i++){c.moveTo(160+i*8,y0);c.lineTo(160+i*60,H);}for(let j=0;j<(n||10);j++){const t=((j+((off||0)%1))/(n||10)),yy=y0+(H-y0)*t*t;c.moveTo(0,yy);c.lineTo(W,yy);}c.stroke();},
  /* HUD panel + outlined text */
- panel:(x,y,w,h,acc)=>{X.rr(x,y,w,h,3,lg(0,y,0,y+h,['rgba(30,24,70,.82)','rgba(8,6,24,.86)']));X.rrs(x+.5,y+.5,w-1,h-1,3,acc?rgba(acc,.7):'rgba(255,255,255,.18)',1);A.c.fillStyle='rgba(255,255,255,.12)';A.c.fillRect(x+3,y+1,w-6,1);},
+ panel:(x,y,w,h,acc)=>{if(A.gfx!=='off')X.soft(x,y,w,h,3,.4,1.5);X.rr(x,y,w,h,3,lg(0,y,0,y+h,['rgba(30,24,70,.82)','rgba(8,6,24,.86)']));X.rrs(x+.5,y+.5,w-1,h-1,3,acc?rgba(acc,.7):'rgba(255,255,255,.18)',1);A.c.fillStyle='rgba(255,255,255,.12)';A.c.fillRect(x+3,y+1,w-6,1);},
  ot:(s,x,y,col,sc,al)=>{const c=A.c,a=c.globalAlpha;c.globalAlpha=a*.8;for(const d of[[-1,0],[1,0],[0,-1],[0,1]])A.text(s,x+d[0],y+d[1],'#000000',sc,al,1);c.globalAlpha=a;A.text(s,x,y,col,sc,al,1);},
  /* top HUD bar: left text, right text, centre text */
- bar:(l,r,m,lc,rc)=>{fr(0,0,W,17,lg(0,0,0,17,['rgba(10,6,30,.92)','rgba(10,6,30,.55)']));fr(0,17,W,1,'rgba(255,255,255,.12)');if(l!==undefined&&l!=='')A.text(l,6,4,lc||A.K.y,2);if(r!==undefined&&r!=='')A.text(r,W-6,4,rc||A.K.w,2,'r');if(m)A.text(m,W/2,6,A.K.c,1,'c');},
- meter:(x,y,w,h,f,col,bg)=>{f=Math.max(0,Math.min(1,f||0));X.rr(x,y,w,h,h/2,bg||'rgba(0,0,0,.55)');if(f>0)X.rr(x+1,y+1,(w-2)*f,h-2,(h-2)/2,lg(0,y,0,y+h,[lt(col,1.5),col,lt(col,.65)]));A.c.fillStyle='rgba(255,255,255,.25)';A.c.fillRect(x+2,y+1,Math.max(0,(w-4)*f),1);},
+ bar:(l,r,m,lc,rc)=>{fr(0,0,W,17,lg(0,0,0,17,['rgba(10,6,30,.92)','rgba(10,6,30,.55)']));if(A.gfx!=='off'){fr(0,18,W,4,lg(0,18,0,22,['rgba(0,0,0,.28)','rgba(0,0,0,0)']));fr(0,17,W,1,lg(0,0,W,0,['rgba(255,255,255,.04)','rgba(255,255,255,.3)','rgba(255,255,255,.04)']));}else fr(0,17,W,1,'rgba(255,255,255,.12)');if(l!==undefined&&l!=='')A.text(l,6,4,lc||A.K.y,2);if(r!==undefined&&r!=='')A.text(r,W-6,4,rc||A.K.w,2,'r');if(m)A.text(m,W/2,6,A.K.c,1,'c');},
+ meter:(x,y,w,h,f,col,bg)=>{f=Math.max(0,Math.min(1,f||0));X.rr(x,y,w,h,h/2,bg||'rgba(0,0,0,.55)');if(f>0)X.rr(x+1,y+1,(w-2)*f,h-2,(h-2)/2,lg(0,y,0,y+h,[lt(col,1.5),col,lt(col,.65)]));A.c.fillStyle='rgba(255,255,255,.25)';A.c.fillRect(x+2,y+1,Math.max(0,(w-4)*f),1);if(f>.02&&h>=3)X.sheen(x+1,y+1,(w-2)*f,h-2,A.t,.28);},
  heart:(x,y,s,col)=>{s=s||1;X.disc(x-2*s,y,2.3*s,col||'#ff4f6d');X.disc(x+2*s,y,2.3*s,col||'#ff4f6d');X.poly([[x-4.2*s,y+.6*s],[x+4.2*s,y+.6*s],[x,y+5*s]],col||'#ff4f6d');A.c.fillStyle='rgba(255,255,255,.6)';A.c.fillRect(x-3*s,y-1.2*s,1.2*s,1.2*s);},
  /* textures */
  turf:(x,y,w,h,c1,c2,band,vert)=>{fr(x,y,w,h,c1);A.c.fillStyle=c2;band=band||16;if(vert){for(let i=0;i<w;i+=band*2)A.c.fillRect(x+i,y,Math.min(band,w-i),h);}else for(let i=0;i<h;i+=band*2)A.c.fillRect(x,y+i,w,Math.min(band,h-i));},

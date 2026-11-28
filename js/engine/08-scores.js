@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const A=window.A,E=A._e,{W,H,K}=A;
-E.getHS=getHS;E.setHS=setHS;
+E.getHS=getHS;E.setHS=setHS;E.getLast=getLast;E.setLast=setLast;
 /* ---------- profile (GitHub username, local), tokens, leaderboard via GitHub issues ---------- */
 const REPO='Normansrule/pixel-arcade';
 A.profile=(()=>{const z={user:'',tokens:0,played:0,wins:0};let p=null;try{p=JSON.parse(localStorage.getItem('pxd_profile'));}catch(e){}if(!p||typeof p!=='object')return z;// stored data is checked too: a damaged or edited profile must not break the hub
@@ -16,4 +16,7 @@ A.submitScore=(g)=>{const u=A.profile.user;const title=`[score] ${E.cur.id} ${g.
 A.leaderboard=async id=>{const r=await fetch('https://api.github.com/search/issues?q='+encodeURIComponent('repo:'+REPO+' in:title "[score] '+id+' "')+'&per_page=50');if(!r.ok)throw new Error('GitHub API '+r.status);const j=await r.json();const rows=[];for(const it of j.items||[]){const m=/^\[score\]\s+(\S+)\s+(-?\d+)/.exec(it.title);if(!m||m[1]!==id)continue;const u=it.user||{};if(!/^[A-Za-z0-9-]{1,39}$/.test(u.login||'')||!/^https:\/\/github\.com\//.test(it.html_url||'')||!Number.isFinite(+m[2]))continue;rows.push({user:u.login,avatar:/^https:\/\/avatars\.githubusercontent\.com\//.test(u.avatar_url||'')?u.avatar_url:'',score:+m[2],url:it.html_url,date:String(it.created_at||'').slice(0,10)});}const low=!!E.cur&&E.cur.low;rows.sort((a,b)=>low?a.score-b.score:b.score-a.score);const seen=new Set();return rows.filter(r=>!seen.has(r.user)&&seen.add(r.user)).slice(0,10);};
 function getHS(){try{const v=localStorage.getItem(hsKey());return v===null?null:+v;}catch(e){return null;}}
 function setHS(v){try{localStorage.setItem(hsKey(),v);}catch(e){}}
+// the previous round's score, shown on the results card next to the best
+function getLast(){try{const v=localStorage.getItem(hsKey().replace('pxd_hs_','pxd_last_'));return v===null||!isFinite(+v)?null:+v;}catch(e){return null;}}
+function setLast(v){try{localStorage.setItem(hsKey().replace('pxd_hs_','pxd_last_'),v);}catch(e){}}
 })();
