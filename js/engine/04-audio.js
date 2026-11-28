@@ -24,6 +24,17 @@ A.sfx=n=>{if(n==='boom'&&!A.silent)A.shake=8;if(E.mute||A.silent)return;const s=
    if(!bk)bk=window.PASFX.bank(ac,'sfx/').want(...Object.keys(SFX));
    if(bk.play(n,mix,{vol:VOL[n]}))return;}
   synth(s);}catch(e){}};
+// cabinet shell sounds (countdown, results count-up, stars, stamps): a recorded take in STUDIO style when it has
+// loaded, else a short synth voice. o.rate shifts the pitch (the count-up ticks climb), o.vol scales the level.
+const SH={tick:['hover',.16,[1500,.02,'square',.02,0]],ding:['coin',.34,[1320,.16,'triangle',.07,660]],stamp:['thud',.7,[120,.2,'sawtooth',.11,-70]],
+ ready:['toggle',.32,[523,.09,'square',.045,0]],go:['power',.5,[784,.22,'square',.06,392]],whoosh:['open',.26,[300,.16,'triangle',.05,500]],nav:['hover',.2,[900,.03,'square',.025,0]]};
+E.ss=(n,o)=>{if(E.mute||A.silent)return;const d=SH[n];if(!d)return;o=o||{};
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended'&&ac.resume)ac.resume();
+  if(A.sfxStyle!=='retro'&&window.PASFX){
+   if(!mix){const c=ac.createDynamicsCompressor();c.threshold.value=-16;c.ratio.value=4;c.connect(ac.destination);mix=ac.createGain();mix.gain.value=.8;mix.connect(c);}
+   if(!bk)bk=window.PASFX.bank(ac,'sfx/').want(...Object.keys(SFX));if(!E.ssWant){E.ssWant=1;bk.want('hover','coin','thud','toggle','power','open');}
+   if(bk.play(d[0],mix,{vol:d[1]*(o.vol==null?1:o.vol),rate:o.rate||1,jit:.02}))return;}
+  const s=d[2].slice();s[0]*=o.rate||1;s[3]*=o.vol==null?1:o.vol;synth(s);}catch(e){}};
 // interface sounds for the hub (cartridge insert, hover ticks, back): recorded takes only, quiet, and only after the
 // visitor has clicked or pressed something (browsers keep audio locked until then)
 const uiLast={};

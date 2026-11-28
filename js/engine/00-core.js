@@ -10,5 +10,7 @@ const K=A.K;
 A.add=g=>{try{const s=document.currentScript&&document.currentScript.src;if(s)g.src=s.replace(/^.*?(games\/[^?#]+).*$/,'$1');}catch(_){}A.games.push(g);};
 A.rnd=n=>Math.random()*n;A.ri=n=>Math.random()*n|0;A.clamp=(v,a,b)=>v<a?a:v>b?b:v;
 A.win=i=>i===0?'PLAYER 1 WINS!':A.cpu?'CPU WINS!':'PLAYER 2 WINS!';
+/* reduced motion: shake, intro wipes and celebrations are toned down when the visitor asks for less motion */
+try{A.rm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}catch(e){A.rm=false;}
 A.nm=i=>i===0?'P1':A.cpu?'CPU':'P2';
 })();

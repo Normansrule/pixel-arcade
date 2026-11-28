@@ -2,26 +2,38 @@
 (function(){
 'use strict';
 const A=window.A,E=A._e,{W,H,K}=A;
-E.syncGfx=syncGfx;
+E.syncGfx=syncGfx;E.step=()=>step();E.render=()=>render();
 
-function step(){E.poll();if(E.netIn)E.netIn();A.t++;E.sT++;const h=E.hitS[0];
+function step(){E.poll();if(E.netIn)E.netIn();E.sT++;const h=E.hitS[0];
+ /* READY / GO: the round waits (game, clock and A.t frozen) until the beat runs out */
+ if(E.state==='play'&&!E.paused&&E.cd>0){E.cd--;if(E.cd===E.CD-1&&E.ss)E.ss('ready');if(E.cd===0){E.goT=1;if(E.ss)E.ss('go');}return;}
+ A.t++;
  if(E.state==='title'){if(h.u||h.d){E.sel^=1;A.sfx('blip');}if(E.cur.vs&&E.sel===0){if(h.l&&A.lvl>0){A.lvl--;A.sfx('blip');}if(h.r&&A.lvl<2){A.lvl++;A.sfx('blip');}}if(h.a){A.sfx('coin');E.start();}}
- else if(E.state==='play'){if(E.paused){E.pT++;return;}E.pT=0;if(A.t>50&&E.howEnd>A.t+14&&E.N.some(n=>E.held[0][n]))E.howEnd=A.t+14;const s0=E.g.score;E.g.update();A.fxStep();if(!E.g.over&&E.clock>0){E.clock--;if(E.clock<=600&&E.clock%60===0&&E.clock>0&&!A.silent)A.sfx('blip');if(E.clock===0){E.g.over=E.cur.vs?(E.g.timeUp?E.g.timeUp():'TIME UP · DRAW'):'TIME UP';E.g.timeout=true;}}
+ else if(E.state==='play'){if(E.paused){E.pT++;if(E.pauseNav){const h1=A.two?E.hitS[1]:{};E.pauseNav({u:h.u||h1.u,d:h.d||h1.d,a:h.a||h1.a});}return;}E.pT=0;if(E.goT>0&&++E.goT>28)E.goT=0;if(A.t>50&&E.howEnd>A.t+14&&E.N.some(n=>E.held[0][n]))E.howEnd=A.t+14;const s0=E.g.score;E.g.update();A.fxStep();if(!E.g.over&&E.clock>0){E.clock--;if(E.clock<=600&&E.clock%60===0&&E.clock>0&&!A.silent)A.sfx('blip');if(E.clock===0){E.g.over=E.cur.vs?(E.g.timeUp?E.g.timeUp():'TIME UP · DRAW'):'TIME UP';E.g.timeout=true;}}
   if(!E.cur.vs&&typeof E.g.score==='number'&&E.g.score>s0&&!A.silent){const d=E.g.score-s0;if(d>=5||A.t%6===0&&A.t-(E.popT||-99)>=36){if(d<5)E.popT=A.t;const near=A.t-E.lastB.t<=2,px=near?A.clamp(E.lastB.x,24,W-24):W/2+A.rnd(60)-30,py=near?A.clamp(E.lastB.y-10,34,H-20):54;A.fx.push({txt:'+'+d,x:px,y:py,vx:0,vy:near?-.45:-.3,t:40,c:d>=50?K.y:K.w,g:0,pop:1});}}
-  if(E.g.over){E.overT=0;E.sT=0;E.record=false;A.award(E.g);if(E.isWin(E.g.over))A.confetti();if(E.hot){E.ts[E.turn]=E.g.score;E.state=E.turn===0?'swap':'over';}else{E.state='over';if(!E.cur.vs){const b=E.getHS();if(b===null||(E.cur.low?E.g.score<b:E.g.score>b)){if(!(E.cur.low&&E.g.lost)){E.setHS(E.g.score);E.record=true;}}}}A.sfx(E.record||/WIN|CLEAR/.test(E.g.over)?'win':'lose');}}
- else if(E.state==='swap'){E.overT++;if(E.overT>30&&h.a){E.turn=1;E.begin();}}
- else if(E.state==='over'){E.overT++;A.fxStep();if(E.overT>30&&h.a&&!(E.onAgain&&E.onAgain())){if(E.hot){E.turn=0;E.ts=[0,0];}E.begin();}}
+  if(E.g.over){E.overT=0;E.sT=0;E.record=false;E.rF=0;E.goT=0;const tok0=A.profile.tokens;A.award(E.g);const won=E.isWin(E.g.over);let prev=null,last=null;
+   if(E.hot){E.ts[E.turn]=E.g.score;E.state=E.turn===0?'swap':'over';}
+   else{E.state='over';if(!E.cur.vs){prev=E.getHS();last=E.getLast?E.getLast():null;if(prev===null||(E.cur.low?E.g.score<prev:E.g.score>prev)){if(!(E.cur.low&&E.g.lost)){E.setHS(E.g.score);E.record=true;}}if(E.setLast&&typeof E.g.score==='number'&&isFinite(E.g.score))E.setLast(E.g.score);}}
+   E.res=E.mkRes?E.mkRes({prev,last,won,tok0}):null;
+   if(won)A.confetti();A.sfx(E.record||/WIN|CLEAR/.test(E.g.over)?'win':'lose');}}
+ else if(E.state==='swap'){E.overT++;A.fxStep();if(E.resStep)E.resStep();if(E.overT>30&&h.a){E.turn=1;E.begin();}}
+ else if(E.state==='over'){E.overT++;A.fxStep();if(E.resStep)E.resStep();if(E.resNav&&E.rBtns&&E.rBtns.length)E.resNav(h);else if(E.overT>30&&h.a&&!(E.onAgain&&E.onAgain())){if(E.hot){E.turn=0;E.ts=[0,0];}E.begin();}}
 }
 function crtFx(){if(crtOn>0){crtOn--;A.c.globalAlpha=Math.pow(crtOn/crtMax,1.6);A.c.fillStyle='#000';A.c.fillRect(0,0,W,H);A.c.globalAlpha=1;}}
 let crtEl=null;
 function render(){E.hits=[];
  if(E.state==='title'){bloom(false);E.drawTitle();E.toastDraw();return;}
  if(!E.g)return;E.g.draw();A.flush&&A.flush();
- if(E.state==='play'){A.fxDraw();A.screenFilter&&A.screenFilter();E.clockUI();E.netHud&&E.netHud();bloom(!E.paused);if(E.paused)E.pauseCard();else E.howStrip();}
+ if(E.state==='play'){A.fxDraw();A.screenFilter&&A.screenFilter();E.clockUI();E.netHud&&E.netHud();bloom(!E.paused);if(E.paused)E.pauseCard();else{E.howStrip();if((E.cd>0||E.goT>0)&&E.cdDraw)E.cdDraw();}}
  else if(E.state==='swap'){bloom(false);A.fxDraw();A.screenFilter&&A.screenFilter();E.resultCard('swap');}
  else if(E.state==='over'){bloom(false);A.screenFilter&&A.screenFilter();E.resultCard('over');A.fxDraw();}
  E.toastDraw();
- if(!crtEl)crtEl=document.querySelector('.crt');if(crtEl){const s=E.paused?0:A.shake;crtEl.style.transform=s>0?'translate('+(A.rnd(s)-s/2)+'px,'+(A.rnd(s)-s/2)+'px)':'';}}
+ if(!crtEl)crtEl=document.querySelector('.crt');if(crtEl)shakeCss();}
+/* screen shake: a smooth decaying wobble (two sine waves per axis and a hint of roll) instead of random jumps; much
+   smaller with reduced motion. It never calls Math.random, so online lockstep games are unaffected. */
+let shk=0,shkS='';function shakeCss(){const s=E.paused?0:Math.min(10,A.shake);shk+=(s-shk)*(s>shk?.6:.25);const a=shk*(A.rm?.18:.6);let v='';
+ if(a>.06){const t=performance.now()/16.7;v='translate('+(a*(Math.sin(t*1.9)+.6*Math.sin(t*4.7+1))/1.6).toFixed(2)+'px,'+(a*(Math.cos(t*2.3)+.6*Math.sin(t*3.9+2))/1.6).toFixed(2)+'px) rotate('+(a*.05*Math.sin(t*2.9)).toFixed(3)+'deg)';}
+ if(v!==shkS){shkS=v;crtEl.style.transform=v;}}
 let last=0,acc=0;
 /* bloom: thresholded (v^4 via self-multiply) low-res copy, blurred + screen-blended by CSS; ambient colour sampled rarely */
 E.needFit=true;let bloomC=null,ambC=null,pauseLbl=null;

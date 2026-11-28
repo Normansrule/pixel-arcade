@@ -21,6 +21,20 @@ A.line=(x1,y1,x2,y2,col,w)=>{const c=A.c;c.strokeStyle=col;c.lineWidth=w||1;c.be
 A.poly=(pts,col,fill)=>{const c=A.c;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();if(fill){c.fillStyle=col;c.fill();}else{c.strokeStyle=col;c.lineWidth=1;c.stroke();}};
 const FONT={A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H:'55755',I:'72227',J:'11152',K:'55655',L:'44447',M:'57755',N:'65555',O:'75557',P:'65644',Q:'25563',R:'65655',S:'34216',T:'72222',U:'55557',V:'55552',W:'55775',X:'55255',Y:'55222',Z:'71247','0':'25552','1':'26227','2':'61247','3':'61216','4':'55711','5':'74616','6':'34757','7':'71222','8':'75757','9':'75716','.':'00002',':':'02020','-':'00700','!':'22202','?':'61202','/':'11244','+':'02720','>':'42124','<':'12421',',':'00024',"'":'22000','(':'24442',')':'21112','%':'51245','=':'07070','*':'05250','$':'37276','#':'57575','_':'00007'};
 const G={};for(const k in FONT){G[k]=[];for(let r=0;r<5;r++){const b=+FONT[k][r];for(let c=0;c<3;c++)if(b&(4>>c))G[k].push([c,r]);}}
-A.text=(s,x,y,col,sc,al,noSh)=>{s=String(s).toUpperCase();sc=sc||1;const w=s.length*4*sc-sc;if(al==='c')x-=w/2;else if(al==='r')x-=w;x=Math.round(x);y=Math.round(y);if(!noSh&&sc>=2){A.c.fillStyle='rgba(0,0,0,.55)';let xx=x;for(const ch of s){const g=G[ch];if(g)for(const p of g)A.c.fillRect(xx+p[0]*sc+sc/2,y+p[1]*sc+sc/2,sc,sc);xx+=4*sc;}}A.c.fillStyle=col||K.w;for(const ch of s){const g=G[ch];if(g)for(const p of g)A.c.fillRect(x+p[0]*sc,y+p[1]*sc,sc,sc);x+=4*sc;}};
+/* In HD the bitmap font is drawn from glyph atlases: one strip of every glyph per colour, size and device scale,
+   lit with a soft top-to-bottom gradient and with its drop shadow baked in. One drawImage per character instead of
+   up to 15 fillRects (30 with the shadow). A colour that changes every frame (rainbow text) would rebuild atlases
+   endlessly, so after a few new atlases in one frame the rest of that frame falls back to plain fillRects. */
+const GK=Object.keys(G),GI={};GK.forEach((k,i)=>GI[k]=i);const atl=new Map();let atlT=-1,atlN=0;
+function atlas(col,sc,sh,d){const key=col+'|'+sc+'|'+sh+'|'+d;let a=atl.get(key);if(a!==undefined)return a;if(atlT!==A.t){atlT=A.t;atlN=0;}if(++atlN>3)return null;if(atl.size>160)atl.clear();
+ a=null;try{const cw=Math.ceil((3*sc+(sh?sc/2:0))*d),ch=Math.ceil((5*sc+(sh?sc/2:0))*d),cv=document.createElement('canvas');cv.width=cw*GK.length;cv.height=ch;const x=cv.getContext('2d');x.scale(d,d);
+  let face=col;if(col[0]==='#'&&col.length===7&&sc>=2){const g=x.createLinearGradient(0,0,0,5*sc);if(g&&g.addColorStop){g.addColorStop(0,E.lift(col,1.28));g.addColorStop(.45,col);g.addColorStop(1,E.lift(col,.74));face=g;}}
+  GK.forEach((k,i)=>{const ox=i*cw/d;if(sh){x.fillStyle='rgba(0,0,0,.55)';for(const p of G[k])x.fillRect(ox+p[0]*sc+sc/2,p[1]*sc+sc/2,sc,sc);}
+   if(face!==col){x.save();x.translate(ox,0);x.fillStyle=face;for(const p of G[k])x.fillRect(p[0]*sc,p[1]*sc,sc,sc);x.restore();}else{x.fillStyle=col;for(const p of G[k])x.fillRect(ox+p[0]*sc,p[1]*sc,sc,sc);}});
+  a={cv,cw,ch,d};}catch(e){a=null;}atl.set(key,a);return a;}
+E.atlas=atlas;
+A.text=(s,x,y,col,sc,al,noSh)=>{s=String(s).toUpperCase();sc=sc||1;const w=s.length*4*sc-sc;if(al==='c')x-=w/2;else if(al==='r')x-=w;x=Math.round(x);y=Math.round(y);
+ if(A.hd&&A.gfx!=='off'&&typeof col==='string'&&typeof document!=='undefined'&&A.c.drawImage&&A.c.getTransform){const c=A.c,m=c.getTransform(),d=Math.max(1,Math.min(4,Math.round(Math.hypot(m.a,m.b))||1)),a=atlas(col,sc,!noSh&&sc>=2,d);
+  if(a){const sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;const lw=a.cw/d,lh=a.ch/d;for(const ch of s){const i=GI[ch];if(i!==undefined)c.drawImage(a.cv,i*a.cw,0,a.cw,a.ch,x,y,lw,lh);x+=4*sc;}c.imageSmoothingEnabled=sm;return;}}if(!noSh&&sc>=2){A.c.fillStyle='rgba(0,0,0,.55)';let xx=x;for(const ch of s){const g=G[ch];if(g)for(const p of g)A.c.fillRect(xx+p[0]*sc+sc/2,y+p[1]*sc+sc/2,sc,sc);xx+=4*sc;}}A.c.fillStyle=col||K.w;for(const ch of s){const g=G[ch];if(g)for(const p of g)A.c.fillRect(x+p[0]*sc,y+p[1]*sc,sc,sc);x+=4*sc;}};
 A.hud2=(a,b)=>{A.text(A.nm(0)+' '+a,6,4,K.c,2);A.text(b+' '+A.nm(1),W-6,4,K.p,2,'r');};
 })();
