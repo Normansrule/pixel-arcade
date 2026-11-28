@@ -457,8 +457,16 @@ A.add({id:'trivia',name:'TRIVIA NIGHT',cat:'PARTY',vs:1,time:300,how:'PRESS THE 
    const h=A.hit(p);for(let k=0;k<4;k++)if(h[AR[k]]){pick[p]=k;at[p]=t;S('blip');break;}
    if(p===0&&pick[0]<0&&A.mouse.down&&h.a)for(let k=0;k<4;k++){const b=BOX[k];if(mIn(b[0],b[1],b[2],b[3])){pick[0]=k;at[0]=t;S('blip');}}}
   if((pick[0]>=0&&(pick[1]>=0||(!A.cpu&&!A.two)))||t>=LIM)reveal();};
- g.draw=()=>{A.cls('#1a1040');A.c.fillStyle=rg(160,60,10,200,['rgba(120,80,255,.35)','rgba(0,0,0,0)']);A.c.fillRect(0,0,W,H);
-  for(let i=0;i<10;i++){const x=16+i*32,on=(A.t>>3)%10===i;C(x,3,2,on?K.y:'#5a4a90');}
+ g.draw=()=>{const c=A.c;X.cache('tv_bg2',()=>{const c=A.c;X.vg(0,0,W,H,['#140a36','#1e0f4a','#0c0626']);
+   for(let y=20;y<170;y+=12)for(let x=0;x<W;x+=12){const h=Math.sin(x*.05+y*.08);c.fillStyle='rgba('+(90+h*40|0)+',60,'+(200-h*40|0)+','+(.08+.05*Math.abs(h))+')';c.fillRect(x+1,y+1,10,10);}
+   X.glow(160,40,170,'#7a4aff',.22);
+   X.vg(0,166,W,74,['#2a1a5a','#120a2c','#06030f']);c.strokeStyle='rgba(160,130,255,.12)';c.lineWidth=1;for(let i=-8;i<=8;i++){c.beginPath();c.moveTo(160+i*14,166);c.lineTo(160+i*60,240);c.stroke();}for(let y=172;y<240;y+=y*.06){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();}
+   X.ell(160,172,150,6,'rgba(200,170,255,.12)');
+   for(let i=0;i<9;i++){const x=104+i*14;X.disc(x,232-(i%2)*3,5,'#0a0618');X.ell(x,244,8,10,'#0a0618');}
+   X.vignette(.4);});
+  for(let k=0;k<2;k++){const sw=Math.sin(A.t*.02+k*2.2)*.5,x0=k?300:20;c.save();c.globalAlpha=.07+.03*Math.sin(A.t*.05+k);c.fillStyle=k?'#ff7ad0':'#7ad0ff';c.beginPath();c.moveTo(x0,0);c.lineTo(160+sw*160-30,240);c.lineTo(160+sw*160+30,240);c.closePath();c.fill();c.restore();}
+  for(let i=0;i<20;i++){const x=8+i*16,on=((A.t>>3)+i)%4===0;C(x,3,1.8,on?K.y:'#5a4a90');if(on&&A.gfx!=='off')X.glow(x,3,5,'#ffcf3f',.5);}
+  for(let i=0;i<14;i++){const y=26+i*12,on=((A.t>>3)+i)%4===0;C(2,y,1.4,on?K.y:'#4a3a80');C(318,y,1.4,on?K.y:'#4a3a80');}
   const q=qs[Math.min(qi,NQ-1)],col=TCOL[q.t];
   T('Q '+Math.min(qi+1,NQ)+'/'+NQ,6,8,K.w,1);rrf(110,6,100,11,4,col);TX(TOP[q.t],160,9,'#120830',1,'c');
   if(ph==='intro'){T('TRIVIA NIGHT',160,60,K.y,3,'c');T('15 QUESTIONS - 6 TOPICS',160,92,K.w,1,'c');T('PRESS THE ARROW THAT POINTS AT YOUR ANSWER',160,110,K.c,1,'c');}
