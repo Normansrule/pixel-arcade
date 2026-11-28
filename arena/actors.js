@@ -17,11 +17,17 @@ void main(){float f=pow(1.-abs(dot(vN,vV)),2.);float hx=texture2D(uHex,vU*vec2(6
  a+=uOver*(f*.8+hx*.25*(.6+.4*sin(uT*4.+vP.y*9.)));a+=uCamo*(f*.35+hx*.05);
  gl_FragColor=vec4(uCol*a,1.);}`;
 
+// rim light in the fighter's accent colour: a thin bright edge where the armour turns away from the camera, so a
+// fighter reads against dark corridors and busy neon at any distance (the silhouette, not the whole body, lights up)
+function rim(m,c,k){const U={uRimC:{value:c.clone()},uRimK:{value:k}};m.userData.rim=U;
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uRimC;uniform float uRimK;')
+  .replace('#include <opaque_fragment>','{float rf=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);outgoingLight+=uRimC*(pow(rf,3.)*1.6+pow(rf,8.)*2.)*uRimK;}\n#include <opaque_fragment>');};
+ m.customProgramCacheKey=()=>'rim';}
 export class Fighter3D{
  constructor(color,accent){const s=S();this.color=new THREE.Color(color);const armor=new THREE.MeshStandardMaterial({color,roughness:.32,metalness:.55,map:s.pn.map,normalMap:s.pn.normalMap,normalScale:new THREE.Vector2(.6,.6),envMapIntensity:1.1});
   const glowC=new THREE.Color(accent??color);const lite=new THREE.MeshBasicMaterial({color:glowC.clone().multiplyScalar(2.6)});
   const visor=new THREE.MeshStandardMaterial({color:0xffc070,roughness:.08,metalness:1,emissive:0x5a2a00,emissiveIntensity:.6,envMapIntensity:2});
-  const suit=s.suit.clone(),dark=s.dark.clone();this.mats=[armor,suit,dark,visor,lite];this.armor=armor;this.lite=lite;
+  const suit=s.suit.clone(),dark=s.dark.clone();rim(armor,glowC,.7);rim(suit,glowC,.45);this.mats=[armor,suit,dark,visor,lite];this.armor=armor;this.lite=lite;
   const pend=new Map();const G=s.geo,mk=(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,p)=>{let l=pend.get(p);if(!l)pend.set(p,l=[]);l.push([g,M4(x,y,z,0,0,0,sx,sy,sz),m]);},grp=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
   const root=this.root=new THREE.Group();const body=this.body=grp(root);const hips=this.hips=grp(body,0,.98,0);
   mk(G.box,suit,0,0,0,.34,.2,.24,hips);mk(G.box,armor,0,.04,-.02,.38,.1,.27,hips);mk(G.box,lite,0,.04,-.16,.12,.03,.01,hips);

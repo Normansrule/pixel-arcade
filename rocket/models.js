@@ -1,6 +1,7 @@
 // ROCKET ARENA — visuals: stadium, arena shell, pitch reflection, cars, ball, pads, goals, particles, trails.
 import * as THREE from '../vendor/three.module.min.js';
 import {W,L,H,RC,RF,GW,GH,GD,PR,RB,CAR} from './physics.js';
+import {addFlakes} from '../js/kit3d/paint.js';
 const V=THREE.Vector3;
 export const TEAM=[{n:'BLUE',c:0x1f6bff,glow:new THREE.Color(.25,.55,2.6),css:'#3d8bff',paint:0x1450e0,alt:0x0b2a78},{n:'ORANGE',c:0xff6a10,glow:new THREE.Color(2.6,.9,.15),css:'#ff6a1a',paint:0xff5a00,alt:0x7a2400}];
 const rnd=(a=1)=>Math.random()*a;
@@ -212,7 +213,7 @@ const flameMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,b
  fragmentShader:'uniform float uT,uS;uniform vec3 uC;varying vec2 vUv;float h(float x){return fract(sin(x*91.7)*437.5);}void main(){float y=vUv.y;float fl=.75+.25*sin(uT*70.+y*20.)*h(floor(uT*30.));float core=smoothstep(.0,.85,y);vec3 c=mix(uC,vec3(4.,3.6,3.),core*core);float a=pow(y,1.4)*fl*uS;gl_FragColor=vec4(c*a,1.);}'});
 const WX=1.13,WR=.45;
 export function makeCar(team,style){const T=TEAM[team],S=STYLES[style%2];const root=new THREE.Group(),body=new THREE.Group();root.add(body);body.position.y=-CAR.ride;
- const paint=new THREE.MeshPhysicalMaterial({color:T.paint,metalness:.5,roughness:.28,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.3,vertexColors:true});
+ const paint=new THREE.MeshPhysicalMaterial({color:T.paint,metalness:.5,roughness:.28,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.3,vertexColors:true});addFlakes(paint,{scale:110,amount:.15});
  const carbon=new THREE.MeshStandardMaterial({color:0x15171d,roughness:.42,metalness:.55,envMapIntensity:.9});
  const glass=new THREE.MeshPhysicalMaterial({color:0x060910,metalness:.7,roughness:.03,clearcoat:1,envMapIntensity:2});
  const glow=new THREE.MeshBasicMaterial({color:T.glow}),white=new THREE.MeshBasicMaterial({color:new THREE.Color(3.4,3.3,3)}),red=new THREE.MeshBasicMaterial({color:new THREE.Color(3,.12,.1)});

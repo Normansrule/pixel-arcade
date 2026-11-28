@@ -2,11 +2,15 @@
 // squash & stretch, cheer / sulk / dizzy poses), detailed karts, hovercraft and planes, pickups and props.
 import * as THREE from '../vendor/three.module.min.js';
 import {merge,M4,ctex,cl,lerp} from './util.js';
+import {addFlakes} from '../js/kit3d/paint.js';
 const G={sph:new THREE.SphereGeometry(1,22,16),sphL:new THREE.SphereGeometry(1,12,9),cyl:new THREE.CylinderGeometry(1,1,1,18),cone:new THREE.ConeGeometry(1,1,16),box:new THREE.BoxGeometry(1,1,1),tor:new THREE.TorusGeometry(1,.35,12,28),cap:new THREE.CapsuleGeometry(.5,1,6,14),
  rbox:roundBox(1,1,1,.18),band:new THREE.TorusGeometry(1,.1,8,28),smile:new THREE.TorusGeometry(1,.22,6,14,Math.PI),half:new THREE.SphereGeometry(1,18,10,0,Math.PI*2,0,Math.PI/2)};
 function roundBox(w,h,d,r){const g=new THREE.BoxGeometry(w,h,d,6,6,6),p=g.attributes.position,v=new THREE.Vector3();const hw=w/2-r,hh=h/2-r,hd=d/2-r;
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const c=new THREE.Vector3(cl(v.x,-hw,hw),cl(v.y,-hh,hh),cl(v.z,-hd,hd));const n=v.clone().sub(c);if(n.lengthSq()>1e-9)n.normalize().multiplyScalar(r);p.setXYZ(i,c.x+n.x,c.y+n.y,c.z+n.z);}g.computeVertexNormals();return g;}
 const MC=new Map();
+// toy-car paint shared by every kart, hovercraft and plane (the colours are vertex colours): a metallic-flake base
+// under a glossy clear lacquer, so bodies catch a crisp highlight and the sky on top of a soft glitter
+let PAINT=null;function paintMat(){if(PAINT)return PAINT;PAINT=new THREE.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.42,metalness:.28,clearcoat:1,clearcoatRoughness:.07,envMapIntensity:1.15});addFlakes(PAINT,{scale:70,amount:.16});return PAINT;}
 export function mat(c,o={}){const k=c+JSON.stringify(o);if(MC.has(k))return MC.get(k);const m=new THREE.MeshStandardMaterial({color:c,roughness:o.r??.55,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,transparent:!!o.t,opacity:o.t??1,flatShading:!!o.flat,side:o.ds?THREE.DoubleSide:THREE.FrontSide,vertexColors:!!o.vc});MC.set(k,m);return m;}
 function mesh(g,m,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);o.castShadow=true;return o;}
 const S=(m,x,y,z,sx,sy,sz)=>mesh(G.sph,m,x,y,z,sx,sy,sz);
@@ -126,7 +130,7 @@ function wheel(r,w,col,sd=1){const g=new THREE.Group();const L=[];p(L,G.cyl,0x1c
  const rim=new THREE.Mesh(merge(R),VC(.25,{m:.7}));g.add(rim);return g;}
 function flames(g,pts){const fl=[];const m=new THREE.MeshBasicMaterial({color:0xffa040,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});for(const[x,y,z]of pts){const f=new THREE.Mesh(G.cone,m.clone());f.scale.set(.12,.6,.12);f.rotation.x=-Math.PI/2;f.position.set(x,y,z-.3);f.visible=false;g.add(f);fl.push(f);}return fl;}
 export function makeVehicle(type,d,o={}){const g=new THREE.Group(),root=new THREE.Group();g.add(root);const kc=hex(o.color??d.kc),trim=0x24242c,chrome=0xe0e0e8;
- const U={root,wheels:[],type,susp:0};const paint=mat(0xffffff,{vc:true,r:.32,m:.35});
+ const U={root,wheels:[],type,susp:0};const paint=paintMat();
  if(type==='kart'){const L=[],M=[];
   // floor pan + bumpers
   p(L,G.rbox,0x2a2a32,0,.28,.05,1.3,.14,2.5);p(L,G.rbox,trim,0,.34,1.38,1.5,.22,.26);p(L,G.rbox,trim,0,.4,-1.22,1.55,.24,.24);
