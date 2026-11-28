@@ -541,13 +541,19 @@ A.add({id:'wordsearch',name:'WORD SEARCH',cat:'PUZZLE',mouse:1,time:900,how:'DRA
   if(P.press&&on){start={x:cur.x,y:cur.y};ms=1;S('blip');}
   if(ms&&(P.rel||!P.dn)){if(start)check(start,endOf(start,cur));start=null;ms=0;}
   if(P.ka){if(!start){start={x:cur.x,y:cur.y};ms=0;S('blip');}else{check(start,endOf(start,cur));start=null;}}if(P.kb)start=null;};
- g.draw=()=>{bgd('#2b3d63');const c=A.c;const cc=(x,y)=>[OX+x*CS+CS/2,OY+y*CS+CS/2];
+ g.draw=()=>{const c=A.c;X.cache('ws_desk',()=>{const c=A.c;X.vg(0,0,W,H,['#6a4428','#5a381f','#3e2614']);
+   for(let i=0;i<9;i++){c.fillStyle='rgba(0,0,0,.22)';c.fillRect(0,i*28+6,W,1);for(let k=0;k<6;k++){c.strokeStyle='rgba(30,15,5,.18)';c.lineWidth=.6;c.beginPath();const y=i*28+10+k*3.5;c.moveTo(0,y);for(let x=0;x<=W;x+=20)c.lineTo(x,y+Math.sin(x*.03+i*2+k)*1.2);c.stroke();}}
+   X.glow(40,10,170,'#ffd890',.28);X.glow(260,200,120,'#ff9a50',.08);
+   
+   c.save();c.translate(213,24);c.rotate(.025);X.shadow(51,206,54,6,.35);X.rr(0,0,102,206,3,'#f6e7a2');c.fillStyle='rgba(80,120,200,.35)';for(let y=22;y<206;y+=19)c.fillRect(4,y+12,94,.8);c.fillStyle='rgba(220,60,60,.5)';c.fillRect(12,0,.8,206);X.rr(0,0,102,8,2,'#c84a3a');for(let k=0;k<8;k++)X.disc(10+k*12,4,1.6,'#5a2a20');c.restore();X.shadow(250,226,44,6,.4);c.save();c.translate(262,206);c.rotate(-.35);X.rr(-46,-2.5,80,5,2,X.lg(0,-2.5,0,2.5,['#ffd84a','#e8a820']));X.rr(34,-2.5,6,5,1,'#d8d8e0');X.rr(40,-2.5,5,5,1.5,'#ff8aa0');X.poly([[-46,-2.5],[-56,0],[-46,2.5]],'#f0d8b0');X.poly([[-52,-1],[-56,0],[-52,1]],'#3a3a3a');c.restore();
+   X.vignette(.45);});
+  const cc=(x,y)=>[OX+x*CS+CS/2,OY+y*CS+CS/2];X.shadow(OX+N*CS/2+3,OY+N*CS+10,N*CS/2+8,5,.45);
   blit('wsb'+N,OX-7,OY-7,N*CS+14,N*CS+14,(X,Y)=>{bev(X,Y,N*CS+14,N*CS+14,'#f2e6c8',9,4);fr(X+5,Y+5,N*CS+4,N*CS+4,5,'#fbf4e2');});
   caps.forEach(p=>{const a=cc(p.x1,p.y1),b=cc(p.x2,p.y2);ln(a[0],a[1],b[0],b[1],rgba(p.col,.5),CS*.8);});
   if(start){const e=endOf(start,cur),a=cc(start.x,start.y),b=cc(e.x,e.y);ln(a[0],a[1],b[0],b[1],'rgba(255,190,40,.55)',CS*.84);}
   else if(!st.clr)cbox(OX+cur.x*CS+1,OY+cur.y*CS+1,CS-2,CS-2,CS/2-1,'#e08a20');
   for(let i=0;i<N*N;i++){const p=cc(i%N,i/N|0);T(grid[i],p[0]+1,p[1]-4,'#3a2f55',2,'c',1);}
-  bev(214,22,100,208,'#3a4a7a',8,3);T(theme,264,30,K.y,1,'c');words.forEach((w,i)=>{const y=46+i*19;T(w,264,y,found[i]?'#8090b8':K.w,2,'c');if(found[i]){const tw=w.length*8;ln(264-tw/2-2,y+4,264+tw/2,y+4,'#ff7a7a',1.5);}});
+  T(theme,266,35,'#7a2a20',1,'c');words.forEach((w,i)=>{const y=46+i*19;T(w,266,y,found[i]?'#9a9080':'#2a2a48',2,'c');if(found[i]){const tw=w.length*8;ln(266-tw/2-2,y+4,266+tw/2,y+4,'#d83a3a',1.5);}});
   hud(g,st,'FOUND '+found.filter(Boolean).length+'/'+words.length+'   '+mmss(st.t));lvDraw(st);pcur();};
  return g;}});
 

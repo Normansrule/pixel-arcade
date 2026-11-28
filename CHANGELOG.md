@@ -4,6 +4,15 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round38`)
 
+### Round 38, batch 2 (v111): five more scenes
+Controls, rules, time limits, results screens and CPU difficulty are unchanged.
+- **Snowplow.** A snowy village at dusk: fenced yards with pines and snowmen, glowing windows, street lamps at every crossroads, smooth snow that you carve into asphalt with yellow lane lines and snow berms, and a headlight beam on the plow.
+- **Dog Sled Dash.** Each lane now scrolls past its own pine forest, groomed track ruts, snow drifts and distance flags, and the sled throws up spray and leaves runner tracks. The beat light sits in its own badge at the bottom.
+- **Cable Car.** Layered Alps with shaded faces and snow caps, drifting cloud banks, a forest on the slope, lattice pylons holding a double cable, and timber stations with snowy roofs and warm windows.
+- **Petal Duel.** A blossom festival garden: gnarled cherry trees, a pagoda in the hills, stone lanterns, a stepping-stone path down the middle, paper lanterns overhead and petals in the grass.
+- **Word Search.** The puzzle now sits on a wooden desk under a lamp, with the word list on a yellow notepad and a pencil.
+- **Rivertown.** River and lake edges are softer, with fewer square steps along the banks.
+
 ### Round 38, batch 1 (v110): Rivertown polish and six scenes rebuilt
 Controls, rules, time limits, results screens and CPU difficulty are unchanged.
 - **Rivertown.** The first goal ("drag a road out of the highway tunnel") no longer ticks itself off before you build anything. Lakes and the river are a deep, clear blue with soft sandy shallows, gentle caustics and no tile-shaped seams, and the water now goes properly dark at night.

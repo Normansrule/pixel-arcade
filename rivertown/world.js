@@ -53,6 +53,8 @@ export class World{
     let wet=false;for(const[dx,dz]of[[0,0],[-1,0],[0,-1],[-1,-1]]){const X=Math.floor(a/RES)+dx,Z=Math.floor(b/RES)+dz;if(inb(X,Z)&&m.terr[idx(X,Z)]===WATER&&a%RES===0&&b%RES===0)wet=true;}
     if(t===SAND||wet)tc.copy(sand).multiplyScalar(.96+n2*.08);}
    col[k*3]=tc.r;col[k*3+1]=tc.g;col[k*3+2]=tc.b;}
+  // soften the tile-stepped river and lake beds: blur only the underwater vertices so dry land (and every building) stays put
+  for(let pass=0;pass<3;pass++){const src=hgt.slice();for(let b=1;b<VH-1;b++)for(let a=1;a<VW-1;a++){const k=b*VW+a;if(src[k]>=0)continue;let sm=0;for(let db=-1;db<=1;db++)for(let da=-1;da<=1;da++)sm+=src[k+db*VW+da];hgt[k]=Math.min(-.01,src[k]*.4+sm/9*.6);pos[k*3+1]=hgt[k];}}
   const ix=[];for(let b=0;b<VH-1;b++)for(let a=0;a<VW-1;a++){const k=b*VW+a;ix.push(k,k+VW,k+1,k+1,k+VW,k+VW+1);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(ix);g.computeVertexNormals();
   const tex=this.grassTex();const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,map:tex});
