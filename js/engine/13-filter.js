@@ -90,7 +90,7 @@ function arcade(){const c=A.c,cv=c.canvas,w=cv.width,h=cv.height;if(!w||!h)retur
  if(hi){fx.globalCompositeOperation='copy';fx.drawImage(cv,0,0,320,240);fx.globalCompositeOperation='multiply';fx.fillStyle='#ff2a00';fx.fillRect(0,0,320,240);
   fx.globalCompositeOperation='source-over';c.globalCompositeOperation='lighter';c.globalAlpha=.16;const d=Math.max(1,w/640);c.drawImage(fr,d,0,w,h);
   fx.globalCompositeOperation='copy';fx.drawImage(cv,0,0,320,240);fx.globalCompositeOperation='multiply';fx.fillStyle='#0038ff';fx.fillRect(0,0,320,240);c.globalAlpha=.12;c.drawImage(fr,-d,0,w,h);fx.globalCompositeOperation='source-over';}
- c.globalCompositeOperation='source-over';c.globalAlpha=1;if(A.gfx!=='off')warp(c,cv,w,h,hi?40:24);
+ c.globalCompositeOperation='source-over';c.globalAlpha=1;if(A.gfx!=='off')warp(c,cv,w,h,hi?32:24);
  c.drawImage(scan,0,0);
  c.globalCompositeOperation='screen';c.globalAlpha=A.gfx==='low'?.5:.78;c.drawImage(glow,0,0,w,h);
  // a slow refresh band rolling down the tube
