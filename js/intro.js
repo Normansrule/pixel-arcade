@@ -18,6 +18,7 @@ if (intro && !RM.matches) {
   const r = intro.getBoundingClientRect(), span = r.height - innerHeight;
   p = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0;
   intro.style.setProperty('--p', p.toFixed(4));
+  intro.classList.toggle('past', p > .07);   // the play-now buttons have faded out: take them out of reach too
   let at = -1;
   lines.forEach((li, i) => {const t = (p - T0 - i * SL) / SL;
    const o = t < 0 || t > 1 ? 0 : t < .2 ? smooth(0, .2, t) : t > .8 ? 1 - smooth(.8, 1, t) : 1;

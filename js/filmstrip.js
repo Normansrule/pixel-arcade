@@ -21,10 +21,12 @@ function reel(el,list,dir){const track=document.createElement('div');track.class
  el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;down={x:e.clientX,s:el.scrollLeft,m:0};el.dataset.dragged='0';});
  addEventListener('pointerup',()=>{down=null;setTimeout(()=>{el.dataset.dragged='0';},0);});
  el.addEventListener('pointermove',e=>{if(!down||e.pointerType!=='mouse')return;const d=e.clientX-down.x;if(Math.abs(d)>4){el.dataset.dragged='1';el.scrollLeft=down.s-d;}});
- if('IntersectionObserver' in window)new IntersectionObserver(es=>{vis=es[0].isIntersecting;},{rootMargin:'100px'}).observe(el);
+ let raf=0;const wake=()=>{if(!raf&&vis&&!reduce)raf=requestAnimationFrame(tick);};
+ if('IntersectionObserver' in window)new IntersectionObserver(es=>{vis=es[0].isIntersecting;wake();},{rootMargin:'100px'}).observe(el);else vis=true;
  if(dir<0)requestAnimationFrame(()=>{el.scrollLeft=track.scrollWidth/2;});
- let last=0;const tick=t=>{const dt=Math.min(50,t-(last||t));last=t;if(vis&&!hold&&!reduce&&!document.hidden){x+=dir*dt*.035;const w=track.scrollWidth/2;let s=el.scrollLeft+x|0;x-=(x|0);if(s>=w)s-=w;if(s<=0)s+=w;el.scrollLeft=s;}requestAnimationFrame(tick);};
- requestAnimationFrame(tick);}
+ // the reel only asks for frames while it is on screen (and never with reduced motion)
+ let last=0;const tick=t=>{raf=0;if(!vis||reduce){last=0;return;}const dt=Math.min(50,t-(last||t));last=t;if(!hold&&!document.hidden){x+=dir*dt*.035;const w=track.scrollWidth/2;let s=el.scrollLeft+x|0;x-=(x|0);if(s>=w)s-=w;if(s<=0)s+=w;el.scrollLeft=s;}raf=requestAnimationFrame(tick);};
+ wake();}
 function build(){const host=document.getElementById('reel');if(!host||host.dataset.ready)return;const A=window.A;
  const gs=A.games.filter(g=>!g.href&&!g.img);host.dataset.ready='1';const day=Math.floor(Date.now()/864e5);
  const all=pick(gs,36,day%2147483646+1);const cnt=host.querySelector('.cnt');if(cnt)cnt.textContent=gs.length+' cabinets';
