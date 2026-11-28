@@ -2,7 +2,24 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branch `round36`)
+## Unreleased (on branch `round38`)
+
+### Round 38, batch 1 (v110): Rivertown polish and six scenes rebuilt
+Controls, rules, time limits, results screens and CPU difficulty are unchanged.
+- **Rivertown.** The first goal ("drag a road out of the highway tunnel") no longer ticks itself off before you build anything. Lakes and the river are a deep, clear blue with soft sandy shallows, gentle caustics and no tile-shaped seams, and the water now goes properly dark at night.
+- **Dominoes.** A café card table: walnut rim with brass corners, stitched felt under a lamp. The whole chain now snakes across the table, so you can see every tile played, with the open numbers marked at both ends. Your hand shows its tile and pip count.
+- **Timing Bar.** Now a night carnival high striker: string lights, a Ferris wheel, striped tents and a crowd that bounces on a streak. Every hit sends the puck up the tower; a perfect hit rings the bell.
+- **Trivia Night.** A TV quiz studio: glowing LED wall, sweeping spotlights, marquee bulbs and a reflective stage floor.
+- **RPS Showdown.** A neon-lit brick alley with a flickering SHOWDOWN sign and a crowd.
+- **Space Defender.** A ringed planet, aurora ribbons over a third mountain range, and an engine trail on your ship.
+- **Sea Battle.** A naval plotting console: steel panel with rivets, sonar bezels, a compass, status lights, and a radar sweep across the enemy waters.
+- **Hub thumbnails.** Every canvas cabinet's library picture was re-rendered, so the shelf shows the current art instead of pictures from before earlier repaints.
+
+### Round 37 (v109): Rivertown, hub and shell overhaul
+- **Rivertown**, a new full-3D miniature city builder: roads, homes, shops and industry, power and water, services and landmarks, against a CPU rival mayor across the river.
+- A darker hub with a card library and live hover previews, a new canvas game shell (title, countdown, pause and results cards), a 3D post-processing upgrade, and 24 canvas games repainted or rebuilt.
+
+## Round 36 (on branch `round36`)
 
 ### Round 36, batch 3 (v108): hub interface pass
 Games are unchanged in this batch.
