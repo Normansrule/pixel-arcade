@@ -633,7 +633,7 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Blacksmith](https://normansrule.github.io/pixel-arcade/#forge) | solo | 5 min | [games/townsfolk.js](../games/townsfolk.js) |
 | [Block Beasts](https://normansrule.github.io/pixel-arcade/monsters/) | full 3D | own clock | [monsters/game.js](../monsters/game.js) |
 | [Burger Rush](https://normansrule.github.io/pixel-arcade/#burger) | solo | 5 min | [games/popular5.js](../games/popular5.js) |
-| [Bus Stop](https://normansrule.github.io/pixel-arcade/#busstop) | solo | 5 min | [games/townsfolk.js](../games/townsfolk.js) |
+| [Bus Stop](https://normansrule.github.io/pixel-arcade/#busstop) | solo | 4 min | [games/townsfolk.js](../games/townsfolk.js) |
 | [Cafe Tycoon](https://normansrule.github.io/pixel-arcade/#cafetycoon) | solo | 7 min | [games/misc6.js](../games/misc6.js) |
 | [Cargo Run](https://normansrule.github.io/pixel-arcade/#colonycargo) | solo | 10 min | [games/space1.js](../games/space1.js) |
 | [Cocoa Cafe](https://normansrule.github.io/pixel-arcade/#cocoacafe) | solo | 5 min | [games/seasons.js](../games/seasons.js) |
@@ -660,7 +660,7 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Reef Keeper](https://normansrule.github.io/pixel-arcade/#reef) | solo | 5 min | [games/sim.js](../games/sim.js) |
 | [Safari Snap](https://normansrule.github.io/pixel-arcade/#safari) | solo | 5 min | [games/sim.js](../games/sim.js) |
 | [Sawmill](https://normansrule.github.io/pixel-arcade/#sawmill) | solo | 5 min | [games/townsfolk.js](../games/townsfolk.js) |
-| [Seed Sower](https://normansrule.github.io/pixel-arcade/#seedsower) | solo | 5 min | [games/seasons.js](../games/seasons.js) |
+| [Seed Sower](https://normansrule.github.io/pixel-arcade/#seedsower) | solo | 3 min | [games/seasons.js](../games/seasons.js) |
 | [Stargazer](https://normansrule.github.io/pixel-arcade/#stargazer) | solo | 5 min | [games/townsfolk.js](../games/townsfolk.js) |
 | [Tailor's Seam](https://normansrule.github.io/pixel-arcade/#tailorshop) | solo | 5 min | [games/townsfolk.js](../games/townsfolk.js) |
 | [Terra Block](https://normansrule.github.io/pixel-arcade/#terrablock) | solo | 15 min | [games/advanced1.js](../games/advanced1.js) |
