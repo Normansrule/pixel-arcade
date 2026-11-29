@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round38`)
 
+### Round 38, batch 4 (v113): five puzzle scenes
+Controls, rules, time limits, results screens and CPU difficulty are unchanged.
+- **Blob Drop.** A slime lab: tiled wall, shelves of glowing specimen jars, a chalkboard, a steel bench, and a riveted glass tank with bubbles rising through it.
+- **Block Fit.** A carpenter's bench: oak planks, a steel ruler and pencil, a walnut tray of maple wells, and a wooden parts box for the three pieces.
+- **Merge Three.** A zen garden: raked sand rippling round mossy stones, maple leaves, a bamboo-edged slate board and wooden plaques for the next tile and the ladder.
+- **Chain Reaction.** Festival night over a harbour city: moon, two skyline layers, a lit suspension bridge and city lights shimmering in the water.
+- **Jewel Columns.** A torch-lit treasure vault: sandstone walls, carved columns set with gems, flickering wall torches and a floor of gold coins.
+
 ### Round 38, batch 3 (v112): six classics repainted
 Controls, rules, time limits, results screens and CPU difficulty are unchanged.
 - **Memory Match.** A parlour card table under a hanging lamp: walnut rim with a brass rail, stitched green baize, and burgundy card backs with gold filigree and a sunburst emblem. Won pairs stack on wooden side rails.
