@@ -120,7 +120,7 @@ A.add({id:'knifehit',name:'KNIFE HIT',cat:'CLASSICS',tags:'knife throw log spin 
   if(intro){const al=Math.min(1,intro/20,(90-intro)/10);c.globalAlpha=al;X.ot(((boss?'BOSS - ':'')+ST[(lvl-1)%8][0]),160,146,boss?'#ff9838':'#fff3d6',boss?2:1,'c');c.globalAlpha=1;}};
  return g;}});
 
-A.add({id:'colorswitch',name:'COLOR SWITCH',cat:'CLASSICS',tags:'color switch hop tap',how:'TAP A TO HOP. PASS ONLY THROUGH YOUR COLOUR. STARS SCORE. 3 LIVES.',make(){
+A.add({id:'colorswitch',name:'COLOR SWITCH',cat:'CLASSICS',warm:12,tags:'color switch hop tap',how:'TAP A TO HOP. PASS ONLY THROUGH YOUR COLOUR. STARS SCORE. 3 LIVES.',make(){
  const g={over:null,score:0},CO=['#ff3f8e','#ffcf3f','#2fe8d0','#7a5cff'],fx=X.fx();let b={y:190,vy:0,c:0},obs=[],cam=0,t=0,tr=[],hop=0,swF=0;const add=y=>obs.push({y,k:ri(3),a:rnd(6.28),sp:(.02+Math.min(.03,g.score*.002))*(Math.random()<.5?1:-1),star:true,sw:true});for(let i=0;i<4;i++)add(90-i*170);
  g.update=()=>{t++;if(hop)hop--;if(swF)swF--;if(A.hit(0).a){b.vy=-4.2;hop=8;S('jump');fx.ring(160,b.y-cam+6,X.rgba(CO[b.c],.8),12,10);}b.vy+=.22;b.y+=b.vy;tr.unshift(b.y);if(tr.length>8)tr.pop();if(b.y-120<cam)cam+=(b.y-120-cam)*.2;if(b.y>cam+H+10){if(!hurt('FELL',()=>{b.vy=-7;b.y=cam+H-10;}))return;}
   for(const o of obs){o.a+=o.sp;if(o.star&&Math.abs(b.y-o.y)<6){o.star=false;g.score++;S('coin');A.burst(160,o.y-cam,'#ffffff',10,2);fx.ring(160,o.y-cam,'#ffffff',18,12);}if(o.sw&&Math.abs(b.y-(o.y-85))<8){o.sw=false;b.c=(b.c+1+ri(3))%4;swF=12;S('blip');fx.spark(160,o.y-85-cam,CO[b.c],14,2.6);fx.ring(160,o.y-85-cam,CO[b.c],22,14);}
@@ -130,7 +130,18 @@ A.add({id:'colorswitch',name:'COLOR SWITCH',cat:'CLASSICS',tags:'color switch ho
   if(obs[obs.length-1].y>cam-200)add(obs[obs.length-1].y-170);obs=obs.filter(o=>o.y<cam+H+80);};
  const die=()=>{if(inv)return;A.burst(160,b.y-cam,CO[b.c],30,3);fx.debris(160,b.y-cam,CO[b.c],16,3);hurt('WRONG COLOUR');};
  const arcS=(y,r,a0,a1,col,w)=>{const c=A.c;c.lineCap='butt';if(lo()){c.strokeStyle=X.rgba(col,.18);c.lineWidth=w+6;c.beginPath();c.arc(160,y,r,a0,a1);c.stroke();}c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(160,y,r,a0,a1);c.stroke();c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=1.5;c.beginPath();c.arc(160,y,r-w/2+1.5,a0,a1);c.stroke();};
- g.draw=()=>{X.cache('cs_bg2',()=>{X.sky(['#271d46','#16132a','#0a0a14']);X.glow(60,50,140,'#7a5cff',.17);X.glow(280,160,130,'#ff3f8e',.12);X.glow(170,250,120,'#2fe8d0',.1);X.glow(250,30,80,'#ffcf3f',.05);X.glow(20,200,70,'#2fe8d0',.06);X.vignette(.55);});const c=A.c;
+ g.draw=()=>{X.cache('cs_bg3',()=>{const cc=A.c;X.sky(['#1e1640','#140f2e','#0a0818']);
+   // a layered nebula: soft clouds in the four game colours, dark dust lanes and a bright core
+   const cl2=(x,y,r,col,a)=>{for(let k=0;k<7;k++){const dx=Math.cos(k*2.4)*r*.5,dy=Math.sin(k*1.7)*r*.35;X.glow(x+dx,y+dy,r*(.5+((k*37)%10)/20),col,a);}};
+   cl2(70,60,90,'#7a5cff',.07);cl2(270,150,90,'#ff3f8e',.06);cl2(150,230,80,'#2fe8d0',.05);cl2(250,40,50,'#ffcf3f',.035);cl2(40,190,60,'#2fe8d0',.04);
+   cc.save();cc.globalCompositeOperation='multiply';for(let k=0;k<5;k++)X.ell(60+k*55,120+Math.sin(k)*50,70,12,'rgba(40,20,60,.2)',-.5+k*.15);cc.restore();
+   X.glow(160,120,60,'#ffffff',.04);X.stars(90,23,0,0,H,.5);X.vignette(.55);});const c=A.c;
+  // the light spire you climb: twin rails with rungs and glowing nodes, scrolling at half speed for depth
+  {const off=((-cam*.5)%40+40)%40;c.fillStyle='rgba(150,130,255,.08)';c.fillRect(126,0,68,H);for(const rx of[128,192]){X.vg(rx-1,0,2,H,['rgba(170,150,255,.0)','rgba(170,150,255,.35)','rgba(170,150,255,.0)']);}
+   for(let y=-40+off;y<H+40;y+=40){c.fillStyle='rgba(170,150,255,.16)';c.fillRect(128,y,64,1);const k=Math.floor((y-off+cam*.5)/40),col=CO[((k%4)+4)%4];if(lo()){X.glow(128,y,6,col,.35);X.glow(192,y,6,col,.35);}X.disc(128,y,1.6,col);X.disc(192,y,1.6,col);}
+   const m0=Math.floor(-cam/500);for(let m=m0;m<m0+2;m++){const yy=-m*500-cam+190;if(m>0&&yy>-10&&yy<H+10){c.globalAlpha=.45;c.setLineDash&&c.setLineDash([4,4]);X.stroke([[8,yy],[120,yy]],'#c8b8ff',1);X.stroke([[200,yy],[W-8,yy]],'#c8b8ff',1);c.setLineDash&&c.setLineDash([]);c.globalAlpha=1;T(m*50+'M',100,yy-9,'#c8b8ff',1,'r');}}}
+  // floating crystal shards drifting past in the far layer
+  for(let i=0;i<5;i++){const y=((i*97-cam*.25)%360+360)%360-60,x=i%2?20+(i*37)%60:W-30-(i*41)%60,col=CO[i%4],r=6+(i*5)%6;if(lo())X.glow(x,y,r*2.2,col,.1);X.poly([[x,y-r*1.6],[x+r*.7,y],[x,y+r],[x-r*.7,y]],X.lg(x-r,y-r,x+r,y+r,[X.lt(col,1.5),col,X.lt(col,.5)]));X.poly([[x,y-r*1.6],[x+r*.7,y],[x,y]],'rgba(255,255,255,.25)');}
   const py=((60-cam*.05)%440+440)%440-100;if(py>-60&&py<H+60){if(lo())X.glow(64,py,52,'#7a5cff',.22);c.strokeStyle='rgba(210,190,255,.32)';c.lineWidth=1.6;c.beginPath();c.ellipse(64,py,44,8,-.3,Math.PI,6.2832);c.stroke();X.orb(64,py,24,'#4a3488',0);X.disc(64,py,24,X.rg(52,py-10,4,64,py,26,['rgba(0,0,0,0)','rgba(8,4,24,.55)']));c.fillStyle='rgba(255,255,255,.06)';c.fillRect(44,py-6,40,2);c.fillRect(46,py+5,36,1.5);c.strokeStyle='rgba(210,190,255,.45)';c.lineWidth=1.6;c.beginPath();c.ellipse(64,py,44,8,-.3,0,Math.PI);c.stroke();}
   X.stars(40,7,0,cam*-.2,H,.4);X.stars(24,11,0,cam*-.5,H,.7);
   if(lo())for(let i=0;i<6;i++){const y=((i*53-cam*.35)%280+280)%280-20,x=(i*97)%W;X.glow(x,y,26,CO[i%4],.05);}

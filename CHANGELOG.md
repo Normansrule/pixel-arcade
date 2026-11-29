@@ -4,6 +4,15 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round38`)
 
+### Round 38, batch 3 (v112): six classics repainted
+Controls, rules, time limits, results screens and CPU difficulty are unchanged.
+- **Memory Match.** A parlour card table under a hanging lamp: walnut rim with a brass rail, stitched green baize, and burgundy card backs with gold filigree and a sunburst emblem. Won pairs stack on wooden side rails.
+- **Mine Field.** A sunlit farm meadow with a split-rail fence and wildflowers. Unopened cells are tufted turf, dug cells are crumbly soil, and the numbers use darker classic colours that read clearly on the earth.
+- **Ski Slalom.** A groomed piste with corduroy lines, old carving tracks, warm low sun and blue shade under three rows of snowy firs, with rocks and a chairlift running up the right side. The skier now stays on the piste between the orange nets.
+- **Colour Switch.** A layered nebula, drifting crystal shards and a glowing light spire you climb, with height markers every 50 metres. Its library picture no longer shows the ball mid-crash.
+- **Neon Trails.** A glossy arena floor with bevelled panels, under-floor circuit traces, a centre emblem in both riders' colours and lit rim strips.
+- **Byte Snake.** Dappled oak shade and sun flecks drifting across the lawn, with clumps of taller grass.
+
 ### Round 38, batch 2 (v111): five more scenes
 Controls, rules, time limits, results screens and CPU difficulty are unchanged.
 - **Snowplow.** A snowy village at dusk: fenced yards with pines and snowmen, glowing windows, street lamps at every crossroads, smooth snow that you carve into asphalt with yellow lane lines and snow berms, and a headlight beam on the plow.

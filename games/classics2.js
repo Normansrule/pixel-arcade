@@ -367,14 +367,25 @@ A.add({id:'trails',name:'NEON TRAILS',cat:'VERSUS',vs:1,tags:'light cycle tron s
   c.scale(1,1-Math.abs(tilt)*.2);X.ell(0,2.5,8,2.2,'rgba(0,0,0,.5)');
   X.disc(-5,0,3,'#0a0618');X.disc(5,0,3,'#0a0618');c.strokeStyle=X.lt(col,1.5);c.lineWidth=1;c.beginPath();c.arc(-5,0,2.4,0,6.283);c.arc(5,0,2.4,0,6.283);c.stroke();
   X.rr(-7,-2.6,13,5.2,2.6,X.lg(0,-2.6,0,2.6,[X.lt(col,1.7),col,X.lt(col,.4)]));X.rr(-2,-1.8,6,3.6,1.8,'rgba(10,6,24,.85)');X.ell(1.5,-.6,2,.6,'rgba(255,255,255,.7)');X.disc(-2.5,0,1.6,X.lt(col,.6));X.disc(7,0,1.1,'#ffffff');c.restore();};
- const bg=()=>{X.sky(['#05021a','#0b0526','#05021a']);X.glow(160,130,180,'#5a3aff',.13);const c=A.c;
-  c.strokeStyle='rgba(110,90,230,.13)';c.lineWidth=.6;c.beginPath();for(let x=0;x<=W;x+=8){c.moveTo(x,20);c.lineTo(x,H);}for(let y=20;y<=H;y+=8){c.moveTo(0,y);c.lineTo(W,y);}c.stroke();
-  c.strokeStyle='rgba(140,120,255,.28)';c.beginPath();for(let x=0;x<=W;x+=40){c.moveTo(x,20);c.lineTo(x,H);}for(let y=20;y<=H;y+=40){c.moveTo(0,y);c.lineTo(W,y);}c.stroke();
-  for(let x=0;x<=W;x+=40)for(let y=20;y<=H;y+=40){X.glow(x,y,6,'#8a70ff',.25);X.disc(x,y,1.2,'rgba(200,185,255,.7)');}
-  c.fillStyle=X.lg(0,20,0,90,['rgba(140,120,255,.1)','rgba(140,120,255,0)']);c.fillRect(0,20,W,70);
-  for(let r=1;r<5;r++){c.strokeStyle='rgba(150,130,255,'+(.16-r*.025)+')';c.lineWidth=r===1?2:1;c.beginPath();for(let k=0;k<=6;k++){const a=k/6*6.283+.52;c.lineTo(160+Math.cos(a)*r*22,130+Math.sin(a)*r*22);}c.stroke();}X.glow(160,130,40,'#8a70ff',.18);for(let i=0;i<30;i++){const x=(i*53)%W,len=10+(i*17)%40,y=24+(i*37)%180;c.fillStyle='rgba(120,100,255,.06)';c.fillRect(x,y,1,len);}X.vignette(.6);X.rrs(1,19,W-2,H-20,2,'rgba(140,120,255,.6)',1.5);X.rrs(3,21,W-6,H-24,2,'rgba(140,120,255,.18)',1);
-  for(const[x,y,sx,sy]of[[2,20,1,1],[318,20,-1,1],[2,238,1,-1],[318,238,-1,-1]]){X.stroke([[x,y+sy*14],[x,y],[x+sx*14,y]],'#c8b8ff',2);X.glow(x,y,10,'#8a70ff',.4);}};
- g.draw=()=>{X.cache('trailsbg4',bg);const c=A.c;
+ const bg=()=>{X.sky(['#07031c','#0c0628','#07031c']);const c=A.c;
+  // a glossy arena floor: bevelled 40 px panels, under-floor circuit traces, a centre emblem in both riders' colours
+  for(let y=20;y<H;y+=40)for(let x=0;x<W;x+=40){const k=((x/40)+(y-20)/40)%2;X.vg(x,y,40,40,k?['#140c38','#0e0828']:['#110a30','#0b0622']);c.fillStyle='rgba(180,160,255,.07)';c.fillRect(x+1,y+1,38,1);c.fillRect(x+1,y+1,1,38);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(x,y+39,40,1);c.fillRect(x+39,y,1,40);
+   c.fillStyle='rgba(255,255,255,.025)';X.poly([[x+4,y+4],[x+20,y+4],[x+4,y+20]],'rgba(255,255,255,.025)');}
+  let sd=7;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  for(let t=0;t<16;t++){let x=Math.round(rn()*40)*8,y=20+Math.round(rn()*27)*8;const col=t%2?'rgba(47,232,208,':'rgba(255,79,154,';c.strokeStyle=col+'.14)';c.lineWidth=1;c.beginPath();c.moveTo(x,y);for(let s2=0;s2<5;s2++){if(s2%2)y=Math.max(24,Math.min(H-4,y+(rn()<.5?-1:1)*8*(2+Math.round(rn()*5))));else x=Math.max(4,Math.min(W-4,x+(rn()<.5?-1:1)*8*(2+Math.round(rn()*6))));c.lineTo(x,y);}c.stroke();X.disc(x,y,1.6,col+'.4)');X.glow(x,y,5,t%2?'#2fe8d0':'#ff4f9a',.12);}
+  c.strokeStyle='rgba(110,90,230,.08)';c.lineWidth=.5;c.beginPath();for(let x=0;x<=W;x+=8){c.moveTo(x,20);c.lineTo(x,H);}for(let y=20;y<=H;y+=8){c.moveTo(0,y);c.lineTo(W,y);}c.stroke();
+  for(let x=40;x<W;x+=40)for(let y=60;y<H;y+=40){X.glow(x,y,5,'#8a70ff',.2);X.disc(x,y,1,'rgba(200,185,255,.6)');}
+  // centre emblem
+  X.glow(160,130,60,'#5a3aff',.14);for(let r=1;r<4;r++){c.strokeStyle='rgba(150,130,255,'+(.14-r*.03)+')';c.lineWidth=r===1?2:1;c.beginPath();for(let k=0;k<=6;k++){const a=k/6*6.283+.52;c.lineTo(160+Math.cos(a)*r*24,130+Math.sin(a)*r*24);}c.stroke();}
+  X.poly([[140,118],[156,130],[140,142],[146,130]],X.rgba(PCOL[0],.22));X.poly([[180,118],[164,130],[180,142],[174,130]],X.rgba(PCOL[1],.22));
+  // a diagonal gloss across the whole floor
+  c.fillStyle=X.lg(0,20,W,H,['rgba(255,255,255,0)','rgba(200,190,255,.05)','rgba(255,255,255,0)']);c.fillRect(0,20,W,H-20);
+  X.vignette(.55);
+  // the arena wall: a lit rim with light strips and corner pylons
+  X.rrs(1,19,W-2,H-20,2,'rgba(140,120,255,.7)',1.6);X.rrs(3.5,21.5,W-7,H-25,2,'rgba(140,120,255,.2)',1);
+  for(let x=24;x<W-20;x+=24){c.fillStyle=X.rgba(x<160?PCOL[0]:PCOL[1],.45);c.fillRect(x,20,8,1);c.fillRect(x,H-2,8,1);}
+  for(const[x,y,sx,sy]of[[2,20,1,1],[318,20,-1,1],[2,238,1,-1],[318,238,-1,-1]]){X.stroke([[x,y+sy*14],[x,y],[x+sx*14,y]],'#c8b8ff',2);X.glow(x,y,12,'#8a70ff',.45);X.disc(x+sx*3,y+sy*3,1.6,'#ffffff');}};
+ g.draw=()=>{X.cache('trailsbg5',bg);const c=A.c;
   if(lo()){const sy=20+((A.t*1.1)%(H-20));c.fillStyle='rgba(150,130,255,.05)';c.fillRect(0,sy-6,W,12);c.fillStyle='rgba(190,175,255,.09)';c.fillRect(0,sy,W,1);}
   // floor reflection glow under the walls
   if(lo()){c.save();c.globalCompositeOperation='lighter';for(let k=1;k<3;k++){c.fillStyle=X.rgba(PCOL[k-1],.09);for(let i=0;i<GW*GH;i++)if(gr[i]===k)c.fillRect((i%GW)*4-3,20+((i/GW)|0)*4-1,10,10);}c.restore();}

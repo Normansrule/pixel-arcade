@@ -31,13 +31,18 @@ A.add({id:'snake',name:'BYTE SNAKE',cat:'CLASSICS',tags:'snake nokia classic sli
   else if(mouse&&n[0]===mouse.p[0]&&n[1]===mouse.p[1]){g.score+=40;grow+=2;ate=true;S('score');fx.spark(cx(n),cy(n),'#f0e0d0',12,2.4);fx.pop(cx(n),cy(n)-8,'+40',K.y);pulse=14;mouse=null;}
   if(!ate){if(grow>0)grow--;else s.pop();}};
  // a sunny walled garden: mown stripes, clover, daisies, and a low stone wall all round
- const back=()=>X.cache('snakebg4',()=>{const c=A.c;X.vg(0,0,W,H,['#2a4a22','#1e3a1a']);
+ const back=()=>X.cache('snakebg5',()=>{const c=A.c;X.vg(0,0,W,H,['#2a4a22','#1e3a1a']);
   for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){let k=(x*374761393+y*668265263)|0;k=(k^(k>>>13))*1274126177|0;k=(k^(k>>>16))>>>0;const X0=x*10,Y0=y*10+20;
-   c.fillStyle=(x+y)%2?'#5aa83c':'#4e9a34';c.fillRect(X0,Y0,10,10);c.fillStyle=Math.floor(x/4)%2?'rgba(255,255,220,.05)':'rgba(0,0,0,.04)';c.fillRect(X0,Y0,10,10);
+   c.fillStyle=(x+y)%2?'#58a63b':'#509e36';c.fillRect(X0,Y0,10,10);c.fillStyle=Math.floor(x/4)%2?'rgba(255,255,220,.05)':'rgba(0,0,0,.04)';c.fillRect(X0,Y0,10,10);
    for(let b=0;b<3;b++){const bx=X0+((k>>b*3)&7)+1,by=Y0+((k>>b*3+9)&7)+2;c.fillStyle=b%2?'rgba(140,210,90,.55)':'rgba(30,80,20,.35)';c.fillRect(bx,by,.8,2);}
    if(k%41===0){for(const[a,b]of[[0,-1.4],[1.4,0],[0,1.4],[-1.4,0]])X.disc(X0+5+a,Y0+5+b,1.2,'#ffffff');X.disc(X0+5,Y0+5,.9,'#ffd84a');}
    else if(k%47===3){for(const[a,b]of[[-1,0],[1,0],[0,-1.4]])X.disc(X0+5+a,Y0+5+b,1.2,'#3a8a2a');}
    else if(k%59===5){X.disc(X0+5,Y0+5,1.1,'#ff8ac8');X.disc(X0+6,Y0+4,.8,'#ffb8e0');}}
+  // dappled shade from an old oak beyond the wall, with sunny clearings between
+  for(const[x,y,rx,ry]of[[30,60,70,40],[290,200,80,46],[260,50,46,26],[60,210,50,26],[175,120,40,20]]){for(let k=0;k<6;k++){const a=k*1.05;X.ell(x+Math.cos(a)*rx*.35,y+Math.sin(a)*ry*.35,rx*.55,ry*.5,'rgba(10,40,12,.09)',a);}}
+  for(let i=0;i<34;i++){const x=(i*83+29)%W,y=24+(i*59)%210;X.ell(x,y,3+(i%4),1.6+(i%3)*.6,'rgba(255,250,200,.07)',i*.4);}
+  // clumps of taller grass and clover patches
+  for(let i=0;i<26;i++){const x=(i*113+7)%W,y=26+(i*71)%208;for(let k=-2;k<=2;k++)X.stroke([[x+k*1.2,y+3],[x+k*2,y-2-Math.abs(2-Math.abs(k))]],k%2?'rgba(40,110,30,.6)':'rgba(150,220,90,.5)',.7);}
   // sunlight from the top left and soft shade under the wall
   c.fillStyle=X.rg(70,40,10,90,80,260,['rgba(255,240,180,.16)','rgba(255,240,180,0)']);c.fillRect(0,20,W,220);
   c.fillStyle=X.lg(0,20,0,30,['rgba(0,0,0,.35)','rgba(0,0,0,0)']);c.fillRect(0,20,W,10);
@@ -48,6 +53,8 @@ A.add({id:'snake',name:'BYTE SNAKE',cat:'CLASSICS',tags:'snake nokia classic sli
   else if(k===1){c.strokeStyle='#3a6a1a';c.lineWidth=.8;c.beginPath();c.moveTo(x-2,y+b);c.quadraticCurveTo(x,y-7+b,x+2,y-6+b);c.lineTo(x+3,y+1+b);c.stroke();X.orb(x-2,y+1+b,2.8,'#d8183a');X.orb(x+3,y+2+b,2.8,'#c8102e');X.ell(x+2,y-6+b,2,1,'#4ccf5a');}
   else{for(const[a,bb]of[[-2,-2],[1,-2],[-.5,.4],[2.5,.4],[-2,.6],[1,2.6],[-1,2.8],[.2,5]])X.orb(x+a,y+bb+b-1,1.9,'#8a3ad8',0);c.fillStyle='#5a3a1a';c.fillRect(x,y-6+b,1,2.4);X.ell(x+2,y-5+b,2,1,'#4ccf5a');}};
  g.draw=()=>{const c=A.c;back();const a=step?t/step:0,lp=(i)=>{const p=s[i],o=ol[i]||ol[ol.length-1]||p;return[cx(o)+(cx(p)-cx(o))*a,cy(o)+(cy(p)-cy(o))*a];};
+  // sun flecks drift across the lawn as the leaves overhead move
+  if(A.gfx==='high'){c.save();c.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const x=(i*97+Math.sin(A.t*.006+i)*14+W)%W,y=30+(i*61+Math.cos(A.t*.005+i*2)*10)%200;X.glow(x,y,9,'#fff2b0',.05+.03*Math.sin(A.t*.02+i));}c.restore();}
   for(const r of rocks){const x=cx(r),y=cy(r);X.shadow(x+1,y+4,5,1.6,.35);X.rr(x-5,y-4,10,8,3.4,X.lg(x-5,y-4,x+5,y+4,['#c8c4b4','#8a8678','#4a4840']));X.ell(x-2,y-3,3,1.4,'rgba(110,170,70,.8)');c.fillStyle='rgba(255,255,255,.25)';c.fillRect(x-3,y-2,3,.8);}
   const fb=Math.sin(A.t*.12)*1.2;X.glow(cx(f.p),cy(f.p),12,['#ff4040','#ff2a5a','#b06aff'][f.k],.25);fruit(f.k,cx(f.p),cy(f.p),fb*.3);
   if(gold){const gx=cx(gold.p),gy=cy(gold.p),al=gold.t<90&&A.t%10<5?.3:1;c.globalAlpha=al;X.glow(gx,gy,18,K.y,.5);const pts=[];for(let i=0;i<10;i++){const r=i%2?2.6:6,an=i*.628-1.57+A.t*.03;pts.push([gx+Math.cos(an)*r,gy+Math.sin(an)*r]);}X.poly(pts,X.lg(gx,gy-6,gx,gy+6,['#fff6a0','#ffb020']));c.globalAlpha=1;}
