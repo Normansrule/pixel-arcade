@@ -760,11 +760,20 @@ A.add({id:'roomrobots',name:'ROBOT ROOMS',cat:'CLASSICS',warm:120,time:240,how:'
   if(t===faceT){face={x:[{x:160,y:Y0+6},{x:X1-6,y:126},{x:160,y:Y1-6},{x:X0+6,y:126}][entry].x,y:[{x:160,y:Y0+6},{x:X1-6,y:126},{x:160,y:Y1-6},{x:X0+6,y:126}][entry].y,t:0};msg='GET OUT!';mt=60;S('lose');}
   if(face){face.t++;const d=Math.hypot(p.x-face.x,p.y-face.y)||1,v=.55+room*.045;face.x+=(p.x-face.x)/d*v;face.y+=(p.y-face.y)/d*v;const hop=Math.abs(Math.sin(face.t*.09))*12;
    pb.forEach(q=>{if(Math.hypot(q.x-face.x,q.y-(face.y-hop))<9){q.dead=1;A.burst(q.x,q.y,K.y,4,1);}});if(Math.hypot(p.x-face.x,p.y-face.y)<9&&hop<6){die('THE GRIN GOT YOU!');return;}}};
- g.draw=()=>{const c=A.c,col=RC[(room-1)%10];GX.cache('roomrobots_floor3',()=>{const c2=A.c;GX.sky(['#080a1e','#03030c']);
-   for(let x=X0;x<X1;x+=16)for(let y=Y0;y<Y1;y+=16){const k=((x*7+y*13)>>4)%5;GX.rr(x+.5,y+.5,15,15,2,GX.lg(x,y,x+16,y+16,[k?'#1a1e3a':'#20244a','#10132a','#0a0c1e']));c2.fillStyle='rgba(150,170,255,.09)';c2.fillRect(x+2,y+1,12,1);c2.fillStyle='rgba(0,0,0,.4)';c2.fillRect(x+2,y+15,12,1);
-    c2.fillStyle='rgba(140,160,255,.12)';c2.fillRect(x+2.5,y+2.5,1,1);c2.fillRect(x+12.5,y+2.5,1,1);c2.fillRect(x+2.5,y+12.5,1,1);c2.fillRect(x+12.5,y+12.5,1,1);if(k===0){c2.fillStyle='rgba(0,0,0,.35)';for(let j=0;j<4;j++)c2.fillRect(x+4,y+5+j*2,8,1);}}
-   for(const[x,y]of[[X0+CW*.5,Y0+CH*.5],[X0+CW*2.5,Y0+CH*1.5],[X0+CW*4.5,Y0+CH*.5],[X0+CW*1.5,Y0+CH*2.5],[X0+CW*3.5,Y0+CH*2.5]])GX.glow(x,y,46,'#5a7aff',.09);
+ g.draw=()=>{const c=A.c,col=RC[(room-1)%10];const th=(room-1)%5;GX.cache('roomrobots_floor4_'+th,()=>{const c2=A.c;
+   // five facility decks in turn: steel lab, rusty foundry, server hall, cryo bay, reactor core; deck plates, rivets, grates, cables and paint
+   const P=[['#262c3e','#1a1e2c','#10131c','#5a7aff','rgba(255,210,60,.5)'],['#3a2a22','#2a1e18','#18110c','#ff9838','rgba(255,200,40,.55)'],['#16222a','#0e161c','#080c10','#3dff8b','rgba(61,255,139,.35)'],['#22344a','#18263a','#0e1828','#8ad8ff','rgba(200,240,255,.4)'],['#2e2618','#201a10','#120e08','#ffcf3f','rgba(255,90,60,.5)']][th];
+   GX.sky([P[1],P[2]]);for(let x=X0;x<X1;x+=16)for(let y=Y0;y<Y1;y+=16){let k=Math.imul(x,73856093)^Math.imul(y,19349663);k=((k^(k>>>13))>>>0)%7;GX.rr(x+.5,y+.5,15,15,1.5,GX.lg(x,y,x+16,y+16,[k===2?P[0]:k===5?GX.lt(P[0],1.12):P[1],P[1],P[2]]));c2.fillStyle='rgba(255,255,255,.07)';c2.fillRect(x+1.5,y+1,13,.8);c2.fillStyle='rgba(0,0,0,.45)';c2.fillRect(x+1.5,y+15,13,1);
+    c2.fillStyle='rgba(255,255,255,.16)';for(const[rx,ry]of[[2.5,2.5],[12.5,2.5],[2.5,12.5],[12.5,12.5]])c2.fillRect(x+rx,y+ry,1,1);
+    if(k===0){GX.rr(x+3,y+3,10,10,1,'#06060a');c2.fillStyle=GX.rgba(P[3],.35);for(let q=0;q<4;q++)c2.fillRect(x+4,y+4.5+q*2.4,8,1);}
+    if(k===3&&th===1){GX.ell(x+8,y+9,6,3.5,'rgba(10,6,2,.35)');}
+    if(k===4&&th===3){c2.fillStyle='rgba(230,248,255,.22)';c2.fillRect(x+3,y+5,4,1);c2.fillRect(x+9,y+10,3,1);}}
+   // painted hazard lanes and a cable run along the outer walls
+   for(const y of[Y0+3,Y1-7]){c2.save();c2.beginPath();c2.rect(X0+20,y,X1-X0-40,4);c2.clip();c2.fillStyle=P[4];for(let x=X0;x<X1;x+=10){c2.beginPath();c2.moveTo(x,y);c2.lineTo(x+5,y);c2.lineTo(x+1,y+4);c2.lineTo(x-4,y+4);c2.fill();}c2.restore();}
+   c2.strokeStyle='rgba(0,0,0,.55)';c2.lineWidth=2.2;c2.beginPath();c2.moveTo(X0+4,Y0+30);c2.bezierCurveTo(X0+14,Y0+90,X0+2,Y0+140,X0+8,Y1-24);c2.moveTo(X1-5,Y0+24);c2.bezierCurveTo(X1-14,Y0+80,X1-3,Y0+150,X1-9,Y1-30);c2.stroke();c2.strokeStyle=GX.rgba(P[3],.25);c2.lineWidth=.7;c2.stroke();
+   for(const[x,y]of[[X0+CW*.5,Y0+CH*.5],[X0+CW*2.5,Y0+CH*1.5],[X0+CW*4.5,Y0+CH*.5],[X0+CW*1.5,Y0+CH*2.5],[X0+CW*3.5,Y0+CH*2.5]])GX.glow(x,y,50,P[3],.08);
    GX.vignette(.45);});
+  {const c3=A.c;const PC_=['#5a7aff','#ff9838','#3dff8b','#8ad8ff','#ffcf3f'][th];if(lo())for(let i=0;i<6;i++){const gx=X0+16*((i*5+3)%19)+8,gy=Y0+16*((i*3+1)%13)+8,pu=.25+.2*Math.sin(A.t*.08+i);GX.glow(gx,gy,10,PC_,pu*.5);}}
   if(hi())for(let i=0;i<5;i++){const x=(i*71+A.t*.15)%W,y=Y0+20+(i*43)%180;GX.glow(x,y,30,col,.04);}
   for(const w of walls){const s=w===seal,wc=s?'#ff4f6d':'#4a7aff',hv=w[2]>w[3],pul=.5+.5*Math.sin(A.t*.15+w[0]*.05);
    c.globalAlpha=.16+(s?.1:.06*pul);c.fillStyle=wc;c.fillRect(w[0]-4,w[1]-4,w[2]+8,w[3]+8);c.globalAlpha=.32;c.fillRect(w[0]-1.5,w[1]-1.5,w[2]+3,w[3]+3);c.globalAlpha=1;

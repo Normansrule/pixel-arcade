@@ -4,6 +4,15 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round39`)
 
+### Round 39, batch 2 (v115): five more scenes
+Controls, rules, time limits, results screens and CPU difficulty are unchanged.
+- **Laser Paint.** A nightclub light floor: dark glass panels that light up in your colour, a chrome rail with chasing bulbs, speaker stacks, a crowd and sweeping coloured beams.
+- **Robot Rooms.** Five facility decks in turn (steel lab, rusty foundry, server hall, cryo bay and reactor core), with deck plates, rivets, glowing floor grates, hazard lanes and cable runs.
+- **Aim Trainer.** An outdoor range at golden hour: hazy hills and poplars, an earth berm, mown grass lanes with distance boards, a timber shelter and a sandbagged bench.
+- **Bumper Cars.** A fairground dodgem hall with a striped canopy, a yellow and black rubber ring and a polished steel tread floor.
+- **Blast Maze.** A castle courtyard in a moat with lily pads: a lawn with tufts and daisies, sandstone outer walls with battlements and mossy stone pillars.
+- **Hub.** The "Freshly repainted" row shows this batch.
+
 ### Round 39, batch 1 (v114): six scenes rebuilt, hub touch-ups
 Controls, rules, time limits, results screens and CPU difficulty are unchanged.
 - **Yeti Escape.** A sunlit snowfield with warm light from one side and blue shade on the other, wind ripples, old ski tracks and soft hollows, all scrolling seamlessly. Trees cast shadows, and you now pass a trail of giant yeti footprints, frozen ponds and buried trail signs. The top of the screen darkens as the yeti closes in.
