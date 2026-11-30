@@ -1,5 +1,6 @@
 // WILD QUEST — procedural articulated character rigs (hero, Mossback grunts/archers, Rune Colossus, Ashen Warden) and a pose animator.
 import * as THREE from '../vendor/three.module.min.js';
+import {addFace,blink} from '../js/face3d.js';
 const V=THREE.Vector3,G=()=>new THREE.Group();
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,flatShading:!!o.flat});
 function mesh(geo,mat,parent,x=0,y=0,z=0,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;parent.add(m);return m;}
@@ -102,9 +103,11 @@ export function makeRig(kind='hero'){
  ({hero:dressHero,grunt:dressGrunt,archer:dressArcher,golem:dressGolem,boss:dressBoss})[kind](r);
  r.root.traverse(o=>{if(o.isMesh){o.castShadow=true;}});return r;}
 
+let HTX=null;function hairTex(){if(HTX)return HTX;HTX=ctx(128,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#6a6a6a');g.addColorStop(.35,'#d8d8d8');g.addColorStop(.5,'#9a9a9a');g.addColorStop(1,'#4a4a4a');x.fillStyle=g;x.fillRect(0,0,w,h);
+ for(let k=0;k<260;k++){const xx=rn()*w,v=rn()<.5?0:255;x.strokeStyle=`rgba(${v},${v},${v},${.06+rn()*.12})`;x.lineWidth=.6+rn()*1.4;x.beginPath();x.moveTo(xx,0);x.bezierCurveTo(xx+rn()*6-3,h*.3,xx+rn()*6-3,h*.7,xx+rn()*4-2,h);x.stroke();}});HTX.wrapT=THREE.ClampToEdgeWrapping;return HTX;}
 function dressHero(r){const{j,S}=r;const T=tex(),add=dresser();const cloth=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.85,map:o.map??T.weave,bumpMap:o.map??T.weave,bumpScale:o.b??.5,side:o.side??THREE.FrontSide});
  const skin=std(0xd9a27a,{r:.55}),tunic=cloth(0x1f6a64),tunic2=cloth(0x17504b,{side:THREE.DoubleSide}),pants=cloth(0xb59a72,{r:.9}),boot=cloth(0x5a3a24,{map:T.leather,r:.7,b:2}),belt=cloth(0x4a2e1a,{map:T.leather,r:.6,b:2}),
-  hair=std(0x2a1a12,{r:.6}),scarf=cloth(0xff5a12,{r:.85}),dark=std(0x111111,{r:.3}),white=std(0xf0ece4,{r:.4}),gold=std(0xb8903c,{m:.9,r:.32}),trim=cloth(0xd8b060,{r:.7});
+  hair=new THREE.MeshStandardMaterial({color:0x4a3022,roughness:.48,map:hairTex(),bumpMap:hairTex(),bumpScale:.6}),scarf=cloth(0xff5a12,{r:.85}),dark=std(0x111111,{r:.3}),white=std(0xf0ece4,{r:.4}),gold=std(0xb8903c,{m:.9,r:.32}),trim=cloth(0xd8b060,{r:.7});
  // torso: lathed waist + chest, flared skirt with a woven hem
  add(j.spine,tunic,lathe([[.0,-.02],[.15,-.02],[.148,.1],[.16,.2],[.168,S.sp+.03],[0,S.sp+.03]],16),0,0,0,0,0,0,1,1,.78);
  add(j.chest,tunic,lathe([[0,-.01],[.17,-.01],[.19,.08],[.205,.17],[.19,.24],[.13,.29],[.07,.31],[0,.31]],16),0,0,0,0,0,0,1,1,.72);
@@ -117,13 +120,13 @@ function dressHero(r){const{j,S}=r;const T=tex(),add=dresser();const cloth=(c,o=
  mesh(new THREE.TorusGeometry(.1,.045,8,16).rotateX(Math.PI/2),scarf,j.neck,0,.0,0);r.scarf=G();j.neck.add(r.scarf);r.scarf.position.set(.04,0,-.1);const sc=mesh(new THREE.BoxGeometry(.09,.36,.02,1,4,1),scarf,r.scarf,0,-.18,0);sc.castShadow=true;
  add(j.neck,skin,cap(.055,.04),0,.03,0);makeCloak(r,j.chest,S);
  // head: face, ears, nose, brows, eyes; hair cap, fringe, side locks, ponytail with an orange tie
- const hd=j.head,H=S.head;add(hd,skin,new THREE.SphereGeometry(H,20,16),0,.1,0,0,0,0,.92,1.05,1);add(hd,skin,new THREE.SphereGeometry(.06,12,8),0,.04,.045,0,0,0,1.1,.8,1);
- add(hd,skin,new THREE.SphereGeometry(.016,8,6),0,.095,.122,0,0,0,.8,1,1.1);for(const sx of[-1,1]){add(hd,skin,new THREE.SphereGeometry(.025,8,6),sx*.112,.1,0,0,0,0,.5,1,.8);
-  add(hd,white,new THREE.SphereGeometry(.019,8,6),sx*.043,.117,.1,0,0,0,1,.8,.6);add(hd,dark,new THREE.SphereGeometry(.012,8,6),sx*.043,.117,.11);add(hd,hair,new THREE.BoxGeometry(.045,.012,.015),sx*.045,.148,.112,0,0,-sx*.15);}
- add(hd,cloth(0xa8604a,{r:.6}),new THREE.BoxGeometry(.035,.007,.01),0,.058,.112);
- add(hd,hair,new THREE.SphereGeometry(H*1.1,18,12,0,Math.PI*2,0,Math.PI*.56),0,.118,-.012,-.25);
- for(let i=0;i<6;i++){const x=-.07+i*.028;add(hd,hair,new THREE.ConeGeometry(.026,.09,5),x,.17,.085+Math.cos(x*9)*.015,2.6,0,x*3);}
- for(const sx of[-1,1])add(hd,hair,new THREE.ConeGeometry(.03,.16,6),sx*.1,.07,.03,Math.PI+.15,0,sx*.12);
+ const hd=j.head,H=S.head;hd.scale.setScalar(1.14);add(hd,skin,new THREE.SphereGeometry(H,20,16),0,.1,0,0,0,0,.92,1.05,1);add(hd,skin,new THREE.SphereGeometry(.07,14,10),0,.05,.03,0,0,0,1,.85,1);
+ add(hd,skin,new THREE.SphereGeometry(.013,10,8),0,.088,.123,-.35,0,0,.8,1.15,1.2);for(const sx of[-1,1]){add(hd,skin,new THREE.SphereGeometry(.025,8,6),sx*.112,.1,0,0,0,0,.5,1,.8);
+}
+ addFace(r,hd,H,.1,[.92,1.05,1],{ex:.35,ey:.07,ew:.33,eh:.21,my:-.4,mw:.19,iris:'#2c6fa6',iris2:'#8fd0ea',irisRim:'#173a5c',lid:'#24140f',brow:'#2a1a12',lip:'#9a4a40',blush:'rgba(235,120,105,.32)'});
+ add(hd,hair,new THREE.SphereGeometry(H*1.1,18,12,0,Math.PI*2,0,Math.PI*.56),0,.125,-.022,-.5);
+ for(let i=0;i<9;i++){const a=(i-4)*.21,lr=H*1.06,el=.9-Math.abs(i-4)*.05;add(hd,hair,new THREE.SphereGeometry(.026,10,8),Math.sin(a)*Math.cos(el)*lr,.1+Math.sin(el)*lr*1.05,Math.cos(a)*Math.cos(el)*lr,-.55,a,.5+(i-4)*.05,1,2.2,.55);}// swept fringe locks
+ for(const sx of[-1,1])for(const[dz,ly,rr0]of[[-.01,.09,.034],[-.05,.08,.036]])add(hd,hair,new THREE.SphereGeometry(rr0,10,8),sx*.112,ly,dz,.1,0,sx*.12,.7,2.3,.9);// side locks over the ears
  [[.17,-.135,.052],[.1,-.16,.045],[.03,-.17,.038],[-.04,-.165,.03]].forEach(([y,z,r0])=>add(hd,hair,new THREE.SphereGeometry(r0,10,8),0,y,z,0,0,0,1,1.35,1));add(hd,scarf,new THREE.TorusGeometry(.04,.012,5,12).rotateX(Math.PI/2),0,.2,-.13,-.5);
  // limbs: leather pauldron + bracers + gloves, sleeve cuffs, knee guards, cuffed boots with soles
  for(const[s,sx]of[['L',1],['R',-1]]){add(j['sh'+s],tunic,new THREE.SphereGeometry(.075,12,8));
@@ -215,7 +218,7 @@ const MOVES={
  thrust:[[0,-.4,-.1,-1.,-.5,-1.8,-.3,.3,-.6,1.4],[.4,.2,.25,-1.6,.1,0,-.3,.3,-.6,1.5],[1,.15,.2,-1.5,.05,-.1,-.3,.3,-.6,1.5]]};
 function moveAt(name,p){const k=MOVES[name];let i=0;while(i<k.length-2&&p>k[i+1][0])i++;const a=k[i],b=k[i+1],f=sm(Math.min(1,Math.max(0,(p-a[0])/(b[0]-a[0]))));return a.map((v,n)=>lerpK(v,b[n],f));}
 /* st: {mode, speed, run, t, atk:{name,p}, block, aim (0..1), pitch, hurt, roll:{p,dir}, look} */
-export function animate(r,st,dt){zero();const t=st.t,S=r.S;let hipY=S.hip,direct=null;r.ph=r.ph||0;
+export function animate(r,st,dt){zero();blink(r,dt);const t=st.t,S=r.S;let hipY=S.hip,direct=null;r.ph=r.ph||0;
  const mode=st.mode;const sp=st.speed||0;
  if(mode==='move'||mode==='idle'){const run=Math.min(1,Math.max(0,(sp-2.5)/5)),stride=lerpK(1.5,2.6,run)*S.hip/.92;r.ph+=sp*dt/stride*Math.PI;const s=Math.sin(r.ph),c=Math.cos(r.ph);
   const w=Math.min(1,sp/1.2);const A=lerpK(.45,.95,run)*w,K=lerpK(.75,1.7,run)*w,AA=lerpK(.45,.9,run)*w;

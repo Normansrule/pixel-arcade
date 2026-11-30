@@ -2,6 +2,7 @@
 // gliders and the Sky Barge drop airship.
 import * as THREE from '../vendor/three.module.min.js';
 import {V,M,merge,cl,lerp,rbox,cap} from './util.js';
+import {addFace,blink} from '../js/face3d.js';
 import {gunMesh,pickaxeMesh,healMesh,nadeMesh,MUZZLE} from './items.js';
 
 export const OUTFITS=[
@@ -55,15 +56,14 @@ export function makeRig(o,mat){const root=new THREE.Group(),body=piv(root,0,0,0)
   RB(.32,.38,.17,0,.28,-.21,o.acc,.06),RB(.28,.12,.06,0,.17,-.31,new THREE.Color(o.acc).multiplyScalar(.75).getHex(),.03),RB(.05,.42,.03,-.12,.3,.14,0x2b2b2b,.012),RB(.05,.42,.03,.12,.3,.14,0x2b2b2b,.012),
   [new THREE.TorusGeometry(.1,.035,6,14),M(0,.53,0,Math.PI/2),tdk],RB(.34,.16,.05,0,.2,.15,0x2b2d30,.02),RB(.1,.11,.05,-.1,.2,.18,tdk,.02),RB(.1,.11,.05,.1,.2,.18,tdk,.02),RB(.05,.05,.03,-.17,.4,.15,o.acc,.012)],mat);
  const nk=piv(sp,0,.54,0);r.neck=nk;const hp=[CY(.07,.08,.1,0,.04,0,o.skin),SS(.205,0,.24,.01,o.skin,1,1.06,1.02),
-  SS(.045,-.075,.25,.175,0xffffff,1,1.2,.5,10,8),SS(.045,.075,.25,.175,0xffffff,1,1.2,.5,10,8),SS(.026,-.072,.245,.197,0x1a1a22,1,1.2,.5,8,6),SS(.026,.072,.245,.197,0x1a1a22,1,1.2,.5,8,6),
-  RB(.07,.018,.02,-.075,.31,.19,o.hair,.006,0,0,.12),RB(.07,.018,.02,.075,.31,.19,o.hair,.006,0,0,-.12),SS(.03,0,.2,.205,o.skin,1,1,1,8,6),RB(.07,.016,.02,0,.135,.19,0x8a3a30,.006),
   SS(.045,-.2,.24,0,o.skin,.6,1,1,8,6),SS(.045,.2,.24,0,o.skin,.6,1,1,8,6)];
  if(style===0)hp.push(SS(.218,0,.3,-.02,o.hair,1.03,.78,1.06),RB(.3,.08,.1,0,.4,.12,o.hair,.04,.3));
- else if(style===1){hp.push(SS(.215,0,.29,-.03,o.hair,1.02,.72,1.04));for(let i=0;i<7;i++){const a=(i-3)*.32;hp.push([new THREE.ConeGeometry(.06,.18,5),M(Math.sin(a)*.12,.44,.04-Math.abs(a)*.05,-.5+Math.abs(a)*.2,0,-a*.9),o.hair]);}}
+ else if(style===1){hp.push(SS(.218,0,.275,-.035,o.hair,1.03,.86,1.04));for(let i=0;i<7;i++){const a=(i-3)*.32;hp.push([new THREE.ConeGeometry(.06,.18,5),M(Math.sin(a)*.12,.44,.04-Math.abs(a)*.05,-.5+Math.abs(a)*.2,0,-a*.9),o.hair]);}}
  else hp.push(SS(.22,0,.31,-.01,o.acc,1.02,.62,1.05),RB(.24,.03,.16,0,.33,.2,o.acc,.012,-.12),SS(.21,0,.24,-.06,o.hair,1.04,.9,1));
-{const iris=[0x5a3a22,0x3a6a9a,0x4a7a3a,0x2a2a2a,0x7a5a2a][(o.skin>>3)%5];hp.push(SS(.16,0,.165,.035,o.skin,1.06,.78,1.0),SS(.022,-.072,.248,.19,iris,1,1.15,.5,8,6),SS(.022,.072,.248,.19,iris,1,1.15,.5,8,6),
-  SS(.008,-.064,.258,.207,0xffffff,1,1,1,6,4),SS(.008,.08,.258,.207,0xffffff,1,1,1,6,4),RB(.08,.022,.03,0,.142,.192,0xb05a50,.01),SS(.036,0,.205,.2,o.skin,.8,1.1,1.1,8,6));}
+hp.push(SS(.03,0,.205,.2,o.skin,.75,1.1,1.25,8,6));
  mesh(nk,hp,mat);nk.scale.setScalar(.92);
+ {const css=h=>'#'+new THREE.Color(h).getHexString(),k=(o.skin>>3)%5,IR=[['#6a4424','#c08850','#3a2210'],['#2c6fa6','#8fd0ea','#173a5c'],['#3f7a34','#a8d880','#1f3c18'],['#3a2a22','#8a6a50','#1a120e'],['#7a5a2a','#e0b060','#3e2c12']][k];
+  addFace(r,nk,.205,.24,[1,1.06,1.02],{ex:.37,ey:.02,ew:.42,eh:.27,my:-.46,mw:.22,iris:IR[0],iris2:IR[1],irisRim:IR[2],lid:'#1e1210',brow:css(new THREE.Color(o.hair).multiplyScalar(.8)),lip:'#9a4a40',blush:'rgba(235,110,100,.28)'});r.face.m.position.z=.01;}
  for(const s of[-1,1]){const sh=piv(sp,s*.28,.45,0);mesh(sh,[SS(.105,0,0,0,o.top,1,1,1,12,9),CP(.08,.2,0,-.02,0,o.top),[new THREE.CylinderGeometry(.085,.085,.05,10),M(0,-.27,0),tdk]],mat);const el=piv(sh,0,-.33,0);
   mesh(el,[CP(.068,.18,0,.0,0,o.skin),RB(.15,.07,.15,0,-.04,0,o.acc,.03),SS(.075,0,-.31,.0,0x2b2b2b,1,1.1,.9,10,8),SS(.03,s*-.055,-.28,.04,0x2b2b2b,1,1,1,6,5)],mat);r[s<0?'shR':'shL']=sh;r[s<0?'elR':'elL']=el;}
  // held items: gun on an aim pivot at the right shoulder, pickaxe in right hand
@@ -82,7 +82,7 @@ export function muzzleWorld(r,out){if(r.held&&r.muz){r.held.updateWorldMatrix(tr
 
 const k=(a,b,t)=>a+(b-a)*t;
 // st: {mode,speed,lvx,lvz,ground,pitch,hold,swing,fire,emote,dead,vy,build}
-export function animRig(r,st,dt,time){const sm=1-Math.exp(-dt*14),sm2=1-Math.exp(-dt*8);const run=cl(st.speed/6.5,0,1.4);
+export function animRig(r,st,dt,time){blink(r,dt);const sm=1-Math.exp(-dt*14),sm2=1-Math.exp(-dt*8);const run=cl(st.speed/6.5,0,1.4);
  // targets
  let thL=0,thR=0,knL=0,knR=0,shLx=0,shLz=.12,shRx=0,shRz=-.12,elL=-.15,elR=-.15,spX=0,spY=0,nkX=0,bodyX=0,bodyY=0,bodyZ=0,hipY=0,lift=0;
  if(st.dead){r.die=Math.min(1,r.die+dt*2.2);const d=r.die;bodyX=-1.45*d*d;lift=-.0;thL=thR=-.3*d;knL=knR=.4*d;shLx=shRx=-2.6*d;elL=elR=-.4;r.glider.visible=false;}

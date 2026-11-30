@@ -90,7 +90,7 @@ A.add({id:'pitcher',name:"PITCHER'S MOUND",cat:'SPORTS',time:300,how:'ARROWS PIC
   const G=guess();if(hist.length>=2){const [gx,gy]=cell(G.x,G.y);alpha(.12+.25*G.c,()=>C(gx,gy,9,'#ff3030'));}
   C(mx,my+2,4.5,'#8a5a2a');
   const bx=140,byy=146,bsc=1.25,swing=swA<0?0:swA,ba=-2.3+swing*3.1,hx=bx+7+swing*5,hy=byy-27;
-  A.person(bx,byy,{s:bsc,c:'#d05020',pants:'#e8e8e8',num:(bat%9)+1,d:1,id:bat%6,arm1:-1.6-swing*.4,arm2:-1.9+swing*.6});helm(bx,byy-28.5*bsc,bsc,'#d05020',false);
+  A.person(bx,byy,{s:bsc,hs:0,c:'#d05020',pants:'#e8e8e8',num:(bat%9)+1,d:1,id:bat%6,arm1:-1.6-swing*.4,arm2:-1.9+swing*.6});helm(bx,byy-28.5*bsc,bsc,'#d05020',false);
   L(hx,hy,hx+Math.cos(ba)*20,hy+Math.sin(ba)*20,'#c8a060',2.5);L(hx,hy,hx+Math.cos(ba)*7,hy+Math.sin(ba)*7,'#5a3a1a',2.5);
   if(ph==='fly'&&pc){const p=pc,P=PT[p.ty],s=[174,166],e=cell(p.fx,p.fy),a=cell(p.fx-P[2],p.fy-P[3]);for(let k=2;k>=0;k--){const uu=Math.max(0,u-k*.06),x=s[0]+(a[0]-s[0])*uu+(e[0]-a[0])*Math.pow(uu,2.6),y=s[1]+(a[1]-s[1])*uu+(e[1]-a[1])*Math.pow(uu,2.6),r=4.6-2.6*uu;alpha(k?.25:1,()=>C(x,y,r,'#f6f6f0'));if(!k&&r>3)L(x-r*.5,y-r*.2,x+r*.5,y+r*.3,'#d03030',.8);}}
   if(ph==='set'){A.ring(mx,my,7,K.y);L(mx-10,my,mx-5,my,K.y);L(mx+5,my,mx+10,my,K.y);}
@@ -238,7 +238,7 @@ A.add({id:'fencing',name:'FENCING',cat:'SPORTS',vs:1,how:'LEFT/RIGHT ADVANCE AND
   if(hits.length===1){touch(hits[0],'TOUCH!');return;}
   for(let i=0;i<2;i++)if(f[i].x<PL||f[i].x>PR){touch(1-i,'OFF THE PISTE');return;}};
  const fencer=(q,i)=>{const lf=q.lg?Math.min(1,q.lg/5):0,x=q.x,y=FY+lf*3,s=SC,d=q.dir,parA=q.par>0?.9:0,wa=d*-(1.3+lf*.27),ra=d*2.35;
-  A.person(x,y,{s,c:'#f4f4f4',pants:'#ececec',d,st:q.st,arm1:d>0?ra:wa,arm2:d>0?wa:ra,id:i?3:1,hair:i?'#2a1a10':'#c89040'});
+  A.person(x,y,{s,c:'#f4f4f4',pants:'#ececec',d,st:q.st,arm1:d>0?ra:wa,arm2:d>0?wa:ra,id:i?3:1,hs:0,hair:i?'#2a1a10':'#c89040'});
   alpha(.55,()=>A.poly([[x-5*s,y-23*s],[x+5*s,y-23*s],[x+4.4*s,y-14*s],[x-4.4*s,y-14*s]],'#b8bec8',1));R(x-4.4*s,y-13.5*s,8.8*s,1.5*s,i?'#2fbf6a':'#e8455f');
   const hx=x,hy=y-28.5*s;C(hx+d*.6,hy,4.7*s,'#34343c');alpha(.5,()=>{for(let k=-3;k<=3;k+=1.5)L(hx+d*.6+k*s,hy-4*s,hx+d*.6+k*s,hy+4*s,'#8a8a96',.6);});R(hx-3*s,hy+3.6*s,6*s,2*s,'#f4f4f4');
   const sx=x+d*5*s,sy=y-21*s,a=wa,hx2=sx-Math.sin(a)*10*s,hy2=sy+Math.cos(a)*10*s,ba=d>0?0:PI,ang=ba-d*(parA+(lf?0:.12)),tx=hx2+Math.cos(ang)*22,ty=hy2+Math.sin(ang)*22;

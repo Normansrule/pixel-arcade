@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round39`)
 
+### Round 39, batch 4 (v117): character redesign
+Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged. Every character is still drawn in code, so nothing new is downloaded and the games stay offline-safe.
+- **The shared 2D character (131 games).** A full redraw in a clean cartoon style: a soft ink outline, a shaded head with ears, eyes with coloured irises, pupils and highlights, brows, a nose, blush and a smile, plus blinking. Six hairstyles (crop, side part, spikes, long, bun, curls) chosen per player, tapered legs with two-tone shoes, sleeves and hands, a shaded torso with a collar and belt, and a walking bob. Held items such as bats, rackets and swords still line up. Helmets and masks (fencing, cricket) get a short crop so hair never pokes through.
+- **Wild Quest hero.** A new painted face: large almond eyes with gradient irises, catchlights and a winged lash line, shaped brows, blush and a soft smile, and a blink. Swept fringe locks with strand shading replace the old spikes, side locks frame the face, the nose is smaller and the head is slightly larger for a friendlier game-hero look.
+- **Storm Royale players.** The same painted face on every player and bot, with iris colours that vary by player and brows that match the hair. The lower-face seam is gone and the spiky hairstyle covers the whole head.
+- **Shared face module.** The painted face lives in one shared file, so more 3D worlds can use it in later batches.
+- **Hub.** The "Freshly repainted" row shows the redesigned characters.
+
 ### Round 39, batch 3 (v116): four puzzle and board scenes
 Controls, rules, time limits, results screens and CPU difficulty are unchanged.
 - **Corner Blocks.** A games cafe table: oak planks under a warm lamp, and a pale moulded board with recessed squares. The hint line sits on its own dark plate so it reads clearly.
