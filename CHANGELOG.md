@@ -2,7 +2,19 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branch `round38`)
+## Unreleased (on branch `round39`)
+
+### Round 39, batch 1 (v114): six scenes rebuilt, hub touch-ups
+Controls, rules, time limits, results screens and CPU difficulty are unchanged.
+- **Yeti Escape.** A sunlit snowfield with warm light from one side and blue shade on the other, wind ripples, old ski tracks and soft hollows, all scrolling seamlessly. Trees cast shadows, and you now pass a trail of giant yeti footprints, frozen ponds and buried trail signs. The top of the screen darkens as the yeti closes in.
+- **Spot the Odd.** An after-hours picture gallery: damask wall, picture rail, four spot-lit paintings, a parquet floor and velvet ropes. The puzzle hangs in an ornate gilt frame on a linen mat.
+- **Ping Bounce.** A zero-gravity court in an orbital station, with a blue planet and its clouds beyond the glass, station struts, and a steel frame with hazard stripes.
+- **Wall Jump.** The gap between the walls opens onto the sky: a warm dusk over mountains, a lantern-lit town and a pagoda at the bottom, cloud banks halfway up and a starry night with the moon near the top. Strings of paper lanterns cross the shaft, and the walls are weathered stone with moss and cracks.
+- **Territory.** The board is now a war-table map of an island archipelago, with relief shading, beaches and reefs, forests, snowy ridges, villages and a compass rose. Claimed land is see-through, so the map shows under each colour.
+- **Symmetry.** A mirror lake at dawn: peaks and pines reflected in still water, a brass mirror post between the two grids, and lacquered frames round both.
+- **Hub.** The "Freshly repainted" row now shows this batch's games, and the intro's "0 installs" stat reads "Installs needed".
+
+## Round 38 (merged to `main` as v113)
 
 ### Round 38, batch 4 (v113): five puzzle scenes
 Controls, rules, time limits, results screens and CPU difficulty are unchanged.
