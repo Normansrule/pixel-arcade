@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round39`)
 
+### Round 39, batch 3 (v116): four puzzle and board scenes
+Controls, rules, time limits, results screens and CPU difficulty are unchanged.
+- **Corner Blocks.** A games cafe table: oak planks under a warm lamp, and a pale moulded board with recessed squares. The hint line sits on its own dark plate so it reads clearly.
+- **Hex Mines.** Inside a beehive: a wooden frame of golden wax-capped cells, opened cells show pale empty comb, honey drips from the frame and sleepy bees sit at the edges. The cursor is now white so it stands out on the gold.
+- **Hex.** A study at night: a green leather desk, a brass lamp's glow, an inkwell and notes, and an inlaid wooden board of maple hexes with turquoise and rose edges.
+- **Maze Dash.** Every maze is now a moonlit hedge maze: gravel paths between clipped hedges with leaves and white blossoms, set in a lawn with flowers.
+- **Hub.** The "Freshly repainted" row shows this batch.
+
 ### Round 39, batch 2 (v115): five more scenes
 Controls, rules, time limits, results screens and CPU difficulty are unchanged.
 - **Laser Paint.** A nightclub light floor: dark glass panels that light up in your colour, a chrome rail with chasing bulbs, speaker stacks, a crowd and sweeping coloured beams.

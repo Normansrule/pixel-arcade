@@ -392,8 +392,13 @@ A.add({id:'cornerblocks',name:'CORNER BLOCKS',cat:'BOARD',vs:1,warm:30,time:600,
   if(I.r&&g.cu.x===13&&!I.mv){g.inT=true;g.tc=cl(Math.floor(g.cu.y/2),0,6)*3;S('blip');return;}
   moveCur(I,g.cu,14,14);if(I.b){g.or=(g.or+1)%CBO[g.pc[t]].length;S('blip');}
   if(I.a){const[x,y]=ghostXY(),cells=CBO[g.pc[t]][g.or];if(cbOk(g.st.b,t+1,!g.st.np[t],CBST[t],cells,x,y))doMove({p:g.pc[t],o:g.or,x,y});else{S('lose');g.msg='MUST TOUCH A CORNER';g.mt=50;}}};
- g.draw=()=>{table('#121620');const c=A.c,s=g.st,t=g.turn;frame(OX,OY,14*CS,14*CS,'ebon',5);c.fillStyle='#1c2230';c.fillRect(OX,OY,14*CS,14*CS);
-  for(let i=0;i<196;i++){const x=OX+(i%14)*CS,y=OY+(i/14|0)*CS;if(s.b[i])tile(x,y,CS,COL[s.b[i]-1]);else{c.fillStyle=(i%14+(i/14|0))%2?'#262e40':'#2c3448';c.fillRect(x,y,CS,CS);c.fillStyle='rgba(255,255,255,.07)';c.fillRect(x,y,CS,1);c.fillRect(x,y,1,CS);c.fillStyle='rgba(0,0,0,.3)';c.fillRect(x,y+CS-1,CS,1);c.fillRect(x+CS-1,y,1,CS);}}
+ g.draw=()=>{const c=A.c,s=g.st,t=g.turn;A.gx.cache('cb_tab2',()=>{const c=A.c;
+   // a games cafe table: oak planks under a warm pendant lamp, a mug and the lid of the box; the board is pale moulded plastic with recessed squares
+   wood(0,0,W,H,'oak',3);c.fillStyle='rgba(0,0,0,.25)';for(let y=0;y<H;y+=30)c.fillRect(0,y,W,1);c.fillStyle=rg(100,120,10,100,120,240,[[0,'rgba(255,230,180,.16)'],[1,'rgba(0,0,0,.45)']],'rgba(0,0,0,0)');c.fillRect(0,0,W,H);
+   c.fillStyle='rgba(0,0,0,.4)';c.fillRect(OX-3,OY-1,14*CS+10,14*CS+10);c.fillStyle='#9aa0aa';c.fillRect(OX-6,OY-6,14*CS+12,14*CS+12);c.fillStyle='#c8ccd4';c.fillRect(OX-5,OY-5,14*CS+10,14*CS+10);c.fillStyle='rgba(255,255,255,.55)';c.fillRect(OX-5,OY-5,14*CS+10,1);
+   for(let i=0;i<196;i++){const x=OX+(i%14)*CS,y=OY+(i/14|0)*CS;c.fillStyle='#b4b8c2';c.fillRect(x,y,CS,CS);c.fillStyle='#d4d8e0';c.fillRect(x+1.5,y+1.5,CS-3,CS-3);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(x+1.5,y+1.5,CS-3,1);c.fillRect(x+1.5,y+1.5,1,CS-3);c.fillStyle='rgba(255,255,255,.6)';c.fillRect(x+1.5,y+CS-2.5,CS-3,1);}
+   });
+  for(let i=0;i<196;i++){const x=OX+(i%14)*CS,y=OY+(i/14|0)*CS;if(s.b[i])tile(x,y,CS,COL[s.b[i]-1]);}
   for(let k=0;k<2;k++)if(!s.b[CBST[k]]){const i=CBST[k];disc(OX+(i%14)*CS+CS/2,OY+(i/14|0)*CS+CS/2,3.5,COL[k]);}
   if(g.lastC.length&&!g.over){c.globalAlpha=.35+.25*pulse();c.strokeStyle='#ffffff';c.lineWidth=1.2;for(const i of g.lastC)c.strokeRect(OX+(i%14)*CS+1.5,OY+(i/14|0)*CS+1.5,CS-3,CS-3);c.globalAlpha=1;}
   const hum=!isCPU(g,t)&&!g.over&&!g.pass[t]&&!g.wait;
@@ -403,7 +408,7 @@ A.add({id:'cornerblocks',name:'CORNER BLOCKS',cat:'BOARD',vs:1,warm:30,time:600,
   for(let k=0;k<21;k++){const p=20-k,col=k%3,row=k/3|0,bx=TX+col*40,by=TY+row*27,used=s.used[tt][p];const sel=g.pc[tt]===p,cur=hum&&g.inT&&g.tc===k;if(sel){c.fillStyle='rgba(255,220,80,.18)';c.fillRect(bx,by,38,25);}if(cur){c.strokeStyle=K.y;c.lineWidth=1.5;c.strokeRect(bx+.5,by+.5,37,24);}
    if(used)continue;const o=sel&&!g.inT?g.or:0,cells=CBO[p][o],[w,h]=sz(p,o),ms=Math.min(5,Math.floor(Math.min(34/w,21/h))),ox=bx+19-w*ms/2,oy=by+12.5-h*ms/2;for(const[cx,cy]of cells)tile(ox+cx*ms,oy+cy*ms,ms,COL[tt]);}
   const sa=cbScore(s,0),sb=cbScore(s,1);plate(4,2,96,20,t===0&&!g.over,K.c);tile(8,6,11,COL[0]);T(nm(g,0)+' '+sa,24,8,K.w,1);T(21-s.np[0]+' LEFT',96,8,K.gr,1,'r');plate(104,2,96,20,t===1&&!g.over,K.p);tile(108,6,11,COL[1]);T(nm(g,1)+' '+sb,124,8,K.w,1);T(21-s.np[1]+' LEFT',196,8,K.gr,1,'r');
-  if(g.mt)g.mt--;const msg=g.over?g.msg:g.mt?g.msg:g.wait?g.msg:isCPU(g,t)?nm(g,t)+' THINKING'+'...'.slice(0,(A.t>>4)%4):g.inT?'A PICKS  B TURNS  LEFT: BOARD':'A PLACES  B TURNS';T(msg,160,229,g.mt?K.r:K.y,1,'c');T(hum&&!g.inT?'GREEN DOTS = OPEN CORNERS':'',OX+91,216,K.gr,1,'c');};
+  if(g.mt)g.mt--;const msg=g.over?g.msg:g.mt?g.msg:g.wait?g.msg:isCPU(g,t)?nm(g,t)+' THINKING'+'...'.slice(0,(A.t>>4)%4):g.inT?'A PICKS  B TURNS  LEFT: BOARD':'A PLACES  B TURNS';A.gx.rr(OX-6,212,14*CS+12,26,4,'rgba(24,14,6,.72)');T(msg,160,229,g.mt?K.r:K.y,1,'c');T(hum&&!g.inT?'GREEN DOTS = OPEN CORNERS':'',OX+91,216,'#9ff0b8',1,'c');};
  return g;}});
 
 /* ================= MARBLE PUSH (Abalone rules) ================= */
