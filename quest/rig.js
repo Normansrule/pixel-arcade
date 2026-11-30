@@ -1,6 +1,7 @@
 // WILD QUEST — procedural articulated character rigs (hero, Mossback grunts/archers, Rune Colossus, Ashen Warden) and a pose animator.
 import * as THREE from '../vendor/three.module.min.js';
 import {addFace,blink} from '../js/face3d.js';
+import {makeHead} from '../js/head3d.js';
 const V=THREE.Vector3,G=()=>new THREE.Group();
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,flatShading:!!o.flat});
 function mesh(geo,mat,parent,x=0,y=0,z=0,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;parent.add(m);return m;}
@@ -120,14 +121,8 @@ function dressHero(r){const{j,S}=r;const T=tex(),add=dresser();const cloth=(c,o=
  mesh(new THREE.TorusGeometry(.1,.045,8,16).rotateX(Math.PI/2),scarf,j.neck,0,.0,0);r.scarf=G();j.neck.add(r.scarf);r.scarf.position.set(.04,0,-.1);const sc=mesh(new THREE.BoxGeometry(.09,.36,.02,1,4,1),scarf,r.scarf,0,-.18,0);sc.castShadow=true;
  add(j.neck,skin,cap(.055,.04),0,.03,0);makeCloak(r,j.chest,S);
  // head: face, ears, nose, brows, eyes; hair cap, fringe, side locks, ponytail with an orange tie
- const hd=j.head,H=S.head;hd.scale.setScalar(1.14);add(hd,skin,new THREE.SphereGeometry(H,20,16),0,.1,0,0,0,0,.92,1.05,1);add(hd,skin,new THREE.SphereGeometry(.07,14,10),0,.05,.03,0,0,0,1,.85,1);
- add(hd,skin,new THREE.SphereGeometry(.013,10,8),0,.088,.123,-.35,0,0,.8,1.15,1.2);for(const sx of[-1,1]){add(hd,skin,new THREE.SphereGeometry(.025,8,6),sx*.112,.1,0,0,0,0,.5,1,.8);
-}
- addFace(r,hd,H,.1,[.92,1.05,1],{ex:.35,ey:.07,ew:.33,eh:.21,my:-.4,mw:.19,iris:'#2c6fa6',iris2:'#8fd0ea',irisRim:'#173a5c',lid:'#24140f',brow:'#2a1a12',lip:'#9a4a40',blush:'rgba(235,120,105,.32)'});
- add(hd,hair,new THREE.SphereGeometry(H*1.1,18,12,0,Math.PI*2,0,Math.PI*.56),0,.125,-.022,-.5);
- for(let i=0;i<9;i++){const a=(i-4)*.21,lr=H*1.06,el=.9-Math.abs(i-4)*.05;add(hd,hair,new THREE.SphereGeometry(.026,10,8),Math.sin(a)*Math.cos(el)*lr,.1+Math.sin(el)*lr*1.05,Math.cos(a)*Math.cos(el)*lr,-.55,a,.5+(i-4)*.05,1,2.2,.55);}// swept fringe locks
- for(const sx of[-1,1])for(const[dz,ly,rr0]of[[-.01,.09,.034],[-.05,.08,.036]])add(hd,hair,new THREE.SphereGeometry(rr0,10,8),sx*.112,ly,dz,.1,0,sx*.12,.7,2.3,.9);// side locks over the ears
- [[.17,-.135,.052],[.1,-.16,.045],[.03,-.17,.038],[-.04,-.165,.03]].forEach(([y,z,r0])=>add(hd,hair,new THREE.SphereGeometry(r0,10,8),0,y,z,0,0,0,1,1.35,1));add(hd,scarf,new THREE.TorusGeometry(.04,.012,5,12).rotateX(Math.PI/2),0,.2,-.13,-.5);
+ // head: Blender-sculpted kit head with real eyes, brows and the tied-back swept hairstyle (js/head3d.js)
+ const hd=j.head;hd.scale.setScalar(1.14);r.head3=makeHead({skin:0xd9a27a,hair:0x4a3022,hs:'swept',iris:0x2c6fa6,acc:0xff5a12});r.head3.g.scale.setScalar(.128);r.head3.g.position.set(0,.1,.004);hd.add(r.head3.g);
  // limbs: leather pauldron + bracers + gloves, sleeve cuffs, knee guards, cuffed boots with soles
  for(const[s,sx]of[['L',1],['R',-1]]){add(j['sh'+s],tunic,new THREE.SphereGeometry(.075,12,8));
   if(s==='L'){add(j.shL,belt,new THREE.SphereGeometry(.105,14,8,0,Math.PI*2,0,Math.PI*.45),.01,.01,0,0,0,-.3,1,.9,1);add(j.shL,gold,new THREE.TorusGeometry(.085,.008,4,18).rotateX(Math.PI/2),.04,-.03,0,0,0,-.3);}
@@ -218,7 +213,7 @@ const MOVES={
  thrust:[[0,-.4,-.1,-1.,-.5,-1.8,-.3,.3,-.6,1.4],[.4,.2,.25,-1.6,.1,0,-.3,.3,-.6,1.5],[1,.15,.2,-1.5,.05,-.1,-.3,.3,-.6,1.5]]};
 function moveAt(name,p){const k=MOVES[name];let i=0;while(i<k.length-2&&p>k[i+1][0])i++;const a=k[i],b=k[i+1],f=sm(Math.min(1,Math.max(0,(p-a[0])/(b[0]-a[0]))));return a.map((v,n)=>lerpK(v,b[n],f));}
 /* st: {mode, speed, run, t, atk:{name,p}, block, aim (0..1), pitch, hurt, roll:{p,dir}, look} */
-export function animate(r,st,dt){zero();blink(r,dt);const t=st.t,S=r.S;let hipY=S.hip,direct=null;r.ph=r.ph||0;
+export function animate(r,st,dt){zero();blink(r,dt);if(r.head3)r.head3.update(dt);const t=st.t,S=r.S;let hipY=S.hip,direct=null;r.ph=r.ph||0;
  const mode=st.mode;const sp=st.speed||0;
  if(mode==='move'||mode==='idle'){const run=Math.min(1,Math.max(0,(sp-2.5)/5)),stride=lerpK(1.5,2.6,run)*S.hip/.92;r.ph+=sp*dt/stride*Math.PI;const s=Math.sin(r.ph),c=Math.cos(r.ph);
   const w=Math.min(1,sp/1.2);const A=lerpK(.45,.95,run)*w,K=lerpK(.75,1.7,run)*w,AA=lerpK(.45,.9,run)*w;

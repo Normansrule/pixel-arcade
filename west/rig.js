@@ -3,7 +3,7 @@
 // diagonal trot, three-beat canter and four-beat gallop; revolver, lever rifle and lasso models. Rig structure adapted from Storm Royale.
 import * as THREE from '../vendor/three.module.min.js';
 import {V,M,merge,cl,lerp,smooth,rng,rbox,cap,loft,ctex,normalFrom} from './util.js';
-import {addFace,blink} from '../js/face3d.js';
+import {makeHead} from '../js/head3d.js';
 // shared procedural materials: fabric weave for people, short-hair coat for horses, blued steel + walnut for guns
 let MATS=null;
 export function makeMats(){if(MATS)return MATS;const r=rng(31);
@@ -73,22 +73,22 @@ export function makeRig(o,mat){const root=new THREE.Group(),body=piv(root,0,0,0)
  if(o.coatLen){mesh(sp,[SH([[-.02,.19,.128],[.12,.194,.132],[.24,.212,.144],[.35,.232,.14],[.43,.222,.128],[.48,.14,.1]],o.coat,.5,18,{sq:2.4}),
    RB(.07,.22,.02,-.1,.3,.15,dk(o.coat,.85),.01,.0,0,.12),RB(.07,.22,.02,.1,.3,.15,dk(o.coat,.85),.01,.0,0,-.12)],mat);
   const tail=piv(hips,0,.05,0);const L=.62*o.coatLen;mesh(tail,[SH([[0,.205,.14],[-L*.35,.24,.17],[-L*.7,.28,.2],[-L,.31,.22]].map(s=>s),o.coat,.42,18)],mat);r.tail=tail;}
- if(o.poncho){mesh(sp,[[loft([{c:[0,.5,0],rx:.1,ry:.09},{c:[0,.42,0],rx:.3,ry:.24},{c:[0,.2,0],rx:.44,ry:.34},{c:[0,.02,0],rx:.48,ry:.36}],16,{open:true,up:[0,1,0]}),null,o.poncho],
-   [loft([{c:[0,.06,0],rx:.468,ry:.354},{c:[0,.1,0],rx:.462,ry:.35}],16,{open:true}),null,0xe0c890],[loft([{c:[0,.26,0],rx:.405,ry:.312},{c:[0,.29,0],rx:.39,ry:.3}],16,{open:true}),null,0x2a3a5a]],mat);}
+ // poncho: drapes from the collar over the shoulders and falls nearly straight, with woven bands and a tasselled hem
+ if(o.poncho){const pz=o.poncho,P=[{c:[0,.56,.005],rx:.085,ry:.08},{c:[0,.52,.0],rx:.2,ry:.14},{c:[0,.47,0],rx:.3,ry:.185},{c:[0,.38,0],rx:.335,ry:.215},{c:[0,.2,0],rx:.355,ry:.235},{c:[0,-.02,0],rx:.37,ry:.245}];
+  const T=[];for(let i=0;i<30;i++){const a=i/30*Math.PI*2;T.push(RB(.022,.07,.012,Math.sin(a)*.372,-.055,Math.cos(a)*.247,0xe0c890,.005,0,a,0));}
+  mesh(sp,[[loft(P,18,{open:true,up:[0,1,0]}),null,pz],[loft([{c:[0,.03,0],rx:.372,ry:.247},{c:[0,.08,0],rx:.368,ry:.244}],18,{open:true}),null,0xe0c890],
+   [loft([{c:[0,.11,0],rx:.366,ry:.243},{c:[0,.135,0],rx:.364,ry:.242}],18,{open:true}),null,0x2a3a5a],[loft([{c:[0,.3,0],rx:.345,ry:.226},{c:[0,.33,0],rx:.34,ry:.222}],18,{open:true}),null,0x2a3a5a],
+   [loft([{c:[0,.56,.005],rx:.088,ry:.083},{c:[0,.6,.005],rx:.08,ry:.076}],14,{open:true}),null,dk(pz,.7)],...T],mat);}
  // head: lofted skull, jaw, nose, brow, eyes, ears, hair, moustache
  const nk=piv(sp,0,.53,0);r.neck=nk;const skd=dk(sk,.82);
- const hd=[LY([[-.02,.052,.056],[.08,.056,.06]],sk,10),LY([[.055,.04,.045,1,.035],[.075,.058,.065,1.05,.025],[.11,.074,.085,1.1,.012],[.15,.084,.094,1.12,0],[.19,.09,.096,1.16,-.006],[.235,.092,.094,1.18,-.012],[.27,.084,.084,1.18,-.016],[.3,.06,.062,1.1,-.018],[.315,.02,.02,1,-.018]],sk,14),
-  [new THREE.ConeGeometry(.022,.06,4),M(0,.155,.094,-.25,Math.PI/4,0,1,1,.8),sk],  SS(.024,-.093,.165,-.005,sk,.45,1,.85,7,6),SS(.024,.093,.165,-.005,sk,.45,1,.85,7,6)];
- hd.push(SH([[.17,.094,.097,1.2,-.012],[.23,.097,.096,1.22,-.016],[.28,.088,.088,1.2,-.02],[.31,.06,.064,1.1,-.02]],o.hair,1.15,14));
- if(o.stache)hd.push(RB(.075,.016,.02,0,.128,.094,o.hair,.007),RB(.02,.03,.015,-.035,.115,.09,o.hair,.006,0,0,.3),RB(.02,.03,.015,.035,.115,.09,o.hair,.006,0,0,-.3));
- if(o.long)hd.push(SH([[.0,.12,.1,1,-.02],[.12,.11,.1,1,-.02],[.24,.1,.1,1.2,-.016]],o.hair,1.4,14));
+ // head: Blender-sculpted kit head (js/head3d.js) with real eyes; hats sit on it, hair shows only bareheaded
+ const hd=[LY([[-.02,.052,.056],[.08,.056,.06]],sk,10)];
+ if(o.stache)hd.push(RB(.075,.016,.02,0,.128,.1,o.hair,.007),RB(.02,.03,.015,-.035,.115,.096,o.hair,.006,0,0,.3),RB(.02,.03,.015,.035,.115,.096,o.hair,.006,0,0,-.3));
  if(o.mask&&o.kerch)hd.push(LY([[.04,.05,.07,1.05,.03],[.1,.08,.1,1.1,.014],[.15,.091,.106,1.12,.004]],o.kerch,14,{arc:[Math.PI/2-1.25,Math.PI/2+1.25]}),[new THREE.ConeGeometry(.1,.12,3),M(0,.03,.09,Math.PI,0,0,1.1,1,.35),o.kerch]);
- if(!o.hat){hd.push([new THREE.SphereGeometry(.104,20,12,0,Math.PI*2,0,Math.PI*.58),M(0,.205,-.012,-.42,0,0,1.0,1.14,1.08),o.hair]);
-  for(const sx of[-1,1])hd.push([new THREE.SphereGeometry(.028,10,8),M(sx*.05,.268,.072,-.7,0,sx*1.1,1,1.8,.55),o.hair]);// parted fringe
-  if(o.dress)hd.push(SS(.052,0,.262,-.085,o.hair,1,.9,1),SS(.03,0,.3,-.1,o.hair),[new THREE.TorusGeometry(.04,.008,5,14),M(0,.258,-.06,.5),o.kerch||0xd8c8a0]);}// bun with a ribbon
  hd.push(...hatParts(o,.262));mesh(nk,hd,mat);
- {const css=h=>'#'+new THREE.Color(h).getHexString(),k=(o.skin>>4)%4,IR=[['#5a3a1e','#b08048','#2a1a0c'],['#3a6a8a','#9ac8de','#1a3448'],['#4a6a3a','#a0c080','#22341a'],['#4a3a2a','#9a7a5a','#20160e']][k];
-  addFace(r,nk,.094,.168,[1,1.05,1.06],{ex:.38,ey:.04,ew:.42,eh:.24,my:-.62,mw:.3,iris:IR[0],iris2:IR[1],irisRim:IR[2],lid:'#1a100c',brow:css(new THREE.Color(o.hair).multiplyScalar(.85)),lip:'#7a3a30',blush:'rgba(200,90,70,.18)'});r.face.m.position.z=.004;}
+ {const IR=[0x5a3a1e,0x3a6a8a,0x4a6a3a,0x4a3a2a][(o.skin>>4)%4];const hs=o.hat?(o.long?'long':null):o.long?'long':o.dress?'bun':'crop';
+  r.head3=makeHead({skin:sk,hair:o.hair,hs,iris:IR,acc:o.kerch||0xd8c8a0,lo:!!o.npc});r.head3.g.scale.setScalar(.148);r.head3.g.position.set(0,.174,.006);nk.add(r.head3.g);
+  if(o.hat&&r.head3.hair)r.head3.hair.scale.set(1,.9,1);}
  // arms: deltoid, biceps, forearm, cuff, hands with fingers and thumb
  for(const s of[-1,1]){const sh=piv(sp,s*.235,.43,0);const sc=o.coatLen?o.coat:o.shirt;
   mesh(sh,[LD([[.05,.07,.072],[-.03,.078,.08],[-.12,.066,.07],[-.24,.056,.06],[-.31,.054,.058]],sc,10)],mat);const el=piv(sh,0,-.3,0);
@@ -116,7 +116,7 @@ export function muzzleWorld(r,out){const g=r.heldKey==='rifle'?r.held.rifle:r.he
 const k=(a,b,t)=>a+(b-a)*t;
 // st: {pose,speed,lvx,lvz,pitch,hold,fire,aim,dead,vy,ground}
 // pose: '' (on foot) | 'ride' | 'sit' | 'hands' | 'tied' | 'carried' | 'draped' | 'duel' | 'roped'
-export function animRig(r,st,dt,time){blink(r,dt);const sm=1-Math.exp(-dt*14),sm2=1-Math.exp(-dt*7);const run=cl(st.speed/5.5,0,1.5);
+export function animRig(r,st,dt,time){if(r.head3)r.head3.update(dt);const sm=1-Math.exp(-dt*14),sm2=1-Math.exp(-dt*7);const run=cl(st.speed/5.5,0,1.5);
  let thL=0,thR=0,knL=0,knR=0,thLz=0,thRz=0,shLx=0,shLz=.1,shRx=0,shRz=-.1,shRy=0,elL=-.12,elR=-.12,spX=0,spY=0,spZ=0,nkX=0,nkY=0,bodyX=0,bodyY=0,bodyZ=0,lift=0,tailX=0;const p=st.pitch||0,P=st.pose||'';
  if(st.dead){r.die=Math.min(1,r.die+dt*2.4);const d=r.die;bodyX=-1.5*d*d;thL=thR=-.35*d;knL=knR=.5*d;shLx=shRx=-2.4*d;shLz=.6*d;shRz=-.6*d;elL=elR=-.3;lift=-.05*d;}
  else if(P==='ride'){thL=thR=1.25;thLz=.38;thRz=-.38;knL=knR=1.45;lift=0;const b=st.bounce||0;spX=.12+b*.06;shLx=-.55;shLz=.15;elL=-1.1;shRx=-.5;elR=-1;}

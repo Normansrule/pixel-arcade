@@ -2,7 +2,17 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branch `round39`)
+## Unreleased (on branch `round40`)
+
+### Round 40, batch 1 (v119): Blender-made character heads
+Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged.
+- **Character kit made in Blender.** `tools/blender/charkit.py` runs in Blender 5.3 (the `bpy` module) and builds a sculpted head (skull, jaw, brow ridge, eye sockets, nose, smiling lips, chin, cheekbones, modelled ears), brows and six hairstyles (swept ponytail, crop, bob, long, top bun, spikes) from swept hair clumps. Blender's Decimate keeps detail where the face curves, and Cycles bakes ambient occlusion into the vertex colours. The result ships as `js/chars3d/kit.js`, so the games still run in the browser and offline with no loader.
+- **Real eyes.** `js/head3d.js` gives every kit head 3D eyeballs with a painted iris, pupil and catchlights, upper and lower lids, a lash line, blinking and small glances.
+- **Wild Quest.** The hero has the new head with the swept, tied-back ponytail.
+- **Storm Royale.** All 25 players have the new head (a lighter version, since many are on screen), with five hairstyles or a cap.
+- **Dustwater.** Gunslingers, outlaws and townsfolk have the new head under their hats; bareheaded townsfolk get a crop, a bun or long hair. The poncho now drapes from the collar over the shoulders and falls nearly straight, with woven bands and a tasselled hem, instead of a round dome.
+- Desktop app 1.4.0.
+
 
 ### Round 39, batch 5 (v118): painted faces for three more worlds
 Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged.
