@@ -2,6 +2,7 @@
 // form, the three residents (Granny Fern, Teodor, Juno) and the mischief creatures (Puffkins, Old Bellows). Built from primitives,
 // with a tiny pose animator. All designs are original.
 import {THREE,ctex,mat,rnd} from './util.js';
+import {addFace,blink} from '../js/face3d.js';
 const G=()=>new THREE.Group();
 const S=(r,w=14,h=10,...a)=>new THREE.SphereGeometry(r,w,h,...a),C=(rt,rb,h,s=14,open=false)=>new THREE.CylinderGeometry(rt,rb,h,s,1,open),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),CAP=(r,l,s=10)=>new THREE.CapsuleGeometry(r,l,4,s);
 function m(geo,mt,par,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx){const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(sx,sy,sz);o.castShadow=true;par.add(o);return o;}
@@ -29,10 +30,11 @@ export function tex(){if(TX)return TX;
 
 /* ---------- humanoid ---------- */
 // face: eyes with highlights, cheeks, optional nose
-function face(head,r,o={}){const eye=mat(0x1a1410,{r:.3}),hi=new THREE.MeshBasicMaterial({color:0xffffff}),ch=mat(o.cheek??0xf08a80,{r:.9});
- for(const s of[-1,1]){const e=m(S(r*.13,10,8),eye,head,s*r*.36,r*.08,r*.9,0,0,0,1,1.2,.6);e.castShadow=false;m(S(r*.045,6,4),hi,e,r*.04,r*.06,r*.08).castShadow=false;m(S(r*.14,10,6),ch,head,s*r*.6,-r*.22,r*.74,0,0,0,1,.6,.4).castShadow=false;}
+function face(head,r,o={}){const hx=c=>'#'+new THREE.Color(c).getHexString();
  if(o.nose)m(S(r*.16,10,8),mat(o.nose,{r:.8}),head,0,-r*.08,r*.98);
- if(o.mouth!==false){const mo=m(new THREE.TorusGeometry(r*.12,r*.03,6,12,Math.PI),eye,head,0,-r*.32,r*.92,0,0,Math.PI);mo.castShadow=false;}}
+ const ch=new THREE.Color(o.cheek??0xf08a80),IR=o.iris??['#6a4426','#c89058','#3a2010'],f={};
+ addFace(f,head,r,0,[1,1,1],{ex:.4,ey:.02,ew:.4,eh:.36,my:-.36,mw:o.mouth===false?0:.26,iris:IR[0],iris2:IR[1],irisRim:IR[2],lid:'#1e1410',brow:o.brow??'#4a3020',lip:'#7a3028',blush:`rgba(${ch.r*255|0},${ch.g*255|0},${ch.b*255|0},.55)`});
+ return f.face;}
 export function human(o){const root=G(),body=pv(root,0,0,0);const sk=mat(o.skin??0xf2c09a,{r:.8});
  const hipY=o.hip,leg=o.leg??hipY*.9;const lL=pv(body,-o.lw,hipY,0),lR=pv(body,o.lw,hipY,0);
  const legM=mat(o.legC,{r:.85}),shoe=mat(o.shoe,{r:.6});
@@ -40,13 +42,13 @@ export function human(o){const root=G(),body=pv(root,0,0,0);const sk=mat(o.skin?
  const torso=pv(body,0,hipY,0);const top=mat(o.top,{r:.85,map:o.topMap||null});
  if(o.skirt)m(new THREE.LatheGeometry(o.skirt.map(([r,y])=>new THREE.Vector2(r,y)),18),top,torso,0,-hipY*.95,0);
  m(C(o.tw*.82,o.tw,o.th,16),top,torso,0,o.th/2,0);m(S(o.tw*.84,16,10),top,torso,0,o.th,0,0,0,0,1,.55,1);
- const neck=pv(torso,0,o.th,0),head=pv(neck,0,o.hr*.95,0);m(S(o.hr,22,16),sk,head);face(head,o.hr,o.face||{});
+ const neck=pv(torso,0,o.th,0),head=pv(neck,0,o.hr*.95,0);m(S(o.hr,22,16),sk,head);const fc=face(head,o.hr,o.face||{});
  const arm=o.arm??o.th*.95,aM=mat(o.sleeve??o.top,{r:.85});const aL=pv(torso,-(o.tw+o.ar*.8),o.th*.92,0),aR=pv(torso,o.tw+o.ar*.8,o.th*.92,0);
  for(const A of[aL,aR]){m(CAP(o.ar,arm-o.ar*2),aM,A,0,-arm/2,0);m(S(o.ar*1.25,10,8),sk,A,0,-arm,0);}aL.rotation.z=-.12;aR.rotation.z=.12;
- return{root,body,torso,head,neck,lL,lR,aL,aR,hipY,arm,leg,sk,t:rnd(9),walk:0};}
+ return{root,body,torso,head,neck,lL,lR,aL,aR,hipY,arm,leg,sk,t:rnd(9),walk:0,face:fc};}
 
 /* pose animator: state = idle | walk | talk | dance | wave | cheer | sit | play | worry */
-export function pose(r,dt,st,spd=0,o={}){r.t+=dt;const t=r.t;r.walk=(r.walk+dt*spd*2.6)%(Math.PI*2);const w=r.walk,amp=Math.min(1,spd/2.5);
+export function pose(r,dt,st,spd=0,o={}){r.t+=dt;blink(r,dt);const t=r.t;r.walk=(r.walk+dt*spd*2.6)%(Math.PI*2);const w=r.walk,amp=Math.min(1,spd/2.5);
  const L=(a,b,k)=>a+(b-a)*Math.min(1,dt*k);let lx=0,rx=0,ax=0,bx=0,az=.12,bz=.12,by=0,bob=0,hx=0,hy=0,hz=0,ty=0;
  if(spd>.05){lx=Math.sin(w)*.75*amp;rx=-lx;ax=-lx*.8;bx=lx*.8;bob=Math.abs(Math.sin(w))*.06*amp;hz=Math.sin(w)*.03;}
  else if(st==='dance'){const k=t*5.2;bob=Math.abs(Math.sin(k))*.12;ax=-2.4+Math.sin(k)*.4;bx=-2.4-Math.sin(k)*.4;az=-.5;bz=.5;ty=Math.sin(t*2.6)*.5;hz=Math.sin(k)*.12;lx=Math.max(0,Math.sin(k))*.4;rx=Math.max(0,-Math.sin(k))*.4;}

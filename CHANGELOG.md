@@ -4,6 +4,13 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round39`)
 
+### Round 39, batch 5 (v118): painted faces for three more worlds
+Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged.
+- **Dustwater.** Every gunslinger, outlaw and townsperson now has the painted face with blinking, with eye colour by character and brows matching the hair. The flat brow bar is gone. Townsfolk without hats have real hair with a parted fringe, and women without hats wear a bun with a ribbon.
+- **Lantern Street.** Wren, Granny Fern, Teodor and Juno have big round painted eyes with highlights, rosy cheeks and a blink, in place of the dot eyes.
+- **Storm Royale.** The spiky blonde hairstyle now covers the whole head, and noses are smaller.
+- **Shared face module.** The mouth is optional, for characters with a moustache or a mask.
+
 ### Round 39, batch 4 (v117): character redesign
 Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged. Every character is still drawn in code, so nothing new is downloaded and the games stay offline-safe.
 - **The shared 2D character (131 games).** A full redraw in a clean cartoon style: a soft ink outline, a shaded head with ears, eyes with coloured irises, pupils and highlights, brows, a nose, blush and a smile, plus blinking. Six hairstyles (crop, side part, spikes, long, bun, curls) chosen per player, tapered legs with two-tone shoes, sleeves and hands, a shaded torso with a collar and belt, and a walking bob. Held items such as bats, rackets and swords still line up. Helmets and masks (fencing, cricket) get a short crop so hair never pokes through.

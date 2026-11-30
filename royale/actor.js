@@ -58,9 +58,9 @@ export function makeRig(o,mat){const root=new THREE.Group(),body=piv(root,0,0,0)
  const nk=piv(sp,0,.54,0);r.neck=nk;const hp=[CY(.07,.08,.1,0,.04,0,o.skin),SS(.205,0,.24,.01,o.skin,1,1.06,1.02),
   SS(.045,-.2,.24,0,o.skin,.6,1,1,8,6),SS(.045,.2,.24,0,o.skin,.6,1,1,8,6)];
  if(style===0)hp.push(SS(.218,0,.3,-.02,o.hair,1.03,.78,1.06),RB(.3,.08,.1,0,.4,.12,o.hair,.04,.3));
- else if(style===1){hp.push(SS(.218,0,.275,-.035,o.hair,1.03,.86,1.04));for(let i=0;i<7;i++){const a=(i-3)*.32;hp.push([new THREE.ConeGeometry(.06,.18,5),M(Math.sin(a)*.12,.44,.04-Math.abs(a)*.05,-.5+Math.abs(a)*.2,0,-a*.9),o.hair]);}}
+ else if(style===1){hp.push(SS(.222,0,.3,-.02,o.hair,1.03,.86,1.04,16,12));for(let i=0;i<7;i++){const a=(i-3)*.32;hp.push([new THREE.ConeGeometry(.06,.18,5),M(Math.sin(a)*.12,.44,.04-Math.abs(a)*.05,-.5+Math.abs(a)*.2,0,-a*.9),o.hair]);}}
  else hp.push(SS(.22,0,.31,-.01,o.acc,1.02,.62,1.05),RB(.24,.03,.16,0,.33,.2,o.acc,.012,-.12),SS(.21,0,.24,-.06,o.hair,1.04,.9,1));
-hp.push(SS(.03,0,.205,.2,o.skin,.75,1.1,1.25,8,6));
+hp.push(SS(.024,0,.207,.202,o.skin,.75,1.1,1.25,8,6));
  mesh(nk,hp,mat);nk.scale.setScalar(.92);
  {const css=h=>'#'+new THREE.Color(h).getHexString(),k=(o.skin>>3)%5,IR=[['#6a4424','#c08850','#3a2210'],['#2c6fa6','#8fd0ea','#173a5c'],['#3f7a34','#a8d880','#1f3c18'],['#3a2a22','#8a6a50','#1a120e'],['#7a5a2a','#e0b060','#3e2c12']][k];
   addFace(r,nk,.205,.24,[1,1.06,1.02],{ex:.37,ey:.02,ew:.42,eh:.27,my:-.46,mw:.22,iris:IR[0],iris2:IR[1],irisRim:IR[2],lid:'#1e1210',brow:css(new THREE.Color(o.hair).multiplyScalar(.8)),lip:'#9a4a40',blush:'rgba(235,110,100,.28)'});r.face.m.position.z=.01;}

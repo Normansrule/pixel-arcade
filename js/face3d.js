@@ -26,8 +26,8 @@ function faceTex(o,closed){const key=JSON.stringify(o)+closed;if(FACES.has(key))
    x.lineWidth=eh*.06;x.globalAlpha=.6;x.beginPath();x.moveTo(ex-s*ew*.35,ey+eh*.36);x.quadraticCurveTo(ex+s*ew*.05,ey+eh*.52,ex+s*ew*.5,ey+eh*.1);x.stroke();x.globalAlpha=1;
    x.lineWidth=eh*.05;x.globalAlpha=.35;x.beginPath();x.moveTo(ex-s*ew*.25,ey-eh*.68);x.quadraticCurveTo(ex+s*ew*.1,ey-eh*.86,ex+s*ew*.45,ey-eh*.5);x.stroke();x.globalAlpha=1;}// lid crease
   // mouth: soft smile with a lower-lip highlight
-  const mx=X(0),my=Y(o.my),mw=o.mw*K;x.strokeStyle=o.lip;x.lineCap='round';x.lineWidth=mw*.12;x.beginPath();x.moveTo(mx-mw*.5,my-mw*.06);x.quadraticCurveTo(mx,my+mw*.2,mx+mw*.5,my-mw*.1);x.stroke();
-  x.globalAlpha=.25;x.fillStyle='#fff';x.beginPath();x.ellipse(mx,my+mw*.3,mw*.22,mw*.06,0,0,6.283);x.fill();x.globalAlpha=1;});
+  if(o.mw){const mx=X(0),my=Y(o.my),mw=o.mw*K;x.strokeStyle=o.lip;x.lineCap='round';x.lineWidth=mw*.12;x.beginPath();x.moveTo(mx-mw*.5,my-mw*.06);x.quadraticCurveTo(mx,my+mw*.2,mx+mw*.5,my-mw*.1);x.stroke();
+  x.globalAlpha=.25;x.fillStyle='#fff';x.beginPath();x.ellipse(mx,my+mw*.3,mw*.22,mw*.06,0,0,6.283);x.fill();x.globalAlpha=1;}});
  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;FACES.set(key,t);return t;}
 export function addFace(r,parent,R,cy,sc,o){const mk=c=>faceTex(o,c);const mat=new THREE.MeshStandardMaterial({map:mk(false),transparent:true,depthWrite:false,roughness:.45,polygonOffset:true,polygonOffsetFactor:-2});
  const m=new THREE.Mesh(new THREE.SphereGeometry(R*1.006,28,20,FP.p0,FP.pl,FP.t0,FP.tl),mat);m.position.y=cy;m.scale.set(...sc);m.renderOrder=2;parent.add(m);
