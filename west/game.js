@@ -15,6 +15,7 @@ import {DIFF,newBrain,think,bName} from './ai.js';
 import {addRound,bestScore,saveBest} from '../js/kit3d/score.js';
 import {controls,gamepad,deadzone} from '../js/kit3d/input.js';
 import {stored,pickers,postButton,toast} from '../js/kit3d/ui.js';
+import {makeSupplies,kinds,SUPPLY} from '../js/kit3d/supplies.js';
 
 const $=id=>document.getElementById(id),ID='dustwater';
 export const CONTRACTS=[
@@ -52,6 +53,14 @@ const hemi=new THREE.HemisphereLight(0xc8d4f0,0x8a6040,1);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d8,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:10,far:700});sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
 const camera=new THREE.PerspectiveCamera(66,1,.1,5000);
 const world=new World(7);world.build(scene);
+/* supply caches: an ammo crate and a medicine kit or bandages at the edge of every camp, plus the general store porch in town, so the gun never runs dry */
+const SUP=(()=>{const sp=[];world.camps.forEach((c,i)=>{const r=c.kind==='canyon'?7:13;for(const a of[i*1.3,i*1.3+2.6]){const x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;sp.push([x,world.groundAt(x,z,99),z]);}});
+ const b=world.town.board;for(const[dx,dz]of[[3,4.5],[-3.5,5.5]]){const x=b.x+dx,z=b.z+dz;sp.push([x,world.groundAt(x,z,99),z]);}
+ return makeSupplies(THREE,scene,{spots:kinds(sp)});})();
+function takeSupply(k){if(!P||!P.alive)return false;const D=SUPPLY[k];
+ if(k==='ammo'){let used=false;for(const[w,full]of[['revolver',36],['rifle',32]]){const am=P.ammo[w];if(am&&am.res<full){am.res=full;used=true;}}if(used){snd.play('shell');feed('AMMO CRATE · CARTRIDGES TOPPED UP');hudDirty=true;}return used;}
+ if(P.hp>=100)return false;P.hp=Math.min(100,P.hp+D.heal);feed(k==='med'?'MEDICINE KIT · +'+D.heal+' HEALTH':'BANDAGES · +'+D.heal+' HEALTH');return true;}
+const SUPT=[{p:null,take:takeSupply}];
 // image-based lighting: the sky dome (plus a warm ground disc) rendered into a PMREM so metal, glass, coats and leather reflect the sky
 const pmrem=new THREE.PMREMGenerator(R),envScene=new THREE.Scene();envScene.add(new THREE.Mesh(new THREE.SphereGeometry(100,48,24),world.vis.sky.material));
 const envGround=new THREE.Mesh(new THREE.CircleGeometry(400,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x6a4a30}));envGround.position.y=-3;envScene.add(envGround);
@@ -423,7 +432,7 @@ function interact(){const inp=P.inp;let txt='',act=null;if(G.phase==='end'){$('p
  if(act&&inp.use&&!P.tieT)act();if(msgT<=0)$('prompt').innerHTML=txt,$('prompt').style.opacity=txt?1:0;}
 
 /* ================= flow ================= */
-function resetPlayer(){if(!P){P=makePlayer();horse=makeHorseObj(COATS[0]);}Object.assign(P,{alive:true,hp:100,stam:1,de:1,mounted:null,carry:null,wpn:'revolver',yOff:0,cd:0,reloadT:0,tieT:0,tired:false,regenT:0,state:''});P.ammo={revolver:{mag:6,res:36},rifle:{mag:8,res:32}};P.rig.die=0;
+function resetPlayer(){SUP.reset();if(!P){P=makePlayer();horse=makeHorseObj(COATS[0]);}Object.assign(P,{alive:true,hp:100,stam:1,de:1,mounted:null,carry:null,wpn:'revolver',yOff:0,cd:0,reloadT:0,tieT:0,tired:false,regenT:0,state:''});P.ammo={revolver:{mag:6,res:36},rifle:{mag:8,res:32}};P.rig.die=0;
  const b=world.town.board;placeOnGround(P,b.x+.4,b.z+3.2);P.yaw=.75;camYaw=.75;camPitch=-.06;document.body.classList.remove('mounted');
  horse.rider=null;horse.load=null;horse.state='idle';horse.spd=0;horse.stam=1;const sh=world.town.sheriff;horse.pos.set(sh.x+4.5,0,sh.door.z+2);horse.pos.y=world.groundAt(horse.pos.x,horse.pos.z,99);horse.yaw=Math.PI/2;}
 function setupRun(){G.D=DIFF[G.opt.diff];G.limit=G.opt.time*60;G.clock=G.limit;G.time=0;G.stats={shots:0,hits:0,heads:0,kills:0,ties:0,deKills:0,civ:0,disarm:0};G.gangPay=0;G.honour=50;G.outcome='';G.phase='';G.peace=false;G.de={on:false,marks:[],firing:false,fireT:0};G.timeScale=1;G.result=null;G.hurt=0;
@@ -479,6 +488,7 @@ function step(dt){dt=Math.min(dt,.05);
  readInput(dt);const sdt=dt*G.timeScale;G.time+=sdt;
  if(G.phase!=='end'){G.clock-=dt;if(G.clock<=0){G.clock=0;complete('time');}}
  if(P.alive&&G.phase!=='end'){if(P.inp.call)callHorse();interact();stepPlayer(sdt);}
+ if(P.alive){SUPT[0].p=P.pos;SUP.update(sdt,SUPT);}
  if(P.tieT>0){P.tieT-=dt;if(P.tieT<=0)finishTie(P.tieA);}
  stepDuel(dt);stepDeadEye(dt);stepDyn(sdt);if(G.patCd>0)G.patCd-=dt;if(P.mounted&&P.mounted.spd>2)addBond(dt*.02);
  if(G.reinfT&&G.time>G.reinfT&&!G.reinfDone)riders();

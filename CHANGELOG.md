@@ -4,6 +4,12 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round41`)
 
+### Round 41, batch 6 (v128): supplies in Dustwater and Long Shot, fireworks light the city
+- **Dustwater:** ammo crates, medicine kits and bandages sit at the edge of every outlaw camp and on the porch by the bounty board in town. Ammo crates top up revolver and rifle cartridges, and the medicine heals on top of the slow regeneration.
+- **Long Shot:** the sniper hide has an ammo case. When the rifle runs dry it is refilled after a 4-second dig through the kit, so a mission can no longer be lost to OUT OF AMMUNITION.
+- **Firework Show:** every burst now lights the night sky around it and washes its colour over the skyline and the river.
+- Desktop app 1.4.9.
+
 ### Round 41, batch 5 (v127): Game Builder Pixel Studio, Show in code (Rust), Setup & Difficulty
 - **Pixel Studio** (toolbar button, File menu or the K key) is a full pixel painter for your own blocks, heroes, walking and flying enemies, pickups, hazards, ledges and decorations:
   - pencil, eraser, fill, eyedropper, line, rectangle, filled rectangle and oval tools

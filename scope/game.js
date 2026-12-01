@@ -361,7 +361,8 @@ function sim(dt){const M=G.M,L=G.L;G.t+=dt;windUpdate(G.t);
  if(!G.departing&&G.clock<=M.depart){G.departing=true;for(const t of G.targets)if(t.alive)L.depart(t);hud.banner('TARGET IS LEAVING','STOP HIM BEFORE THE CLOCK RUNS OUT','#ffd040',2.4);}
  for(const t of G.targets){if(!t.alive)continue;const v=t.vehicle;if(v&&(v.gone||v.departing&&v.pos.distanceTo(M.env.center)>430))return fail('THE TARGET ESCAPED');}
  if(G.clock<=0){G.clock=0;return fail('TARGET LEFT THE AREA');}
- if(G.ammo<=0&&G.reserve<=0&&G.reloadT<=0&&!G.bullets.length)return fail('OUT OF AMMUNITION');}
+ /* ammo case at the hide: an empty rifle is refilled after a short dig through the kit, so a mission can't be lost to an empty magazine */
+ if(G.reserve<=0&&G.ammo<G.rifle.mag&&G.reloadT<=0){G.resupT=(G.resupT||0)+dt;G.hint='OPENING THE AMMO CASE · '+Math.max(1,Math.ceil(4-G.resupT));if(G.resupT>=4){G.resupT=0;G.reserve=G.rifle.mag*2;G.hint='';snd.play('reload');if(G.ammo===0)reload();}}else G.resupT=0;}
 function step(dt){dt=Math.min(dt,.1);readPad(dt);if(hud.banT>0&&G.app!=='play')hud.update(G,0);
  if(G.app==='menu'){menuA+=dt;if(G.L){G.t+=dt;windUpdate(G.t);G.L.update(dt,G.t);if(G.M.script)G.M.script(G,G.L,dt,G.t);}visuals(dt,dt);menuCam(dt);return;}
  if(G.app==='over'){overCam(dt);visuals(dt,dt*.3);if(G.L)G.L.update(dt*.3,G.t+=dt*.3);return;}
