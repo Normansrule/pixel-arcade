@@ -15,6 +15,7 @@ const ISSUE_URL = 'https://github.com/Normansrule/pixel-arcade/issues/new';
 
 /* ================================================================ icons + dom helpers */
 const IC = {
+  sline: 'M5 19L19 5', srect: 'M4 5h16v14H4z', srectf: 'M4 5h16v14H4zM7 8h10v8H7zM10 11h4v2h-4z', soval: 'M12 4c4.4 0 8 3.6 8 8s-3.6 8-8 8-8-3.6-8-8 3.6-8 8-8z', mirrorv: 'M3 12h18M7 9l5-5 5 5M7 15l5 5 5-5', flipv: 'M12 3v18M4 7l4-4 4 4M4 7h8M12 17l4 4 4-4', gridi: 'M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
   select: 'M4 3l7 17 2.5-7.5L21 10z', place: 'M5 21h14M7 17h10l-1-4H8zM9 13V9a3 3 0 1 1 6 0v4',
   pan: 'M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20',
   erase: 'M20 20H8.5L4 15.5a2 2 0 0 1 0-2.8L13.2 3.5a2 2 0 0 1 2.8 0l4.5 4.5a2 2 0 0 1 0 2.8L11 20M9 9l6 6',
@@ -209,6 +210,7 @@ function wireToolbar() {
   renderGridSel();
   $('#playBtn').onclick = togglePlay;
   $('#fileBtn').onclick = ev => fileMenu(ev.currentTarget);
+  $('#studioBtn').innerHTML = ic('brush') + '<span>Pixel Studio</span>'; $('#studioBtn').onclick = () => openStudio(); $('#codeBtn').innerHTML = ic('code'); $('#codeBtn').onclick = () => openCode(null);
   $('#shareBtn').onclick = openShare; $('#publishBtn').onclick = openPublish; $('#helpBtn').onclick = openHelp; $('#tourBtn').onclick = () => startTour();
   const pn = $('#projName');
   pn.oninput = () => { E.P.settings.title = pn.value; const t = $('#set-title'); if (t) t.value = pn.value; };
@@ -224,17 +226,30 @@ function wireToolbar() {
 /* ================================================================ assets panel */
 function buildAssets() {
   const cats = $('#assetCats'); cats.innerHTML = '';
-  (is3D() ? PX.CATS3D : PX.CATS).forEach(c => cats.append(h('button', { type: 'button', role: 'tab', class: c === E.cat ? 'on' : '', 'data-tip': c === 'All' ? 'Show every asset' : 'Show ' + c.toLowerCase(), onclick: () => { E.cat = c; buildAssets(); } }, c)));
+  (is3D() ? PX.CATS3D : [...PX.CATS, 'My designs']).forEach(c => cats.append(h('button', { type: 'button', role: 'tab', class: c === E.cat ? 'on' : '', 'data-tip': c === 'All' ? 'Show every asset' : 'Show ' + c.toLowerCase(), onclick: () => { E.cat = c; buildAssets(); } }, c)));
   const g = $('#assetGrid'); g.innerHTML = '';
   for (const k in A) {
     const a = A[k]; if (E.cat !== 'All' && a.cat !== E.cat) continue;
     const t = h('div', { class: 'at', draggable: 'true', 'data-asset': k, 'data-tip': a.name + ' — ' + a.desc, role: 'button', tabindex: '0',
-      onclick: () => { E.asset = k; setTool('place'); }, onkeydown: ev => { if (ev.key === 'Enter') { E.asset = k; setTool('place'); } } },
+      onclick: () => { E.asset = k; E.stamp = null; setTool('place'); }, onkeydown: ev => { if (ev.key === 'Enter') { E.asset = k; E.stamp = null; setTool('place'); } } },
       assetIcon(k), h('span', null, a.name), h('i', { class: 'ac', style: 'background:' + catColor(a.cat) }));
-    t.addEventListener('dragstart', ev => { ev.dataTransfer.setData('text/pxb-asset', k); ev.dataTransfer.effectAllowed = 'copy'; });
+    t.addEventListener('dragstart', ev => { E.stamp = null; ev.dataTransfer.setData('text/pxb-asset', k); ev.dataTransfer.effectAllowed = 'copy'; });
     g.append(t);
   }
+  if (!is3D() && E.cat === 'My designs') myDesignTiles(g);
   refreshAssetSel();
+}
+function myDesignTiles(g) {
+  g.append(h('div', { class: 'at snewt', role: 'button', tabindex: '0', 'data-tip': 'Open Pixel Studio and draw a new block, character, item or decoration', onclick: () => openStudio(), onkeydown: ev => { if (ev.key === 'Enter') openStudio(); } },
+    h('b', null, '+'), h('span', null, 'New design'), h('i', { class: 'ac', style: 'background:#ff4d00' })));
+  for (const [id, sp] of Object.entries(E.P.sprites || {})) {
+    const K = PX.DESIGN_KINDS[sp.kind || 'block'] || PX.DESIGN_KINDS.block;
+    const t = h('div', { class: 'at' + (E.stamp && E.stamp.key === 'c:' + id ? ' on stamp' : ''), draggable: 'true', 'data-design': id, 'data-tip': (sp.name || id) + ' — ' + K.name + ' · double-click to edit', role: 'button', tabindex: '0',
+      onclick: () => { stampDesign(id); buildAssets(); }, ondblclick: () => openStudio(id), onkeydown: ev => { if (ev.key === 'Enter') stampDesign(id); } },
+      spriteIcon('c:' + id), h('span', null, sp.name || id), h('i', { class: 'ac', style: 'background:' + catColor(K.base === 'player' || /enemy/.test(K.base) ? 'Characters' : K.base === 'coin' ? 'Items' : K.base === 'spikes' ? 'Hazards' : K.base === 'rock' ? 'Decor' : 'Terrain') }));
+    t.addEventListener('dragstart', ev => { E.stamp = { type: K.base, key: 'c:' + id }; ev.dataTransfer.setData('text/pxb-asset', K.base); ev.dataTransfer.effectAllowed = 'copy'; });
+    g.append(t);
+  }
 }
 const catColor = c => ({ Characters: '#ff4d00', Building: '#6ee06e', Nature: '#9a9ab0', Terrain: '#6ee06e', Items: '#ffd84a', Hazards: '#ff3b3b', Logic: '#4ab4ff', Decor: '#9a9ab0' })[c] || '#777';
 function refreshAssetSel() { $$('.at').forEach(t => t.classList.toggle('on', E.tool === 'place' && t.dataset.asset === E.asset)); $('#assetHint').textContent = E.tool === 'place' && A[E.asset] ? 'placing ' + A[E.asset].name : (is3D() ? 'click → place on a surface' : 'click → place'); }
@@ -385,7 +400,7 @@ function inspectOne(box, e) {
     const pv = entityIcon(e);
     const ss = sel_(spriteOptions(), e.sprite || '', v => { e.sprite = v; commit('Sprite'); refreshInspector(); refreshHierarchy(); });
     b.append(row('Sprite', h('div', { class: 'sprow' }, pv, ss), 'Choose a built-in sprite or one you painted'));
-    b.append(row('', h('button', { type: 'button', class: 'addbtn', onclick: () => openPainter(e), html: ic('brush').replace('class="i"', 'class="i" style="display:inline;vertical-align:-3px;margin-right:6px"') + 'Paint 16×16 sprite…' })));
+    b.append(row('', h('button', { type: 'button', class: 'addbtn', onclick: () => openStudio(null, e), html: ic('brush').replace('class="i"', 'class="i" style="display:inline;vertical-align:-3px;margin-right:6px"') + 'Paint in Pixel Studio…' })));
     const ci = h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : '#ff4d00' }), ct = h('input', { class: 'inp', value: e.color || '' });
     ci.oninput = () => { e.color = ci.value; ct.value = ci.value; }; ci.onchange = () => { commit('Color'); refreshHierarchy(); };
     ct.onchange = () => { if (/^#[0-9a-f]{6}$/i.test(ct.value)) { e.color = ct.value; ci.value = ct.value; commit('Color'); } else ct.value = e.color; };
@@ -510,7 +525,29 @@ function refreshSettings() {
   let prev = false; const pb = h('button', { type: 'button', class: 'btn', onclick: () => { if (prev) { PX.Audio.stopMusic(); pb.textContent = '▶ Preview music'; } else { PX.Audio.music(S.music.mood, S.music.tempo); pb.textContent = '■ Stop preview'; } prev = !prev; } }, '▶ Preview music');
   c3.append(row('', pb));
   c3.append(h('p', { class: 'note' }, 'Players move with ', h('kbd', null, '←→↑↓'), ' / ', h('kbd', null, 'WASD'), ', jump or shoot with ', h('kbd', null, 'Space'), ', shoot with ', h('kbd', null, 'X'), '. The game mode comes from the Player Controller (platformer, top-down or ship).'));
-  g.append(c1, c2, c3); box.append(g); validateHint();
+  g.append(c1, c2, c3); box.append(g); validateHint(); renderSetup();
+}
+/* Setup & Difficulty tab: game-wide rules the runtime reads from settings.tune */
+function renderSetup() {
+  const box = $('#tab-setup'); if (!box) return; box.innerHTML = '';
+  const S = E.P.settings, tu = S.tune = Object.assign({}, PX.TUNE_DEF, S.tune || {});
+  const g = h('div', { class: 'setgrid' });
+  const pr = h('div', { class: 'chips' });
+  const same = v => Object.keys(v).every(k => +tu[k] === +v[k]);
+  for (const k in PX.TUNE_PRESETS) { const t = PX.TUNE_PRESETS[k]; pr.append(h('button', { type: 'button', class: 'chip' + (same(t.v) ? ' on' : ''), 'data-tip': t.tip, onclick: () => { Object.assign(tu, t.v); commit('Difficulty preset'); renderSetup(); toast(t.name + ' difficulty', 'ok'); } }, t.name)); }
+  const col = (name) => h('div', { class: 'setcol' }, h('h5', null, name));
+  const sl = (c, lbl, key, min, max, step, fmt, tip) => {
+    const v = h('span', { class: 'tx', style: 'width:48px;color:var(--fg2);text-align:right' }, fmt(+tu[key]));
+    const r = h('input', { type: 'range', min, max, step, value: tu[key], 'aria-label': lbl });
+    r.oninput = () => { tu[key] = +r.value; v.textContent = fmt(+r.value); }; r.onchange = () => { commit(lbl); renderSetup(); };
+    c.append(row(lbl, h('div', { class: 'rng' }, r, v), tip));
+  };
+  const x = n => '×' + String(Math.round(n * 100) / 100), sec = n => n ? n + ' s' : 'off', pts = n => n ? String(n) : 'off';
+  const c1 = col('Difficulty'); c1.append(row('Preset', pr, 'Quick presets; fine-tune with the sliders'), h('p', { class: 'note' }, 'These rules apply to the whole game on top of each object\'s own settings in the Inspector. They are saved with the project and its share links.'));
+  c1.append(row('Stomping', chk(tu.stomp !== false, v => { tu.stomp = v; commit('Stomping'); renderSetup(); }, 'Jump on enemies to defeat them')));
+  const c2 = col('Player'); sl(c2, 'Run speed', 'ps', .5, 2, .05, x, 'Multiplies the Player Controller speed'); sl(c2, 'Jump power', 'jump', .6, 1.6, .05, x, 'Multiplies jump strength (platformers)'); sl(c2, 'Start shield', 'shield', 0, 15, 1, sec, 'Begin with a shield for this many seconds'); sl(c2, 'Safety after hit', 'inv', .2, 3, .1, x, 'Invincible time after being hit');
+  const c3 = col('Enemies & scoring'); sl(c3, 'Enemy speed', 'es', .3, 2.5, .05, x, 'Patrollers, chasers, flyers and moving hazards'); sl(c3, 'Damage taken', 'dmg', .25, 3, .25, x, 'How much each hit hurts'); sl(c3, 'Points', 'pts', .5, 5, .5, x, 'Multiplies every score gain'); sl(c3, 'Extra life every', 'lifeEvery', 0, 2000, 100, pts, 'Score needed for each bonus life (0 = off)'); sl(c3, 'Time per pickup', 'timeBonus', 0, 10, 1, sec, 'Seconds added for every counted collectible');
+  g.append(c1, c2, c3); box.append(g);
 }
 function validateHint() {
   const w = $('#winWarn'); if (!w) return; const P = E.P, S = P.settings, msgs = [];
@@ -625,7 +662,7 @@ function renderConsole() {
 }
 function setTab(t) {
   E.tab = t; $$('.tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  ['settings', 'rules', 'console'].forEach(k => { $('#tab-' + k).hidden = k !== t; });
+  ['settings', 'setup', 'rules', 'console'].forEach(k => { $('#tab-' + k).hidden = k !== t; });
   if ($('#app').classList.contains('bcol')) { $('#app').classList.remove('bcol'); saveUI(); }
   if (t === 'console') renderConsole();
 }
@@ -648,8 +685,9 @@ function positionEntity(e, wx, wy) {
 }
 function placeAt(type, wx, wy) {
   const a = A[type];
-  if (a.single) { const ex = E.P.entities.find(e => e.type === type); if (ex) { positionEntity(ex, wx, wy); return ex; } }
+  if (a.single) { const ex = E.P.entities.find(e => e.type === type); if (ex) { positionEntity(ex, wx, wy); if (E.stamp && E.stamp.type === type) ex.sprite = E.stamp.key; return ex; } }
   const e = PX.newEntity(type); e.id = nextId(); positionEntity(e, wx, wy);
+  if (E.stamp && E.stamp.type === type) e.sprite = E.stamp.key;
   E.P.entities.push(e); return e;
 }
 function deleteSel() {
@@ -1033,6 +1071,7 @@ function wireKeys() {
     switch (k) {
       case 'v': case 'V': setTool('select'); break; case 'b': case 'B': setTool('place'); break; case 'h': case 'H': setTool('pan'); break; case 'e': case 'E': setTool('erase'); break;
       case 'g': case 'G': $('#snapBtn').click(); break;
+      case 'k': case 'K': openStudio(); break;
       case 'f': case 'F': focusSel(); break;
       case 'Delete': case 'Backspace': ev.preventDefault(); deleteSel(); break;
       case 'Escape': closeMenus(); if (E.tool !== 'select') setTool('select'); else if (E.sel.size) setSel([]); break;
@@ -1080,6 +1119,7 @@ function fileMenu(anchor) {
   menu(anchor, [{ head: 'Project' },
     { label: 'New from template…', icon: 'plus', fn: openTemplates }, { label: 'Open project…', icon: 'menu', key: lsGet(LS.proj, []).length + ' saved', fn: openProjects },
     { label: 'Save now', icon: 'down', key: 'Ctrl+S', fn: () => { saveProject(); toast('Saved', 'ok'); } }, { label: 'Duplicate project', icon: 'copy', fn: dupProject },
+    { sep: 1 }, { label: 'Pixel Studio…', icon: 'brush', fn: () => openStudio() }, { label: 'Show game in code (Rust)…', icon: 'code', fn: () => openCode(null) },
     { sep: 1 }, { label: 'Export JSON file', icon: 'down', fn: exportJSON }, { label: 'Import JSON file…', icon: 'up', fn: () => $('#importFile').click() },
     { sep: 1 }, { label: 'Delete this project', icon: 'trash', danger: 1, fn: deleteProject }]);
 }
@@ -1087,6 +1127,8 @@ function setDim() {
   const d3 = is3D(), was = E.dimNow; E.dimNow = d3 ? '3d' : '2d';
   A = d3 ? PX.ASSETS3D : PX.ASSETS; CO = d3 ? PX.COMPS3D : PX.COMPS;
   $('#app').classList.toggle('d3', d3);
+  E.stamp = null;
+  if (d3 && E.tab === 'setup') setTab('settings');
   if (was !== E.dimNow) { E.cat = 'All'; E.tool = d3 ? 'move' : 'select'; if (!A[E.asset]) E.asset = d3 ? 'block' : 'coin'; }
   if (E.ed3) E.ed3.setVisible(d3 && !E.playing);
   renderTools(); renderGridSel(); buildAssets();
@@ -1230,6 +1272,7 @@ function openHelp() {
   const rowk = (l, ...k) => h('div', { class: 'krow' }, h('span', null, l), K(...k));
   const body = h('div', { class: 'keys' },
     h('h6', null, 'Tools'), rowk('Select / move', 'V'), rowk('Place asset', 'B'), rowk('Pan', 'H'), rowk('Erase', 'E'), rowk('Toggle grid snap', 'G'), rowk('Pan while held', 'Space'),
+    h('h6', null, 'Pixel Studio'), rowk('Open Pixel Studio', 'K'), rowk('Pencil / eraser / fill / eyedropper', 'B', 'E', 'G', 'I'), rowk('Line / rectangle / filled / oval', 'L', 'R', 'Shift+R', 'O'), rowk('Move the drawing', '←↑→↓'),
     h('h6', null, 'Editing'), rowk('Undo', 'Ctrl', 'Z'), rowk('Redo', 'Ctrl', 'Y'), rowk('Duplicate', 'Ctrl', 'D'), rowk('Delete', 'Del'), rowk('Copy / paste', 'Ctrl', 'C/V'), rowk('Select all', 'Ctrl', 'A'),
     rowk('Nudge (grid / 1px)', '←→↑↓', 'Shift'), rowk('Add to selection', 'Shift', 'Click'), rowk('Bring front / back', ']', '['), rowk('Duplicate-drag', 'Alt', 'Drag'),
     h('h6', null, 'View'), rowk('Zoom', 'Wheel'), rowk('Zoom in / out', '+', '−'), rowk('Reset zoom', '0'), rowk('Focus selection', 'F'), rowk('Pan', 'Middle-drag'), rowk('Scroll sideways', 'Shift', 'Wheel'),
@@ -1292,6 +1335,232 @@ function openPainter(e) {
     h('button', { type: 'button', class: 'btn ghost', onclick: () => bg._close() }, 'Cancel'),
     same > 1 ? h('button', { type: 'button', class: 'btn', onclick: () => save(true) }, 'Apply to all ' + same + ' ' + a.name + 's') : null,
     h('button', { type: 'button', class: 'btn primary', id: 'paintSave', onclick: () => save(false) }, 'Apply to this object')].filter(Boolean), 'paintm');
+}
+
+/* ================================================================ Pixel Studio
+   A full pixel painter for blocks, characters, items and decorations. Designs live in P.sprites
+   ({ name, kind, px[256], v }) so they travel with saves and share links, and can be placed
+   straight into the level from the Assets panel ("My designs"). "Show in code" turns them into Rust. */
+const DK = () => PX.DESIGN_KINDS;
+function designList() { return Object.entries(E.P.sprites || {}); }
+function newDesignId() { let id; do { id = 'd' + Math.random().toString(36).slice(2, 7); } while (E.P.sprites[id]); return id; }
+function stampDesign(id) {
+  const sp = E.P.sprites[id]; if (!sp) return;
+  const K = DK()[sp.kind || 'block'] || DK().block;
+  E.stamp = { type: K.base, key: 'c:' + id }; E.asset = K.base; setTool('place');
+  toast('Placing ' + (sp.name || 'design') + ' · click or drag in the level', 'ok');
+}
+function openStudio(startId, forEntity) {
+  if (is3D()) { toast('Pixel Studio is for 2D games. Switch to a 2D project to paint sprites.'); return; }
+  const P = E.P; P.sprites = P.sprites || {};
+  const N = 16, Z = 24;
+  let cur = null, dirty = false, color = '#ff4d00', tool = 'pen', mx = false, my = false, grid = true, recent = [];
+  let px = new Array(256).fill(''), hist = [], fut = [], down = false, st = null, base = null, filter = 'all';
+  const blank = () => new Array(256).fill('');
+  const load = id => {
+    const sp = P.sprites[id];
+    cur = sp ? { id, name: sp.name || 'Design', kind: sp.kind || 'block' } : { id: null, name: 'New design', kind: (filter !== 'all' ? filter : 'block') };
+    px = sp ? sp.px.slice() : blank(); hist = [px.slice()]; fut = []; dirty = false;
+    nameIn.value = cur.name; kindSel.value = cur.kind; draw(); renderLib(); updBtns();
+  };
+  const push = () => { hist.push(px.slice()); if (hist.length > 100) hist.shift(); fut = []; dirty = true; updBtns(); };
+  const undoS = () => { if (hist.length > 1) { fut.push(hist.pop()); px = hist[hist.length - 1].slice(); dirty = true; draw(); } };
+  const redoS = () => { if (fut.length) { const s = fut.pop(); hist.push(s); px = s.slice(); dirty = true; draw(); } };
+
+  /* ---------- canvas */
+  const cv = h('canvas', { class: 'pcan scan', width: N * Z, height: N * Z, 'aria-label': 'Pixel canvas' }), x = cv.getContext('2d');
+  const prevs = [1, 2, 4].map(s => h('canvas', { width: 16 * s, height: 16 * s, class: 'spv' }));
+  const scene = h('canvas', { width: 240, height: 120, class: 'sscene' });
+  const draw = () => {
+    x.clearRect(0, 0, N * Z, N * Z);
+    for (let i = 0; i < 256; i++) if (px[i]) { x.fillStyle = px[i]; x.fillRect((i % N) * Z, Math.floor(i / N) * Z, Z, Z); }
+    if (grid) { x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 1; x.beginPath(); for (let k = 0; k <= N; k++) { x.moveTo(k * Z + .5, 0); x.lineTo(k * Z + .5, N * Z); x.moveTo(0, k * Z + .5); x.lineTo(N * Z, k * Z + .5); } x.stroke(); }
+    if (mx || my) { x.strokeStyle = 'rgba(255,77,0,.5)'; x.beginPath(); if (mx) { x.moveTo(N * Z / 2 + .5, 0); x.lineTo(N * Z / 2 + .5, N * Z); } if (my) { x.moveTo(0, N * Z / 2 + .5); x.lineTo(N * Z, N * Z / 2 + .5); } x.stroke(); }
+    const pc = R.pixelsToCanvas(px);
+    prevs.forEach(p => { const c = p.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, p.width, p.height); c.drawImage(pc, 0, 0, p.width, p.height); });
+    drawScene(pc);
+  };
+  // the design shown in a little game scene, so you can judge it at play size
+  const drawScene = pc => {
+    const c = scene.getContext('2d'), W = 240, H = 120, k = cur ? cur.kind : 'block';
+    c.imageSmoothingEnabled = false;
+    const sk = PX.SKIES[P.settings.sky] || PX.SKIES.day, g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, sk.c[0]); g.addColorStop(.6, sk.c[1]); g.addColorStop(1, sk.c[2]); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const ground = k === 'block' ? pc : R.pixelsToCanvas(PX.builtinPixels('grass'));
+    for (let i = 0; i < W / 24 + 1; i++) c.drawImage(ground, i * 24, H - 24, 24, 24);
+    if (k === 'block') { c.drawImage(pc, 72, H - 48, 24, 24); c.drawImage(pc, 96, H - 48, 24, 24); c.drawImage(pc, 96, H - 72, 24, 24); c.drawImage(pc, 168, H - 72, 24, 24); c.drawImage(pc, 192, H - 72, 24, 24); }
+    else if (k === 'ledge') { for (let i = 0; i < 4; i++) c.drawImage(pc, 72 + i * 24, H - 66, 24, 12); }
+    else if (k === 'item') { const b = Math.sin(performance.now() / 300) * 3; for (let i = 0; i < 4; i++) c.drawImage(pc, 60 + i * 34, H - 58 + b, 22, 22); }
+    else if (k === 'decor') { c.drawImage(pc, 40, H - 72, 48, 48); c.drawImage(pc, 150, H - 56, 32, 32); }
+    else if (k === 'hazard') { for (let i = 0; i < 3; i++) c.drawImage(pc, 84 + i * 24, H - 48, 24, 24); }
+    else if (k === 'flyer') { const b = Math.sin(performance.now() / 260) * 6; c.drawImage(pc, 104, 26 + b, 32, 32); }
+    else { const t = performance.now() / 1000, sx = 1 + Math.sin(t * 8) * .05, sy = 1 - Math.sin(t * 8) * .05; c.save(); c.translate(120, H - 24); c.scale(sx, sy); c.drawImage(pc, -18, -36, 36, 36); c.restore(); }
+  };
+  let raf = 0; const anim = () => { if (!document.body.contains(scene)) return; drawScene(R.pixelsToCanvas(px)); raf = requestAnimationFrame(anim); };
+
+  /* ---------- painting */
+  const cell = ev => { const r = cv.getBoundingClientRect(); return { cx: clamp(Math.floor((ev.clientX - r.left) / r.width * N), 0, N - 1), cy: clamp(Math.floor((ev.clientY - r.top) / r.height * N), 0, N - 1) }; };
+  const put = (arr, cx, cy, v) => { if (cx < 0 || cy < 0 || cx >= N || cy >= N) return; arr[cy * N + cx] = v; if (mx) arr[cy * N + (N - 1 - cx)] = v; if (my) arr[(N - 1 - cy) * N + cx] = v; if (mx && my) arr[(N - 1 - cy) * N + (N - 1 - cx)] = v; };
+  const line = (arr, x0, y0, x1, y1, v) => { const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (;;) { put(arr, x0, y0, v); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } };
+  const rect = (arr, x0, y0, x1, y1, v, fillIn) => { const [a, b] = [Math.min(x0, x1), Math.max(x0, x1)], [c, d] = [Math.min(y0, y1), Math.max(y0, y1)]; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) if (fillIn || i === a || i === b || j === c || j === d) put(arr, i, j, v); };
+  const oval = (arr, x0, y0, x1, y1, v) => {
+    const [a, b] = [Math.min(x0, x1), Math.max(x0, x1)], [c, d] = [Math.min(y0, y1), Math.max(y0, y1)], cx = (a + b) / 2, cy = (c + d) / 2, rx = (b - a) / 2 + .5, ry = (d - c) / 2 + .5;
+    const inside = (i, j) => ((i - cx) / rx) ** 2 + ((j - cy) / ry) ** 2 <= 1;
+    for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) if (inside(i, j) && !(inside(i - 1, j) && inside(i + 1, j) && inside(i, j - 1) && inside(i, j + 1))) put(arr, i, j, v);
+  };
+  const flood = (cx, cy, v) => { const from = px[cy * N + cx]; if (from === v) return; const s = [[cx, cy]]; while (s.length) { const [i, j] = s.pop(); if (i < 0 || j < 0 || i >= N || j >= N || px[j * N + i] !== from) continue; px[j * N + i] = v; s.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); } };
+  const useColor = c => { color = c; ci.value = c; recent = [c, ...recent.filter(r => r !== c)].slice(0, 8); if (tool === 'eraser' || tool === 'pick') tool = 'pen'; updTools(); renderPal(); };
+  const SHAPES = ['line', 'rect', 'rectf', 'oval'];
+  const apply = (ev, first) => {
+    const { cx, cy } = cell(ev);
+    if (tool === 'pen' || tool === 'eraser') { const v = tool === 'pen' ? color : ''; if (first || !st) put(px, cx, cy, v); else line(px, st.lx, st.ly, cx, cy, v); st = Object.assign(st || {}, { lx: cx, ly: cy }); }
+    else if (tool === 'fill' && first) flood(cx, cy, color);
+    else if (tool === 'pick' && first) { if (px[cy * N + cx]) useColor(px[cy * N + cx]); }
+    else if (SHAPES.includes(tool)) { if (first) { st = { x: cx, y: cy }; base = px.slice(); } px = base.slice(); if (tool === 'line') line(px, st.x, st.y, cx, cy, color); else if (tool === 'oval') oval(px, st.x, st.y, cx, cy, color); else rect(px, st.x, st.y, cx, cy, color, tool === 'rectf'); }
+    draw();
+  };
+  cv.addEventListener('pointerdown', ev => { if (ev.button === 2) return; down = true; st = null; cv.setPointerCapture(ev.pointerId); apply(ev, true); });
+  cv.addEventListener('pointermove', ev => { const { cx, cy } = cell(ev); coord.textContent = cx + ', ' + cy; if (down && tool !== 'fill' && tool !== 'pick') apply(ev, false); });
+  cv.addEventListener('pointerup', () => { if (!down) return; down = false; st = null; base = null; if (tool !== 'pick') push(); });
+  cv.addEventListener('contextmenu', ev => { ev.preventDefault(); const { cx, cy } = cell(ev); if (px[cy * N + cx]) useColor(px[cy * N + cx]); });
+
+  /* ---------- whole-image operations */
+  const map = fn => { const n = blank(); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) n[j * N + i] = fn(i, j); px = n; push(); draw(); };
+  const at = (i, j) => i < 0 || j < 0 || i >= N || j >= N ? '' : px[j * N + i];
+  const shadeHex = (c, f) => { const n = parseInt(c.slice(1), 16); const ch = s => clamp(Math.round(f < 0 ? s * (1 + f) : s + (255 - s) * f), 0, 255).toString(16).padStart(2, '0'); return '#' + ch(n >> 16 & 255) + ch(n >> 8 & 255) + ch(n & 255); };
+  const OPS = {
+    flipH: () => map((i, j) => at(N - 1 - i, j)), flipV: () => map((i, j) => at(i, N - 1 - j)), rot: () => map((i, j) => at(j, N - 1 - i)),
+    left: () => map((i, j) => at((i + 1) % N, j)), right: () => map((i, j) => at((i + N - 1) % N, j)), up: () => map((i, j) => at(i, (j + 1) % N)), down: () => map((i, j) => at(i, (j + N - 1) % N)),
+    outline: () => { const dark = '#1a1424'; map((i, j) => at(i, j) || ((at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) ? dark : '')); },
+    shade: () => map((i, j) => { const c = at(i, j); if (!c || c === '#1a1424') return c; const lo = !at(i, j + 1) || !at(i + 1, j), hi = !at(i, j - 1) || !at(i - 1, j); return lo && !hi ? shadeHex(c, -.28) : hi && !lo ? shadeHex(c, .22) : c; }),
+    clear: () => map(() => '')
+  };
+
+  /* ---------- controls */
+  const tb = (t, icon, tip, key) => h('button', { type: 'button', class: 'tbtn icon', 'data-t': t, 'data-tip': tip, 'data-key': key, 'aria-label': tip, html: ic(icon), onclick: () => { tool = t; updTools(); } });
+  const ob = (icon, tip, fn, txt) => h('button', { type: 'button', class: 'tbtn' + (txt ? '' : ' icon'), 'data-tip': tip, 'aria-label': tip, html: txt ? undefined : ic(icon), onclick: fn }, txt || null);
+  const togg = (icon, tip, get, set) => { const b = h('button', { type: 'button', class: 'tbtn icon', 'data-tip': tip, 'aria-label': tip, html: ic(icon), onclick: () => { set(!get()); b.classList.toggle('on', get()); draw(); } }); return b; };
+  const tools = h('div', { class: 'ptools' },
+    tb('pen', 'pencil', 'Pencil', 'B'), tb('eraser', 'erase', 'Eraser', 'E'), tb('fill', 'bucket', 'Fill', 'G'), tb('pick', 'pipette', 'Eyedropper (or right-click)', 'I'),
+    tb('line', 'sline', 'Line', 'L'), tb('rect', 'srect', 'Rectangle', 'R'), tb('rectf', 'srectf', 'Filled rectangle', 'Shift+R'), tb('oval', 'soval', 'Circle / oval', 'O'));
+  const ops = h('div', { class: 'ptools' },
+    togg('mirror', 'Mirror left/right as you draw', () => mx, v => mx = v), togg('mirrorv', 'Mirror top/bottom as you draw', () => my, v => my = v),
+    ob('flip', 'Flip horizontally', OPS.flipH), ob('flipv', 'Flip vertically', OPS.flipV), ob('rotate', 'Rotate 90°', OPS.rot),
+    ob('', 'Move everything left', OPS.left, '←'), ob('', 'Move everything right', OPS.right, '→'), ob('', 'Move everything up', OPS.up, '↑'), ob('', 'Move everything down', OPS.down, '↓'));
+  const fx = h('div', { class: 'ptools' },
+    ob('', 'Add a dark outline around the shape', OPS.outline, 'Outline'), ob('', 'Auto-shade: light top-left edges, dark bottom-right edges', OPS.shade, 'Shade'),
+    togg('gridi', 'Show grid', () => grid, v => grid = v), ob('undo', 'Undo (Ctrl+Z)', undoS), ob('redo', 'Redo (Ctrl+Y)', redoS), ob('clear', 'Clear', OPS.clear));
+  fx.querySelectorAll('button')[2].classList.add('on');
+  const updTools = () => tools.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === tool));
+  const pal = h('div', { class: 'pal' }), rec = h('div', { class: 'pal rec' });
+  const ci = h('input', { type: 'color', value: color, class: 'sci', 'aria-label': 'Custom colour' }); ci.oninput = () => useColor(ci.value);
+  const renderPal = () => {
+    pal.innerHTML = ''; PX.PAINT.forEach(c => pal.append(h('button', { type: 'button', class: c === color ? 'on' : '', style: 'background:' + c, 'aria-label': c, onclick: () => useColor(c) })));
+    pal.append(h('button', { type: 'button', class: 'tr' + (tool === 'eraser' ? ' on' : ''), 'aria-label': 'Transparent', 'data-tip': 'Transparent (eraser)', onclick: () => { tool = 'eraser'; updTools(); renderPal(); } }));
+    rec.innerHTML = ''; recent.forEach(c => rec.append(h('button', { type: 'button', class: c === color ? 'on' : '', style: 'background:' + c, 'aria-label': c, onclick: () => useColor(c) })));
+  };
+  const coord = h('span', { class: 'scoord' }, '–');
+  const nameIn = h('input', { class: 'inp', maxlength: 40, 'aria-label': 'Design name' }); nameIn.oninput = () => { if (cur) { cur.name = nameIn.value; dirty = true; } };
+  const kindSel = h('select', { class: 'sel', 'aria-label': 'Used as' }); for (const k in DK()) kindSel.append(h('option', { value: k }, DK()[k].name));
+  kindSel.onchange = () => { if (cur) { cur.kind = kindSel.value; dirty = true; draw(); } };
+  const fromSel = h('select', { class: 'sel', 'aria-label': 'Start from a built-in sprite' }, h('option', { value: '' }, 'Start from a built-in…'));
+  for (const k in PX.SPRITE_NAMES) fromSel.append(h('option', { value: k }, PX.SPRITE_NAMES[k]));
+  fromSel.onchange = () => { if (!fromSel.value) return; px = PX.builtinPixels(fromSel.value).slice(); push(); draw(); fromSel.value = ''; };
+
+  /* ---------- library */
+  const lib = h('div', { class: 'slib' }), libF = h('div', { class: 'chips sfilt' });
+  const renderLib = () => {
+    libF.innerHTML = '';
+    [['all', 'All'], ...Object.entries(DK()).map(([k, v]) => [k, v.name])].forEach(([k, n]) => { if (k !== 'all' && !designList().some(([, s]) => (s.kind || 'block') === k)) return; libF.append(h('button', { type: 'button', class: 'chip' + (filter === k ? ' on' : ''), onclick: () => { filter = k; renderLib(); } }, n)); });
+    lib.innerHTML = '';
+    lib.append(h('button', { type: 'button', class: 'sitem snew', 'data-tip': 'Start a new blank design', onclick: () => { if (dirty) saveCur(true); load(null); } }, h('b', null, '+'), h('span', null, 'New')));
+    for (const [id, s] of designList()) {
+      if (filter !== 'all' && (s.kind || 'block') !== filter) continue;
+      const t = spriteIcon('c:' + id); t.classList.add('sth');
+      lib.append(h('button', { type: 'button', class: 'sitem' + (cur && cur.id === id ? ' on' : ''), 'data-tip': (s.name || id) + ' · ' + ((DK()[s.kind || 'block'] || {}).name || ''), onclick: () => { if (dirty) saveCur(true); load(id); } }, t, h('span', null, s.name || id)));
+    }
+  };
+
+  /* ---------- save / use */
+  const saveCur = quiet => {
+    if (!cur) return null;
+    let id = cur.id; if (!id || !P.sprites[id]) { id = cur.id = newDesignId(); P.sprites[id] = { v: 0 }; }
+    const sp = P.sprites[id]; sp.name = (cur.name || 'Design').slice(0, 40); sp.kind = cur.kind; sp.px = px.slice(); sp.v = (sp.v || 0) + 1;
+    if (forEntity && P.entities.includes(forEntity)) forEntity.sprite = 'c:' + id;
+    dirty = false; commit('Save design'); refreshInspector(); refreshHierarchy(); if (E.cat === 'My designs') buildAssets(); renderLib(); updBtns();
+    if (!quiet) { toast('Design saved', 'ok'); log('Saved pixel design "' + sp.name + '"', 'ok'); }
+    return id;
+  };
+  const sel = () => selected();
+  const applySel = () => { const id = saveCur(true); const s = sel(); s.forEach(e => { e.sprite = 'c:' + id; }); commit('Apply design'); refreshInspector(); refreshHierarchy(); toast('Applied to ' + s.length + ' object' + (s.length > 1 ? 's' : ''), 'ok'); };
+  const placeIt = () => { const id = saveCur(true); bg._close(); stampDesign(id); };
+  const del = () => {
+    if (!cur || !cur.id || !P.sprites[cur.id]) { load(null); return; }
+    const users = P.entities.filter(e => e.sprite === 'c:' + cur.id); users.forEach(e => { delete e.sprite; });
+    delete P.sprites[cur.id]; commit('Delete design'); refreshInspector(); refreshHierarchy(); if (E.cat === 'My designs') buildAssets();
+    toast('Design deleted' + (users.length ? ' · ' + users.length + ' object' + (users.length > 1 ? 's' : '') + ' back to the built-in look' : ''), 'ok');
+    const next = designList()[0]; load(next ? next[0] : null);
+  };
+  const code = () => openCode({ name: cur.name, kind: cur.kind, px: px.slice() });
+  const applyBtn = h('button', { type: 'button', class: 'btn', onclick: applySel }, 'Apply to selected');
+  const delBtn = h('button', { type: 'button', class: 'btn ghost danger', onclick: del }, 'Delete');
+  const updBtns = () => { const n = sel().length; applyBtn.hidden = !n; applyBtn.textContent = 'Apply to ' + n + ' selected'; delBtn.hidden = !(cur && cur.id); };
+
+  const left = h('div', { class: 'scol sleft' }, h('h5', null, 'Your designs'), libF, lib,
+    h('p', { class: 'note' }, 'Designs are saved inside the project, so they travel with saves, exports and share links.'));
+  const mid = h('div', { class: 'scol smid' }, h('div', { class: 'srow' }, nameIn, kindSel), cv, h('div', { class: 'srow sfoot' }, coord, h('span', { class: 'note' }, 'Left-click paints · right-click picks a colour · arrow keys move the drawing')));
+  const right = h('div', { class: 'scol sright' }, h('h5', null, 'Draw'), tools, h('h5', null, 'Arrange'), ops, h('h5', null, 'Effects'), fx,
+    h('h5', null, 'Palette'), pal, h('div', { class: 'srow' }, ci, rec), fromSel,
+    h('h5', null, 'Preview'), h('div', { class: 'ppv' }, ...prevs), scene);
+  const body = h('div', { class: 'studio' }, left, mid, right);
+  const bg = modal('Pixel Studio', 'Blocks · characters · items · decorations', body, [
+    delBtn, h('span', { class: 'grow' }),
+    h('button', { type: 'button', class: 'btn', onclick: code, 'data-tip': 'See this design as Rust code' }, '{ } Show in code'),
+    applyBtn,
+    h('button', { type: 'button', class: 'btn', onclick: placeIt, 'data-tip': 'Save, close and place it in the level' }, 'Place in level'),
+    h('button', { type: 'button', class: 'btn primary', id: 'studioSave', onclick: () => saveCur(false) }, 'Save design')], 'studiom');
+  const keys = ev => {
+    if (!document.body.contains(cv) || /INPUT|TEXTAREA|SELECT/.test((ev.target || {}).tagName || '')) return;
+    const k = ev.key.toLowerCase(), ctrl = ev.ctrlKey || ev.metaKey;
+    if (ctrl && k === 'z') { ev.preventDefault(); ev.shiftKey ? redoS() : undoS(); return; }
+    if (ctrl && k === 'y') { ev.preventDefault(); redoS(); return; }
+    if (ctrl) return;
+    const T = { b: 'pen', p: 'pen', e: 'eraser', g: 'fill', i: 'pick', l: 'line', o: 'oval' };
+    if (T[k]) { tool = T[k]; updTools(); } else if (k === 'r') { tool = ev.shiftKey ? 'rectf' : 'rect'; updTools(); }
+    else if (k === 'arrowleft') OPS.left(); else if (k === 'arrowright') OPS.right(); else if (k === 'arrowup') OPS.up(); else if (k === 'arrowdown') OPS.down();
+  };
+  addEventListener('keydown', keys);
+  bg._onclose = () => { removeEventListener('keydown', keys); cancelAnimationFrame(raf); if (dirty && cur && (cur.id || px.some(Boolean))) { saveCur(true); toast('Design saved', 'ok'); } };
+  renderPal(); updTools();
+  if (forEntity) {
+    const key = R.spriteKeyOf(forEntity);
+    if (key.startsWith('c:') && P.sprites[key.slice(2)]) load(key.slice(2));
+    else { load(null); const a = A[forEntity.type]; cur.name = (forEntity.name || a.name); cur.kind = Object.keys(DK()).find(k => DK()[k].base === forEntity.type) || (a.cat === 'Characters' ? 'enemy' : a.cat === 'Items' ? 'item' : a.cat === 'Decor' ? 'decor' : a.cat === 'Hazards' ? 'hazard' : 'block'); nameIn.value = cur.name; kindSel.value = cur.kind; px = R.spritePixels(key, P).slice(); hist = [px.slice()]; draw(); }
+  } else load(startId && P.sprites[startId] ? startId : (designList()[0] || [null])[0]);
+  raf = requestAnimationFrame(anim);
+  return bg;
+}
+
+/* ================================================================ Show in code (Rust) */
+function openCode(design) {
+  let mode = design ? 'design' : 'game';
+  const pre = h('pre', { class: 'rust', tabindex: '0', 'aria-label': 'Rust code' });
+  const meta = h('span', { class: 'note' });
+  const src = () => mode === 'design' ? PX.rust.design(design) : PX.rust.game(E.P);
+  const render = () => { const s = src(); pre.innerHTML = PX.rust.highlight(s); meta.textContent = s.split('\n').length - 1 + ' lines of Rust · no crates needed'; tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === mode)); };
+  const tabs = h('div', { class: 'chips' },
+    design ? h('button', { type: 'button', class: 'chip', 'data-m': 'design', onclick: () => { mode = 'design'; render(); } }, 'This design') : null,
+    h('button', { type: 'button', class: 'chip', 'data-m': 'game', onclick: () => { mode = 'game'; render(); } }, 'Whole game'));
+  const copy = async () => { const s = src(); try { await navigator.clipboard.writeText(s); toast('Rust code copied', 'ok'); } catch (e) { const r = document.createRange(); r.selectNodeContents(pre); const se = getSelection(); se.removeAllRanges(); se.addRange(r); toast('Press Ctrl+C to copy'); } };
+  const body = h('div', { class: 'codebox' }, h('div', { class: 'srow' }, tabs, h('span', { class: 'grow' }), meta), pre,
+    h('p', { class: 'note' }, mode === 'design' ? 'Each design becomes a palette plus a grid of colour numbers, with a draw function that paints it into any RGBA frame buffer. The comments on the right of each row show the picture.' : 'The whole game: settings, your Rules & setup, every rule, every pixel design and every object in the level.'));
+  const name = () => fileSafe(mode === 'design' ? design.name : E.P.settings.title).replace(/-/g, '_') + '.rs';
+  const bg = modal('Show in code', 'Rust', body, [
+    h('button', { type: 'button', class: 'btn ghost', onclick: () => bg._close() }, 'Close'),
+    h('button', { type: 'button', class: 'btn', onclick: () => download(name(), src(), 'text/x-rust') }, 'Download .rs'),
+    h('button', { type: 'button', class: 'btn primary', onclick: copy }, 'Copy code')], 'codem');
+  render();
+  return bg;
 }
 
 /* ================================================================ tooltips */

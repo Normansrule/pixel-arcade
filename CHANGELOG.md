@@ -4,6 +4,21 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round41`)
 
+### Round 41, batch 5 (v127): Game Builder Pixel Studio, Show in code (Rust), Setup & Difficulty
+- **Pixel Studio** (toolbar button, File menu or the K key) is a full pixel painter for your own blocks, heroes, walking and flying enemies, pickups, hazards, ledges and decorations:
+  - pencil, eraser, fill, eyedropper, line, rectangle, filled rectangle and oval tools
+  - left/right and top/bottom mirror drawing; flip, rotate and move the whole drawing
+  - one-click outline and auto-shade; recent colours, a custom colour picker and undo/redo
+  - start from any built-in sprite
+  - live previews at 1×, 2× and 4×, plus a little animated game scene showing the design at play size (blocks tile into the ground, enemies squash and stretch, flyers bob)
+- **Designs are placeable.** A new MY DESIGNS tab in Assets lists every design; click one and paint it into the level as a working block, enemy, pickup and so on. Double-click to edit. "Apply to selected" restyles existing objects, and "Paint in Pixel Studio" in the Inspector edits an object's look. Designs save inside the project, so they travel with exports and share links.
+- **Show in code** turns a design, or the whole game, into readable Rust with no crates:
+  - a design becomes a colour palette, a grid of colour numbers (with the picture drawn in the comments) and a `draw` function for any RGBA frame buffer, plus a unit test
+  - the whole game becomes the settings, Setup & Difficulty, every rule, every design and every object
+  - syntax highlighted, with Copy and Download .rs. A new `tests/rust.test.js` checks that the generated Rust compiles with `rustc -D warnings` for every template.
+- **Setup & Difficulty** tab with Relaxed, Classic, Arcade and Brutal presets and sliders for run speed, jump power, enemy speed, damage taken, safety time after a hit, points multiplier, start shield, extra life every N points, time added per pickup, and stomping on or off. The game runtime applies all of them.
+- Desktop app 1.4.8.
+
 ### Round 41, batch 4 (v126): supply pickups so you never run dry
 - **New shared supplies** for the 3D shooters: ammo crates refill every reserve, med cases heal 60 and bandage rolls heal 25. Each glows with a coloured ring and light beam so you can spot it, is only picked up when you need it (full health walks past a med case), and respawns after a short wait (bandages 16 s, ammo 22 s, med cases 34 s). Timers run on game time, so online matches stay in step.
 - **Breach Point:** 10 supply points spread across open floor on every map, reset each round. CPU players use them too.

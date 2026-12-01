@@ -40,6 +40,8 @@
       <button class="play" id="playBtn" type="button" data-tip="Play your game in the scene" data-key="F5"><span class="pi"></span><span class="pl">Play</span></button>
     </div>
     <div class="tb-right">
+      <button class="tbtn studio" id="studioBtn" type="button" data-tip="Pixel Studio: draw your own blocks, characters, items and decorations" data-key="K"></button>
+      <button class="tbtn icon" id="codeBtn" type="button" data-tip="Show in code: your game as Rust" aria-label="Show in code"></button>
       <button class="tbtn" id="tourBtn" type="button" data-tip="60-second guided tour">Tour</button>
       <button class="tbtn icon" id="helpBtn" type="button" data-tip="Keyboard shortcuts" data-key="?" aria-label="Keyboard shortcuts"></button>
       <button class="tbtn" id="shareBtn" type="button" data-tip="Make a link anyone can play">Share</button>
@@ -88,12 +90,14 @@
   <section class="panel bottom" id="bottom">
     <div class="tabs" role="tablist">
       <button type="button" data-tab="settings" class="on" role="tab">Game Settings</button>
+      <button type="button" data-tab="setup" role="tab">Setup &amp; Difficulty</button>
       <button type="button" data-tab="rules" role="tab">Rules <span class="cnt" id="ruleCnt"></span></button>
       <button type="button" data-tab="console" role="tab">Console <span class="cnt" id="conCnt"></span></button>
       <span class="sp"></span>
       <button type="button" class="tabx" id="bottomToggle" data-tip="Collapse / expand panel" aria-label="Collapse bottom panel">▾</button>
     </div>
     <div class="tabbody" id="tab-settings"></div>
+    <div class="tabbody" id="tab-setup" hidden></div>
     <div class="tabbody" id="tab-rules" hidden></div>
     <div class="tabbody" id="tab-console" hidden></div>
   </section>
@@ -138,6 +142,7 @@
 <script src="render.js"></script>
 <script src="runtime.js"></script>
 <script src="defs3d.js"></script>
+<script src="rustgen.js"></script>
 <script src="builder.js"></script>
 </body>
 </html>

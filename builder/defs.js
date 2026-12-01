@@ -248,6 +248,14 @@ PX.SKIES = {
 PX.LAYERS = { stars: 'Stars', clouds: 'Clouds', mountains: 'Mountains', city: 'City', hills: 'Hills', trees: 'Forest', planets: 'Planets' };
 PX.MOODS = { off: 'Off', happy: 'Happy', chill: 'Chill', tense: 'Tense', spooky: 'Spooky', epic: 'Epic' };
 PX.CATEGORIES = ['Platformer', 'Adventure', 'Shooter', 'Maze', 'Puzzle', 'Arcade', 'Racing', 'Other'];
+/* game-wide rules (Settings → Rules & setup). Every value is a multiplier or a plain number the runtime reads. */
+PX.TUNE_DEF = { ps: 1, jump: 1, es: 1, dmg: 1, pts: 1, inv: 1, shield: 0, lifeEvery: 0, stomp: true, timeBonus: 0 };
+PX.TUNE_PRESETS = {
+  relaxed: { name: 'Relaxed', tip: 'Slow enemies, half damage, long safety after a hit', v: { ps: 1, jump: 1.05, es: .7, dmg: .5, pts: 1, inv: 2, shield: 3, lifeEvery: 300 } },
+  classic: { name: 'Classic', tip: 'The defaults', v: { ps: 1, jump: 1, es: 1, dmg: 1, pts: 1, inv: 1, shield: 0, lifeEvery: 0 } },
+  arcade: { name: 'Arcade', tip: 'Faster everything, double points, extra life every 500', v: { ps: 1.25, jump: 1.1, es: 1.3, dmg: 1, pts: 2, inv: .8, shield: 0, lifeEvery: 500 } },
+  brutal: { name: 'Brutal', tip: 'Fast enemies, double damage, almost no safety time', v: { ps: 1, jump: 1, es: 1.6, dmg: 2, pts: 1.5, inv: .4, shield: 0, lifeEvery: 0 } }
+};
 PX.WINS = { goal: 'Reach the goal', collect: 'Collect everything', score: 'Reach a score', survive: 'Survive the timer' };
 
 PX.defaultSettings = () => ({ title: 'Untitled Game', desc: '', category: 'Platformer', sky: 'day', parallax: ['mountains', 'hills', 'clouds'], gravity: 1800,

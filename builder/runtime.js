@@ -115,6 +115,7 @@ class Game {
     const P = this.P = PX.clone(this.src), S = this.S = P.settings;
     this.LW = S.levelW * T; this.LH = S.levelH * T;
     this.sid = 0;
+    this.tu = Object.assign({}, PX.TUNE_DEF, S.tune || {});
     this.ents = P.entities.filter(e => !e.hidden || true).map(e => this.mk(e));
     this.player = this.ents.find(e => e.comps.player) || null;
     if (this.player) { this.player.isPlayer = true; this.player.hp = this.player.comps.health ? this.player.comps.health.hp : 1; this.player.maxHp = this.player.hp; }
@@ -122,7 +123,7 @@ class Game {
     this.g = this.mode === 'platformer' ? +S.gravity : 0;
     this.score = 0; this.lives = Math.max(1, S.lives | 0); this.time = Math.max(5, +S.timeLimit || 120); this.collected = 0;
     this.total = this.ents.filter(e => e.comps.collectible && e.comps.collectible.counts).length;
-    this.keys = {}; this.power = { speed: 0, jump: 0, shield: 0 }; this.powerMax = { speed: 1, jump: 1, shield: 1 };
+    this.keys = {}; this.power = { speed: 0, jump: 0, shield: +this.tu.shield || 0 }; this.powerMax = { speed: 1, jump: 1, shield: Math.max(1, +this.tu.shield || 0) }; this.nextLife = +this.tu.lifeEvery || 0;
     this.state = 'play'; this.t = 0; this.parts = []; this.bullets = []; this.texts = []; this.msg = null; this.shakeT = 0; this.shakeA = 0; this.flash = 0;
     this.touching = new Set(); this.rs = (P.rules || []).map(() => ({ acc: 0, was: false }));
     this.timeFired = false; this.paused = false; this.endT = 0; this.ruleCount = {};
@@ -142,7 +143,7 @@ class Game {
     r.phys = Object.assign({ body: 'static', gravity: 1, friction: .8, bounce: 0, solid: false, oneWay: false }, r.phys || {});
     r.comps = r.comps || {}; r.props = r.props || {};
     r.group = A.group || 'misc'; r.ox = e.x; r.oy = e.y; r.vx = 0; r.vy = 0; r.alive = true; r.face = 1; r.dir = 1; r.sx = 1; r.sy = 1;
-    r.inv = 0; r.cool = Math.random() * .8 + .4; r.spd = 1; r.flashT = 0; r.mv = { p: 0, d: 1, wait: 0 };
+    r.inv = 0; r.cool = Math.random() * .8 + .4; r.spd = (r.comps.player ? 1 : (this.tu ? +this.tu.es || 1 : 1)); r.flashT = 0; r.mv = { p: 0, d: 1, wait: 0 };
     if (r.comps.health) r.hp = r.comps.health.hp;
     r.moving = r.phys.body === 'dynamic' || !!r.comps.patrol || !!r.comps.chase;
     if (r.group === 'spawner') r.cool = +r.props.every || 0;
@@ -318,7 +319,7 @@ class Game {
     }
   }
   updPlayer(p, dt) {
-    const c = p.comps.player, I = this.in, spd = (+c.speed || 200) * (this.power.speed > 0 ? 1.5 : 1) * p.spd;
+    const c = p.comps.player, I = this.in, spd = (+c.speed || 200) * (this.power.speed > 0 ? 1.5 : 1) * p.spd * (+this.tu.ps || 1);
     p.cool -= dt;
     if (this.mode === 'platformer') {
       const dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
@@ -334,7 +335,7 @@ class Game {
       }
       if (gr && (p.vy >= 0)) { p.coyote = .1; p.jumps = 0; } else p.coyote -= dt;
       if (this.pressed('a') || this.pressed('up')) p.buf = .13; else p.buf -= dt;
-      const jv = (+c.jump || 600) * (this.power.jump > 0 ? 1.3 : 1);
+      const jv = (+c.jump || 600) * (this.power.jump > 0 ? 1.3 : 1) * (+this.tu.jump || 1);
       if (p.buf > 0 && p.coyote > 0) { this.doJump(p, jv); }
       else if (p.buf > 0 && c.doubleJump && p.coyote <= 0 && (p.jumps || 0) < 1) { p.jumps = (p.jumps || 0) + 1; this.doJump(p, jv * .9); this.burst(ctr(p).x, p.y + p.h, '#ffffff', 8, 120); }
       if (p.jumpHeld && !(I.a || I.up) && p.vy < 0) { p.vy *= .5; p.jumpHeld = false; }
@@ -470,7 +471,7 @@ class Game {
     }
     if (c.hazard && B.alive) {
       const isEnemy = B.group === 'enemy' || !!c.health;
-      if (isEnemy && this.mode === 'platformer' && c.hazard.stompable && p.vy > 0 && p.prevBottom <= B.y + 10) {
+      if (isEnemy && this.mode === 'platformer' && c.hazard.stompable && this.tu.stomp !== false && p.vy > 0 && p.prevBottom <= B.y + 10) {
         this.damage(B, 1, true);
         p.vy = -(this.in.a || this.in.up ? (+p.comps.player.jump || 600) * .85 : 420); p.jumpHeld = true; p.sx = .8; p.sy = 1.25;
         PX.Audio.sfx('stomp'); this.shake(.12, 3);
@@ -481,7 +482,7 @@ class Game {
   collect(B) {
     const c = B.comps.collectible; B.alive = false;
     if (c.score) this.addScore(+c.score, B);
-    if (c.counts) this.collected++;
+    if (c.counts) { this.collected++; if (+this.tu.timeBonus > 0) { this.time += +this.tu.timeBonus; this.texts.push({ x: B.x + B.w / 2, y: B.y - 12, s: '+' + this.tu.timeBonus + 's', life: .9, c: '#9ff4ff' }); } }
     PX.Audio.sfx(c.sound || 'coin');
     const col = B.group === 'key' ? (PX.KEY_COLORS[B.props.color] || '#ffd84a') : (B.color || '#ffd84a');
     this.burst(B.x + B.w / 2, B.y + B.h / 2, col, B.w < 14 ? 4 : 12, 140, true);
@@ -511,7 +512,7 @@ class Game {
   remove(e) { if (!e || !e.alive) return; if (e.isPlayer) { this.die(); return; } e.alive = false; this.burst(e.x + e.w / 2, e.y + e.h / 2, e.color || '#fff', 12, 160); this.event('destroyed', e); }
   hurt(dmg, src) {
     const p = this.player; if (!p || p.dead || p.inv > 0 || this.state !== 'play' || this.power.shield > 0) return;
-    p.hp -= dmg; p.inv = p.comps.health ? (+p.comps.health.invuln || 1) : 1.2;
+    p.hp -= dmg * (+this.tu.dmg || 1); p.inv = (p.comps.health ? (+p.comps.health.invuln || 1) : 1.2) * (this.tu.inv == null ? 1 : +this.tu.inv);
     PX.Audio.sfx('hit'); this.shake(.3, 7); this.flash = .35; this.flashC = '#ff3b3b';
     this.burst(p.x + p.w / 2, p.y + p.h / 2, '#ff3b3b', 14, 200);
     if (this.mode === 'platformer') { p.vy = -320; p.vx = (src ? Math.sign(ctr(p).x - ctr(src).x) || -p.face : -p.face) * 260; }
@@ -529,7 +530,8 @@ class Game {
     const p = this.player; p.dead = false; p.x = this.spawn.x; p.y = this.spawn.y; p.vx = p.vy = 0; p.hp = p.maxHp; p.inv = 1.6; p.ground = null; p.sx = 1.3; p.sy = .7;
     this.burst(p.x + p.w / 2, p.y + p.h / 2, '#ffffff', 16, 140);
   }
-  addScore(n, at) { this.score += n; if (at && n) this.texts.push({ x: at.x + at.w / 2, y: at.y, s: (n > 0 ? '+' : '') + n, life: .9, c: n > 0 ? '#ffd84a' : '#ff3b3b' }); }
+  addScore(n, at) { if (n > 0) n = Math.max(1, Math.round(n * (+this.tu.pts || 1))); this.score += n;
+    if (this.nextLife > 0 && this.score >= this.nextLife) { this.nextLife += +this.tu.lifeEvery; this.lives = Math.min(99, this.lives + 1); PX.Audio.sfx('power'); this.say('EXTRA LIFE! ' + this.lives + ' lives', 1.4); } if (at && n) this.texts.push({ x: at.x + at.w / 2, y: at.y, s: (n > 0 ? '+' : '') + n, life: .9, c: n > 0 ? '#ffd84a' : '#ff3b3b' }); }
   say(s, d = 2.4) { this.msg = { s: String(s).slice(0, 80), t: d, max: d }; }
   shake(t, a) { this.shakeT = Math.max(this.shakeT, t); this.shakeA = Math.max(this.shakeA * (this.shakeT > 0 ? 1 : 0), a); }
   spawnType(type, at) {
