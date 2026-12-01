@@ -21,14 +21,24 @@ A.person=(x,y,o)=>{o=o||{};const s=o.s||1,c=A.c,sh=o.c||'#2fe8d0',pants=o.pants|
  const bob=Math.abs(Math.cos(st))*.6*(o.st?1:0);c.translate(0,-bob);
  const pL=lift(pants,1.18),pD=lift(pants,.72),shL=lift(sh,1.22),shD=lift(sh,.7),skD=lift(skin,.82);
  // legs: tapered trousers with a crease, two-tone shoes pointing the way the figure faces
- const leg=(lx,a,back)=>{c.save();c.translate(lx,-12.5);c.rotate(a);c.beginPath();c.moveTo(-2.3,0);c.lineTo(2.3,0);c.lineTo(1.9,10.6);c.lineTo(-1.9,10.6);c.closePath();c.fillStyle=back?pD:pants;c.fill();ink();
-  if(!back){c.fillStyle=pL;c.fillRect(-1.9,.5,1.1,9.6);}c.fillStyle='rgba(0,0,0,.25)';c.fillRect(-1.9,9.4,3.8,1.2);
+ const leg=(lx,a,back,kn)=>{c.save();c.translate(lx,-12.5);c.rotate(a);c.beginPath();c.moveTo(-2.3,0);c.lineTo(2.3,0);c.lineTo(2.1,6);c.lineTo(-2.1,6);c.closePath();c.fillStyle=back?pD:pants;c.fill();ink();
+  if(!back){c.fillStyle=pL;c.fillRect(-1.9,.5,1.1,5.2);}
+  // knee: the shin swings back from here, so a stepping foot lifts and trails instead of the whole leg moving as a plank
+  c.translate(0,5.4);c.rotate(kn||0);c.translate(0,-5.4);c.beginPath();c.moveTo(-2.1,5);c.lineTo(2.1,5);c.lineTo(1.9,10.6);c.lineTo(-1.9,10.6);c.closePath();c.fillStyle=back?pD:pants;c.fill();ink();
+  if(!back){c.fillStyle=pL;c.fillRect(-1.9,5.6,1.1,4.5);}c.fillStyle='rgba(0,0,0,.25)';c.fillRect(-1.9,9.4,3.8,1.2);
   c.beginPath();c.moveTo(-2.3,10.4);c.lineTo(1.6,10.4);c.quadraticCurveTo(2.2*1+1.8,10.6,4,12.2);c.lineTo(-2.4,12.6);c.closePath();c.fillStyle=back?'#1e1a20':'#2a2228';c.fill();ink(.5);c.fillStyle='#e8e2d8';c.fillRect(-2.3,12,6.1,.7);c.fillStyle='rgba(255,255,255,.3)';c.fillRect(1,10.9,1.6,.6);c.restore();};
- c.save();c.scale(d,1);leg(-1.9,sw*.09,true);leg(1.9,-sw*.09,false);c.restore();
+ const mv=o.st?1:0,ph=A.t*.05+seed*1.7,cs=Math.cos(st);
+ c.save();c.scale(d,1);leg(-1.9,sw*.09,true,mv*(.08+Math.max(0,-cs)*.75));leg(1.9,-sw*.09,false,mv*(.08+Math.max(0,cs)*.75));c.restore();
+ // upper body pivots at the hips: a forward lean and sway while walking, breathing and a slow weight shift while standing
+ const free=o.arm1===undefined&&o.arm2===undefined,lean=mv?d*(.07+Math.sin(st*2)*.015):Math.sin(ph*.45)*(free?.03:.012),br=mv?0:Math.sin(ph*1.4)*.35;
+ c.save();c.translate(0,-12.5+br);c.rotate(lean);c.translate(0,12.5);
  // arms: a sleeve, a forearm and a round hand; arm angles are unchanged so held items still line up
- const arm=(ax,a,back)=>{c.save();c.translate(ax,-21);c.rotate(a);c.beginPath();c.moveTo(-1.9,-.6);c.lineTo(1.9,-.6);c.lineTo(1.7,5.4);c.lineTo(-1.7,5.4);c.closePath();c.fillStyle=back?shD:sh;c.fill();ink();
+ const arm=(ax,a,back,el)=>{c.save();c.translate(ax,-21);c.rotate(a);c.beginPath();c.moveTo(-1.9,-.6);c.lineTo(1.9,-.6);c.lineTo(1.7,5.4);c.lineTo(-1.7,5.4);c.closePath();c.fillStyle=back?shD:sh;c.fill();ink();
+  if(el){c.translate(0,5.2);c.rotate(-el*d);c.translate(0,-5.2);}
   c.beginPath();c.moveTo(-1.4,5.2);c.lineTo(1.4,5.2);c.lineTo(1.2,8.8);c.lineTo(-1.2,8.8);c.closePath();c.fillStyle=back?skD:skin;c.fill();ink(.45);c.beginPath();c.arc(0,9.6,1.65,0,6.283);c.fillStyle=back?skD:skin;c.fill();ink(.45);c.restore();};
- arm(-5,o.arm1!==undefined?o.arm1:-sw*.09,true);
+ // free arms swing with a bent elbow that bends more on the forward swing, and drift a little while standing
+ const ia=mv?0:Math.sin(ph*.8)*.06,a1=o.arm1!==undefined?o.arm1:-sw*.09+ia,a2=o.arm2!==undefined?o.arm2:sw*.09-ia*.7,elb=a=>.18+Math.max(0,-a*d)*1.1;
+ arm(-5,a1,true,o.arm1===undefined?elb(a1):0);
  // torso: shoulders, tapered waist, lit from the upper left, collar and belt
  c.beginPath();c.moveTo(-5.4,-21.6);c.quadraticCurveTo(-5.6,-23.4,-3.6,-23.6);c.lineTo(3.6,-23.6);c.quadraticCurveTo(5.6,-23.4,5.4,-21.6);c.lineTo(4.4,-12.2);c.lineTo(-4.4,-12.2);c.closePath();
  let gr=c.createLinearGradient?c.createLinearGradient(-5,-24,5,-12):null;if(gr&&gr.addColorStop){gr.addColorStop(0,shL);gr.addColorStop(.55,sh);gr.addColorStop(1,shD);c.fillStyle=gr;}else c.fillStyle=sh;c.fill();ink();
@@ -36,9 +46,11 @@ A.person=(x,y,o)=>{o=o||{};const s=o.s||1,c=A.c,sh=o.c||'#2fe8d0',pants=o.pants|
  c.fillStyle=lift(sh,1.45);c.beginPath();c.moveTo(-2.4,-23.6);c.lineTo(0,-21.4);c.lineTo(2.4,-23.6);c.closePath();c.fill();c.fillStyle=skin;c.beginPath();c.moveTo(-1.5,-23.6);c.lineTo(0,-22.2);c.lineTo(1.5,-23.6);c.closePath();c.fill();
  c.fillStyle='#2a2028';c.fillRect(-4.5,-13.9,9,1.7);c.fillStyle='#d8b450';c.fillRect(d>0?.2:-1.8,-13.8,1.6,1.5);
  if(o.num!==undefined){c.fillStyle='rgba(255,255,255,.9)';c.font='bold 5px monospace';c.textAlign='center';c.fillText(o.num,0,-15.8);}
- arm(5,o.arm2!==undefined?o.arm2:sw*.09,false);
+ arm(5,a2,false,o.arm2===undefined?elb(a2):0);
  // neck and head
  c.fillStyle=skD;c.fillRect(-1.4,-25.4,2.8,2.4);
+ // the head lags the bob a touch and tilts as it looks about
+ const ht=mv?Math.sin(st*2+.8)*.045:Math.sin(ph*.33+seed)*.07;c.save();c.translate(0,-24.5+(mv?Math.cos(st*2+.6)*.3:0));c.rotate(ht);c.translate(0,24.5);
  const hy=-29;
  if(hs===3){c.beginPath();c.moveTo(-4.8,hy-1);c.quadraticCurveTo(-6.2,hy+5,-4.4*1,hy+7.4);c.lineTo(4.4,hy+7.4);c.quadraticCurveTo(6.2,hy+5,4.8,hy-1);c.closePath();c.fillStyle=lift(hair,.8);c.fill();ink();}
  c.beginPath();c.ellipse(0,hy,4.5,4.8,0,0,6.283);gr=c.createRadialGradient?c.createRadialGradient(-1.6,hy-1.6,.4,0,hy,5.4):null;if(gr&&gr.addColorStop){gr.addColorStop(0,lift(skin,1.12));gr.addColorStop(.7,skin);gr.addColorStop(1,skD);c.fillStyle=gr;}else c.fillStyle=skin;c.fill();ink(.6);
@@ -61,7 +73,7 @@ A.person=(x,y,o)=>{o=o||{};const s=o.s||1,c=A.c,sh=o.c||'#2fe8d0',pants=o.pants|
  c.fillStyle=skD;c.beginPath();c.moveTo(fx+d*.4,hy+.8);c.lineTo(fx+d*1.1,hy+2.1);c.lineTo(fx,hy+2.2);c.closePath();c.fill();
  c.fillStyle='rgba(230,110,110,.28)';c.beginPath();c.ellipse(fx-2.6,hy+2.3,.9,.5,0,0,6.283);c.ellipse(fx+2.6,hy+2.3,.9,.5,0,0,6.283);c.fill();
  c.strokeStyle='rgba(110,40,40,.85)';c.lineWidth=.5;c.beginPath();c.arc(fx+d*.2,hy+2.4,1.15,.35,Math.PI-.35);c.stroke();
- c.restore();};
+ c.restore();c.restore();c.restore();};
 
 A.emoji=(ch,x,y,size)=>{const c=A.c;if(!c.fillText)return;c.save();c.font=size+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffffff';c.fillText(ch,x,y);c.restore();};
 })();

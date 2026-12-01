@@ -4,6 +4,15 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round41`)
 
+### Round 41, batch 2 (v124): walking people with knees and elbows, four repainted arenas
+Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged.
+- **Every 2D person moves less stiffly.** The shared figure used by over 30 game packs now has knees and elbows. A stepping foot lifts and trails behind instead of the whole leg swinging like a plank, and arms bend more on the forward swing. Walkers lean into their stride, their heads lag the bob and tilt a little, and anyone standing still breathes, shifts their weight, lets their arms drift and looks about. Arms that hold items keep their exact angles, so held tools and bats still line up.
+- **Tank Duel** has three painted battlefields, one per round: summer farmland, a desert outpost with wind ripples, and a winter front with frozen ponds. Walls are now raised concrete with a lit top, a shaded face, long sun shadows and a sandbag crown, drawn exactly over their collision boxes.
+- **Snake Duel** is a walled cottage garden at golden hour: striped lawn, dappled tree shade, clover, daisies, a brick edging and a leafy hedge with a lit top.
+- **Rhythm Duel** is now a concert stage: an LED wall, a lighting truss with lamps, speaker stacks, two spotlight beams that sweep and flare on the beat, and a crowd that bobs in the gaps and throws their arms up on long combos.
+- **Worm Arena** has parallax nebulae and stars, a hex floor that scrolls with the world, a dim haze outside the arena and an energy fence with running pulses.
+- Desktop app 1.4.5.
+
 ### Round 41, batch 1 (v123): looser squads, crews, townsfolk and drivers
 Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged. The new motion is drawn on screen only, so online lockstep is untouched.
 - **Shooter squads come alive.** Breach Point, Fortress Breach and Exfil operators now walk on springs: hips roll over the planted foot and twist with the stride while the chest counter-twists, bodies bank into turns, and the head steadies against the bob and trails a turn. Standing operators breathe, shift their weight and glance around. Rifles sway with the stride and the breath, and both arms follow the gun every frame. Falls land with a small settle instead of tipping like a plank.

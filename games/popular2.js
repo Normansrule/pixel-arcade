@@ -111,9 +111,19 @@ A.add({id:'wormarena',name:'WORM ARENA',cat:'ACTION',mouse:1,how:'STEER WITH LEF
    for(const o of worms){if(o===w||o.dead)continue;for(let i=2;i<o.pts.length;i+=2){const p=o.pts[i];if((p.x-nh.x)**2+(p.y-nh.y)**2<40){if(!w.ai&&inv)break;if(w.ai&&o===worms[0]){kills++;g.score+=10;fx.pop(nh.x-camx,nh.y-camy-14,'CUT OFF +10',K.y);}kill(w,camx,camy);break;}}if(w.dead)break;}}
   while(food.length<160)food.push({x:rnd(800)-400,y:rnd(800)-400,v:1,c:FC[ri(5)],ph:rnd(6)});worms.forEach((w,i)=>{if(w.dead&&w.ai&&(w.respawn=(w.respawn||0)+1)>180)worms[i]=mkW(rnd(600)-300,rnd(600)-300,w.col,true);});};
  const kill=(w,cx,cy)=>{w.dead=true;w.pts.forEach((p,i)=>{if(i%2===0)food.push({x:p.x+rnd(6)-3,y:p.y+rnd(6)-3,v:2,c:w.col,ph:rnd(6)});});const h=w.pts[0];fx.spark(h.x-cx,h.y-cy,w.col,14,3);fx.ring(h.x-cx,h.y-cy,'#ffffff',30,16);if(w===worms[0]){S('boom');A.shake=8;lives--;if(lives<=0)g.over='LENGTH '+w.len;else{const nw=mkW(rnd(300)-150,rnd(300)-150,w.col,false);nw.len=Math.max(14,w.len>>1);worms[0]=nw;inv=120;fx.pop(160,90,lives===1?'LAST LIFE!':'RESPAWN - '+lives+' LIVES','#ff6a6a');}}else{S('hit');if(Math.hypot(h.x-cx-160,h.y-cy-120)<200)A.shake=3;}};
- g.draw=()=>{X.cache('wa_bg',()=>{X.sky(['#0c0a1c','#08081a','#04040c']);X.glow(70,60,120,'#5a2a9a',.18);X.glow(260,190,140,'#1a6a8a',.16);X.stars(60,4,0,0,H,.5);});
-  const c=A.c,hd=me().pts[0],cx=hd.x-160,cy=hd.y-120;c.fillStyle='rgba(120,110,200,.18)';const ox=((-cx%20)+20)%20,oy=((-cy%20)+20)%20;for(let x=ox;x<W;x+=20)for(let y=oy;y<H;y+=20)c.fillRect(x,y,1.2,1.2);
-  c.lineWidth=10;c.strokeStyle='rgba(255,60,90,.15)';c.beginPath();c.arc(-cx,-cy,AR+4,0,6.283);c.stroke();c.lineWidth=3;c.strokeStyle='#ff4f6d';c.beginPath();c.arc(-cx,-cy,AR,0,6.283);c.stroke();c.lineWidth=1;
+ g.draw=()=>{X.cache('wa_bg2',()=>{X.sky(['#0c0a1c','#08081a','#04040c']);X.glow(70,60,120,'#5a2a9a',.18);X.glow(260,190,140,'#1a6a8a',.16);X.stars(90,4,0,0,H,.5);});
+  const c=A.c,hd=me().pts[0],cx=hd.x-160,cy=hd.y-120;
+  // parallax: far nebula clouds and stars drift at a fraction of the camera speed, so the arena reads as deep space
+  for(let i=0;i<7;i++){const px=(((i*173-cx*.25)%520)+520)%520-100,py=(((i*97-cy*.25)%420)+420)%420-90;X.glow(px,py,60+(i%3)*24,['#5a2ab0','#1a7aa0','#2a4ab0'][i%3],.09);}
+  X.stars(40,9,cx*.5,cy*.5,H,.8);
+  // hex floor: one stroked lattice path plus glowing nodes, scrolled with the world
+  {const hw=22,hh=19,ox=((-cx%(hw*3))+hw*3)%(hw*3)-hw*3,oy=((-cy%(hh*2))+hh*2)%(hh*2)-hh*2;c.strokeStyle='rgba(130,120,240,.17)';c.lineWidth=.8;c.beginPath();
+   for(let y=oy;y<H+hh*2;y+=hh*2)for(let x=ox;x<W+hw*3;x+=hw*3)for(const[dx,dy]of[[0,0],[hw*1.5,hh]]){const X0=x+dx,Y0=y+dy;c.moveTo(X0-hw/2,Y0-hh);c.lineTo(X0+hw/2,Y0-hh);c.lineTo(X0+hw,Y0);c.lineTo(X0+hw/2,Y0+hh);}c.stroke();
+   c.fillStyle='rgba(170,160,255,.22)';for(let y=oy;y<H+hh*2;y+=hh*2)for(let x=ox;x<W+hw*3;x+=hw*3){c.fillRect(x+hw-.6,y-.6,1.2,1.2);c.fillRect(x+hw*1.5+hw-.6,y+hh-.6,1.2,1.2);}}
+  // outside the arena: a dim red haze, and an energy fence with running pulses
+  c.fillStyle='rgba(60,0,16,.45)';c.beginPath();c.rect(0,0,W,H);c.arc(-cx,-cy,AR,0,6.283,true);c.fill();
+  c.lineWidth=12;c.strokeStyle='rgba(255,60,90,.12)';c.beginPath();c.arc(-cx,-cy,AR+4,0,6.283);c.stroke();c.lineWidth=3;c.strokeStyle='#ff4f6d';c.beginPath();c.arc(-cx,-cy,AR,0,6.283);c.stroke();
+  if(c.setLineDash){c.setLineDash([6,18]);c.lineDashOffset=-A.t*.8;c.lineWidth=2;c.strokeStyle='#ffd0dc';c.beginPath();c.arc(-cx,-cy,AR,0,6.283);c.stroke();c.setLineDash([]);c.lineDashOffset=0;}c.lineWidth=1;
   food.forEach(f=>{const x=f.x-cx,y=f.y-cy;if(x>-6&&x<W+6&&y>-6&&y<H+6){const r=1.8+f.v+Math.sin(A.t*.1+f.ph)*.5;if(hi())X.glow(x,y,r*3,f.c,.35);X.disc(x,y,r,f.c);c.fillStyle='rgba(255,255,255,.7)';c.fillRect(x-r*.4,y-r*.4,1,1);}});
   worms.forEach(w=>{if(w.dead||(!w.ai&&inv&&A.t%8<4))return;const r=4+Math.min(6,w.len/30),dk=X.lt(w.col,.45);for(let i=w.pts.length-1;i>=0;i-=2){const p=w.pts[i],x=p.x-cx,y=p.y-cy;if(x<-12||x>W+12||y<-12||y>H+12)continue;if(w.boost&&lo())X.glow(x,y,r*2.2,w.col,.25);X.disc(x,y,r+1,dk);X.disc(x,y,r,(i>>1)%3===0?X.lt(w.col,1.2):w.col);c.fillStyle='rgba(255,255,255,.3)';c.fillRect(x-r*.5,y-r*.6,r*.6,r*.35);}
    const h=w.pts[0],hx=h.x-cx,hy=h.y-cy;X.disc(hx,hy,r+2,dk);X.disc(hx,hy,r+1,w.col);for(const s of[.55,-.55]){const ex=hx+Math.cos(w.a+s)*r*.7,ey=hy+Math.sin(w.a+s)*r*.7;X.disc(ex,ey,2.4,'#fff');X.disc(ex+Math.cos(w.a)*1,ey+Math.sin(w.a)*1,1.2,'#000');}});
