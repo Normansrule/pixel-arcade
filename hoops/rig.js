@@ -2,6 +2,7 @@
 // the floor, tank-top jerseys with front/back numbers, baggy shorts, crew socks, high-top sneakers, arm sleeves and headbands.
 // Poses come from procedural basketball animation: dribble, jumper, layup, dunk + rim hang, block, steal, screens, falls.
 import * as THREE from '../vendor/three.module.min.js';
+import {spring,idleLife} from '../js/anim/loose.js';
 const O=()=>new THREE.Object3D();
 export const X=0,Y=1,Z=2,YAW=3,PIT=4,ROL=5,HY=6,LEAN=7,TW=8,HD=9,LSX=10,LSZ=11,LEL=12,RSX=13,RSZ=14,REL=15,LHX=16,LHZ=17,LKN=18,RHX=19,RHZ=20,RKN=21,SC=22,VIS=23,LAN=24,RAN=25,NP=26;
 const HIP=.95;
@@ -122,7 +123,9 @@ export function animate(e,dt){const a=e.anim,T=e.tp,Pz=e.pose;const sp=Math.hypo
  const la=walk?.45:.8;T[LHX]=s*la*amp;T[RHX]=-s*la*amp;T[LHZ]=T[RHZ]=.04;
  T[LKN]=.12+amp*(walk?.25*Math.max(0,c):.15+1.2*Math.max(0,c));T[RKN]=.12+amp*(walk?.25*Math.max(0,-c):.15+1.2*Math.max(0,-c));T[LAN]=T[RAN]=-.05;
  T[LSX]=-s*.6*amp;T[RSX]=s*.6*amp;T[LSZ]=T[RSZ]=.12+.06*amp;T[LEL]=T[REL]=.25+(walk?.2:1)*amp;
- if(sp<.25){const b=Math.sin(performance.now()*.002+e.p.x)*.02;T[LSZ]=T[RSZ]=.13+b;T[LEL]=T[REL]=.22;T[LKN]=T[RKN]=.1;T[HY]=-.012;T[LEAN]=.04+b;}
+ if(sp<.25){const L=idleLife(performance.now()*.001,a.seed??(a.seed=Math.random()*6)),b=L.breath*.02;// breathing, weight shift, restless hands, glances
+  T[LSZ]=.13+b+L.hand*.04;T[RSZ]=.13+b-L.sway*.04;T[LEL]=.22+Math.max(0,L.hand)*.25;T[REL]=.22+Math.max(0,-L.hand)*.2;T[LKN]=.1+Math.max(0,-L.shift)*.14;T[RKN]=.1+Math.max(0,L.shift)*.14;
+  T[HY]=-.012-Math.abs(L.shift)*.012;T[LEAN]=.04+b;T[ROL]+=L.shift*.04;T[TW]+=L.sway*.08;T[HD]=L.look*.25;}
  if(e.sit){T[HY]=-.5;T[LHX]=T[RHX]=1.5;T[LKN]=T[RKN]=1.5;T[LEAN]=.15+Math.sin(performance.now()*.0013+e.p.x)*.05;T[LSX]=T[RSX]=.5;T[LEL]=T[REL]=1.2;T[LSZ]=T[RSZ]=.1;T[LHZ]=T[RHZ]=.12;}
  // defensive stance: low, wide, arms out (or straight up to contest)
  if(e.def&&!a.act&&!air){T[HY]=-.1;T[LHX]+=.42;T[RHX]+=.42;T[LKN]=.95+T[LKN]*.4;T[RKN]=.95+T[RKN]*.4;T[LHZ]=T[RHZ]=.16;T[LEAN]=.3;T[TW]*=.3;
@@ -175,5 +178,8 @@ export function animate(e,dt){const a=e.anim,T=e.tp,Pz=e.pose;const sp=Math.hypo
    case'catch':{T[LSX]=T[RSX]=1.25;T[LEL]=T[REL]=.8;T[LSZ]=T[RSZ]=-.18;break;}}
   if(a.t>=a.dur&&a.dur<90){a.act='';a.rel=-1;}}
  const r=1-Math.exp(-dt*(a.act==='shoot'||a.act==='pass'||a.act==='block'||a.act==='steal'||a.act==='dunk'||a.act==='cross'?26:15));
- for(let i=0;i<NP;i++){if(i===X||i===Z||i===SC||i===VIS){Pz[i]=T[i];continue;}if(i===Y){Pz[i]=T[i];continue;}if(i===YAW){let d=T[i]-Pz[i];d=Math.atan2(Math.sin(d),Math.cos(d));Pz[i]+=d*Math.min(1,r*1.6);continue;}Pz[i]+=(T[i]-Pz[i])*r;}}
+ const R=-Math.log(1-r)/Math.max(dt,1e-4),V=e.pv||(e.pv=new Float32Array(NP));// springs: overshoot and settle, arms and head trail the hips
+ for(let i=0;i<NP;i++){if(i===X||i===Z||i===SC||i===VIS){Pz[i]=T[i];continue;}if(i===Y){Pz[i]=T[i];continue;}if(i===YAW){let d=T[i]-Pz[i];d=Math.atan2(Math.sin(d),Math.cos(d));Pz[i]+=d*Math.min(1,r*1.6);continue;}
+  if(i===PIT||i===ROL){Pz[i]+=(T[i]-Pz[i])*r;continue;}const q=spring(Pz[i],V[i],T[i],R*1.2*(SSOFT[i]||1),.62,dt);Pz[i]=q[0];V[i]=q[1];}}
+const SSOFT=[];for(const i of[LSX,RSX,LSZ,RSZ])SSOFT[i]=.75;SSOFT[LEL]=SSOFT[REL]=.62;SSOFT[HD]=.6;SSOFT[TW]=.85;SSOFT[LEAN]=.85;
 export function act(e,name,dur,o={}){const a=e.anim;a.act=name;a.t=0;a.dur=dur;a.side=o.side??1;a.pow=o.pow??1;a.h=o.h??1;a.v=o.v??0;a.rel=-1;}

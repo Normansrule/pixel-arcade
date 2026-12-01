@@ -1,6 +1,7 @@
 // ASHEN VIGIL — procedural articulated rigs (the Unkindled hero, hollow knights, archers, hounds and the four great foes),
 // weapons, and the pose animators (humanoid keyframed moves + quadruped gait). Adapted from WILD QUEST's rig.
 import * as THREE from '../vendor/three.module.min.js';
+import {springJoints,idleLife} from '../js/anim/loose.js';
 const V=THREE.Vector3,G=()=>new THREE.Group();
 export const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,flatShading:!!o.flat,map:o.map??null,bumpMap:o.bump??null,bumpScale:o.bs??1,side:o.side??THREE.FrontSide});
 function mesh(geo,mat,parent,x=0,y=0,z=0,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;parent.add(m);return m;}
@@ -184,6 +185,8 @@ function dressCantor(r){const{j,S}=r;const m=mats(),add=dresser();const robe=m.c
 export function bakeRig(r){r.root.updateMatrixWorld(true);const list=[];r.root.traverse(o=>{if(o.isMesh&&o.geometry){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(!g.attributes.uv){const n=g.attributes.position.count;g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));}list.push(g);}});return mergeGeos(list.map(g=>{for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);return g;}));}
 
 /* ---------------- quadruped (hounds, the Mother of Hounds) ---------------- */
+const QJ_=['chest','neck','head','jaw','tail1','tail2','tail3','flU','flL','frU','frL','blU','blL','brU','brL'];
+const HSOFT={tail1:.7,tail2:.55,tail3:.45,jaw:.8,head:.75,neck:.85};
 const QJ=['body','chest','neck','head','jaw','tail1','tail2','tail3','flU','flL','frU','frL','blU','blL','brU','brL'];
 export function makeHound(kind='hound'){const r={kind,root:G(),body:G(),j:{},glow:[],scale:kind==='mother'?2.5:1,ph:Math.random()*6};const j=r.j;for(const n of QJ)j[n]=G();
  r.root.add(r.body);r.body.scale.setScalar(r.scale);r.body.add(j.body);j.body.position.set(0,.72,0);j.body.add(j.chest);j.chest.position.set(0,.04,.38);j.chest.add(j.neck);j.neck.position.set(0,.1,.2);j.neck.add(j.head);j.head.position.set(0,.18,.16);j.head.add(j.jaw);j.jaw.position.set(0,-.06,.04);
@@ -247,7 +250,9 @@ export function animate(r,st,dt){zero();const t=st.t,S=r.S;let hipY=S.hip,direct
   else{T.legL[0]=-s*A;T.legR[0]=s*A;T.kneeL[0]=.08+K*Math.max(0,c);T.kneeR[0]=.08+K*Math.max(0,-c);T.footL[0]=-T.legL[0]*.3-.1*w;T.footR[0]=-T.legR[0]*.3-.1*w;}
   T.armL[0]=s*AA;T.armR[0]=-s*AA;T.foreL[0]=-.25-run*.9*w;T.foreR[0]=-.25-run*.9*w;T.armL[2]=.12;T.armR[2]=-.12;
   T.spine[0]=lerpK(.05,.28,run)*w;T.hips[1]+=s*.1*w;T.chest[1]+=-s*.15*w;T.head[0]=-T.spine[0]*.6;hipY-=Math.abs(Math.sin(r.ph))*.05*w*(1+run);
-  const br=Math.sin(t*1.6)*(1-w);T.chest[0]+=br*.03;T.armL[2]+=.05*(1-w);T.armR[2]-=.05*(1-w);T.head[1]=Math.sin(t*.45)*.2*(1-w)*(st.idleLook??1);
+  const L=idleLife(t,r.seed??(r.seed=Math.random()*6)),iw=1-w,br=L.breath*iw;T.chest[0]+=br*.03;T.neck[0]-=br*.012;T.armL[2]+=.05*iw+L.hand*.03*iw;T.armR[2]-=.05*iw-L.sway*.03*iw;
+  T.hips[2]+=L.shift*.04*iw+c*.045*w;T.spine[2]-=L.shift*.028*iw;T.chest[2]-=c*.03*w;T.legL[2]-=L.shift*.04*iw;T.legR[2]-=L.shift*.04*iw;T.kneeL[0]+=Math.max(0,-L.shift)*.1*iw;T.kneeR[0]+=Math.max(0,L.shift)*.1*iw;
+  T.head[1]=(Math.sin(t*.45)*.2+L.look*.12)*iw*(st.idleLook??1);// breathing, weight shift, glances; walking hips roll over the planted foot
   if(st.guard&&GUARD[st.guard]){const g=GUARD[st.guard],gw=st.gw??1;T.armR[0]=lerpK(T.armR[0],g.armR[0]+(-s*AA*.25),gw);T.armR[2]=lerpK(T.armR[2],g.armR[1],gw);T.foreR[0]=lerpK(T.foreR[0],g.foreR,gw);T.handR[0]=g.handR*gw;
    if(!st.oneHand||st.guard!=='bow'){T.armL[0]=lerpK(T.armL[0],g.armL[0]+(s*AA*.25),gw);T.armL[2]=lerpK(T.armL[2],g.armL[1],gw);T.foreL[0]=lerpK(T.foreL[0],g.foreL,gw);}
    if(!sp||mode!=='move'){T.legL[0]-=.18*gw;T.legR[0]+=.22*gw;T.kneeL[0]+=.25*gw;T.kneeR[0]+=.3*gw;hipY-=.05*gw;T.hips[1]+=-.25*gw;T.chest[1]+=.2*gw;}}
@@ -268,7 +273,7 @@ export function animate(r,st,dt){zero();const t=st.t,S=r.S;let hipY=S.hip,direct
  if(st.block){const sh=st.guard==='ss'||st.guard==='knight';if(sh){T.armL[0]=-1.4;T.armL[2]=-.4;T.foreL[0]=-1.35;T.armL[1]=.4;T.chest[1]+=.12;}else{T.armR[0]=-1.3;T.armR[2]=.5;T.foreR[0]=-1.1;T.handR[0]=1.6;T.armL[0]=-1.2;T.armL[2]=-.3;T.foreL[0]=-1.3;}
   if(mode!=='move'||sp<.5){T.legL[0]=-.35;T.kneeL[0]=.5;T.legR[0]=.3;T.kneeR[0]=.35;hipY-=.07;}}
  if(st.hurt>0){T.spine[0]-=.35*st.hurt;T.head[0]-=.3*st.hurt;}
- const k=1-Math.exp(-dt*(st.snap?40:st.slow?7:16));for(const n of JOINTS){const e=r.j[n].rotation,tt=T[n];e.x+=(tt[0]-e.x)*k;e.y+=(tt[1]-e.y)*k;e.z+=(tt[2]-e.z)*k;if(e.x!==e.x||e.y!==e.y||e.z!==e.z)e.set(0,0,0);}
+ springJoints(r.j,T,r.jv||(r.jv={}),JOINTS,st.snap?44:st.slow?8:19,st.snap?.78:.62,dt);// springs: overshoot and settle, arms trail the body
  if(direct){if(direct.x!==undefined)r.j.hips.rotation.x=direct.x;}
  r.hy+=(hipY-r.hy)*Math.min(1,dt*(direct?40:14));r.j.hips.position.y=r.hy;
  if(r.halo){r.halo.rotation.z+=dt*(st.haloSpin??.6);}}
@@ -293,7 +298,7 @@ export function animateHound(r,st,dt){for(const n of QJ){const q=Q[n];q[0]=q[1]=
   Q.neck[0]=.15+Math.sin(t*1.3)*.05*(1-w);Q.head[0]=-.1;Q.jaw[0]=.08+Math.max(0,Math.sin(t*3))*.12*(1-w)+w*.2;Q.tail1[0]=.3-w*.2;Q.tail1[1]=Math.sin(t*(2+sp))*.3;Q.tail2[1]=Math.sin(t*(2+sp)-.6)*.3;
   if(st.prowl){by-=.12;bx+=.08;Q.neck[0]+=.35;Q.head[0]-=.3;Q.jaw[0]=.25+Math.sin(t*8)*.05;}}
  if(st.atk){const m=qmAt(st.atk.name,st.atk.p),w=st.atk.w??1;const L=(a,b)=>lerpK(a,b,w);bx=L(bx,m[1]);by+=m[2]*w;Q.neck[0]=L(Q.neck[0],m[3]);Q.head[0]=L(Q.head[0],m[4]);Q.jaw[0]=L(Q.jaw[0],m[5]);Q.flU[0]=L(Q.flU[0],m[6]);Q.frU[0]=L(Q.frU[0],m[7]);Q.blU[0]=L(Q.blU[0],m[8]);Q.brU[0]=L(Q.brU[0],m[9]);Q.tail1[0]=L(Q.tail1[0],m[10]);roll=L(roll,m[11]);}
- const k=1-Math.exp(-dt*(st.snap?36:14));for(const n of QJ){if(n==='body')continue;const e=j[n].rotation,q=Q[n];e.x+=(q[0]-e.x)*k;e.y+=(q[1]-e.y)*k;e.z+=(q[2]-e.z)*k;}
+ springJoints(j,Q,r.jv||(r.jv={}),QJ_,st.snap?38:16,.6,dt,HSOFT);const k=1-Math.exp(-dt*(st.snap?36:14));
  j.body.rotation.x+=(bx-j.body.rotation.x)*k;j.body.rotation.z+=(roll-j.body.rotation.z)*k;j.body.position.y+=(by-j.body.position.y)*k;}
 
 // world positions of a weapon's tip/base (for trails and hit sparks)

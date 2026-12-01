@@ -4,6 +4,13 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round40`)
 
+### Round 40, batch 4 (v122): looser sports players and crowds, Blender-made pedestrians
+Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged. The new motion is drawn on screen only.
+- **Less stiff motion in four more games.** The spring animation from batch 3 now drives the Striker 11 footballers, the Court Kings players, the Ashen Vigil hero and hounds, and the Neon Bay pedestrians and player. Bodies overshoot a little and settle, arms and heads trail the hips, and hound tails whip behind their bodies.
+- **Idle life.** Players waiting for a restart, on the bench or on the pavement breathe, shift their weight, let their hands drift and glance around, each on their own rhythm. The Ashen Vigil hero's hips now roll over the planted foot when walking.
+- **Neon Bay pedestrians.** Everyone in the city has the Blender-sculpted head with eyes, kit hair, the Blender jacket torso, hands with fingers and trainers with soles. Limbs and hips are smoother, with more segments.
+- Desktop app 1.4.3.
+
 ### Round 40, batch 3 (v121): looser, livelier characters and Tempest Fist kit heads
 Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged. The new motion is drawn on screen only, so online lockstep is untouched.
 - **Less stiff motion.** A new shared module, `js/anim/loose.js`, gives every 3D fighter and hero damped springs in place of plain smoothing. Limbs overshoot a little and settle, and the elbows, hands and head use softer springs than the hips, so they trail the body like real follow-through. Used in Wild Quest, Storm Royale, Dustwater, Tempest Fist and the platform brawler.

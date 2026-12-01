@@ -2,6 +2,7 @@
 // Each person has a small forward-kinematics skeleton fed by a pose vector; poses come from procedural animation.
 import * as THREE from '../vendor/three.module.min.js';
 import {sponsorAtlas,hairNormal} from './tex.js';
+import {spring,idleLife} from '../js/anim/loose.js';
 const V=THREE.Vector3,O=()=>new THREE.Object3D();
 export const X=0,Y=1,Z=2,YAW=3,PIT=4,ROL=5,HY=6,LEAN=7,TW=8,HD=9,LSX=10,LSZ=11,LEL=12,RSX=13,RSZ=14,REL=15,LHX=16,LHZ=17,LKN=18,RHX=19,RHZ=20,RKN=21,SC=22,VIS=23,LAN=24,RAN=25,NP=26;
 const HIP=.95;
@@ -165,7 +166,9 @@ export function animate(e,dt){const a=e.anim,T=e.tp,Pz=e.pose;const sp=Math.hypo
   // elbow: ~90 degrees, closing as the arm drives forward and opening as it swings back past the hip
   T[LEL]=.95+.3*spr+.55*A*Math.max(0,-s)-.25*A*Math.max(0,s);T[REL]=.95+.3*spr+.55*A*Math.max(0,s)-.25*A*Math.max(0,-s);
   T[TW]=-s*(.14+.08*spr)*A;T[ROL]+=s*.035*A;T[HD]=s*.05*A;}
- if(sp<.25){const b=Math.sin(performance.now()*.002+e.p.x)*.02;T[LSZ]=T[RSZ]=.12+b;T[LEL]=T[REL]=.22;T[LKN]=T[RKN]=.08;T[HY]=-.01;T[LEAN]=.03+b;
+ if(sp<.25){const L=idleLife(performance.now()*.001,a.seed??(a.seed=Math.random()*6)),b=L.breath*.02;// breathing, weight shift, restless hands, glances
+  T[LSZ]=.12+b+L.hand*.04;T[RSZ]=.12+b-L.sway*.04;T[LEL]=.22+Math.max(0,L.hand)*.25;T[REL]=.22+Math.max(0,-L.hand)*.2;T[LKN]=.08+Math.max(0,-L.shift)*.14;T[RKN]=.08+Math.max(0,L.shift)*.14;
+  T[HY]=-.01-Math.abs(L.shift)*.012;T[LEAN]=.03+b;T[ROL]+=L.shift*.04;T[TW]+=L.sway*.08;T[HD]=L.look*.25;
   if(a.set){T[LKN]=T[RKN]=.55;T[LHX]=T[RHX]=.35;T[HY]=-.11;T[LEAN]=.32;T[LSX]=T[RSX]=.55;T[LSZ]=T[RSZ]=.45;T[LEL]=T[REL]=.9;T[LHZ]=T[RHZ]=.12;}}
  if(!a.act&&e.charging>0){const p=e.charging;T[RHX]=-1.05*p;T[RKN]=1.7*p;T[RHZ]=-.08;T[RAN]=.5*p;T[LKN]=Math.max(T[LKN],.35*p);T[LEAN]+=.06*p;T[LSZ]=.6+.6*p;T[LSX]=.3*p;T[LEL]=.4;T[RSX]=-.25*p;T[RSZ]=.4;T[TW]=-.28*p;}
  if(a.act){a.t+=dt;const k=cl(a.t/a.dur,0,1),R=a.side>0;// R: right foot / right side
@@ -204,6 +207,10 @@ export function animate(e,dt){const a=e.anim,T=e.tp,Pz=e.pose;const sp=Math.hypo
    case'flag':{T[RSX]=2.95;T[REL]=0;T[RSZ]=.25;break;}
    case'stumble':{T[LEAN]=.55*(1-k);T[HY]=-.12*(1-k);T[LSZ]=T[RSZ]=.6;break;}}
   if(a.t>=a.dur&&a.dur<90)a.act='';}
- const r=1-Math.exp(-dt*(a.act==='kick'||a.act==='header'?28:15));
- for(let i=0;i<NP;i++){if(i===X||i===Z||i===SC||i===VIS){Pz[i]=T[i];continue;}if(i===YAW){let d=T[i]-Pz[i];d=Math.atan2(Math.sin(d),Math.cos(d));Pz[i]+=d*Math.min(1,r*1.6);continue;}Pz[i]+=(T[i]-Pz[i])*r;}}
+ const R=a.act==='kick'||a.act==='header'?28:15,r=1-Math.exp(-dt*R),V=e.pv||(e.pv=new Float32Array(NP));
+ // springs instead of plain easing: the body overshoots and settles, arms and head (softer springs) trail the hips
+ for(let i=0;i<NP;i++){if(i===X||i===Z||i===SC||i===VIS){Pz[i]=T[i];continue;}if(i===YAW){let d=T[i]-Pz[i];d=Math.atan2(Math.sin(d),Math.cos(d));Pz[i]+=d*Math.min(1,r*1.6);continue;}
+  if(i===Y||i===PIT||i===ROL&&a.act==='dive'){Pz[i]+=(T[i]-Pz[i])*r;continue;}
+  const q=spring(Pz[i],V[i],T[i],R*1.2*(SSOFT[i]||1),.6,dt);Pz[i]=q[0];V[i]=q[1];}}
+const SSOFT=[];for(const i of[LSX,RSX,LSZ,RSZ])SSOFT[i]=.72;SSOFT[LEL]=SSOFT[REL]=.6;SSOFT[HD]=.6;SSOFT[TW]=.85;SSOFT[LEAN]=.85;
 export function act(e,name,dur,o={}){const a=e.anim;a.act=name;a.t=0;a.dur=dur;a.side=o.side??1;a.pow=o.pow??1;a.h=o.h??1;a.v=o.v??0;}

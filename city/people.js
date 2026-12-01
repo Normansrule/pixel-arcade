@@ -2,6 +2,10 @@
 // the on-foot player controller, and sidewalk pedestrian AI that dives out of the way of reckless drivers.
 import {THREE,cl,lerp,wrapA,rng} from './util.js';
 import {WL,SLAB} from './world.js';
+import {KIT} from '../js/chars3d/kit.js';
+import {geo as kitGeo} from '../js/head3d.js';
+import {kitGeo as bodyGeo} from '../js/body3d.js';
+import {spring,idleLife} from '../js/anim/loose.js';
 const V=THREE.Vector3,M4=THREE.Matrix4;
 
 const SKIN=[0xf1c9a5,0xe0ac82,0xc68863,0x8d5a3b,0x5e3a24,0xf5d6c0];const HAIR=[0x1a1410,0x3a2616,0x6a4320,0xc9a25a,0x8a8a8a,0x101010,0xb0502a];
@@ -16,21 +20,21 @@ function lathe(prof,sx=1,sz=1,seg=10){const g=new THREE.LatheGeometry(prof.map((
 const shade=(g,f)=>{const p=g.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const v=f(p.getX(i),p.getY(i),p.getZ(i));c[i*3]=c[i*3+1]=c[i*3+2]=v;}g.setAttribute('color',new THREE.BufferAttribute(c,3));return g;};
 function partGeo(){const g={};
  // pelvis: hips + seat, belt line darker
- g.pelvis=shade(lathe([[.0,-.13],[.12,-.12],[.165,-.06],[.17,.02],[.155,.08],[.0,.09]],1.05,.72,10),(x,y)=>y>.05?.55:1);
+ g.pelvis=shade(lathe([[.0,-.13],[.12,-.12],[.165,-.06],[.17,.02],[.155,.08],[.0,.09]],1.05,.72,16),(x,y)=>y>.05?.55:1);
  // torso: waist -> ribcage -> chest -> shoulders -> neck
- g.torso=shade(lathe([[.0,-.02],[.135,0],[.14,.1],[.158,.22],[.17,.33],[.165,.42],[.13,.49],[.07,.53],[.052,.55],[.05,.62],[.0,.63]],1.2,.68,12),(x,y)=>y>.53?.92:y<.04?.7:1);
- // head: skull + jaw + nose + ears (skin colour), placed on the neck
- {const h=new THREE.SphereGeometry(.112,14,10);h.scale(.9,1.12,1.02);h.translate(0,.13,.0);const jaw=new THREE.SphereGeometry(.085,10,8);jaw.scale(1,.8,1);jaw.translate(0,.065,.025);
-  const nose=new THREE.ConeGeometry(.022,.05,6);nose.rotateX(Math.PI/2);nose.translate(0,.12,.105);const e1=new THREE.SphereGeometry(.024,6,5);e1.scale(.5,1,.8);const e2=e1.clone();e1.translate(-.1,.12,0);e2.translate(.1,.12,0);
-  g.head=[h,jaw,nose,e1,e2].map(x=>x.index?x.toNonIndexed():x).reduce((a,b)=>mergeG(a,b));}
- // hair cap: covers the back and top of the skull
- {const hr=new THREE.SphereGeometry(.122,14,9,0,Math.PI*2,0,Math.PI*.56);hr.scale(.94,1.1,1.06);hr.rotateX(-.28);hr.translate(0,.15,-.012);g.hair=hr.index?hr.toNonIndexed():hr;}
- g.uarm=shade(lathe([[.0,.02],[.05,.01],[.062,-.04],[.055,-.16],[.045,-.27],[.0,-.29]],1,1,8),()=>1);
- g.farm=lathe([[.0,.0],[.044,-.01],[.042,-.12],[.034,-.24],[.0,-.25]],1,1,8);{const hand=new THREE.BoxGeometry(.07,.11,.035);hand.translate(0,-.3,.0);const th=new THREE.BoxGeometry(.025,.06,.025);th.rotateZ(.4);th.translate(-.035,-.27,.02);g.farm=mergeG(mergeG(g.farm,hand.toNonIndexed()),th.toNonIndexed());}
- g.thigh=shade(lathe([[.0,.03],[.085,.02],[.092,-.06],[.078,-.25],[.06,-.4],[.0,-.42]],1,1.05,9),()=>1);
- {const sh=lathe([[.0,.0],[.058,-.01],[.062,-.08],[.048,-.24],[.038,-.38],[.0,-.4]],1,1.05,8);shade(sh,()=>1);
-  const shoe=new THREE.CapsuleGeometry(.05,.16,3,8);shoe.rotateX(Math.PI/2);shoe.scale(1.05,.75,1);shoe.translate(0,-.43,.05);const sole=new THREE.BoxGeometry(.105,.03,.27);sole.translate(0,-.465,.05);
-  const sc=shade(shoe.toNonIndexed(),()=>.16),so=shade(sole.toNonIndexed(),()=>.55);g.shin=mergeG(mergeG(sh,sc,true),so,true);}
+ // torso: the Blender body-kit jacket torso (baked AO) plus a collar up to the head
+ {const t=bodyGeo('torso').clone();t.scale(.8,.86,.85);t.translate(0,.08,0);const nk=shade(lathe([[.0,.48],[.06,.48],[.055,.56],[.05,.62],[.0,.63]],1,1,10),()=>.92);g.torso=mergeG(t.toNonIndexed(),nk,true);}
+ // head and hair: the Blender-sculpted kit (low LOD, baked AO in the vertex colours) with dark eyes in the sockets, placed on the neck
+ {const HS=.138,place=x=>{x=x.clone();x.scale(HS,HS,HS);x.translate(0,.13,0);return x.index?x.toNonIndexed():x;};
+  let h=place(kitGeo(KIT.headLo,'skin'));for(const k of['eyeL','eyeR']){const e=new THREE.SphereGeometry(.12,8,6),m=KIT.meta[k];e.translate(m[0],m[1]+.01,m[2]-.05);shade(e,()=>.05);h=mergeG(h,place(e),true);}
+  g.head=h;g.hair=place(kitGeo(KIT.hair.crop.m,'hair'));}
+ g.uarm=shade(lathe([[.0,.02],[.05,.01],[.062,-.04],[.055,-.16],[.045,-.27],[.0,-.29]],1,1,12),()=>1);
+ g.farm=shade(lathe([[.0,.0],[.044,-.01],[.042,-.12],[.034,-.24],[.0,-.25]],1,1,12),()=>1);{const hand=bodyGeo('handL').clone();hand.scale(.165,.165,.165);hand.translate(0,-.24,0);g.farm=mergeG(g.farm,hand.toNonIndexed(),true);}// Blender-made hand
+ g.thigh=shade(lathe([[.0,.03],[.085,.02],[.092,-.06],[.078,-.25],[.06,-.4],[.0,-.42]],1,1.05,14),()=>1);
+ {const sh=lathe([[.0,.0],[.058,-.01],[.062,-.08],[.048,-.24],[.038,-.38],[.0,-.4]],1,1.05,12);shade(sh,()=>1);
+  // Blender-made trainer and sole (AO baked), darkened against the trouser colour
+  const kshoe=(n,k)=>{const x=bodyGeo(n).clone().toNonIndexed();x.scale(.46,.3,.33);x.translate(0,-.385,-.02);const c=x.attributes.color;for(let i=0;i<c.count;i++)c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k);return x;};
+  const sc=kshoe('shoe',.2),so=kshoe('sole',.6);g.shin=mergeG(mergeG(sh,sc,true),so,true);}
  return g;}
 function mergeG(a,b,col){a=a.index?a.toNonIndexed():a;b=b.index?b.toNonIndexed():b;const out=new THREE.BufferGeometry();for(const k of['position','normal','uv'].concat(col?['color']:[])){const A=a.attributes[k],Bb=b.attributes[k];if(!A||!Bb)continue;const arr=new Float32Array(A.array.length+Bb.array.length);arr.set(A.array);arr.set(Bb.array,A.array.length);out.setAttribute(k,new THREE.BufferAttribute(arr,A.itemSize));}return out;}
 
@@ -52,7 +56,11 @@ function T(x,y,z,rx,ry,rz){return _t.compose(_v2.set(x,y,z),_q2.setFromEuler(_e2
 
 /* ---------- pose / animation ---------- */
 export function newPose(){return{lean:0,twist:0,tilt:0,bob:0,dy:0,rx:0,rz:0,headX:0,headY:0,sway:0,ptilt:0,al:[0,0,.1],ar:[0,0,.1],ll:[0,0,0],lr:[0,0,0]};}
-const blend=(P,Q,k)=>{for(const key of['lean','twist','tilt','bob','dy','rx','rz','headX','headY','sway','ptilt'])P[key]+=(Q[key]-P[key])*k;for(const key of['al','ar','ll','lr'])for(let i=0;i<3;i++)P[key][i]+=(Q[key][i]-P[key][i])*k;};
+const SK=['lean','twist','tilt','bob','dy','rx','rz','headX','headY','sway','ptilt'],SOFTC={headX:.6,headY:.6,twist:.85,lean:.85,al:.72,ar:.72};
+// springs instead of plain easing (overshoot and settle; arms and head trail the body); k=1 snaps for scripted states
+const blend=(P,Q,k,dt,V)=>{if(k>=1||!(dt>0)){for(const key of SK)P[key]+=(Q[key]-P[key])*k;for(const key of['al','ar','ll','lr'])for(let i=0;i<3;i++)P[key][i]+=(Q[key][i]-P[key][i])*k;return;}
+ const R=-Math.log(1-k)/dt*1.2;for(const key of SK){const q=spring(P[key],V[key]||0,Q[key],R*(SOFTC[key]||1),.62,dt);P[key]=q[0];V[key]=q[1];}
+ for(const key of['al','ar','ll','lr']){const vv=V[key]||(V[key]=[0,0,0]);for(let i=0;i<3;i++){const q=spring(P[key][i],vv[i],Q[key][i],R*(SOFTC[key]||1)*(i===2&&key[0]==='a'?.85:1),.62,dt);P[key][i]=q[0];vv[i]=q[1];}}};
 const TP=newPose();
 // target pose from the character's state; ph = gait phase
 export function animate(ch,dt){const st=ch.state,s=ch.spd||0,t=ch.t||0;const Q=TP;Object.assign(Q,{lean:0,twist:0,tilt:0,bob:0,dy:0,rx:0,rz:0,headX:0,headY:0,sway:0,ptilt:0});Q.al=[0,.05,.15];Q.ar=[0,.05,.15];Q.ll=[0,0,0];Q.lr=[0,0,0];let k=Math.min(1,dt*12);
@@ -61,7 +69,8 @@ export function animate(ch,dt){const st=ch.state,s=ch.spd||0,t=ch.t||0;const Q=T
   const kn=(ph)=>{const sw=Math.max(0,Math.sin(ph-.6));return(sw*(.55+run*1.25)+Math.max(0,Math.sin(ph+1.9))*.12)*walk+.04;};
   Q.ll=[sp*A,0,kn(p+Math.PI)];Q.lr=[-sp*A,0,kn(p)];
   Q.al=[-sp*A*(.75+run*.45),.07,.25+run*1.15+Math.max(0,-sp)*.15*walk];Q.ar=[sp*A*(.75+run*.45),.07,.25+run*1.15+Math.max(0,sp)*.15*walk];
-  Q.lean=.03+run*.22;Q.bob=(Math.cos(p*2)*.5-.5)*(.025+run*.05)*walk;Q.twist=sp*.1*walk;Q.sway=sp*.025*walk*(1-run*.6);Q.ptilt=-sp*.05*walk;if(s<.3){const b=Math.sin(t*1.8);Q.al=[.02,.06+b*.01,.12];Q.ar=[.02,.06-b*.01,.12];Q.bob=b*.006;Q.headY=Math.sin(t*.4+ch.seed)*.4;}
+  Q.lean=.03+run*.22;Q.bob=(Math.cos(p*2)*.5-.5)*(.025+run*.05)*walk;Q.twist=sp*.1*walk;Q.sway=sp*.025*walk*(1-run*.6);Q.ptilt=-sp*.05*walk;if(s<.3){const L=idleLife(t,ch.seed||0),b=L.breath;Q.al=[.02,.06+b*.012+L.hand*.04,.12+Math.max(0,L.hand)*.25];Q.ar=[.02,.06-b*.012-L.sway*.04,.12+Math.max(0,-L.hand)*.2];Q.bob=b*.006-Math.abs(L.shift)*.01;Q.headY=Math.sin(t*.4+(ch.seed||0))*.3+L.look*.2;Q.headX=L.look*.05;
+   Q.sway=L.shift*.03;Q.ptilt=L.shift*.05;Q.tilt=-L.shift*.03;Q.ll=[0,-L.shift*.03,.04+Math.max(0,-L.shift)*.15];Q.lr=[0,L.shift*.03,.04+Math.max(0,L.shift)*.15];Q.lean=.03-b*.01;}// breathing, weight shift, glances
   if(st==='swim'){Q.rx=1.2;Q.dy=.2;Q.al=[-3+Math.sin(p)*1.2,.2,.3];Q.ar=[-3-Math.sin(p)*1.2,.2,.3];Q.ll=[Math.sin(p*2)*.3,0,.2];Q.lr=[-Math.sin(p*2)*.3,0,.2];Q.headX=-1;}}
  else if(st==='air'){Q.ll=[-.7,0,1.1];Q.lr=[-.2,0,.4];Q.al=[-.6,.5,.6];Q.ar=[-.4,.5,.5];Q.lean=.1;k=Math.min(1,dt*8);}
  else if(st==='climb'){const p=ch.climbT||0;Q.al=[-2.8+p*1.6,.2,.4];Q.ar=[-2.8+p*1.6,.2,.4];Q.ll=[-1.2*(1-p),0,1.4*(1-p)];Q.lr=[-.4,0,.6];Q.lean=.4-p*.3;k=Math.min(1,dt*14);}
@@ -74,7 +83,7 @@ export function animate(ch,dt){const st=ch.state,s=ch.spd||0,t=ch.t||0;const Q=T
  else if(st==='cheer'){const w=Math.sin(t*10);Q.al=[-2.9,.35+w*.1,.3];Q.ar=[-2.9,.35-w*.1,.3];Q.bob=Math.abs(w)*.06;}
  else if(st==='photo'){Q.al=[-1.5,-.15,1.1];Q.ar=[-1.5,-.15,1.1];Q.headX=.15;}
  else if(st==='fist'){const w=Math.sin(t*12);Q.ar=[-2.5,.2,1.4+w*.4];Q.al=[0,.1,.2];Q.lean=-.05;}
- blend(ch.pose,Q,k);}
+ blend(ch.pose,Q,k,dt,ch.pv||(ch.pv={}));}
 
 /* ---------- on-foot player controller ---------- */
 export class Walker{constructor(){this.x=0;this.y=0;this.z=0;this.vx=0;this.vy=0;this.vz=0;this.yaw=0;this.onG=true;this.state='idle';this.t=0;this.pose=newPose();this.look=PLAYER_LOOK;this.spd=0;this.seed=1;this.climbT=0;this.swim=false;this.lock=0;}
