@@ -4,6 +4,15 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round41`)
 
+### Round 41, batch 3 (v125): Rocket Arena smoothed out, realistic cars, two new arenas
+- **Judder fixed.** The physics runs at a fixed 120 steps a second but the screen was drawing the raw physics state, so whenever a frame got one step instead of two (on 75 or 144 Hz screens, or any uneven frame) the cars, ball and camera stuttered, and the suspension wobbled from the jerky motion. Cars, ball and camera are now drawn smoothly between physics steps, with kickoffs and respawns snapping instead of sliding.
+- **More realistic cars.** Tyres with rounded shoulders, bulging sidewalls and tread blocks; dished rims with ten split spokes and a centre lock; vented brake discs with team-coloured calipers that stay still while the wheel spins; wing mirrors, door shut lines, a slatted grille, side vents, rear diffuser fins and projector headlamps.
+- **New ARENA option** (its own twist, not in the game that inspired it):
+  - **Pinball Park:** six glowing domed bumpers pop the ball away and shove cars aside, flaring and swelling when hit. CPU drivers steer around them.
+  - **Storm:** driving rain, lightning with thunder, a darker, foggier stadium, and a soaked pitch where tyres grip less, so cars slide further and the ball skids.
+- Checked with 9 headless 3-a-side matches across all three arenas (no cars or ball leaving the arena, stuck, or glitching) and a browser play-test.
+- Desktop app 1.4.6.
+
 ### Round 41, batch 2 (v124): walking people with knees and elbows, four repainted arenas
 Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged.
 - **Every 2D person moves less stiffly.** The shared figure used by over 30 game packs now has knees and elbows. A stepping foot lifts and trails behind instead of the whole leg swinging like a plank, and arms bend more on the forward swing. Walkers lean into their stride, their heads lag the bob and tilt a little, and anyone standing still breathes, shifts their weight, lets their arms drift and looks about. Arms that hold items keep their exact angles, so held tools and bats still line up.

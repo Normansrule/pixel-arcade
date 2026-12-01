@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {cinematic,bindQualityKey,quality} from '../js/fx3d.js';
 import * as PH from './physics.js';
+import {buildVariants} from './variants.js';
 import {W,L,GW,GH,GD,RB,CAR,SP} from './physics.js';
 import {TEAM,makeEnv,buildArena,buildPads,makeCar,makeBall,Particles,Trail,Shocks,Mirror} from './models.js';
 import {DIFF,assignRoles,think} from './ai.js';
@@ -18,7 +19,7 @@ const DT=1/120,KMH=1.333,CHARGE_T=12;
 const canvas=$('c');const R=new THREE.WebGLRenderer({canvas,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio,1.5));
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x0a0c18,.0015);scene.environment=makeEnv(R);
-scene.add(new THREE.HemisphereLight(0x8a9ad0,0x1c1a22,.6));
+const hemi=new THREE.HemisphereLight(0x8a9ad0,0x1c1a22,.6);scene.add(hemi);
 const key=new THREE.DirectionalLight(0xfff0dc,2.3);key.position.set(28,150,22);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
 Object.assign(key.shadow.camera,{left:-L-GD-6,right:L+GD+6,top:L+GD+6,bottom:-L-GD-6,near:60,far:260});key.shadow.bias=-.0005;key.shadow.normalBias=.04;scene.add(key,key.target);
 const rim=new THREE.DirectionalLight(0x7aa0ff,.7);rim.position.set(-60,40,-90);scene.add(rim);
@@ -27,12 +28,13 @@ const arena=buildArena(scene,mirror);
 const pads=PH.makePads(),padVis=buildPads(scene,pads);
 const ballG=makeBall();scene.add(ballG);const ballLight=new THREE.PointLight(0xd8e4ff,30,26,1.6);scene.add(ballLight);
 const flash=new THREE.PointLight(0xffffff,0,140,1.2);scene.add(flash);
+const variants=buildVariants(scene,key,hemi);
 const parts=new Particles(scene,5000),shocks=new Shocks(scene),ballTrail=new Trail(scene,24,1.1,new THREE.Color(1.1,1.2,1.6));
 const ball=new PH.Ball(),snd=new Sound();
 const mainCam=new THREE.PerspectiveCamera(60,1,.3,2400);mainCam.layers.enable(1);
 
 /* ================= game state ================= */
-let opt={size:2,humans:1,diff:1,len:3,oc:1,assist:1};const saveOpt=stored('pxd_rocket_opt',opt);
+let opt={size:2,humans:1,diff:1,len:3,oc:1,assist:1,arena:0};const saveOpt=stored('pxd_rocket_opt',opt);
 let app='menu',phase='countdown',cars=[],views=[],score=[0,0],clock=180,overtime=false,otT=0,cdT=3,goT=0,goalT=0,endT=0,time=0,acc=0,timeScale=1;
 let hideBall=false,kickTouched=false,kickT=0,goalInfo=null,rec=[],recTick=0,replay=null,bloomKick=0,hype=0,freeplay=false,attract=true,lastBeep=-1,lastClockSec=-1;
 let pred=[],preGoal=null,world=null,diff=DIFF[1],fpReset=0;
@@ -59,9 +61,9 @@ function setupViews(){const host=$('views');host.innerHTML='';views=[];const hum
 /* ================= match flow ================= */
 function start(o={}){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();Object.assign(opt,o);saveOpt();snd.init();
  freeplay=opt.size===0;attract=false;app='match';diff=DIFF[opt.diff];roster({humans:opt.humans,size:opt.size,freeplay});cars.forEach(c=>{c.inf=freeplay;c.assist=c.human>=0&&!!opt.assist;});
- score=[0,0];clock=MATCH();overtime=false;otT=0;rec=[];replay=null;pads.forEach(p=>p.t=0);setupViews();kickoff();
+ PH.setArena(opt.arena|0);variants.apply(opt.arena|0);R.shadowMap.needsUpdate=true;score=[0,0];clock=MATCH();overtime=false;otT=0;rec=[];replay=null;pads.forEach(p=>p.t=0);setupViews();kickoff();
  $('menu').hidden=true;$('keys').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('hud').hidden=false;document.body.classList.add('playing');$('feed').innerHTML='';$('board').style.visibility=freeplay?'hidden':'';}
-function toMenu(){app='menu';attract=true;freeplay=false;diff=DIFF[2];roster({attract:true});views=[];$('views').innerHTML='';kickoff();
+function toMenu(){PH.setArena(0);variants.apply(0);R.shadowMap.needsUpdate=true;app='menu';attract=true;freeplay=false;diff=DIFF[2];roster({attract:true});views=[];$('views').innerHTML='';kickoff();
  $('menu').hidden=false;$('keys').hidden=false;$('over').hidden=true;$('pause').hidden=true;$('hud').hidden=true;$('bars').classList.remove('on');document.body.classList.remove('playing');}
 function kickoff(){ball.reset();heat={team:-1,n:0,t:-9};chargeT=0;hideBall=false;ballTrail.clear();timeScale=1;goalInfo=null;replay=null;$('replay').hidden=true;$('bars').classList.remove('on');
  const spots=PH.KICK.map((s,i)=>i).sort(()=>Math.random()-.5);
@@ -181,7 +183,7 @@ function step(dt){dt=Math.min(dt,.1);
  else if(phase==='end'){endT+=dt;timeScale=.5;if(endT>2.6){timeScale=1;showOver();return;}}
  if(phase==='countdown')timeScale=1;
  // physics
- if(phase!=='replay'){if((roleT-=dt)<=0){makeWorld();assignRoles(cars,ball,pred);roleT=.2;}makeWorld();acc+=dt*timeScale;let n=0;while(acc>=DT&&n<16){fixed(DT);acc-=DT;n++;}if(n>=16)acc=0;}
+ if(phase!=='replay'){if((roleT-=dt)<=0){makeWorld();assignRoles(cars,ball,pred);roleT=.2;}makeWorld();acc+=dt*timeScale;let n=0;while(acc>=DT&&n<16){snapPrev();fixed(DT);acc-=DT;n++;}if(n>=16)acc=0;}
  visuals(dt);}
 
 /* ================= visuals ================= */
@@ -198,7 +200,17 @@ function carVis(c,p,q,boosting,vis,steer,sup,wr,dt){const m=c.mesh,u=m.userData;
   for(const r of[rearL,rearR])parts.emit(r.x,r.y,r.z,-fwd.x*14+rnd(4)-2,-fwd.y*14+rnd(4)-2,-fwd.z*14+rnd(4)-2,gc.r*.45+.35,gc.g*.45+.25,gc.b*.45+.1,.32,.22,0,3);}
  tv.set(0,.1-CAR.ride*.2,-2).applyQuaternion(q).add(p);c.trail.push(tv,!!sup,dt);
  if(sup&&Math.random()<.6)parts.emit(tv.x+rnd(1)-.5,tv.y+rnd(1)-.5,tv.z+rnd(1)-.5,0,0,0,2.4,2.2,1.8,.35,.4);}
-function visuals(dt){const live=!(phase==='replay'&&replay),vt=time;
+// Render interpolation: physics runs at a fixed 120 Hz, the screen at whatever the display does (60, 75, 144 Hz or an
+// uneven rate). Drawing the raw physics state made cars, ball and camera judder whenever a frame got 1 step instead of 2.
+// Each fixed step keeps the state before it; visuals draw between the last two states by the leftover time, and the
+// cameras and HUD see the same smoothed positions. Teleports (kickoff, respawn) snap instead of sliding.
+const IP=new Map();
+function ipOf(o){let r=IP.get(o);if(!r){r={p:new V().copy(o.p),q:new THREE.Quaternion().copy(o.q),sp:new V(),sq:new THREE.Quaternion()};IP.set(o,r);}return r;}
+function snapPrev(){for(const c of cars){const r=ipOf(c);r.p.copy(c.p);r.q.copy(c.q);}const r=ipOf(ball);r.p.copy(ball.p);r.q.copy(ball.q);}
+function ipBegin(){const a=Math.min(1,Math.max(0,acc/DT));for(const o of[...cars,ball]){const r=ipOf(o);r.sp.copy(o.p);r.sq.copy(o.q);if(r.p.distanceToSquared(o.p)>36)continue;o.p.lerpVectors(r.p,r.sp,a);o.q.slerpQuaternions(r.q,r.sq,a);}}
+function ipEnd(){for(const o of[...cars,ball]){const r=IP.get(o);if(r){o.p.copy(r.sp);o.q.copy(r.sq);}}}
+function visuals(dt){const live=!(phase==='replay'&&replay),vt=time;const ip=live&&phase!=='end';if(ip)ipBegin();try{visuals0(dt,live,vt);}finally{if(ip)ipEnd();}}
+function visuals0(dt,live,vt){
  if(live){for(const c of cars)carVis(c,c.p,c.q,c.boosting&&c.demoT<=0,c.demoT<=0,c.steerVis,c.super,c.wheelRot,dt);ballG.position.copy(ball.p);ballG.quaternion.copy(ball.q);}
  else{const r=replay,fi=Math.min(r.frames.length-1.001,r.t*60),i=Math.floor(fi),f=fi-i,A=r.frames[i],B=r.frames[i+1];
   const lerpQ=(a,b,o)=>tq.set(a[o],a[o+1],a[o+2],a[o+3]).slerp(new THREE.Quaternion(b[o],b[o+1],b[o+2],b[o+3]),f);
@@ -209,7 +221,7 @@ function visuals(dt){const live=!(phase==='replay'&&replay),vt=time;
  ballG.userData.halo.material.opacity=.55+Math.sin(vt*3)*.1;chargeVis(dt,bv,vt);markVis(bv);
  parts.update(dt);shocks.update(dt);padVis(vt);if(arena.ads)arena.ads.offset.x=(vt*.012)%1;arena.time.value=vt;hype=Math.max(0,hype-dt*.25);arena.hype.value=hype;snd.hype&&snd.ac&&snd.hype(hype);
  for(const n of arena.nets){n.U.uT.value+=dt;}
- flash.intensity*=Math.exp(-dt*3.2);bloomKick*=Math.exp(-dt*1.8);
+ variants.update(dt,views[0]?views[0].cam:mainCam,flash,snd);flash.intensity*=Math.exp(-dt*3.2);bloomKick*=Math.exp(-dt*1.8);
  // engine audio
  views.forEach((v,i)=>{if(snd.ac)snd.engine(i,v.car.v.length(),v.car.boosting,app==='match'&&v.car.demoT<=0&&phase!=='replay');});if(app!=='match'&&snd.ac)snd.engines.forEach((e,i)=>snd.engine(i,0,false,false));
  cameras(dt);hud(dt);}
@@ -326,7 +338,7 @@ addEventListener('resize',()=>{fxFull&&(fxFull.w=0);fxSplit.forEach(f=>f&&(f.w=0
 
 /* ================= menu wiring ================= */
 const seg=pickers(opt);
-seg('o-mode','size');seg('o-pl','humans');seg('o-diff','diff');seg('o-len','len');seg('o-oc','oc');seg('o-as','assist');
+seg('o-mode','size');seg('o-pl','humans');seg('o-diff','diff');seg('o-len','len');seg('o-oc','oc');seg('o-as','assist');seg('o-ar','arena');
 $('go').onclick=()=>start();$('again').onclick=()=>start();$('omenu').onclick=toMenu;$('resume').onclick=()=>pause(false);$('quit').onclick=toMenu;
 postButton($('post'),'rocket3d',()=>{const a=lastAward||{};
  return[a.pts||0,`Game: Rocket Arena\nPoints: ${a.pts||0}\nResult: ${a.won?'win':'loss'} ${a.score||''}\nGoals: ${a.goals||0} · Saves: ${a.saves||0}\nMode: ${a.mode||''}${a.split?' split-screen':''} · CPU ${a.diff||''}`];});

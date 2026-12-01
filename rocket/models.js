@@ -230,6 +230,13 @@ export function makeCar(team,style){const T=TEAM[team],S=STYLES[style%2];const r
  E.push([new THREE.BoxGeometry(.04,.05,1.25),M(1.09,.44,-.02)],[new THREE.BoxGeometry(.04,.05,1.25),M(-1.09,.44,-.02)],[new THREE.BoxGeometry(.9,.03,.04),M(0,.58,2.0)]);
  Wt.push([new THREE.BoxGeometry(.42,.07,.07),M(.52,.56,1.96,0,.35)],[new THREE.BoxGeometry(.42,.07,.07),M(-.52,.56,1.96,0,-.35)]);
  R.push([new THREE.BoxGeometry(1.4,.06,.05),M(0,.74,-1.97)]);
+ // realism details: wing mirrors on stalks, door shut lines, a slatted grille, rear diffuser fins, side vents
+ for(const sx of[-1,1]){K.push([new THREE.BoxGeometry(.16,.04,.06),M(sx*.84,.9,.5)],[new THREE.BoxGeometry(.2,.12,.08),M(sx*.96,.93,.47,0,sx*.25)]);
+  K.push([new THREE.BoxGeometry(.012,.32,.012),M(sx*1.08,.66,.42)],[new THREE.BoxGeometry(.012,.3,.012),M(sx*1.07,.66,-.62)],[new THREE.BoxGeometry(.012,.012,1.04),M(sx*1.075,.82,-.1)]);
+  for(let k=0;k<3;k++)K.push([new THREE.BoxGeometry(.02,.04,.22),M(sx*1.06,.5+k*.07,.86,0,0,sx*.2)]);}
+ for(let k=0;k<4;k++)K.push([new THREE.BoxGeometry(1.1,.022,.04),M(0,.34+k*.055,2.03)]);
+ for(let k=-2;k<=2;k++)K.push([new THREE.BoxGeometry(.03,.16,.3),M(k*.26,.32,-1.98,.35)]);
+ for(const sx of[-1,1])Wt.push([new THREE.SphereGeometry(.06,10,8),M(sx*.62,.58,1.98)],[new THREE.SphereGeometry(.05,10,8),M(sx*.42,.56,2.0)]);
  const mesh=(g,m,cast=true)=>{const o=new THREE.Mesh(g,m);o.castShadow=cast;body.add(o);return o;};
  const ONE=new THREE.Color(1,1,1);mesh(merge([[bodyG],...P.map(e=>[e[0],e[1],ONE])]),paint);
  mesh(merge(K),carbon);mesh(merge(Gl),glass);
@@ -240,11 +247,23 @@ export function makeCar(team,style){const T=TEAM[team],S=STYLES[style%2];const r
  const flame=new THREE.Mesh(fg,fm);flame.visible=false;body.add(flame);
  // wheels: pivot (steer) > spin > tyre + rim + glowing ring
  const rimC=new THREE.Color(.16,.17,.2),tyC=new THREE.Color(.035,.035,.04);
- const sp=[[new THREE.CylinderGeometry(WR,WR,.36,26),M(0,0,0,0,0,Math.PI/2),tyC],[new THREE.CylinderGeometry(.29,.29,.37,18),M(0,0,0,0,0,Math.PI/2),rimC]];for(let k=0;k<5;k++)sp.push([new THREE.BoxGeometry(.375,.07,.52),M(0,0,0,k*Math.PI/5),rimC]);const wheelG=merge(sp);
+ // tyre: a lathed profile with rounded shoulders and a bulging sidewall, plus tread blocks; rim: a dished barrel, ten
+ // split spokes and a centre lock; behind it (not spinning) a vented brake disc and a team-coloured caliper
+ const lathe=(pts,seg)=>{const g=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg);g.rotateZ(Math.PI/2);return g;};
+ const tyreG=lathe([[.3,-.19],[.38,-.2],[.43,-.185],[WR,-.15],[WR+.005,-.08],[WR+.005,.08],[WR,.15],[.43,.185],[.38,.2],[.3,.19]],36);
+ const sp=[[tyreG,null,tyC]];for(let k=0;k<26;k++){const a=k/26*Math.PI*2;sp.push([new THREE.BoxGeometry(.3,.035,.09),M(0,Math.cos(a)*(WR+.012),Math.sin(a)*(WR+.012),a),new THREE.Color(.025,.025,.03)]);}
+ const rimHi=new THREE.Color(.62,.64,.7);sp.push([lathe([[.06,.2],[.27,.17],[.3,.15],[.3,-.12],[.27,-.15],[.1,-.1]],28),null,rimC]);
+ for(let k=0;k<10;k++){const a=k/10*Math.PI*2+(k%2?.07:-.07);sp.push([new THREE.BoxGeometry(.05,.24,.045),M(.17,Math.cos(a)*.15,Math.sin(a)*.15,a),rimHi]);}
+ sp.push([new THREE.CylinderGeometry(.07,.08,.06,12),M(.2,0,0,0,0,Math.PI/2),rimHi]);for(let k=0;k<5;k++){const a=k/5*Math.PI*2;sp.push([new THREE.CylinderGeometry(.014,.014,.04,6),M(.22,Math.cos(a)*.045,Math.sin(a)*.045,0,0,Math.PI/2),new THREE.Color(.1,.1,.12)]);}
+ const wheelG=merge(sp);
+ const discG=merge([[new THREE.CylinderGeometry(.24,.24,.04,28),M(-.02,0,0,0,0,Math.PI/2),new THREE.Color(.42,.42,.45)],[new THREE.CylinderGeometry(.11,.11,.06,14),M(-.02,0,0,0,0,Math.PI/2),new THREE.Color(.2,.2,.22)]]);
+ const calG=merge([[new THREE.BoxGeometry(.09,.18,.12),M(.04,.13,.13,.7)],[new THREE.BoxGeometry(.09,.1,.08),M(.04,.2,.05,.5)]]);
  const ringG=merge([[new THREE.TorusGeometry(.31,.022,6,24),M(.19,0,0,0,Math.PI/2)],[new THREE.TorusGeometry(.31,.022,6,24),M(-.19,0,0,0,Math.PI/2)]]);
  const wheelM=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.6,roughness:.55,envMapIntensity:.8});
+ const calM=new THREE.MeshStandardMaterial({color:T.glow.clone().multiplyScalar(.5),roughness:.35,metalness:.4,emissive:T.glow.clone().multiplyScalar(.15)});
  const wheels=[];for(const[sx,sz]of[[1,1],[-1,1],[1,-1],[-1,-1]]){const piv=new THREE.Group();piv.position.set(sx*WX,WR-CAR.ride,sz*1.18);const spin=new THREE.Group();piv.add(spin);
-  const t=new THREE.Mesh(wheelG,wheelM);t.castShadow=true;spin.add(t,new THREE.Mesh(ringG,glow));root.add(piv);wheels.push({piv,spin,front:sz>0,base:WR-CAR.ride});}
+  const dk=new THREE.Mesh(discG,wheelM);dk.scale.x=sx;const cal=new THREE.Mesh(calG,calM);cal.scale.x=sx;piv.add(dk,cal);
+  const t=new THREE.Mesh(wheelG,wheelM);t.castShadow=true;t.scale.x=sx;spin.add(t,new THREE.Mesh(ringG,glow));root.add(piv);wheels.push({piv,spin,front:sz>0,base:WR-CAR.ride});}
  root.userData={body,wheels,flame,fm,paint,susp:0,suspV:0,pitch:0,roll:0,style:S.n};return root;}
 
 /* ---------- ball ---------- */

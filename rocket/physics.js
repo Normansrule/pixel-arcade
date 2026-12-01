@@ -15,6 +15,13 @@ export const RB=2.35,G=21;            // ball radius, gravity
 export const CAR={hx:1.2,hy:.53,hz:2.08,oy:-.04,ride:.86,mass:5,r:1.2,len:.95};
 export const SP={throttle:38,reverse:24,max:62,super:55,boostAcc:34,boostUse:33.3,brake:95,coast:12,jump:10.5,hold:30,jump2:10.5,dodge:15};
 const cl=(v,a,b)=>v<a?a:v>b?b:v;
+/* ================= arena variants =================
+   STADIUM: the classic pitch. PINBALL PARK: six domed bumpers that pop the ball and shove cars away. STORM: a rain-soaked
+   pitch with less tyre grip (longer slides) and a skiddier ball. ENV is read every step; setArena() swaps it at kickoff. */
+export const BUMPERS=[];export const ENV={kind:0,grip:14,ballFric:.32,ballDrag:.03};
+export const BR=3.1,BH=2.6;// bumper radius and height (the top is domed)
+export function setArena(kind){ENV.kind=kind;BUMPERS.length=0;ENV.grip=kind===2?5.5:14;ENV.ballFric=kind===2?.2:.32;ENV.ballDrag=kind===2?.05:.03;
+ if(kind===1)for(const[x,z]of[[-.45,-.3],[.45,-.3],[-.45,.3],[.45,.3],[-.7,0],[.7,0]])BUMPERS.push({x:x*W,z:z*L,hit:-9});}
 
 /* ================= arena distance field =================
    query(p,out): out.d = distance from p to the nearest arena surface (positive inside),
@@ -39,7 +46,12 @@ const segA=new V(),segB=new V(),tv=new V(),tv2=new V(),GQ={d:0,n:new V()};
 function segDist(p,a,b,o){// distance from p to segment ab minus post radius
  tv.subVectors(b,a);const t=cl(tv2.subVectors(p,a).dot(tv)/tv.lengthSq(),0,1);tv.multiplyScalar(t).add(a);tv2.subVectors(p,tv);const l=tv2.length()||1e-6;
  const d=l-PR;if(d<o.d){o.d=d;o.n.copy(tv2).divideScalar(l);}}
-export function query(p,o){const x=p.x,y=p.y,z=p.z,az=Math.abs(z),sz=z<0?-1:1;shell(x,y,z,o);
+export function query(p,o){const x=p.x,y=p.y,z=p.z,az=Math.abs(z),sz=z<0?-1:1;shell(x,y,z,o);o.bump=-1;
+ for(let i=0;i<BUMPERS.length;i++){const b=BUMPERS[i],dx=x-b.x,dz=z-b.z,rh=Math.hypot(dx,dz);if(rh>BR+8)continue;
+  // a capped cylinder with a dome: inside the dome band use the sphere through the rim, else the cylinder side
+  let d,nx,ny,nz;const top=BH-BR*.35;if(y>top){const cy=top-BR*.6,rr=Math.hypot(rh,y-cy)||1e-6,R0=Math.hypot(BR,BR*.6);d=rr-R0;nx=dx/rr;ny=(y-cy)/rr;nz=dz/rr;}
+  else{d=rh-BR;const l=rh||1e-6;nx=dx/l;ny=0;nz=dz/l;}
+  if(d<o.d){o.d=d;o.n.set(nx,ny,nz).normalize();o.bump=i;}}
  if(az>GZ0&&Math.abs(x)<GW+RF+3&&y<GH+RF){goalBox(x,y,z,GQ);if(GQ.d>o.d){o.d=GQ.d;o.n.copy(GQ.n);}}
  if(az>L-12&&az<L+12&&y<GH+12){// posts + crossbar
   segA.set(-GW,0,sz*L);segB.set(-GW,GH,sz*L);segDist(p,segA,segB,o);
@@ -58,14 +70,15 @@ export class Ball{constructor(){this.p=new V(0,RB,0);this.v=new V();this.w=new V
  copy(b){this.p.copy(b.p);this.v.copy(b.v);this.w.copy(b.w);return this;}}
 const bq=new Q(),bn=new V(),bs=new V(),br=new V(),bj=new V();
 export function stepBall(b,dt,onBounce){
- b.v.y-=G*dt;b.v.multiplyScalar(1-.03*dt);const sp=b.v.length();if(sp>130)b.v.multiplyScalar(130/sp);const wl=b.w.length();if(wl>6)b.w.multiplyScalar(6/wl);
+ b.v.y-=G*dt;b.v.multiplyScalar(1-ENV.ballDrag*dt);const sp=b.v.length();if(sp>130)b.v.multiplyScalar(130/sp);const wl=b.w.length();if(wl>6)b.w.multiplyScalar(6/wl);
  b.p.addScaledVector(b.v,dt);
  for(let it=0;it<3;it++){query(b.p,C);if(C.d>=RB)break;bn.copy(C.n);b.p.addScaledVector(bn,RB-C.d);const vn=b.v.dot(bn);if(vn>=0)continue;
   const e=vn<-3.5?.6:0;b.v.addScaledVector(bn,-vn*(1+e));
   // friction couples spin and slide (solid sphere)
   bs.copy(b.v).addScaledVector(bn,-b.v.dot(bn));br.copy(bn).multiplyScalar(-RB);bj.crossVectors(b.w,br);bs.add(bj);const sl=bs.length();
-  if(sl>1e-4){const J=Math.min(sl*2/7,.32*((1+e)*-vn+G*dt*Math.max(0,bn.y)));bs.multiplyScalar(-J/sl);b.v.add(bs);bj.crossVectors(br,bs).multiplyScalar(5/(2*RB*RB));b.w.add(bj);}
+  if(sl>1e-4){const J=Math.min(sl*2/7,ENV.ballFric*((1+e)*-vn+G*dt*Math.max(0,bn.y)));bs.multiplyScalar(-J/sl);b.v.add(bs);bj.crossVectors(br,bs).multiplyScalar(5/(2*RB*RB));b.w.add(bj);}
   if(bn.y>.7&&-vn<4)b.v.multiplyScalar(1-.1*dt);
+  if(C.bump>=0){const bb=BUMPERS[C.bump];bn.y=Math.max(bn.y,.25);bn.normalize();b.v.addScaledVector(bn,18);bb.hit=performance.now?performance.now():0;bb.n=(bb.n||0)+1;}
   if(onBounce&&-vn>7)onBounce(-vn,bn,b.p);}
  if(wl>1e-4){bq.setFromAxisAngle(bj.copy(b.w).divideScalar(b.w.length()||1),b.w.length()*dt);b.q.premultiply(bq);}}
 // which goal (if any) the ball is in: +1 = ball in +z goal (blue scores), -1 = -z goal (orange scores)
@@ -105,10 +118,11 @@ const NB=PTS.length;for(const w of WH)PTS.push(new V(w[0]*1.1,-CAR.ride+.06,w[1]
 const IINV=new V(1/box(CAR.hy,CAR.hz),1/box(CAR.hx,CAR.hz),1/box(CAR.hx,CAR.hy));
 const pw=new V(),bp=new V(),kn=new V(),rr=new V(),rl=new V(),nl=new V(),kk=new V(),ww=new V(),vp=new V(),vt=new V(),iq0=new Q(),BQ=mkQ();
 function collide(c,air){c.body=false;
- for(let it=0;it<4;it++){let worst=-.002,hit=false;
-  for(let i=0,n=air?PTS.length:NB;i<n;i++){pw.copy(PTS[i]).applyQuaternion(c.q).add(c.p);query(pw,BQ);if(BQ.d<worst){worst=BQ.d;hit=true;kn.copy(BQ.n);bp.copy(pw);}}
+ for(let it=0;it<4;it++){let worst=-.002,hit=false,wb=-1;
+  for(let i=0,n=air?PTS.length:NB;i<n;i++){pw.copy(PTS[i]).applyQuaternion(c.q).add(c.p);query(pw,BQ);if(BQ.d<worst){worst=BQ.d;hit=true;kn.copy(BQ.n);bp.copy(pw);wb=BQ.bump;}}
   if(!hit)break;
   c.p.addScaledVector(kn,-worst);c.body=true;c.cn.copy(kn);
+  if(wb>=0&&!(c.bumpT>0)){const bb=BUMPERS[wb];c.v.addScaledVector(kn,12);c.v.y+=3;c.bumpT=.3;bb.hit=performance.now?performance.now():0;bb.n=(bb.n||0)+1;}
   if(!air){const vn=c.v.dot(kn);if(vn<0)c.v.addScaledVector(kn,-vn);continue;}
   rr.subVectors(bp,c.p);ww.copy(c.wl).applyQuaternion(c.q);vp.crossVectors(ww,rr).add(c.v);const vn=vp.dot(kn);if(vn>=0)continue;
   iq0.copy(c.q).invert();rl.copy(rr).applyQuaternion(iq0);nl.copy(kn).applyQuaternion(iq0);
@@ -120,7 +134,7 @@ function collide(c,air){c.body=false;
 
 /* ---- one fixed step for one car ---- */
 export function stepCar(c,dt,ev){
- if(c.demoT>0)return;const k=c.ctrl;let press=k.jump&&!c.prevJump;c.prevJump=k.jump;
+ if(c.demoT>0)return;if(c.bumpT>0)c.bumpT-=dt;const k=c.ctrl;let press=k.jump&&!c.prevJump;c.prevJump=k.jump;
  c.boosting=!!k.boost&&(c.boost>0||c.inf);c.hitCD-=dt;
  // steering eases in (keyboard taps no longer jerk the car) and springs back quicker
  c.st+=(k.steer-c.st)*Math.min(1,dt*(Math.abs(k.steer)>Math.abs(c.st)?11:18));
@@ -138,7 +152,7 @@ export function stepCar(c,dt,ev){
    if(fv>SP.throttle&&!c.boosting)fv=Math.max(SP.throttle,fv-SP.coast*.4*dt);
    if(c.boosting)fv=Math.min(SP.max,fv+SP.boostAcc*dt);
    // grip: tyres kill sideways slide fast; powerslide lets the tail swing
-   lv*=Math.exp(-(k.hb?1.5:14)*dt);c.drift=Math.abs(lv);
+   lv*=Math.exp(-(k.hb?1.5:ENV.grip)*dt);c.drift=Math.abs(lv);
    c.v.copy(cf).multiplyScalar(fv).addScaledVector(clf,lv);
    cg.set(0,-G,0);cg.addScaledVector(n,-cg.dot(n));c.v.addScaledVector(cg,dt);
    c.p.addScaledVector(c.v,dt);

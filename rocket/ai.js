@@ -1,6 +1,6 @@
 // ROCKET ARENA — CPU drivers: role rotation (attack / support / keeper), shots lined up at goal, boost runs, dodges, aerials.
 import * as THREE from '../vendor/three.module.min.js';
-import {W,L,GW,GH,RB,G,SP,CAR,query,mkQ} from './physics.js';
+import {W,L,GW,GH,RB,G,SP,CAR,query,mkQ,BUMPERS,BR} from './physics.js';
 const V=THREE.Vector3;const cl=(v,a,b)=>v<a?a:v>b?b:v;
 export const DIFF=[
  {n:'EASY',react:.38,noise:7,boost:.4,dodge:.15,jump:false,aerial:false,speed:.86,save:.45},
@@ -22,7 +22,10 @@ function intercept(c,pred,maxH){const sp=c.v.length(),vEst=Math.max(sp,(c.boost>
  return best||{i:Math.max(0,pred.n-1),t:3,need:3};}
 
 /* ---------- steering helpers ---------- */
-function drive(c,k,tx,ty,tz,speedCap=99){c.fwd(f);c.up(u);lf.crossVectors(u,f);d.set(tx-c.p.x,ty-c.p.y,tz-c.p.z);d.addScaledVector(u,-d.dot(u));
+// Pinball Park: steer around a bumper that sits between the car and its target (pass on the side away from it)
+function avoid(c,tx,tz){if(!BUMPERS.length||c.p.y>4)return null;const dx=tx-c.p.x,dz=tz-c.p.z,Ln=Math.hypot(dx,dz);if(Ln<2)return null;const px=dz/Ln,pz=-dx/Ln;let best=null,bt=1e9;
+ for(const b of BUMPERS){const bx=b.x-c.p.x,bz=b.z-c.p.z,t=(bx*dx+bz*dz)/Ln,perp=bx*px+bz*pz;if(t>0&&t<Ln-1&&Math.abs(perp)<BR+2.6&&t<bt){bt=t;const sd=perp>0?-1:1;best=[b.x+sd*px*(BR+4.5),b.z+sd*pz*(BR+4.5)];}}return best;}
+function drive(c,k,tx,ty,tz,speedCap=99){{const w=avoid(c,tx,tz);if(w){tx=w[0];tz=w[1];}}c.fwd(f);c.up(u);lf.crossVectors(u,f);d.set(tx-c.p.x,ty-c.p.y,tz-c.p.z);d.addScaledVector(u,-d.dot(u));
  const lz=d.dot(f),lx=d.dot(lf),dist=Math.hypot(lx,lz),sp=c.v.dot(f);let ang=Math.atan2(lx,lz);
  // target nearly behind: commit to one turning direction instead of flip-flopping
  const ai=c.ai;if(ai){if(Math.abs(ang)>2.2){if(!ai.ts)ai.ts=Math.sign(ang)||1;ang=ai.ts*Math.abs(ang);}else ai.ts=0;}
