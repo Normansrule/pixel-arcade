@@ -2,6 +2,7 @@
 // form, the three residents (Granny Fern, Teodor, Juno) and the mischief creatures (Puffkins, Old Bellows). Built from primitives,
 // with a tiny pose animator. All designs are original.
 import {THREE,ctex,mat,rnd} from './util.js';
+import {sTo,idleLife} from '../js/anim/loose.js';
 import {addFace,blink} from '../js/face3d.js';
 const G=()=>new THREE.Group();
 const S=(r,w=14,h=10,...a)=>new THREE.SphereGeometry(r,w,h,...a),C=(rt,rb,h,s=14,open=false)=>new THREE.CylinderGeometry(rt,rb,h,s,1,open),B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),CAP=(r,l,s=10)=>new THREE.CapsuleGeometry(r,l,4,s);
@@ -61,9 +62,16 @@ export function pose(r,dt,st,spd=0,o={}){r.t+=dt;blink(r,dt);const t=r.t;r.walk=
  else if(st==='ladle'){bx=-.9+Math.sin(t*3)*.35;bz=.25;ax=-.4;hx=.15;bob=Math.sin(t*1.5)*.01;}
  else{bob=Math.sin(t*1.8)*.012;hy=Math.sin(t*.5)*.25;az=.12+Math.sin(t*1.8)*.03;bz=az;}
  if(o.hold){ax=Math.min(ax,-.9);az=-.25;}
- r.lL.rotation.x=L(r.lL.rotation.x,lx,14);r.lR.rotation.x=L(r.lR.rotation.x,rx,14);r.aL.rotation.x=L(r.aL.rotation.x,ax,12);r.aR.rotation.x=L(r.aR.rotation.x,bx,12);
- r.aL.rotation.z=L(r.aL.rotation.z,-az,10);r.aR.rotation.z=L(r.aR.rotation.z,bz,10);r.aR.rotation.y=L(r.aR.rotation.y,by,10);
- r.body.position.y=L(r.body.position.y,bob,18);r.body.rotation.y=L(r.body.rotation.y,ty,6);r.head.rotation.x=L(r.head.rotation.x,hx,8);r.head.rotation.y=L(r.head.rotation.y,hy,6);r.head.rotation.z=L(r.head.rotation.z,hz,8);}
+ // springs instead of plain easing: limbs overshoot and settle, the arms and head trail the body (follow-through)
+ const V=r.V||(r.V={}),P=(o,ax,k,x,w,z=.5)=>{o.rotation[ax]=sTo(V,k,o.rotation[ax],x,w,z,dt);};
+ const lf=idleLife(t,r.seed??(r.seed=Math.random()*40)),idle=spd<=.05&&(st==='idle'||!st)?1:0;
+ // walk: pelvis rolls over the planted leg, the chest counter-twists; idle: breathing, weight shift, glances
+ const roll=spd>.05?Math.cos(w)*.07*amp:lf.shift*.04*idle,twist=spd>.05?-Math.sin(w)*.14*amp:0;
+ P(r.lL,'x','lL',lx,15,.55);P(r.lR,'x','lR',rx,15,.55);P(r.aL,'x','aLx',ax+(spd>.05?0:lf.hand*.06*idle),9,.42);P(r.aR,'x','aRx',bx-(spd>.05?0:lf.hand*.06*idle),9,.42);
+ P(r.aL,'z','aLz',-az-roll*.6,8,.45);P(r.aR,'z','aRz',bz-roll*.6,8,.45);P(r.aR,'y','aRy',by,8,.5);
+ r.body.position.y=sTo(V,'bob',r.body.position.y,bob+lf.breath*.006*idle,16,.42,dt);P(r.body,'y','ty',ty,6,.5);P(r.body,'z','roll',roll,10,.5);
+ if(r.torso){P(r.torso,'y','tw',twist,10,.5);r.torso.scale.y=1+lf.breath*.018*idle;}
+ P(r.head,'x','hx',hx-Math.abs(Math.sin(w))*.04*amp,7,.5);P(r.head,'y','hy',hy+lf.look*.18*idle,5,.55);P(r.head,'z','hz',hz-roll*.5+lf.sway*.04*idle,7,.5);}
 
 /* ---------- Wren, the player ---------- */
 export function makeWren(){const T=tex();const r=human({hip:.5,lw:.11,lr:.085,legC:0x2c3550,shoe:0xd8483a,top:0x2fa39a,tw:.25,th:.42,hr:.3,ar:.075,face:{cheek:0xf28a7a}});

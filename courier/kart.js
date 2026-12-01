@@ -2,6 +2,7 @@
 // boosts, walls you slide off, water you fall into), ordered checkpoints and lap counting, CPU driving.
 import * as THREE from '../vendor/three.module.min.js';
 import {cl,lerp,wrapA,M4,merge} from './util.js';
+import {sTo} from '../js/anim/loose.js';
 import {query,at,yawAt,ds,onPad,DEEP,SHOAL} from './track.js';
 export const DRIFT_LV=[.75,1.6,2.6],BOOST_T=[0,.7,1.15,1.7],BOOST_POW=[1,1.26,1.32,1.4],TOP=27;
 // difficulty: rival top speed, cornering, rubber band, whether they charge drifts
@@ -32,7 +33,7 @@ export function makeKart(d){const g=new THREE.Group(),body=new THREE.Group();g.a
  // driver: round helmet, visor, scarf
  const drv=merge([[new THREE.CapsuleGeometry(.3,.35,4,10),M4(0,1.12,.05),C2],[new THREE.SphereGeometry(.33,16,12),M4(0,1.66,.05),C1],[new THREE.SphereGeometry(.34,16,12,0,Math.PI*2,0,Math.PI*.5),M4(0,1.7,.05),0xfafafa],
   [new THREE.BoxGeometry(.48,.16,.1),M4(0,1.64,.36),0x23384a],[new THREE.TorusGeometry(.26,.07,6,14),M4(0,1.38,.05,Math.PI/2),0xff5a3a],[new THREE.CapsuleGeometry(.08,.3,3,6),M4(-.32,1.18,.35,-1.1,0,.3),C2],[new THREE.CapsuleGeometry(.08,.3,3,6),M4(.32,1.18,.35,-1.1,0,-.3),C2]]);
- const dm=new THREE.Mesh(drv,vc);dm.castShadow=true;body.add(dm);
+ drv.translate(0,-.95,0);const dm=new THREE.Mesh(drv,vc);dm.castShadow=true;dm.position.y=.95;body.add(dm);
  // parcel (shown while carrying)
  const pc=new THREE.Group();const box=new THREE.Mesh(merge([[new THREE.BoxGeometry(.9,.6,.7),M4(0,0,0),0xd9a25c],[new THREE.BoxGeometry(.92,.62,.14),M4(0,0,0),0xfff1c8],[new THREE.BoxGeometry(.14,.62,.72),M4(0,0,0),0xfff1c8]]),vc);box.castShadow=true;pc.add(box);pc.position.set(0,1.12,-.78);body.add(pc);pc.visible=false;
  // wheels
@@ -49,6 +50,9 @@ export function poseKart(r,dt,t){const g=r.g,u=g.userData;g.position.set(r.p.x,r
  const dr=r.drift.on?r.drift.dir:0;u.body.rotation.y=lerp(u.body.rotation.y,dr*.38,Math.min(1,dt*8));u.body.rotation.z=lerp(u.body.rotation.z,-r.steerV*.06*cl(r.v/20,0,1)-dr*.06,Math.min(1,dt*6));
  const sq=r.squash;u.body.scale.set(1+sq*.12,1-sq*.18,1+sq*.06);u.body.position.y=r.fallT>0?-Math.min(1.4,(1.4-r.fallT)*1.2):0;
  r.spin=(r.spin||0)+r.v*dt/.34;for(let k=0;k<4;k++){const w=u.wheels[k];w.children[0].rotation.x=r.spin;if(k<2)w.rotation.y=r.steerV*.45;}
+ // driver: leans out of the corner and lags behind the kart's roll, bobs on the suspension, ducks on a squash
+ {const V=u.V||(u.V={}),k=cl(r.v/20,0,1);u.drv.rotation.z=sTo(V,'dz',u.drv.rotation.z,r.steerV*.16*k+dr*.1,9,.38,dt);u.drv.rotation.x=sTo(V,'dx',u.drv.rotation.x,-cl((r.v-(u.pv??r.v))/Math.max(dt,1e-3),-30,30)*.006,8,.35,dt);u.pv=r.v;
+  u.drv.position.y=sTo(V,'dy',u.drv.position.y,.95-sq*.25+Math.sin(t*17+r.d.num)*.008*k,16,.3,dt);u.drv.rotation.y=sTo(V,'dyw',u.drv.rotation.y,-r.steerV*.12,7,.5,dt);}
  u.parcel.visible=r.parcel;u.flag.rotation.y=Math.sin(t*9+r.d.num)*.4-.3;u.flag.position.y=1.95+Math.sin(t*7)*.02;}
 
 /* ---------- physics ---------- */

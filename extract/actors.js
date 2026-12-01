@@ -1,5 +1,6 @@
 // EXFIL — procedural humanoid rigs (articulated limbs, 2-bone IK arms on the gun, walk/run/crouch/lean/death), gear dressing and hit volumes.
 import * as THREE from '../vendor/three.module.min.js';
+import {sTo,opLife,fallEase} from '../js/anim/loose.js';
 import {gunModel} from './weapons.js';
 const V=THREE.Vector3;const UA=.29,LA=.27,TH=.45,SH=.45;
 const MC={};const mat=(c,r=.85,m=0)=>MC[c+'_'+r+'_'+m]||(MC[c+'_'+r+'_'+m]=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}));
@@ -51,17 +52,18 @@ export class Rig{
  flash(){if(this.gun&&this.gun.P.flash){this.gun.P.flash.visible=true;this.gun.P.flash.rotation.z=Math.random()*6;this.flT=.05;}}
  // st: {speed, crouch, pitch, lean, reload, dead, sprint, aim}
  update(dt,st){if(this.flT>0){this.flT-=dt;if(this.flT<=0&&this.gun&&this.gun.P.flash)this.gun.P.flash.visible=false;}
-  const r=this.root;if(st.dead){if(this.die===0){this.dieDir=Math.random()<.5?1:-1;}this.die=Math.min(1,this.die+dt*2.4);const e=1-Math.pow(1-this.die,3);
+  const r=this.root;if(st.dead){if(this.die===0){this.dieDir=Math.random()<.5?1:-1;}this.die=Math.min(1,this.die+dt*2.4);const e=fallEase(this.die);
    r.rotation.x=-e*1.48*this.dieDir;r.rotation.z=e*.2*this.dieDir;this.hips.position.y=.95-e*.72;this.spine.rotation.x=e*.25;this.neck.rotation.x=e*.4*this.dieDir;
    for(let i=0;i<2;i++){const l=this.legs[i];l.th.rotation.x=-e*(.3+i*.4);l.kn.rotation.x=e*(.6+i*.5);}
    for(const a of this.arms){a.up.rotation.set(-e*1.2,0,a.s*e*.6);a.lo.rotation.set(-e*.4,0,0);}if(this.gun&&e>.4){this.gunG.position.set(.25*this.dieDir,.1,.5);this.gunG.rotation.set(1.2,.5,1.4);}return;}
   this.die=0;r.rotation.x=0;r.rotation.z=0;const sp=st.speed,cr=st.crouch;this.phase+=dt*(sp>.2?(2.6+sp*1.15):0);const run=sp>4.6,amp=Math.min(1,sp/3.4)*(run?.85:.55),ph=this.phase;
-  const hy=.95-cr*.38+(sp>.3?Math.abs(Math.sin(ph))*.04:0)-(run?.04:0);this.hips.position.y+=(hy-this.hips.position.y)*Math.min(1,dt*12);
+  const hy=.95-cr*.38+(sp>.3?Math.abs(Math.sin(ph))*.04:0)-(run?.04:0);this.hips.position.y=sTo(this.V||(this.V={}),'hp',this.hips.position.y,hy,14,.45,dt);
   this.legs.forEach((l,i)=>{const p=ph+i*Math.PI;let th=Math.sin(p)*amp,kn=Math.max(0,Math.sin(p+1.2))*amp*1.4+.05;th=th*(1-cr)+(-1.15+Math.sin(p)*amp*.4)*cr;kn=kn*(1-cr)+(1.55+Math.max(0,Math.sin(p+1.2))*.3)*cr;
-   if(cr>.5&&sp<.3){th=i===0?-1.3:-.35;kn=i===0?1.65:2.3;}l.th.rotation.x+=(th-l.th.rotation.x)*Math.min(1,dt*14);l.kn.rotation.x+=(kn-l.kn.rotation.x)*Math.min(1,dt*14);});
+   if(cr>.5&&sp<.3){th=i===0?-1.3:-.35;kn=i===0?1.65:2.3;}l.th.rotation.x=sTo(this.V,'t'+i,l.th.rotation.x,th,16,.6,dt);l.kn.rotation.x=sTo(this.V,'k'+i,l.kn.rotation.x,kn,15,.55,dt);});
   this.flinch=Math.max(0,this.flinch-dt*4);const lean=(run?.25:sp>.3?.08:0)+cr*.12;const ln=st.lean||0;
-  this.spine.rotation.x+=((-(st.pitch||0)*.75+lean+this.flinch*.35)-this.spine.rotation.x)*Math.min(1,dt*10);this.spine.rotation.y=Math.sin(ph)*amp*.08;this.spine.rotation.z+=(-ln*.35-this.spine.rotation.z)*Math.min(1,dt*10);this.neck.rotation.x=-(st.pitch||0)*.25-lean*.6;
-  if(this.gun){const low=run||st.lower;this.gunG.rotation.set(low?.55:0,low?.5:0,0);this.gunG.position.set(low?-.05:0,low?.3:.36,low?.18:.22);const key=(low?1:0)+'|'+(st.reload>0?1:0);if(st.reload>0||key!==this.lastPose){this.pose(st.reload||0);this.lastPose=key;}}}
+  this.spine.rotation.x=sTo(this.V,'sx',this.spine.rotation.x,-(st.pitch||0)*.75+lean+this.flinch*.35,10,.5,dt);this.spine.rotation.y=Math.sin(ph)*amp*.08;this.lz=sTo(this.V,'lz',this.lz||0,-ln*.35,10,.6,dt);this.spine.rotation.z=this.lz;this.hips.position.x=0;this.neck.rotation.x=-(st.pitch||0)*.25-lean*.6;
+  if(this.gun){const low=run||st.lower;this.gunG.rotation.set(low?.55:0,low?.5:0,0);this.gunG.position.set(low?-.05:0,low?.3:.36,low?.18:.22);if(this.gs)this.gs.x=this.gs.y=this.gs.z=0;}
+  opLife(this,dt,st,sp,amp,ph,cr,this.gun?this.gunG:null,()=>this.pose(st.reload||0));}
  muzzleWorld(out){if(!this.gun)return out.copy(this.root.position).setY(this.root.position.y+1.4);return out.copy(this.gun.P.muzzle).applyMatrix4(this.gun.g.matrixWorld);}
 }
 

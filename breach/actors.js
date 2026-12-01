@@ -1,5 +1,6 @@
 // BREACH POINT — procedural operator rigs (articulated limbs, IK arms, run/walk/crouch/plant/death) + hit volumes.
 import * as THREE from '../vendor/three.module.min.js';
+import {sTo,opLife,fallEase} from '../js/anim/loose.js';
 const V=THREE.Vector3;
 const BX=(w,h,d)=>new THREE.BoxGeometry(w,h,d),CY=(r1,r2,h,s=8)=>new THREE.CylinderGeometry(r1,r2,h,s),SP=(r,a=12,b=10)=>new THREE.SphereGeometry(r,a,b);
 const UA=.29,LA=.27,TH=.45,SH=.45;
@@ -74,15 +75,15 @@ export class Rig{
    else if(a.s<0)T.set(g.x,g.y-.07,g.z+.02);else if(reload>0)T.set(g.x+.02,g.y-.2,g.z+.1+Math.sin(reload*9)*.04);else T.set(g.x+.01,g.y-.03,g.z+.27);
    ik(a.up,a.lo,S,T,this._pole.set(a.s*.9,-.6,-.2));}}
  // st: {speed, crouch, pitch, dead, reload, kneel, hidden}
- update(dt,st){const r=this.root;if(st.dead){this.die=Math.min(1,this.die+dt*2.4);const e=1-Math.pow(1-this.die,3);r.rotation.x=-e*1.5*this.dieDir;this.hips.position.y=.95-e*.68;this.spine.rotation.x=e*.25;for(const l of this.legs){l.th.rotation.x=-e*.4;l.kn.rotation.x=e*.8;}this.arms[0].up.rotation.z=-e*.6;this.blob.visible=false;return;}
-  this.die=0;r.rotation.x=0;this.blob.visible=true;const sp=st.speed,cr=Math.max(st.crouch,st.kneel||0);this.phase+=dt*(sp>.2?(2.6+sp*1.25):0);const amp=Math.min(1,sp/3.5)*(sp>4?.7:.5),ph=this.phase;
-  const hy=.95-cr*.38+(sp>.3?Math.abs(Math.sin(ph))*.035:0);this.hips.position.y+=(hy-this.hips.position.y)*Math.min(1,dt*12);
+ update(dt,st){const r=this.root;if(st.dead){this.die=Math.min(1,this.die+dt*2.4);const e=fallEase(this.die);r.rotation.x=-e*1.5*this.dieDir;this.hips.position.y=.95-e*.68;this.spine.rotation.x=e*.25;for(const l of this.legs){l.th.rotation.x=-e*.4;l.kn.rotation.x=e*.8;}this.arms[0].up.rotation.z=-e*.6;this.blob.visible=false;return;}
+  this.die=0;r.rotation.x=0;this.blob.visible=true;this.hips.position.x=0;this.spine.rotation.z=0;const sp=st.speed,cr=Math.max(st.crouch,st.kneel||0);this.phase+=dt*(sp>.2?(2.6+sp*1.25):0);const amp=Math.min(1,sp/3.5)*(sp>4?.7:.5),ph=this.phase;
+  const hy=.95-cr*.38+(sp>.3?Math.abs(Math.sin(ph))*.035:0);this.hips.position.y=sTo(this.V||(this.V={}),'hp',this.hips.position.y,hy,14,.45,dt);
   this.legs.forEach((l,i)=>{const p=ph+i*Math.PI;let th=Math.sin(p)*amp,kn=Math.max(0,Math.sin(p+1.2))*amp*1.4+.05;th=th*(1-cr)+(-1.15+Math.sin(p)*amp*.4)*cr;kn=kn*(1-cr)+(1.55+Math.max(0,Math.sin(p+1.2))*.3)*cr;if(cr>.5&&i===0){th=-1.25;kn=1.6;}if(cr>.5&&i===1&&sp<.3){th=-.4;kn=2.3;}
-   l.th.rotation.x+=(th-l.th.rotation.x)*Math.min(1,dt*14);l.kn.rotation.x+=(kn-l.kn.rotation.x)*Math.min(1,dt*14);});
+   l.th.rotation.x=sTo(this.V,'t'+i,l.th.rotation.x,th,16,.6,dt);l.kn.rotation.x=sTo(this.V,'k'+i,l.kn.rotation.x,kn,15,.55,dt);});
   this.flinch=Math.max(0,this.flinch-dt*4);const lean=(sp>4.5?.12:sp>.3?.05:0)+cr*.1+(st.kneel||0)*.35;
-  this.spine.rotation.x+=((-st.pitch*.75+lean+this.flinch*.35)-this.spine.rotation.x)*Math.min(1,dt*10);this.spine.rotation.y=Math.sin(ph)*amp*.07;this.neck.rotation.x=-st.pitch*.25-lean*.6;
-  if(this.throwT>0){this.throwT=Math.max(0,this.throwT-dt*2.5);this.poseArms(0);this._rl=true;}
-  else if(st.reload>0||this._rl){this.poseArms(st.reload);this._rl=st.reload>0;}}
+  this.spine.rotation.x=sTo(this.V,'sx',this.spine.rotation.x,-st.pitch*.75+lean+this.flinch*.35,10,.5,dt);this.spine.rotation.y=Math.sin(ph)*amp*.07;this.neck.rotation.x=-st.pitch*.25-lean*.6;
+  if(this.throwT>0)this.throwT=Math.max(0,this.throwT-dt*2.5);
+  opLife(this,dt,st,sp,amp,ph,cr,this.gun,()=>this.poseArms(st.reload||0));}
  dispose(){this.root.traverse(o=>{if(o.isMesh&&o.geometry!==blobGeo&&!Object.values(KIT.G.guns).includes(o.geometry)){}});}
 }
 

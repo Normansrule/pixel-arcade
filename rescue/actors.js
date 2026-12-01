@@ -1,6 +1,7 @@
 // BEACON RESCUE — the cast and the props you handle: WICK the repair robot, the stranded keeper, batteries, counterweights,
 // cable plugs, charger docks, cell cradles and load pans. All built from primitives; nothing here is from another game.
 import * as THREE from '../vendor/three.module.min.js';
+import {springAfter,idleLife} from '../js/anim/loose.js';
 const V=THREE.Vector3;
 const std=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.55,metalness:0},o));
 export const MAT={cream:std({color:0xf0e2c4,roughness:.45}),teal:std({color:0x2c8a8c,roughness:.4,metalness:.15}),dark:std({color:0x262a34,roughness:.35,metalness:.2}),
@@ -31,11 +32,15 @@ export function makeRobot(){const R=new THREE.Group(),body=new THREE.Group();R.a
  for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.08,.05,.02),MAT.eye);l.position.set(-.1+i*.1,.66,.385);body.add(l);}
  const glow=new THREE.PointLight(0x9ff0ff,.0,3.2,2);glow.position.set(0,1,-.4);body.add(glow);
  R.userData={body,head,wheel,hub,arms,eyes,bulbM,glow,blink:0,t:0,squash:0};return R;}
-export function animRobot(R,dt,st){const u=R.userData;u.t+=dt;const sp=st.speed||0,car=st.carry,cheer=st.cheer||0;
+export function animRobot(R,dt,st){animRobot0(R,dt,st);const u=R.userData,V=u.V||(u.V={});
+ // springy follow-through: arms flop and settle, the body rocks on its wheel when it starts and stops, the head lags behind
+ springAfter(V,[[u.arms[0],'rotation','x','a0',9,.35],[u.arms[1],'rotation','x','a1',9,.35],[u.arms[0],'rotation','z','a0z',9,.4],[u.arms[1],'rotation','z','a1z',9,.4],
+  [u.body,'rotation','x','bx',8,.3],[u.head,'rotation','z','hz',7,.4],[u.head.position,'y','','hy',14,.3]],dt);}
+function animRobot0(R,dt,st){const u=R.userData;u.t+=dt;const sp=st.speed||0,car=st.carry,cheer=st.cheer||0;
  u.wheel.rotation.x-=sp*dt/.2;u.hub.rotation.x=u.wheel.rotation.x;const bob=Math.sin(u.t*14)*.02*Math.min(1,sp/2)+Math.sin(u.t*2.2)*.012;
  u.squash=Math.max(0,u.squash-dt*4);const sq=Math.sin(u.squash*Math.PI)*.12;u.body.position.y=bob-sq*.5;u.body.scale.set(1+sq*.6,1-sq,1+sq*.6);
  u.body.rotation.x=-Math.min(.25,sp*.06)*(car==='weight'?.4:1);u.head.rotation.z=Math.sin(u.t*1.3)*.05+(st.look||0);u.head.position.y=1.0+(car?-.04:0);
- const up=car?(car==='weight'?2.6:2.9):cheer?2.6+Math.sin(u.t*14)*.4:Math.sin(u.t*8)*.25*Math.min(1,sp/2);u.arms[0].rotation.x+=((car||cheer?-up:up)-u.arms[0].rotation.x)*Math.min(1,dt*10);u.arms[1].rotation.x+=((car||cheer?-up:-up)-u.arms[1].rotation.x)*Math.min(1,dt*10);
+ const up=car?(car==='weight'?2.6:2.9):cheer?2.6+Math.sin(u.t*14)*.4:Math.sin(u.t*8)*.25*Math.min(1,sp/2);u.arms[0].rotation.x=car||cheer?-up:up;u.arms[1].rotation.x=car||cheer?-up:-up;
  for(const a of u.arms)a.rotation.z=car?(a.position.x<0?-.25:.25):0;
  u.blink-=dt;const b=u.blink<.12?Math.max(.15,Math.abs(u.blink-.06)/.06):1;if(u.blink<0)u.blink=2+Math.random()*3;for(const e of u.eyes)e.scale.y=cheer?.5:b;
  u.bulbM.color.setRGB(...(st.lit?[.6,2.6,2.8]:[2.6,1.6,.4]));u.glow.intensity=st.lit?1.2:0;}
@@ -52,7 +57,11 @@ export function makeKeeper(){const K=new THREE.Group(),body=new THREE.Group();K.
  const arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*.27,.85,0);body.add(sh);const a=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.3,4,8),MAT.oil);a.position.y=-.2;sh.add(a);const h=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),MAT.skin);h.position.y=-.4;sh.add(h);sh.rotation.x=-.6;arms.push(sh);}
  const lan=new THREE.Group();const lb=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.22,10),MAT.iron);lan.add(lb);const lg=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color:0x332a20}));lg.position.y=.02;lan.add(lg);lan.position.set(.38,.12,-.15);K.add(lan);
  K.userData={body,head,arms,t:0,lg};return K;}
-export function animKeeper(K,dt,mode){const u=K.userData;u.t+=dt;if(mode==='wave'){u.arms[1].rotation.x=-2.7;u.arms[1].rotation.z=Math.sin(u.t*9)*.45-.2;u.arms[0].rotation.x=-.6;u.head.rotation.x=-.25;u.lg.material.color.setRGB(2.6,1.8,.6);}
+export function animKeeper(K,dt,mode){animKeeper0(K,dt,mode);const u=K.userData,V=u.V||(u.V={}),L=idleLife(u.t,3.7),w=mode==='wave';
+ // breathing under the coat, a shiver, and a waving arm that whips and settles
+ u.body.scale.y=1+L.breath*.02;u.body.rotation.z=w?Math.sin(u.t*4.5)*.05:L.shift*.03;u.head.rotation.z=L.sway*.06;
+ springAfter(V,[[u.arms[1],'rotation','x','a1x',8,.4],[u.arms[1],'rotation','z','a1z',11,.3],[u.arms[0],'rotation','x','a0x',8,.4],[u.head,'rotation','x','hx',6,.45],[u.head,'rotation','y','hy',6,.5]],dt);}
+function animKeeper0(K,dt,mode){const u=K.userData;u.t+=dt;if(mode==='wave'){u.arms[1].rotation.x=-2.7;u.arms[1].rotation.z=Math.sin(u.t*9)*.45-.2;u.arms[0].rotation.x=-.6;u.head.rotation.x=-.25;u.lg.material.color.setRGB(2.6,1.8,.6);}
  else{u.arms[1].rotation.z=0;u.arms[1].rotation.x=-.6+Math.sin(u.t*.8)*.05;u.head.rotation.y=Math.sin(u.t*.4)*.35;u.head.rotation.x=.1;}}
 
 /* ---------- handled objects ---------- */

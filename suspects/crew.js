@@ -2,6 +2,7 @@
 // and a hat. Procedural animation: squash-and-stretch walk, blinking, moods (happy / scared), working, ghost float, knocked out.
 import * as THREE from '../vendor/three.module.min.js';
 import {fogify} from './world.js';
+import {springAfter} from '../js/anim/loose.js';
 const S=(r,a=20,b=14)=>new THREE.SphereGeometry(r,a,b);
 const G={body:S(.42,36,24),belly:S(.3,24,16),eye:S(.072,18,12),hi:S(.026,8,6),cheek:S(.06,12,8),mouth:new THREE.TorusGeometry(.07,.019,6,18,Math.PI),mouthO:S(.05,12,8),
  arm:S(.11,14,10),foot:S(.13,16,10),belt:new THREE.TorusGeometry(.392,.034,8,40),buckle:new THREE.BoxGeometry(.13,.09,.05),xbar:new THREE.BoxGeometry(.13,.028,.03),
@@ -58,7 +59,11 @@ export function makeCrew(css,hatId='sprout'){const c=new THREE.Color(css);const 
  return root;}
 
 // st: {speed 0..1, busy, ghost, mood: 0 calm / 1 happy / 2 scared}
-export function animate(r,dt,st){const u=r.userData;u.t+=dt;const t=u.t;u.spd+=((st.speed||0)-u.spd)*Math.min(1,dt*10);const s=u.spd;
+export function animate(r,dt,st){animate0(r,dt,st);const u=r.userData,V=u.V||(u.V={});
+ // jelly follow-through: the pose above becomes the target of soft springs (squash wobbles, arms flop and settle)
+ springAfter(V,[[u.arms[0],'rotation','x','a0x',10,.38],[u.arms[0],'rotation','z','a0z',10,.38],[u.arms[1],'rotation','x','a1x',10,.38],[u.arms[1],'rotation','z','a1z',10,.38],
+  [u.body,'rotation','x','bx',11,.4],[u.body,'rotation','z','bz',11,.35],[u.hips.position,'y','','hy',18,.32],[u.body.scale,'x','','sx',17,.25],[u.body.scale,'y','','sy',17,.25],[u.body.scale,'z','','sz',17,.25]],dt);}
+function animate0(r,dt,st){const u=r.userData;u.t+=dt;const t=u.t;u.spd+=((st.speed||0)-u.spd)*Math.min(1,dt*10);const s=u.spd;
  u.phase+=dt*(5+s*8)*(s>.05?1:0);const ph=u.phase,sw=Math.sin(ph);
  // blink
  u.blink-=dt;const bl=u.blink<0?Math.max(.08,Math.abs(u.blink+.07)/.07):1;if(u.blink<-.14)u.blink=2+Math.random()*3.5;

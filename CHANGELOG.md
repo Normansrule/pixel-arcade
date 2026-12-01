@@ -2,7 +2,18 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branch `round40`)
+## Unreleased (on branch `round41`)
+
+### Round 41, batch 1 (v123): looser squads, crews, townsfolk and drivers
+Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged. The new motion is drawn on screen only, so online lockstep is untouched.
+- **Shooter squads come alive.** Breach Point, Fortress Breach and Exfil operators now walk on springs: hips roll over the planted foot and twist with the stride while the chest counter-twists, bodies bank into turns, and the head steadies against the bob and trails a turn. Standing operators breathe, shift their weight and glance around. Rifles sway with the stride and the breath, and both arms follow the gun every frame. Falls land with a small settle instead of tipping like a plank.
+- **Starship Suspects crew.** The round spacers are now jelly: the squash and stretch, arm swings and body tilts run through soft springs, so they wobble and flop and then settle.
+- **Lantern Street townsfolk.** Wren, the residents and the Lighthouse Knight use springs in place of plain easing. Arms and heads trail the body, hips roll and the chest counter-twists when walking, and anyone standing around breathes, shifts their weight and looks about.
+- **Beacon Rescue.** WICK's arms flop and settle, its body rocks on the wheel when it starts and stops, and its head lags. The stranded keeper breathes, shivers and whips their arm when waving.
+- **Tideway Courier drivers** lean out of corners, lag behind the kart's roll, rock forward under braking and back under boost, and bob on the suspension.
+- Desktop app 1.4.4.
+
+## Round 40 (branch `round40`)
 
 ### Round 40, batch 4 (v122): looser sports players and crowds, Blender-made pedestrians
 Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged. The new motion is drawn on screen only.
