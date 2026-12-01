@@ -4,6 +4,13 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round41`)
 
+### Round 41, batch 4 (v126): supply pickups so you never run dry
+- **New shared supplies** for the 3D shooters: ammo crates refill every reserve, med cases heal 60 and bandage rolls heal 25. Each glows with a coloured ring and light beam so you can spot it, is only picked up when you need it (full health walks past a med case), and respawns after a short wait (bandages 16 s, ammo 22 s, med cases 34 s). Timers run on game time, so online matches stay in step.
+- **Breach Point:** 10 supply points spread across open floor on every map, reset each round. CPU players use them too.
+- **Fortress Breach:** 8 supply points on the patrol routes across both floors, reset each round.
+- **Heist:** 9 supply points appear in the bank once the alarm goes off, so the crew can heal (there was no healing beyond the 4 medic bag uses) and restock ammo during long police assaults. Your AI crew can patch up at them too.
+- Desktop app 1.4.7.
+
 ### Round 41, batch 3 (v125): Rocket Arena smoothed out, realistic cars, two new arenas
 - **Judder fixed.** The physics runs at a fixed 120 steps a second but the screen was drawing the raw physics state, so whenever a frame got one step instead of two (on 75 or 144 Hz screens, or any uneven frame) the cars, ball and camera stuttered, and the suspension wobbled from the jerky motion. Cars, ball and camera are now drawn smoothly between physics steps, with kickoffs and respawns snapping instead of sliding.
 - **More realistic cars.** Tyres with rounded shoulders, bulging sidewalls and tread blocks; dished rims with ten split spokes and a centre lock; vented brake discs with team-coloured calipers that stay still while the wheel spins; wing mirrors, door shut lines, a slatted grille, side vents, rear diffuser fins and projector headlamps.

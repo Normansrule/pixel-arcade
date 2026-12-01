@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {cinematic,bindQualityKey,quality} from '../js/fx3d.js';
 import {Pass} from '../vendor/jsm/postprocessing/Pass.js';
 import {MAPS,Level,MATS,STEP} from './level.js';
+import {makeSupplies,pickSpots,kinds,SUPPLY} from '../js/kit3d/supplies.js';
 import {makeTextures} from './tex.js';
 import {buildWorld} from './world.js';
 import {Rig,hitActor,CREW,CHAR_AMB} from './actors.js';
@@ -67,7 +68,15 @@ function clearAgents(){for(const a of G.agents)scene.remove(a.rig.root);G.agents
 function loadMap(i){const def=MAPS[i];const mood=def.mood;if(world)scene.remove(world.group);
  if(!TXC[mood])TXC[mood]=makeTextures(mood);TX=TXC[mood];if(!WC[def.id]){const lv=new Level(def);WC[def.id]={L:lv,W:buildWorld(lv,TX,Rr,mood)};}
  L=WC[def.id].L;world=WC[def.id].W;G.L=L;G.def=def;if(mood==='night')CHAR_AMB.value.setRGB(.2,.21,.25);else CHAR_AMB.value.setRGB(.3,.28,.26);const vz=def.van.zone;G.vanZone={x0:L.X(vz[0]),x1:L.X(vz[2]+1),z0:L.Z(vz[1]),z1:L.Z(vz[3]+1)};scene.add(world.group);scene.fog=world.fog;scene.environment=world.env;vmScene.environment=world.env;
- if(!fx){fx=new FX(scene,TX);G.fx=fx;}fx.dustCol=new THREE.Color(.62,.58,.52);fxStack=null;}
+ if(!fx){fx=new FX(scene,TX);G.fx=fx;}fx.dustCol=new THREE.Color(.62,.58,.52);fxStack=null;
+ buildSupplies(def,i);}
+/* map supplies: ammo crates, medic cases and bandages that appear once the job goes loud, so nobody runs dry */
+let SUP=null;
+function buildSupplies(def,i){if(SUP)SUP.dispose();const c=[];for(let r=2;r<L.H-2;r++)for(let q=2;q<L.W-2;q++){if(!'mktcxsa'.includes(L.g[r][q]))continue;let ok=true;for(let dr=-1;dr<=1&&ok;dr++)for(let dc=-1;dc<=1;dc++)if(!'mktcxsa'.includes(L.at(q+dc,r+dr))){ok=false;break;}if(ok)c.push([L.cx(q),0,L.cz(r)]);}
+ SUP=makeSupplies(THREE,scene,{spots:kinds(pickSpots(c,9,8,def.id.length*131+i))});SUP.root.visible=false;}
+function takeSupply(a,k){if(!a.alive||a.down)return false;const D=SUPPLY[k];
+ if(k==='ammo'){let used=false;for(const g of Object.values(a.slots||{}))if(g&&g.def&&g.def.res>0&&g.res<g.def.res){g.res=g.def.res;used=true;}if(used&&a===G.player){snd.reload('in');hud.toast('AMMO CRATE · RESERVES FULL','#ffcf6a');}return used;}
+ if(a.hp>=a.maxHp)return false;a.hp=Math.min(a.maxHp,a.hp+D.heal*a.maxHp/100);if(a===G.player){snd.secured();hud.toast(k==='med'?'MEDIC CASE · +'+D.heal+' HEALTH':'BANDAGES · +'+D.heal+' HEALTH','#9be27a');}return true;}
 function resetLevel(){for(const d of L.doors){d.open=false;d.ang=0;d.want=0;d.locked=d.kind==='L'||d.kind==='K';d.picked=0;L.setBox(d.box,true);d.mesh.rotation.y=0;if(d.led)d.led.material.color.setRGB(3,.2,.1);}
  for(const ge of L.glass){if(ge.broken){ge.broken=false;L.setBox(ge.box,true);const b=ge.box;const m4=new THREE.Matrix4().compose(new V((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2),new THREE.Quaternion(),new V(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0));world.glassMesh.setMatrixAt(ge.ii,m4);if(ge.kind==='pane')L.setCell(ge.c,ge.r,true);}}
  world.glassMesh.instanceMatrix.needsUpdate=true;
@@ -98,7 +107,7 @@ function spawnLoose(){// keycard + small cash + reset
 function start(o={}){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();Object.assign(G.opt,o);saveOpt();snd.init();snd.setVol(G.opt.vol);
  G.attract=false;G.app='play';G.diff=DIFF[G.opt.diff];loadMap(G.opt.map);resetLevel();
  Object.assign(G,{time:0,loud:false,events:[],secured:[],loose:0,pagers:[],pagersUsed:0,pend:[],ties:G.diff.ties,hasCard:false,stats:{kills:0,civKills:0,crewKills:0,downs:0,hs:0,shots:0,hits:0,pagers:0,ties:0},camsOn:true,ammoBag:3,docBag:4,orders:'standby',alarmMsg:'',endT:0});
- G.wave={phase:'none',t:0,dur:1,n:0};G.limit=G.timeLeft=G.def.limit[G.opt.diff];populate(false);spawnLoose();equipVM(G.player);
+ if(SUP){SUP.reset();SUP.root.visible=false;}G.wave={phase:'none',t:0,dur:1,n:0};G.limit=G.timeLeft=G.def.limit[G.opt.diff];populate(false);spawnLoose();equipVM(G.player);
  hud.clear();hud.show(true);['menu','keys','over','pause'].forEach(id=>$(id).hidden=true);document.body.classList.add('playing');lock();snd.ambience(G.def.mood,true);snd.setMusic('stealth');snd.alarm(false);
  hud.banner(G.def.short,'CASE THE PLACE · HOLD M TO MASK UP','#f2d48a',4);}
 function attractMode(){G.attract=true;G.app='menu';G.diff=DIFF[1];loadMap(G.opt.map);resetLevel();G.loud=false;G.wave={phase:'none',t:0,dur:1,n:0};populate(true);spawnLoose();hud.show(false);snd.setMusic(null);snd.alarm(false);menuA=0;}
@@ -432,7 +441,7 @@ function visuals(dt){for(const a of G.agents){const r=a.rig;if(!a.custody){r.roo
  for(const c of world.cams){if(c.dead)continue;const yaw=c.yaw0+Math.sin(G.time*.45+c.ph)*c.sweep;c.piv.rotation.y=yaw;const k=c.sus||0;c.cone.material.opacity=.06+k*.2;c.cone.material.color.setRGB(1,.6-k*.4,.4-k*.3);}
  for(const b of G.bags)if(!b.carrier&&!b.secured&&b.rest)b.mesh.position.y=b.pos.y;
  if(G.keycard)G.keycard.mesh.rotation.y+=dt;
- fx.update(dt,scene.fog);world.update(dt,cam,(x,y,z)=>fx.sparks.emit(x,y,z,(R()-.5)*.6,1+R(),(R()-.5)*.6,.6,.65,.75,.03,.15,9,1));cameras(dt);if(G.app!=='menu'&&G.player)hud.update(dt,HX);}
+ fx.update(dt,scene.fog);if(SUP&&G.app==='play'){SUP.root.visible=G.loud;if(G.loud)SUP.update(dt,G.agents.filter(a=>a.alive&&!a.down&&(a===G.player||a.type==='crew')).map(a=>a._tk||(a._tk={p:a.pos,take:k=>takeSupply(a,k)})));}world.update(dt,cam,(x,y,z)=>fx.sparks.emit(x,y,z,(R()-.5)*.6,1+R(),(R()-.5)*.6,.6,.65,.75,.03,.15,9,1));cameras(dt);if(G.app!=='menu'&&G.player)hud.update(dt,HX);}
 let specCam=new V(),specInit=false;
 function cameras(dt){shake=Math.max(0,shake-dt*1.8);vmFlash.intensity*=Math.exp(-dt*30);const P=G.player;
  if(G.app==='menu'||!P){// slow dolly through the main hall

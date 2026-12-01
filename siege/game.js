@@ -2,7 +2,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {cinematic,bindQualityKey,quality} from '../js/fx3d.js';
 import {Pass} from '../vendor/jsm/postprocessing/Pass.js';
-import {Level,SITES,SPAWNS,FH,PEN,SND,STEP,CELL,BX0,BX1,BZ0,BZ1} from './level.js';
+import {makeSupplies,pickSpots,kinds,SUPPLY} from '../js/kit3d/supplies.js';
+import {ROAM,Level,SITES,SPAWNS,FH,PEN,SND,STEP,CELL,BX0,BX1,BZ0,BZ1} from './level.js';
 import {makeTextures} from './tex.js';
 import {buildWorld,BAKE_U} from './world.js';
 import {WPN,THR,GAD,ARM,OPS,ATK_OPS,DEF_OPS,DIFF} from './ops.js';
@@ -78,7 +79,7 @@ function autoPick(){for(const s of[0,1]){const sd=sideOfSquad(s);const pool=G.av
   for(const a of team){if(a.human)continue;const k=pool.find(p=>!taken.includes(p))||(sd==='atk'?'recruitA':'recruitD');if(k!=='recruitA'&&k!=='recruitD')taken.push(k);loadout(a,k);}}}
 G.confirmPick=()=>{$('pick').hidden=true;$('ban').hidden=true;if(hud)hud.pickT=0;autoPick();startRound();};
 function siteForRound(){if(G.player&&side(G.player)==='def'&&!G.attract){return SITES.find(s=>s.id===G.opt.site)||SITES[0];}return SITES[R()*SITES.length|0];}
-function startRound(){G.app=G.attract?'menu':'match';hud.show(!G.attract);if(!G.attract)lock();
+function startRound(){if(SUP)SUP.reset();G.app=G.attract?'menu':'match';hud.show(!G.attract);if(!G.attract)lock();
  L.resetRound();world.resetRound();fx.clear();GX.clear();GX.initCams();G.events.length=0;G.spotT={atk:{},def:{}};G.scanHits=[];G.rein=REIN_POOL;G.cap=0;G.capT=0;G.ot=false;
  G.site=siteForRound();G.siteKnown=false;G.phase='prep';G.timer=G.attract?4:G.len().prep;G.endT=0;G.winner=null;G.view='body';G.spec=null;G.camI=0;
  const bySide={atk:[],def:[]};for(const a of G.agents)bySide[side(a)].push(a);
@@ -342,6 +343,7 @@ function step(dt){dt=Math.min(dt,.1);if(!(G.app==='match'||G.attract&&G.app==='m
 let menuA=0,specCam=new V(),specInit=false;
 function visuals(dt){for(const a of G.agents){if(!a.rig)continue;const r=a.rig;r.root.position.copy(a.pos);r.root.rotation.y=a.yaw+Math.PI;const hide=a===G.player&&a.alive&&G.view==='body'&&G.app!=='menu'&&G.app!=='over';r.root.visible=!hide;
   if(r.root.visible)r.update(dt,{speed:Math.hypot(a.vel.x,a.vel.z),crouch:a.crouchV,prone:a.alive?a.proneV:0,lean:a.leanV,pitch:a.pitch+a.recoil.y*D2R,dead:!a.alive,reload:a.reloadT>0?G.time:0,kneel:a.act?1:0});}
+ if(SUP&&G.agents)SUP.update(dt,G.agents.map(a=>a.alive?(a._tk||(a._tk={p:a.pos,take:k=>takeSupply(a,k)})):null).filter(Boolean));
  if(fx){const f=world.flash;fx.update(dt,scene.fog,null);world.update(dt,cam);}cameras(dt);hud&&hud.update(dt);}
 function keepCam(p,h=1.6){const c=cam.position;const d=new V().subVectors(c,new V(p.x,p.y+h,p.z));const l=d.length();d.normalize();const r=L.ray(p.x,p.y+h,p.z,d.x,d.y,d.z,l+.2);if(r&&r.t<l+.2)c.set(p.x,p.y+h,p.z).addScaledVector(d,Math.max(.4,r.t-.3));}
 function cameras(dt){cameras0(dt);cam.updateMatrixWorld();}
@@ -401,7 +403,13 @@ const C={G,get L(){return L;},get fx(){return fx;},snd,scene,get world(){return 
  toast:(a,m)=>{if(a===G.player)hud.toast(m);},breakGlass,exitView,camNext,switchTo,fire,melee,interactTarget,inSite,startReload,get GX(){return GX;},enemyOf,alive};
 
 /* ================= boot ================= */
-function boot(){TX=makeTextures();L=new Level();L.dyn=[];world=buildWorld(L,TX,Rr);scene.add(world.group);scene.fog=world.fog;scene.environment=world.env;vmScene.environment=world.env;
+// supply points inside the house and around the yard: ammo refills every gun's reserve, med packs and bandages heal
+let SUP=null;
+function takeSupply(a,k){if(!a.alive)return false;const D=SUPPLY[k];
+ if(k==='ammo'){let used=false;for(const g of Object.values(a.slots||{}))if(g&&g.def&&g.def.res>0&&g.res<g.def.res){g.res=g.def.res;used=true;}if(used&&a===G.player)hud.toast('AMMO RESUPPLIED');return used;}
+ if(a.hp>=a.maxHp)return false;a.hp=Math.min(a.maxHp,a.hp+D.heal);if(a===G.player)hud.toast('+'+D.heal+' HP · '+D.label);return true;}
+function boot(){TX=makeTextures();L=new Level();L.dyn=[];world=buildWorld(L,TX,Rr);scene.add(world.group);
+ SUP=makeSupplies(THREE,scene,{spots:kinds(pickSpots(ROAM.map(r=>[r[0],r[2]*FH,r[1]]),8,4,7))});scene.fog=world.fog;scene.environment=world.env;vmScene.environment=world.env;
  fx=new FX(scene,TX,L);VM=buildViewmodel(TX);vmCam.add(VM.root);GX=initGadgets(C);world.onThunder=()=>{if(G.app==='match'||G.app==='menu')setTimeout(()=>snd.thunder(),400+R()*1500);};
  hud=new HUD(G,C,{SIDE,OPS,ATK_OPS,DEF_OPS,GAD,WPN,THR,SITES,SPAWNS,L});G.hud=hud;
  applyQuality(gfx);bindQualityKey(()=>gfx,q=>applyQuality(q));$('loading').hidden=true;attractMode();}

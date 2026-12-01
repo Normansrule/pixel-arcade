@@ -2,7 +2,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {cinematic,bindQualityKey,quality} from '../js/fx3d.js';
 import {Pass} from '../vendor/jsm/postprocessing/Pass.js';
-import {MAPS,Level,MATS,STEP} from './maps.js';
+import {MAPS,Level,MATS,STEP,SOLIDCH} from './maps.js';
+import {makeSupplies,pickSpots,kinds,SUPPLY} from '../js/kit3d/supplies.js';
 import {makeTextures} from './tex.js';
 import {buildWorld} from './world.js';
 import {WPN,NADE,NADE_ORDER,NADE_MAX,GEAR,HIT,ECON,newGun,armorDamage,gunValue} from './weapons.js';
@@ -65,7 +66,16 @@ function loadMap(i){const def=MAPS[i];const mood=def.mood;if(world)scene.remove(
  vmHemi.color.set(mood==='noon'?0xfff4e4:0xb8c4e0);vmHemi.intensity=mood==='noon'?1.1:.7;vmKey.color.set(mood==='noon'?0xfff0d8:0xffb070);vmKey.intensity=mood==='noon'?1.8:1.1;
  if(!fx){fx=new FX(scene,TX);G.fx=fx;}fx.dustCol=mood==='noon'?new THREE.Color(.72,.6,.44):new THREE.Color(.45,.46,.48);
  if(!VM){VM=buildViewmodel(TX);vmCam.add(VM.root);}
- hud.buildMini(L);fxStack=null;Rr.shadowMap.needsUpdate=true;applyShadowMode();}
+ hud.buildMini(L);fxStack=null;
+ // supply points: ammo crates, med packs and bandages spread over open floor, one set per map
+ if(SUP)SUP.dispose();{const c=[];for(let r=1;r<L.H-1;r+=2)for(let q=1;q<L.W-1;q+=2){const ch=L.g[r][q];if(SOLIDCH.includes(ch)||ch==='~')continue;const x=L.cx(q),z=L.cz(r);c.push([x,L.floorH(x,z),z]);}
+  SUP=makeSupplies(THREE,scene,{spots:kinds(pickSpots(c,10,9,def.id.length*97+i))});}
+ Rr.shadowMap.needsUpdate=true;applyShadowMode();}
+// walking over a supply: ammo refills every gun's reserve, a med pack or bandage heals (only taken when it helps)
+let SUP=null;
+function takeSupply(a,k){if(!a.alive)return false;const D=SUPPLY[k];
+ if(k==='ammo'){let used=false;for(const g of Object.values(a.slots||{}))if(g&&g.def&&g.def.res>0&&g.res<g.def.res){g.res=g.def.res;used=true;}if(used&&a===G.player){snd.reload('draw');hud.toast('AMMO RESUPPLIED');}return used;}
+ if(a.hp>=100)return false;a.hp=Math.min(100,a.hp+D.heal);if(a===G.player){snd.reload('draw');hud.toast('+'+D.heal+' HP · '+D.label);}return true;}
 
 /* ================= match flow ================= */
 function start(o={}){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();Object.assign(G.opt,o);saveOpt();snd.init();snd.setVol(G.opt.vol);
@@ -77,7 +87,7 @@ function toMenu(){unlock();['menu','keys'].forEach(id=>$(id).hidden=false);['ove
 
 function spawnAgent(a,k){const sp=L.def.spawns[G.side(a)];const c=sp[k%sp.length];const p=L.P(c);a.pos.set(p.x+(R()-.5)*1.2,0,p.z+(R()-.5)*1.2);a.pos.y=L.ground(a.pos.x,a.pos.z,3);
  const ctr=L.P([L.W/2,L.H/2]);a.yaw=Math.atan2(-(ctr.x-a.pos.x),-(ctr.z-a.pos.z));a.pitch=0;a.vel.set(0,0,0);}
-function startRound(newHalf){G.phase='freeze';const firstOfHalf=newHalf||G.roundInHalf===0;G.freezeT=G.attract?3:firstOfHalf?12:FREEZE_T;G.timer=ROUND_T;G.endT=0;G.winner=null;G.events.length=0;
+function startRound(newHalf){if(SUP)SUP.reset();G.phase='freeze';const firstOfHalf=newHalf||G.roundInHalf===0;G.freezeT=G.attract?3:firstOfHalf?12:FREEZE_T;G.timer=ROUND_T;G.endT=0;G.winner=null;G.events.length=0;
  for(const n of G.nades)scene.remove(n.mesh);G.nades.length=0;for(const d of G.drops)scene.remove(d.mesh);G.drops.length=0;fx.clear();
  const bySide={atk:[],def:[]};for(const a of G.agents)bySide[G.side(a)].push(a);
  for(const s of['atk','def'])bySide[s].sort(()=>R()-.5).forEach((a,k)=>{
@@ -368,7 +378,7 @@ function stepDrops(dt){for(const d of G.drops){if(d.vel.lengthSq()>0||d.pos.y>L.
 let menuA=0,specCam=new V(),specInit=false;
 function visuals(dt){for(const a of G.agents){const r=a.rig;r.root.position.copy(a.pos);r.root.rotation.y=a.yaw+Math.PI;const hide=a===G.player&&a.alive&&G.app!=='menu';r.root.visible=!hide;
   if(r.root.visible)r.update(dt,{speed:Math.hypot(a.vel.x,a.vel.z),crouch:a.crouchV,pitch:a.pitch+a.recoil.y*D2R,dead:!a.alive,reload:a.reloadT>0?G.time:0,kneel:a.planting||a.defusing?1:0});}
- fx.update(dt,scene.fog);world.update(dt,cam,(x,y,z)=>fx.sparks.emit(x,y,z,(R()-.5)*.6,1.2+R(),(R()-.5)*.6,.6,.65,.75,.04,.18,9,1));
+ fx.update(dt,scene.fog);if(SUP)SUP.update(dt,G.agents.map(a=>a.alive?(a._tk||(a._tk={p:a.pos,take:k=>takeSupply(a,k)})):null).filter(Boolean));world.update(dt,cam,(x,y,z)=>fx.sparks.emit(x,y,z,(R()-.5)*.6,1.2+R(),(R()-.5)*.6,.6,.65,.75,.04,.18,9,1));
  if(G.bomb.mesh&&G.bomb.state!=='planted'&&G.bomb.state!=='defused')G.bomb.mesh.visible=false;
  for(const d of G.drops)if(d.bomb&&d.mesh.material.emissive)d.mesh.material.emissive.setRGB((G.time%1)<.5?.4:0,0,0);
  cameras(dt);hud.update(dt);}
