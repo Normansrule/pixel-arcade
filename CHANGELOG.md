@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round40`)
 
+### Round 40, batch 2 (v120): Blender-made hands, boots and torsos
+Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged.
+- **Body kit made in Blender.** `tools/blender/bodykit.py` models hands (palm, four relaxed fingers, thumb), a boot with a separate sole, a low-top trainer and an athletic torso as Blender metaballs, so the parts fuse into one smooth surface. They are then decimated, AO-baked in Cycles and shipped as `js/chars3d/body.js`. `js/body3d.js` places them in any rig.
+- **Storm Royale.** Gloved hands with fingers, trainers with soles and a shaped torso replace the round mitts, box shoes and box chest.
+- **Wild Quest.** The hero has gloved hands with fingers, shaped boots and a one-piece tunic torso.
+- **Dustwater.** Everyone has hands with fingers and a thumb in place of block hands.
+- Desktop app 1.4.1.
+
 ### Round 40, batch 1 (v119): Blender-made character heads
 Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged.
 - **Character kit made in Blender.** `tools/blender/charkit.py` runs in Blender 5.3 (the `bpy` module) and builds a sculpted head (skull, jaw, brow ridge, eye sockets, nose, smiling lips, chin, cheekbones, modelled ears), brows and six hairstyles (swept ponytail, crop, bob, long, top bun, spikes) from swept hair clumps. Blender's Decimate keeps detail where the face curves, and Cycles bakes ambient occlusion into the vertex colours. The result ships as `js/chars3d/kit.js`, so the games still run in the browser and offline with no loader.

@@ -6,7 +6,7 @@ import {KIT} from './chars3d/kit.js';
 
 const raw=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
 const GEO=new Map();
-function geo(d,kind){if(GEO.has(d))return GEO.get(d);
+export function geo(d,kind){if(GEO.has(d))return GEO.get(d);
  const n=d.n,q=new Int16Array(raw(d.p).buffer),N=new Int8Array(raw(d.N).buffer),A=raw(d.a),I=new Uint16Array(raw(d.i).buffer);
  const P=new Float32Array(n*3),NN=new Float32Array(n*3),C=new Float32Array(n*3);
  for(let i=0;i<n;i++)for(let k=0;k<3;k++){P[i*3+k]=d.lo[k]+(q[i*3+k]+32768)/65535*(d.hi[k]-d.lo[k]);NN[i*3+k]=N[i*3+k]/127;}
@@ -20,7 +20,7 @@ function geo(d,kind){if(GEO.has(d))return GEO.get(d);
 
 export const HAIRSTYLES=Object.keys(KIT.hair);
 const MATS=new Map();
-function mat(kind,col,o={}){const key=kind+col+(o.r??'');if(MATS.has(key))return MATS.get(key);
+export function mat(kind,col,o={}){const key=kind+col+(o.r??'');if(MATS.has(key))return MATS.get(key);
  const m=new THREE.MeshStandardMaterial({color:col,vertexColors:true,roughness:o.r??(kind==='hair'?.5:.58),metalness:0});
  if(kind==='skin'){m.emissive=new THREE.Color(col).multiplyScalar(.07);}// a little warmth in the shadows, cheap stand-in for subsurface
  MATS.set(key,m);return m;}

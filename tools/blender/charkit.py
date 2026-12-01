@@ -473,4 +473,5 @@ def main():
     print('kit.js', len(js) // 1024, 'KB')
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(RENDER or '/tmp', 'charkit.blend'))
 
-main()
+if __name__ == "__main__":
+    main()

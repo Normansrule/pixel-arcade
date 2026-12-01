@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {addFace,blink} from '../js/face3d.js';
 import {makeHead} from '../js/head3d.js';
+import {makeHand,makeBoot,kitGeo} from '../js/body3d.js';
 const V=THREE.Vector3,G=()=>new THREE.Group();
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,flatShading:!!o.flat});
 function mesh(geo,mat,parent,x=0,y=0,z=0,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;parent.add(m);return m;}
@@ -110,8 +111,7 @@ function dressHero(r){const{j,S}=r;const T=tex(),add=dresser();const cloth=(c,o=
  const skin=std(0xd9a27a,{r:.55}),tunic=cloth(0x1f6a64),tunic2=cloth(0x17504b,{side:THREE.DoubleSide}),pants=cloth(0xb59a72,{r:.9}),boot=cloth(0x5a3a24,{map:T.leather,r:.7,b:2}),belt=cloth(0x4a2e1a,{map:T.leather,r:.6,b:2}),
   hair=new THREE.MeshStandardMaterial({color:0x4a3022,roughness:.48,map:hairTex(),bumpMap:hairTex(),bumpScale:.6}),scarf=cloth(0xff5a12,{r:.85}),dark=std(0x111111,{r:.3}),white=std(0xf0ece4,{r:.4}),gold=std(0xb8903c,{m:.9,r:.32}),trim=cloth(0xd8b060,{r:.7});
  // torso: lathed waist + chest, flared skirt with a woven hem
- add(j.spine,tunic,lathe([[.0,-.02],[.15,-.02],[.148,.1],[.16,.2],[.168,S.sp+.03],[0,S.sp+.03]],16),0,0,0,0,0,0,1,1,.78);
- add(j.chest,tunic,lathe([[0,-.01],[.17,-.01],[.19,.08],[.205,.17],[.19,.24],[.13,.29],[.07,.31],[0,.31]],16),0,0,0,0,0,0,1,1,.72);
+ {const t=new THREE.Mesh(kitGeo('torso'),new THREE.MeshStandardMaterial({color:0x1f6a64,vertexColors:true,roughness:.85,map:T.weave,bumpMap:T.weave,bumpScale:.5}));t.scale.set(.74,.98,.8);t.position.y=-.01;t.castShadow=true;j.spine.add(t);}// Blender-made torso
  add(j.hips,tunic2,lathe([[.17,.04],[.19,-.06],[.215,-.16],[.25,-.25]],18),0,0,0,0,0,0,1,1,.82);add(j.hips,trim,new THREE.TorusGeometry(.25,.012,5,24).rotateX(Math.PI/2),0,-.25,0,0,0,0,1,1,.82);
  // belt with buckle and pouches, chest strap, collar
  add(j.spine,belt,new THREE.CylinderGeometry(.172,.172,.06,16),0,.02,0,0,0,0,1,1,.8);add(j.spine,gold,new THREE.TorusGeometry(.028,.008,4,12),0,.02,.142,0,0,0,1.3,1,1);
@@ -129,10 +129,10 @@ function dressHero(r){const{j,S}=r;const T=tex(),add=dresser();const cloth=(c,o=
   add(j['arm'+s],tunic,cap(.058,Math.max(.01,S.ua-.116),10),0,-S.ua/2,0);add(j['arm'+s],tunic2,new THREE.TorusGeometry(.058,.016,5,14).rotateX(Math.PI/2),0,-S.ua+.03,0);
   add(j['fore'+s],skin,cap(.048,Math.max(.01,S.fa-.096),10),0,-S.fa/2,0);add(j['fore'+s],belt,new THREE.CylinderGeometry(.058,.05,.14,12),0,-S.fa*.62,0);
   for(const y of[-.11,-.2])add(j['fore'+s],gold,new THREE.TorusGeometry(.057,.006,4,14).rotateX(Math.PI/2),0,y,0);
-  add(j['hand'+s],belt,new THREE.SphereGeometry(.048,10,8),0,-.03,0,0,0,0,.9,1.1,1);add(j['hand'+s],belt,cap(.016,.03,6),sx*.04,-.02,.025,-.4,0,sx*.5);
+  {const h=makeHand(sx,0x4a2e1a);h.scale.setScalar(.17);h.position.y=.01;j['hand'+s].add(h);}// Blender-made gloved hand
   add(j['leg'+s],pants,cap(.075,Math.max(.01,S.th-.15),10),0,-S.th/2,0);add(j['knee'+s],belt,new THREE.SphereGeometry(.06,10,6,0,Math.PI*2,0,Math.PI*.5),0,.0,.035,1.25,0,0,1,1,.6);
   add(j['knee'+s],boot,new THREE.CylinderGeometry(.068,.06,S.sh,12),0,-S.sh/2-.01,0);add(j['knee'+s],boot,new THREE.TorusGeometry(.072,.02,6,16).rotateX(Math.PI/2),0,-.07,0);
-  add(j['foot'+s],boot,new THREE.BoxGeometry(.1,.07,.18),0,-.015,.03);add(j['foot'+s],boot,new THREE.SphereGeometry(.052,10,8),0,-.02,.12,0,0,0,1,.7,1.2);add(j['foot'+s],dark,new THREE.BoxGeometry(.108,.022,.27),0,-.055,.06);}
+  {const b=makeBoot(0x5a3a24,0x1a1410);b.scale.setScalar(.3);b.position.set(0,.075,.035);j['foot'+s].add(b);}}
  add.flush();
  // gear
  r.sword=makeSword();r.shield=makeShield();r.bow=makeBow();r.glider=makeGlider();r.glider.visible=false;r.root.add(r.glider);r.glider.position.y=2.02;

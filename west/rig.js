@@ -4,6 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {V,M,merge,cl,lerp,smooth,rng,rbox,cap,loft,ctex,normalFrom} from './util.js';
 import {makeHead} from '../js/head3d.js';
+import {kitPart} from '../js/body3d.js';
 // shared procedural materials: fabric weave for people, short-hair coat for horses, blued steel + walnut for guns
 let MATS=null;
 export function makeMats(){if(MATS)return MATS;const r=rng(31);
@@ -93,7 +94,7 @@ export function makeRig(o,mat){const root=new THREE.Group(),body=piv(root,0,0,0)
  for(const s of[-1,1]){const sh=piv(sp,s*.235,.43,0);const sc=o.coatLen?o.coat:o.shirt;
   mesh(sh,[LD([[.05,.07,.072],[-.03,.078,.08],[-.12,.066,.07],[-.24,.056,.06],[-.31,.054,.058]],sc,10)],mat);const el=piv(sh,0,-.3,0);
   mesh(el,[LD([[.02,.054,.058],[-.07,.058,.06],[-.18,.047,.05],[-.24,.044,.047]],o.coatLen?o.coat:o.shirt,10),LD([[-.2,.05,.053],[-.255,.048,.051]],o.coatLen?dk(o.coat,.8):o.shirt,10,{open:true}),
-   LD([[-.24,.032,.036],[-.26,.036,.04]],sk,8),RB(.07,.08,.032,0,-.3,.004,sk,.014),RB(.066,.055,.034,0,-.355,.012,sk,.012,.5),CP(.013,.035,s*-.04,-.275,.02,sk,.4,s*.5)],mat);r[s<0?'shR':'shL']=sh;r[s<0?'elR':'elL']=el;}
+   LD([[-.24,.032,.036],[-.26,.036,.04]],sk,8),[kitPart(s>0?'handL':'handR',sk),M(0,-.262,.0,0,0,0,.175,.175,.175)]],mat);r[s<0?'shR':'shL']=sh;r[s<0?'elR':'elL']=el;}
  r.handR=piv(r.elR,0,-.31,.0);r.handL=piv(r.elL,0,-.31,0);r.holster=piv(hips,-.21,-.06,.06);
  r.aim=piv(sp,-.16,.37,.1);r.aim.rotation.order='YXZ';r.held={};r.heldKey='';
  r.ph=0;r.die=0;r.tw=0;r.lean=0;r.hit=0;return r;}

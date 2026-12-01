@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {V,M,merge,cl,lerp,rbox,cap} from './util.js';
 import {makeHead} from '../js/head3d.js';
+import {kitPart} from '../js/body3d.js';
 import {gunMesh,pickaxeMesh,healMesh,nadeMesh,MUZZLE} from './items.js';
 
 export const OUTFITS=[
@@ -50,9 +51,9 @@ export function makeRig(o,mat){const root=new THREE.Group(),body=piv(root,0,0,0)
  const dk=new THREE.Color(o.bot).multiplyScalar(.55).getHex(),tdk=new THREE.Color(o.top).multiplyScalar(.72).getHex(),style=((o.hair>>4)+(o.top>>8))%3;
  mesh(hips,[RB(.38,.22,.25,0,0,0,o.bot,.07),RB(.41,.07,.27,0,.1,0,0x2a2a2a,.03),RB(.09,.07,.03,0,.1,.14,o.acc,.015),RB(.1,.12,.05,.15,-.02,-.13,dk,.02),RB(.1,.12,.05,-.15,-.02,-.13,dk,.02),RB(.09,.11,.07,-.19,0,.09,dk,.02),RB(.09,.11,.07,.19,0,.09,dk,.02),RB(.07,.16,.09,.22,-.12,-.02,0x2b2d30,.02)],mat);
  for(const s of[-1,1]){const th=piv(hips,s*.11,-.06,0);mesh(th,[CP(.095,.26,0,0,0,o.bot),RB(.06,.11,.12,s*.09,-.2,0,dk,.02)],mat);const kn=piv(th,0,-.42,0);
-  mesh(kn,[CP(.08,.25,0,.02,0,o.bot),SS(.085,0,0,.03,o.acc,1,.8,.7,10,8),RB(.17,.13,.31,0,-.41,.05,o.shoe,.05),RB(.18,.04,.32,0,-.47,.05,0x1a1a1a,.015),RB(.16,.06,.17,0,-.32,0,o.acc,.025)],mat);r[s<0?'thR':'thL']=th;r[s<0?'knR':'knL']=kn;}
+  mesh(kn,[CP(.08,.25,0,.02,0,o.bot),SS(.085,0,0,.03,o.acc,1,.8,.7,10,8),[kitPart('shoe',o.shoe),M(0,-.33,.04,0,0,0,.4,.34,.37)],[kitPart('sole',0x1a1a1a),M(0,-.33,.04,0,0,0,.42,.34,.38)],RB(.16,.06,.17,0,-.32,0,o.acc,.025)],mat);r[s<0?'thR':'thL']=th;r[s<0?'knR':'knL']=kn;}
  const sp=piv(hips,0,.08,0);r.spine=sp;
- mesh(sp,[RB(.44,.46,.27,0,.27,0,o.top,.1),RB(.48,.12,.29,0,.47,0,o.top,.06),RB(.4,.07,.26,0,.06,0,tdk,.03),RB(.02,.36,.02,0,.28,.14,tdk,.008),RB(.12,.1,.02,-.1,.33,.14,o.acc,.02),
+ mesh(sp,[[kitPart('torso',o.top),M(0,.03,0)],RB(.4,.07,.26,0,.06,0,tdk,.03),RB(.02,.36,.02,0,.28,.14,tdk,.008),RB(.12,.1,.02,-.1,.33,.14,o.acc,.02),
   RB(.32,.38,.17,0,.28,-.21,o.acc,.06),RB(.28,.12,.06,0,.17,-.31,new THREE.Color(o.acc).multiplyScalar(.75).getHex(),.03),RB(.05,.42,.03,-.12,.3,.14,0x2b2b2b,.012),RB(.05,.42,.03,.12,.3,.14,0x2b2b2b,.012),
   [new THREE.TorusGeometry(.1,.035,6,14),M(0,.53,0,Math.PI/2),tdk],RB(.34,.16,.05,0,.2,.15,0x2b2d30,.02),RB(.1,.11,.05,-.1,.2,.18,tdk,.02),RB(.1,.11,.05,.1,.2,.18,tdk,.02),RB(.05,.05,.03,-.17,.4,.15,o.acc,.012)],mat);
  const nk=piv(sp,0,.54,0);r.neck=nk;const hp=[CY(.07,.08,.1,0,.04,0,o.skin)];
@@ -64,7 +65,7 @@ export function makeRig(o,mat){const root=new THREE.Group(),body=piv(root,0,0,0)
  if(!HS&&r.head3.hair)r.head3.hair.scale.set(1.01,.8,1.01);
  r.head3.g.scale.setScalar(.215);r.head3.g.position.set(0,.25,.005);nk.add(r.head3.g);
  for(const s of[-1,1]){const sh=piv(sp,s*.28,.45,0);mesh(sh,[SS(.105,0,0,0,o.top,1,1,1,12,9),CP(.08,.2,0,-.02,0,o.top),[new THREE.CylinderGeometry(.085,.085,.05,10),M(0,-.27,0),tdk]],mat);const el=piv(sh,0,-.33,0);
-  mesh(el,[CP(.068,.18,0,.0,0,o.skin),RB(.15,.07,.15,0,-.04,0,o.acc,.03),SS(.075,0,-.31,.0,0x2b2b2b,1,1.1,.9,10,8),SS(.03,s*-.055,-.28,.04,0x2b2b2b,1,1,1,6,5)],mat);r[s<0?'shR':'shL']=sh;r[s<0?'elR':'elL']=el;}
+  mesh(el,[CP(.068,.18,0,.0,0,o.skin),RB(.15,.07,.15,0,-.04,0,o.acc,.03),[kitPart(s>0?'handL':'handR',0x2b2b2b),M(0,-.25,0,0,0,0,.27,.27,.27)]],mat);r[s<0?'shR':'shL']=sh;r[s<0?'elR':'elL']=el;}
  // held items: gun on an aim pivot at the right shoulder, pickaxe in right hand
  r.aim=piv(sp,-.17,.38,.12);r.aim.rotation.order='YXZ';r.handR=piv(r.elR,0,-.31,0);r.held=null;r.heldKey='';
  // glider
