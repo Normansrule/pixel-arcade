@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {addFace,blink} from '../js/face3d.js';
 import {makeHead} from '../js/head3d.js';
 import {makeHand,makeBoot,kitGeo} from '../js/body3d.js';
+import {springJoints,idleLife} from '../js/anim/loose.js';
 const V=THREE.Vector3,G=()=>new THREE.Group();
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,flatShading:!!o.flat});
 function mesh(geo,mat,parent,x=0,y=0,z=0,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;parent.add(m);return m;}
@@ -221,7 +222,14 @@ export function animate(r,st,dt){zero();blink(r,dt);if(r.head3)r.head3.update(dt
   T.armL[0]=s*AA;T.armR[0]=-s*AA;T.foreL[0]=-.25-run*.9*w;T.foreR[0]=-.25-run*.9*w;T.armL[2]=.12;T.armR[2]=-.12;
   T.spine[0]=lerpK(.04,.26,run)*w+(st.sprint?.12:0);T.hips[1]=s*.12*w;T.chest[1]=-s*.18*w;T.head[0]=-T.spine[0]*.6;
   hipY-=Math.abs(Math.sin(r.ph))*.05*w*(1+run)-(1-w)*0;
-  const br=Math.sin(t*1.7)*(1-w);T.chest[0]+=br*.025;T.armL[2]+=.04*(1-w)+br*.02;T.armR[2]-=.04*(1-w)+br*.02;T.head[1]=Math.sin(t*.4)*.25*(1-w)*(st.idleLook??1);
+  // walking: hips roll over the planted foot, the head bobs a beat behind; standing: breathing, weight shifts, drifting hands
+  T.hips[2]=c*.05*w;T.chest[2]=-c*.035*w;T.head[2]=c*.02*w;
+  const L=idleLife(t,r.seed??(r.seed=Math.random()*6)),iw=1-w,br=L.breath*iw;T.chest[0]+=br*.03;T.neck[0]-=br*.012;T.armL[2]+=.04*iw+br*.02+L.hand*.03*iw;T.armR[2]-=.04*iw+br*.02-L.sway*.03*iw;
+  T.foreL[0]-=Math.max(0,L.hand)*.12*iw;T.foreR[0]-=Math.max(0,L.sway)*.1*iw;
+  T.hips[2]+=L.shift*.045*iw;T.spine[2]-=L.shift*.03*iw;T.legL[2]-=L.shift*.045*iw;T.legR[2]-=L.shift*.045*iw;T.kneeL[0]+=Math.max(0,-L.shift)*.12*iw;T.kneeR[0]+=Math.max(0,L.shift)*.12*iw;hipY-=Math.abs(L.shift)*.012*iw;
+  T.head[1]=(Math.sin(t*.4)*.25+L.look*.15)*iw*(st.idleLook??1);T.head[0]+=L.look*.04*iw;
+  // lean into a change of speed: the body tips forward when speeding up, back when stopping
+  const acc=(sp-(r.lsp??sp))/Math.max(dt,1e-3);r.lsp=sp;r.acc=(r.acc||0)+(Math.max(-12,Math.min(12,acc))-(r.acc||0))*Math.min(1,dt*6);T.spine[0]+=r.acc*.012;
   if(st.crouch){hipY-=.25;T.spine[0]+=.35;T.legL[0]-=.55;T.legR[0]-=.55;T.kneeL[0]+=.9;T.kneeR[0]+=.9;T.footL[0]-=.35;T.footR[0]-=.35;}}
  else if(mode==='air'){const up=st.vy>0?1:0;T.legL[0]=-.7;T.kneeL[0]=1.1;T.legR[0]=.15+up*-.3;T.kneeR[0]=.5;T.armL[0]=-.4;T.armR[0]=-.2;T.armL[2]=.8;T.armR[2]=-.8;T.foreL[0]=T.foreR[0]=-.4;T.spine[0]=.1;
   const f=Math.sin(t*9)*.08*(1-up);T.armL[2]+=f;T.armR[2]-=f;}
@@ -243,7 +251,7 @@ export function animate(r,st,dt){zero();blink(r,dt);if(r.head3)r.head3.update(dt
  if(st.hurt>0){T.spine[0]-=.35*st.hurt;T.head[0]-=.3*st.hurt;}
  if(st.look!==undefined&&!st.aim)T.head[0]+=st.look*.4;
  // apply with smoothing
- const k=1-Math.exp(-dt*(st.snap?60:18));for(const n of JOINTS){const e=r.j[n].rotation,t=T[n];e.x+=(t[0]-e.x)*k;e.y+=(t[1]-e.y)*k;e.z+=(t[2]-e.z)*k;if(e.x!==e.x||e.y!==e.y||e.z!==e.z)e.set(0,0,0);}
+ springJoints(r.j,T,r.jv||(r.jv={}),JOINTS,st.snap?62:21,st.snap?.8:.62,dt);// springs: overshoot and settle, arms trail the body
  if(direct){if(direct.x!==undefined)r.j.hips.rotation.x=direct.x;if(direct.z!==undefined)r.j.hips.rotation.z=direct.z;}
  r.hy+=(hipY-r.hy)*Math.min(1,dt*(direct?40:14));r.j.hips.position.y=r.hy;
  // secondary motion: scarf/cape

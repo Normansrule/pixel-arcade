@@ -2,6 +2,10 @@
 // torsos, per-fighter silhouettes (hair, coats, capes, pads, staffs, gauntlets), ink outlines, a fighting-pose library and the
 // per-frame animator that reads the simulation state.
 import * as THREE from '../vendor/three.module.min.js';
+import {KIT} from '../js/chars3d/kit.js';
+import {geo} from '../js/head3d.js';
+import {kitGeo} from '../js/body3d.js';
+import {spring,wobble,idleLife} from '../js/anim/loose.js';
 const V=THREE.Vector3,lerp=(a,b,k)=>a+(b-a)*k,cl=(v,a,b)=>v<a?a:v>b?b:v;
 
 /* ---------- pose library (radians). sh fwd swing, ab arm out, el elbow, hp hip fwd, ha hip out, kn knee, lean, twist (torso), yaw (body), head, y (hip drop) ---------- */
@@ -169,20 +173,20 @@ export function makeRig(def,alt=0){const L=def.look,H=def.H,b=L.build,X=new Set(
  const neck=new THREE.Group();neck.position.y=torsoL*1.02;torso.add(neck);p(neck,cap(hr*.42,H*.035,10),col.skin,0,hr*.25,0);
  if(heavy)p(neck,sph(tw*.55,12,10).scale(1,.45,dep*.9),col.skin,0,0,0);
  const head=new THREE.Group();head.position.y=hr*1.15+H*.02;neck.add(head);
- p(head,sph(hr,20,16).scale(.9,1.06,.98),col.skin);p(head,sph(hr*.72,14,10).scale(1,.75,1),col.skin,0,-hr*.42,hr*.15);   // skull + jaw
+ const hk=hr*1.04,kitP=(g,c,o)=>{const m=p(head,g,c,0,0,0,o);m.scale.setScalar(hk);return m;};kitP(geo(KIT.head,'skin'),col.skin);   // Blender-sculpted head (js/chars3d/kit.js)
  const face={eyes:null,brows:[],blink:2+Math.random()*2,ey:1};
- const eg=new THREE.Group();eg.position.set(0,hr*.1,hr*.82);head.add(eg);const eyeC=L.hair==='hood'||L.hair==='crown'?col.glow:col.dark;
+ const eg=new THREE.Group();eg.position.set(0,KIT.meta.eyeL[1]*hk,KIT.meta.eyeL[2]*hk-hr*.02);head.add(eg);const eyeC=L.hair==='hood'||L.hair==='crown'?col.glow:col.dark;
  for(const s of[-1,1]){const e=p(eg,sph(hr*.13,10,8).scale(1.25,.6,.45),eyeC,s*hr*.36,0,0,{e:eyeC===col.glow?GL:null});const br=p(head,box(hr*.42,hr*.09,hr*.12),col.hair.clone().multiplyScalar(.7),s*hr*.36,hr*.3,hr*.84,{rz:s*-.12});face.brows.push(br);}
- face.eyes=eg;p(head,sph(hr*.14,8,6).scale(.8,1,1.1),col.skin.clone().multiplyScalar(.92),0,-hr*.12,hr*.94);  // nose
+ face.eyes=eg;
  const hairCap=(cov=.62)=>p(head,new THREE.SphereGeometry(hr*1.06,20,12,0,Math.PI*2,0,Math.PI*cov).scale(.92,1.04,1.02),col.hair,0,hr*.05,-hr*.04);
  const fx={scarfAnchor:null,staffTip:null,capeAnchor:null,tails:[],cape:null,orb:null};
  switch(L.hair){
   case 'spiky':hairCap(.5);for(let i=0;i<11;i++){const a=(i/10-.5)*2.6,c=p(head,new THREE.ConeGeometry(hr*.3,hr*1.2,6),i%3?col.hair:col.glow.clone().multiplyScalar(.7),Math.sin(a)*hr*.6,hr*.75+Math.cos(a)*hr*.15,-hr*.25,{rx:-1.1+Math.abs(a)*.1,rz:-a*.55,e:i%3?null:GD});}break;
   case 'mohawk':for(let i=0;i<7;i++){p(head,new THREE.ConeGeometry(hr*.22,hr*(1.1-Math.abs(i-2.5)*.08),4).scale(.35,1,1),col.hair,0,hr*.85-i*hr*.07,hr*.45-i*hr*.28,{rx:-.35-i*.18});}
    for(const s of[-1,1])p(head,sph(hr*.9,12,8,).scale(.25,.5,.8),col.hair.clone().multiplyScalar(.35),s*hr*.72,hr*.35,-hr*.1);break;
-  case 'ponytail':hairCap(.58);p(head,sph(hr*.55,12,10).scale(1.2,.5,1),col.hair,0,hr*.55,hr*.5);for(let i=0;i<6;i++)p(head,sph(hr*(.42-i*.04),10,8).scale(1,1.3,1),col.hair,0,hr*(.45-i*.38),-hr*(1.0+i*.12));
+  case 'ponytail':kitP(geo(KIT.hair.swept.m,'hair'),col.hair);kitP(geo(KIT.hair.swept.acc[0],'acc'),col.trim);
    for(const s of[-1,1])p(head,cap(hr*.18,hr*.9,8),col.hair,s*hr*.82,-hr*.25,hr*.2);gp(head,new THREE.TorusGeometry(hr*.3,hr*.06,6,14),0,hr*.62,-hr*.95,{rx:.4});break;
-  case 'crop':hairCap(.48);break;
+  case 'crop':kitP(geo(KIT.hair.crop.m,'hair'),col.hair);break;
   case 'hood':p(head,sph(hr*1.22,18,14).scale(.95,1.05,1.05),col.hair,0,hr*.1,-hr*.1);p(head,box(hr*1.6,hr*.8,hr*.4),col.top.clone().multiplyScalar(.7),0,-hr*.42,hr*.62);
    p(head,box(hr*1.5,hr*.12,hr*.3),col.dark,0,hr*.1,hr*.85);for(const s of[-1,1])p(eg,sph(hr*.11,8,6).scale(1.6,.5,.4),col.glow,s*hr*.34,0,hr*.1,{e:GL.clone().multiplyScalar(1.4)});break;
   case 'bald':p(head,sph(hr*1.01,16,10,0,Math.PI*2,0,Math.PI*.35),col.skin.clone().multiplyScalar(1.08),0,hr*.02,0);break;
@@ -202,7 +206,7 @@ export function makeRig(def,alt=0){const L=def.look,H=def.H,b=L.build,X=new Set(
   p(el,limb(foA-ar*.6,ar*(big?1.3:.95),ar*(big?1.4:1.05),ar*.68,.28),sleeve&&!X.has('gi')?col.top:col.skin);
   if(X.has('wraps'))p(el,cap(ar*1.02,foA*.35),col.glove,0,-foA*.78,0);
   if(big){metal(el,new THREE.CylinderGeometry(ar*1.7,ar*1.45,foA*.75,12),col.steel,0,-foA*.55,0);for(let k=0;k<3;k++)gp(el,new THREE.TorusGeometry(ar*1.65,ar*.12,6,14).rotateX(Math.PI/2),0,-foA*(.3+k*.2),0);metal(el,new THREE.BoxGeometry(ar*2.3,ar*2.4,ar*2.4),col.steel.clone().multiplyScalar(.8),0,-foA-ar*.3,ar*.1);gp(el,new THREE.BoxGeometry(ar*2.0,ar*.3,ar*2.45),0,-foA-ar*.6,ar*.1);}
-  else{const fs=H*(heavy?.04:.034);p(el,new THREE.BoxGeometry(fs*1.7,fs*1.9,fs*1.85),col.glove,0,-foA-fs*.1,fs*.1);p(el,sph(fs*.95,10,8).scale(1,1.05,1.1),col.glove,0,-foA-fs*.55,fs*.15);p(el,cap(fs*.42,fs*.7,6).rotateZ(Math.PI/2),col.glove.clone().multiplyScalar(.9),-s*fs*.8,-foA-fs*.05,fs*.55);}
+  else{const fs=H*(heavy?.04:.034);const f=p(el,kitGeo(s>0?'fistL':'fistR'),col.glove,0,-foA+fs*.75,fs*.05);f.scale.setScalar(fs*3.6);}// Blender-made fist
   if(X.has('armor')||X.has('pads'))metal(el,new THREE.CylinderGeometry(ar*1.45,ar*1.25,foA*.5,10),X.has('armor')?col.trim:col.steel,0,-foA*.6,0);
   if(X.has('pads')||X.has('armor')){metal(sh,sph(ar*(giant?2.1:1.85),14,10,0,Math.PI*2,0,Math.PI*.5).scale(1.1,.75,1),X.has('armor')?col.trim:col.steel,s*ar*.35,ar*.35,0,{rz:-s*.35});metal(sh,new THREE.TorusGeometry(ar*1.75,ar*.16,6,16).rotateX(Math.PI/2).scale(1.1,1,1),X.has('armor')?col.trim.clone().multiplyScalar(.7):col.steel.clone().multiplyScalar(.6),s*ar*.35,ar*.3,0,{rz:-s*.35});}
   if(X.has('armor')&&!big)for(let k=0;k<3;k++)metal(sh,new THREE.ConeGeometry(ar*.3,ar*1.3,4),col.trim,s*ar*(.6+k*.45),ar*1.5-k*ar*.15,-ar*(k-1)*.6,{rz:-s*.9});
@@ -235,11 +239,13 @@ export function makeRig(def,alt=0){const L=def.look,H=def.H,b=L.build,X=new Set(
  if(X.has('scarf')){fx.scarfAnchor=new THREE.Object3D();fx.scarfAnchor.position.set(0,-hr*.7,-hr*.6);head.add(fx.scarfAnchor);p(head,new THREE.TorusGeometry(hr*.78,hr*.28,8,18).rotateX(Math.PI/2),col.trim,0,-hr*.95,0);}
  if(X.has('headband'))fx.scarfAnchor=fx.scarfAnchor||null;
  for(const g of[hips,torso,neck,head,aL.sh,aL.el,aR.sh,aR.el,lL.hp,lL.kn,lR.hp,lR.kn])bake(g,mat,ink);
- const st={pose:{...POSES.stance},yaw:0,yspin:0,pitch:0,squash:0,squashV:0,lastSt:'',mv:'',smear:0,lie:0,roll:0,bob:Math.random()*6};
+ const st={pose:{...POSES.stance},vel:{},yaw:0,yspin:0,pitch:0,squash:0,squashV:0,lastSt:'',mv:'',smear:0,lie:0,roll:0,bob:Math.random()*6};
  const rig={root,mat,ink,fx,face,H,def,U,joints:{aL,aR,lL,lR,torso,head,neck,hips},state:st,inner,pitchG,body,yawG,cy,
   limbs:{hR:aR,hL:aL,fR:lR,fL:lL},
   limb(n){return n==='hR'?aR.tip:n==='hL'?aL.tip:n==='fL'?lL.tip:lR.tip;},
-  setPose(pz,k){const P=st.pose;for(const key in pz)P[key]=lerp(P[key],pz[key],k);},
+  // springs instead of plain smoothing: limbs overshoot and settle, elbows and head trail the hips (less stiff motion)
+  setPose(pz,k,dt){const P=st.pose,V=st.vel;if(!(dt>0)){for(const key in pz)P[key]=lerp(P[key],pz[key],k);return;}
+   const R=k>=1?70:-Math.log(1-k)/dt;for(const key in pz){const r=spring(P[key],V[key]||0,pz[key],R*1.15*(PSOFT[key[0]+key[1]]??1),.6,dt);P[key]=r[0];V[key]=r[1];}},
   apply(){const z=st.pose;inner.position.y=-cy+z.y*H*.45;torso.rotation.set(z.lean,z.twist,0);head.rotation.x=z.head;hips.rotation.y=z.yaw;
    aL.sh.rotation.set(-z.shL,0,z.abL);aR.sh.rotation.set(-z.shR,0,-z.abR);aL.el.rotation.x=-z.elL;aR.el.rotation.x=-z.elR;
    lL.hp.rotation.set(-z.hpL,0,z.haL);lR.hp.rotation.set(-z.hpR,0,-z.haR);lL.kn.rotation.x=z.knL;lR.kn.rotation.x=z.knR;},
@@ -252,6 +258,7 @@ function paint(g,c,e,r){g=g.index?g.toNonIndexed():g;const n=g.attributes.positi
 function flatten(parent,sub){sub.updateMatrix();for(const c of[...sub.children]){c.applyMatrix4(sub.matrix);parent.add(c);}parent.remove(sub);}
 
 /* ---------- per-frame animation from simulation state ---------- */
+const PSOFT={le:.85,tw:.85,he:.58,sh:.74,ab:.74,el:.6,ha:.9};
 const tmp=new V();
 function moveTarget(f,m,P){const mt=f.mt;
  if(m.seq){let pz=m.seq[0][1];for(const[fr,nm]of m.seq)if(mt>=fr)pz=nm;return P[pz]||P.stance;}
@@ -260,8 +267,13 @@ export function animate(rig,f,dt,time,ctx={}){const st=rig.state,H=rig.H,P=POSES
  if(f.st!==st.lastSt){if(f.st==='land')rig.squash(.18);if(f.st==='hit')rig.squash(.12);st.lastSt=f.st;}
  const bounce=f.def.bounce||0;
  switch(f.st){
-  case 'idle':case 'intro':{tgt=P.stance;const b=Math.sin(time*(bounce?7:2.4)+st.bob);tgt={...tgt,y:tgt.y+(bounce?Math.abs(b)*.045-.03:b*.012),shL:tgt.shL+b*.04,shR:tgt.shR-b*.03,head:tgt.head-b*.02};if(bounce===2){tgt={...tgt,yaw:tgt.yaw+Math.sin(time*3.2)*.35,hpL:tgt.hpL+Math.sin(time*3.2)*.3,hpR:tgt.hpR-Math.sin(time*3.2)*.3}}break;}
-  case 'walk':{const dir=f.inp.x>0?1:-1;st.ph=(st.ph||0)+dt*9*dir;const s=Math.sin(st.ph),c=Math.cos(st.ph);tgt={...P.stance,y:P.stance.y-Math.abs(c)*.03,hpL:P.stance.hpL+s*.28,hpR:P.stance.hpR-s*.28,knL:P.stance.knL+Math.max(0,c)*.5,knR:P.stance.knR+Math.max(0,-c)*.5};k=Math.min(1,dt*20);break;}
+  case 'idle':case 'intro':{const L=idleLife(time,st.bob),b=Math.sin(time*(bounce?7:2.4)+st.bob),T0=P.stance;
+   // breathing lifts the chest, the weight drifts from foot to foot, the guard hands never sit still
+   tgt={...T0,y:T0.y+(bounce?Math.abs(b)*.045-.03:b*.012-Math.abs(L.shift)*.015),lean:T0.lean-L.breath*.025,twist:T0.twist+L.sway*.08,yaw:T0.yaw+L.shift*.06,
+    head:T0.head-b*.02+L.look*.06,shL:T0.shL+b*.04+L.hand*.09,shR:T0.shR-b*.03-wobble(time,st.bob+5,1.3)*.1,elL:T0.elL+wobble(time,st.bob+9)*.12,elR:T0.elR+L.hand*.1,
+    abL:T0.abL+L.breath*.03,abR:T0.abR+L.breath*.03,hpL:T0.hpL+L.shift*.07,knL:T0.knL+Math.max(0,L.shift)*.12,hpR:T0.hpR-L.shift*.05,knR:T0.knR+Math.max(0,-L.shift)*.12};
+   if(bounce===2){tgt={...tgt,yaw:tgt.yaw+Math.sin(time*3.2)*.35,hpL:tgt.hpL+Math.sin(time*3.2)*.3,hpR:tgt.hpR-Math.sin(time*3.2)*.3}}break;}
+  case 'walk':{const dir=f.inp.x>0?1:-1;st.ph=(st.ph||0)+dt*9*dir;const s=Math.sin(st.ph),c=Math.cos(st.ph);tgt={...P.stance,y:P.stance.y-Math.abs(c)*.03,hpL:P.stance.hpL+s*.28,hpR:P.stance.hpR-s*.28,knL:P.stance.knL+Math.max(0,c)*.5,knR:P.stance.knR+Math.max(0,-c)*.5,twist:P.stance.twist-s*.1,shL:P.stance.shL-s*.1,shR:P.stance.shR+s*.1,head:P.stance.head+Math.abs(c)*.04,lean:P.stance.lean+.04*dir};k=Math.min(1,dt*20);break;}
   case 'crouch':case 'jsq':tgt=P.crouch;k=Math.min(1,dt*28);break;
   case 'land':tgt=f.lag>6?P.land:P.crouch;k=Math.min(1,dt*30);break;
   case 'jump':tgt=f.vy>0?P.jumpUp:P.jumpFall;break;
@@ -291,7 +303,7 @@ export function animate(rig,f,dt,time,ctx={}){const st=rig.state,H=rig.H,P=POSES
    if(m.parry&&f.inWin(m.parry))tgt={...P.parry,y:P.parry.y+Math.sin(time*30)*.01};
    break;}
  }
- rig.setPose(tgt,k);rig.apply();
+ rig.setPose(tgt,k,dt);rig.apply();
  // facing + spins
  const want=Math.atan2(f.fx,f.fz);let d=want-st.yaw;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;st.yaw+=d*Math.min(1,dt*(f.st==='atk'?30:16));
  st.yspin=yspinT?yspinT:st.yspin*(1-Math.min(1,dt*18));rig.yawG.rotation.y=st.yaw+st.yspin;

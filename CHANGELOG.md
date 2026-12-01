@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round40`)
 
+### Round 40, batch 3 (v121): looser, livelier characters and Tempest Fist kit heads
+Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged. The new motion is drawn on screen only, so online lockstep is untouched.
+- **Less stiff motion.** A new shared module, `js/anim/loose.js`, gives every 3D fighter and hero damped springs in place of plain smoothing. Limbs overshoot a little and settle, and the elbows, hands and head use softer springs than the hips, so they trail the body like real follow-through. Used in Wild Quest, Storm Royale, Dustwater, Tempest Fist and the platform brawler.
+- **Idle life.** Standing characters breathe, shift their weight from foot to foot, let their hands drift and glance around, each on their own rhythm. Walkers roll their hips over the planted foot, and the Wild Quest hero leans into speeding up and back when stopping. Fighters' guard hands never freeze in place, and walking fighters counter-twist their shoulders.
+- **Tempest Fist fighters.** Fighters use the Blender-sculpted head with repositioned eyes, kit crop and ponytail hair, and new Blender-made fists: a knuckle ridge, fingers rolled into the palm and a thumb clamped across them.
+- **Hands.** Hands are now AO-baked one at a time, so the left and right hands no longer shadow each other.
+- Desktop app 1.4.2.
+
 ### Round 40, batch 2 (v120): Blender-made hands, boots and torsos
 Controls, rules, time limits, results screens, CPU difficulty and online play are unchanged.
 - **Body kit made in Blender.** `tools/blender/bodykit.py` models hands (palm, four relaxed fingers, thumb), a boot with a separate sole, a low-top trainer and an athletic torso as Blender metaballs, so the parts fuse into one smooth surface. They are then decimated, AO-baked in Cycles and shipped as `js/chars3d/body.js`. `js/body3d.js` places them in any rig.

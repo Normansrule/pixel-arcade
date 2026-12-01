@@ -1,5 +1,6 @@
 // PLATFORM BRAWL — procedural fighter rigs: chunky toon proportions, ink outlines, expressive faces, pose library, squash & stretch, limb smears.
 import * as THREE from '../vendor/three.module.min.js';
+import {spring,wobble,idleLife} from '../js/anim/loose.js';
 const V=THREE.Vector3;
 const lerp=(a,b,k)=>a+(b-a)*k;
 
@@ -192,12 +193,13 @@ export function makeRig(def,alt=0){const L=def.look,K=alt?{...L,...L.alt}:L,H=de
   vertexShader:'varying vec3 vN,vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
   fragmentShader:'uniform vec3 uC;uniform float uA;varying vec3 vN,vV;void main(){float f=pow(1.-abs(dot(vN,vV)),2.);gl_FragColor=vec4(uC*(.16+f*1.4)*uA,1.);}'});
  const shield=new THREE.Mesh(new THREE.SphereGeometry(H*.64,28,18),shieldM);shield.position.y=H*.5;shield.visible=false;root.add(shield);
- const st={pose:{...POSES.idle},phase:0,yaw:0,flip:0,yspin:0,squash:0,squashV:0,fade:1,lastSt:'',djT:0,rollT:0,mv:'',mt:-1,smear:0,stretch:0};
+ const st={pose:{...POSES.idle},vel:{},seed:Math.random()*6,phase:0,yaw:0,flip:0,yspin:0,squash:0,squashV:0,fade:1,lastSt:'',djT:0,rollT:0,mv:'',mt:-1,smear:0,stretch:0};
  let glowV=1;
  const rig={root,mat,ink,fx,face,shield,H,def,rimU:U,joints:{aL,aR,lL,lR,torso,head,neck,hips},state:st,
   limbs:{hR:aR,hL:aL,fR:lR,fL:lL},
   limb(n){return n==='hR'?aR.tip:n==='hL'?aL.tip:n==='fL'?lL.tip:lR.tip;},
-  setPose(pz,k){const P=st.pose;for(const key in pz)P[key]=lerp(P[key],pz[key],k);},
+  setPose(pz,k,dt){const P=st.pose,V=st.vel;if(!(dt>0)){for(const key in pz)P[key]=lerp(P[key],pz[key],k);return;}
+   const R=k>=1?70:-Math.log(1-k)/dt;for(const key in pz){const r=spring(P[key],V[key]||0,pz[key],R*1.15*(PSOFT[key[0]+key[1]]??1),.58,dt);P[key]=r[0];V[key]=r[1];}},
   apply(){const pz=st.pose;inner.position.y=-cy+pz.y*H*.45;torso.rotation.set(pz.lean,pz.twist,0);head.rotation.x=pz.head;
    aL.sh.rotation.set(-pz.shL,0,pz.abL);aR.sh.rotation.set(-pz.shR,0,-pz.abR);aL.el.rotation.x=-pz.elL;aR.el.rotation.x=-pz.elR;
    lL.hp.rotation.set(-pz.hpL,0,.04);lR.hp.rotation.set(-pz.hpR,0,-.04);lL.kn.rotation.x=pz.knL;lR.kn.rotation.x=pz.knR;},
@@ -212,10 +214,14 @@ function mergeSimple(list){const P=[],N=[];for(let g of list){g=g.index?g.toNonI
 /* ---------- per-frame animation from simulation state ---------- */
 const tmp=new V();
 const HURT=new Set(['stun','tumble','held','down']);
+const PSOFT={le:.85,tw:.85,he:.58,sh:.72,ab:.72,el:.58,ha:.9};
 export function animate(rig,f,dt,time){const st=rig.state,H=rig.H,P=POSES;let tgt=P.idle,k=Math.min(1,dt*16),flipT=null,yspinT=0,lie=0;
  const sp=Math.abs(f.vx);if(f.st!==st.lastSt){if(f.st==='air'&&st.lastSt==='jsq')rig.squash(-.26);if(f.st==='stun'||f.st==='tumble')rig.squash(.22);st.lastSt=f.st;}
  switch(f.st){
-  case 'idle':case 'land':case 'sdrop':case 'revive':tgt=P.idle;if(f.st==='land'&&f.lag>6)tgt=P.crouch;break;
+  case 'idle':case 'land':case 'sdrop':case 'revive':{tgt=P.idle;if(f.st==='land'&&f.lag>6){tgt=P.crouch;break;}
+   const L=idleLife(time,st.seed),I=P.idle;// breathing, weight shift, restless hands
+   tgt={...I,y:I.y-Math.abs(L.shift)*.02+L.breath*.008,lean:I.lean-L.breath*.03,twist:I.twist+L.sway*.1,head:I.head+L.look*.08,shL:I.shL+L.hand*.12,shR:I.shR-wobble(time,st.seed+5,1.2)*.12,
+    elL:I.elL+wobble(time,st.seed+9)*.15,elR:I.elR+L.hand*.12,abL:I.abL+L.breath*.04,abR:I.abR+L.breath*.04,hpL:I.hpL+L.shift*.08,knL:I.knL+Math.max(0,L.shift)*.14,hpR:I.hpR-L.shift*.06,knR:I.knR+Math.max(0,-L.shift)*.14};break;}
   case 'walk':case 'run':{const run=f.st==='run';st.phase+=dt*(run?13:9)*Math.min(1.2,.4+sp/(run?f.def.run:f.def.walk)*.7);const s=Math.sin(st.phase),c=Math.cos(st.phase),A=run?1.0:.6;
    tgt={...P0,y:-.08+Math.abs(c)*.07*(run?1.4:1),lean:run?.45:.15,head:run?-.22:0,hpL:s*A+.15,hpR:-s*A+.15,knL:(c>0?c*1.4:.15)*A+.2,knR:(c<0?-c*1.4:.15)*A+.2,shL:-s*A*.9+.2,shR:s*A*.9+.2,elL:run?1.5:.6,elR:run?1.5:.6,abL:.12,abR:.12,twist:s*.18};k=Math.min(1,dt*22);break;}
   case 'crouch':case 'jsq':tgt=P.crouch;k=Math.min(1,dt*30);break;
@@ -255,7 +261,7 @@ export function animate(rig,f,dt,time){const st=rig.state,H=rig.H,P=POSES;let tg
  }
  if(f.st!=='atk'){st.mv='';st.mt=-1;}
  if(f.st==='idle'||f.st==='revive'){const b=Math.sin(time*2.6+f.slot)*.025;tgt={...tgt,y:tgt.y+b,shL:tgt.shL+b,shR:tgt.shR-b,head:tgt.head-b};}
- rig.setPose(tgt,k);rig.apply();
+ rig.setPose(tgt,k,dt);rig.apply();
  // limb smear: the striking limb stretches along itself for the active frames, then snaps back
  st.smear=Math.max(0,st.smear-dt*7);for(const n in rig.limbs){const L=rig.limbs[n],g=L.sh||L.hp;const on=f.st==='atk'&&f.move&&(f.move.lb||'hR')===n;const s=on?st.smear:0;g.scale.set(1-s*.12,1+s*.42,1-s*.12);}
  // facing / spins

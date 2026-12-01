@@ -4,6 +4,9 @@ import * as THREE from '../vendor/three.module.min.js';
 import {V,M,merge,cl,lerp,rbox,cap} from './util.js';
 import {makeHead} from '../js/head3d.js';
 import {kitPart} from '../js/body3d.js';
+import {spring,idleLife} from '../js/anim/loose.js';
+// spring a joint axis toward a target (overshoot and settle instead of a stiff ease); s scales the stiffness
+function J(o,ax,t,s,dt){const v=o.userData.sv||(o.userData.sv={x:0,y:0,z:0});const r=spring(o.rotation[ax],v[ax],t,17*s,.6,dt);o.rotation[ax]=r[0];v[ax]=r[1];}
 import {gunMesh,pickaxeMesh,healMesh,nadeMesh,MUZZLE} from './items.js';
 
 export const OUTFITS=[
@@ -95,7 +98,10 @@ export function animRig(r,st,dt,time){if(r.head3)r.head3.update(dt);const sm=1-M
   hipY=hy*.8;const dirS=fwdv<-.3?-1:1,s=Math.sin(r.ph)*dirS,c=Math.cos(r.ph);
   if(st.ground){thL=s*.75*run;thR=-s*.75*run;knL=Math.max(0,-c)*1.1*run+.05;knR=Math.max(0,c)*1.1*run+.05;lift=Math.abs(Math.sin(r.ph))*.06*run;spX=.12*run;}
   else{thL=-.5;thR=.35;knL=.9;knR=.3;if(st.vy<-2){thL=-.2;thR=.1;knL=knR=.5;}}
-  shLx=-s*.6*run;shRx=s*.6*run;elL=elR=-.3-.4*run;
+  shLx=-s*.6*run;shRx=s*.6*run;elL=elR=-.3-.4*run;bodyZ=c*.045*Math.min(1,run);
+  {const L=idleLife(time,r.seed??(r.seed=Math.random()*6)),iw=Math.max(0,1-run*2);// standing: breathing, weight shift, restless arms
+   spX+=L.breath*.03*iw;nkX+=L.look*.08*iw;spY+=L.sway*.12*iw;bodyZ+=L.shift*.035*iw;thL+=L.shift*.05*iw;thR-=L.shift*.05*iw;knL+=Math.max(0,-L.shift)*.15*iw;knR+=Math.max(0,L.shift)*.15*iw;
+   shLz+=(L.breath*.03+L.hand*.05)*iw;shRz-=(L.breath*.03+L.sway*.05)*iw;elL-=Math.max(0,L.hand)*.25*iw;elR-=Math.max(0,-L.hand)*.2*iw;}
   // upper body: weapon / tool poses
   const p=st.pitch||0;
   if(st.hold==='gun'){shRx=-1.35-p;shRz=.1;elR=-.75;shLx=-1.5-p;shLz=-.62;elL=-.5;spY=-.25;nkX=0;spX=-p*.25;}
@@ -113,9 +119,9 @@ export function animRig(r,st,dt,time){if(r.head3)r.head3.update(dt);const sm=1-M
   r.tw+=(hy-r.tw)*sm2;}
  // land squash
  r.sq=Math.max(0,r.sq-dt*4);const sq=Math.sin(r.sq*Math.PI)*.16;
- const R=r;R.thL.rotation.x=k(R.thL.rotation.x,-thL,sm);R.thR.rotation.x=k(R.thR.rotation.x,-thR,sm);R.knL.rotation.x=k(R.knL.rotation.x,knL,sm);R.knR.rotation.x=k(R.knR.rotation.x,knR,sm);
- R.shL.rotation.x=k(R.shL.rotation.x,shLx,sm);R.shR.rotation.x=k(R.shR.rotation.x,shRx,sm);R.shL.rotation.z=k(R.shL.rotation.z,shLz,sm);R.shR.rotation.z=k(R.shR.rotation.z,shRz,sm);
- R.elL.rotation.x=k(R.elL.rotation.x,elL,sm);R.elR.rotation.x=k(R.elR.rotation.x,elR,sm);R.spine.rotation.x=k(R.spine.rotation.x,spX,sm);R.spine.rotation.y=k(R.spine.rotation.y,spY-R.tw*.6,sm);R.neck.rotation.x=k(R.neck.rotation.x,nkX-(st.hold==='gun'?(st.pitch||0)*.4:0),sm);
+ const R=r;J(R.thL,'x',-thL,1,dt);J(R.thR,'x',-thR,1,dt);J(R.knL,'x',knL,0.95,dt);J(R.knR,'x',knR,0.95,dt);
+ J(R.shL,'x',shLx,0.75,dt);J(R.shR,'x',shRx,0.75,dt);J(R.shL,'z',shLz,0.75,dt);J(R.shR,'z',shRz,0.75,dt);
+ J(R.elL,'x',elL,0.6,dt);J(R.elR,'x',elR,0.6,dt);J(R.spine,'x',spX,0.85,dt);J(R.spine,'y',spY-R.tw*.6,0.85,dt);J(R.neck,'x',nkX-(st.hold==='gun'?(st.pitch||0)*.4:0),0.62,dt);
  R.hips.rotation.y=R.tw*.9;{const cy=-(R.hips.rotation.y+R.spine.rotation.y);R.aim.rotation.y=cy;R.neck.rotation.y=cy*.8;}R.aim.rotation.x=k(R.aim.rotation.x,-(st.pitch||0)-R.spine.rotation.x+(st.fire||0)*-.15,sm);
  R.body.rotation.x=k(R.body.rotation.x,bodyX,st.dead?1:sm2);R.body.rotation.z=k(R.body.rotation.z,bodyZ,sm);R.body.position.y=k(R.body.position.y,lift+(st.mode==='fall'?.9:0),sm);
  if(st.mode==='fall')R.body.position.z=k(R.body.position.z,-.6,sm);else R.body.position.z=k(R.body.position.z,0,sm);
