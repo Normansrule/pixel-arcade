@@ -18,7 +18,10 @@ const cl=(v,a,b)=>v<a?a:v>b?b:v;
 /* ================= arena variants =================
    STADIUM: the classic pitch. PINBALL PARK: six domed bumpers that pop the ball and shove cars away. STORM: a rain-soaked
    pitch with less tyre grip (longer slides) and a skiddier ball. ENV is read every step; setArena() swaps it at kickoff. */
-export const BUMPERS=[];export const ENV={kind:0,grip:14,ballFric:.32,ballDrag:.03};
+export const BUMPERS=[];export const ENV={kind:0,grip:14,ballFric:.32,ballDrag:.03,gm:1,bg:1,bdm:1,bhit:1,be:.6};
+/* match rules (menu GRAVITY and BALL): moon gravity for cars and ball; heavy ball (falls faster, harder to shoot, dead bounce)
+   or beach ball (floats, big drag, flies off the bumper, springy) */
+export function setRules(grav,ball){ENV.gm=grav?.42:1;ENV.bg=ball===1?1.25:ball===2?.5:1;ENV.bdm=ball===2?7:1;ENV.bhit=ball===1?.74:ball===2?1.28:1;ENV.be=ball===1?.42:ball===2?.82:.6;}
 export const BR=3.1,BH=2.6;// bumper radius and height (the top is domed)
 export function setArena(kind){ENV.kind=kind;BUMPERS.length=0;ENV.grip=kind===2?5.5:14;ENV.ballFric=kind===2?.2:.32;ENV.ballDrag=kind===2?.05:.03;
  if(kind===1)for(const[x,z]of[[-.45,-.3],[.45,-.3],[-.45,.3],[.45,.3],[-.7,0],[.7,0]])BUMPERS.push({x:x*W,z:z*L,hit:-9});}
@@ -70,13 +73,13 @@ export class Ball{constructor(){this.p=new V(0,RB,0);this.v=new V();this.w=new V
  copy(b){this.p.copy(b.p);this.v.copy(b.v);this.w.copy(b.w);return this;}}
 const bq=new Q(),bn=new V(),bs=new V(),br=new V(),bj=new V();
 export function stepBall(b,dt,onBounce){
- b.v.y-=G*dt;b.v.multiplyScalar(1-ENV.ballDrag*dt);const sp=b.v.length();if(sp>130)b.v.multiplyScalar(130/sp);const wl=b.w.length();if(wl>6)b.w.multiplyScalar(6/wl);
+ b.v.y-=G*ENV.gm*ENV.bg*dt;b.v.multiplyScalar(1-ENV.ballDrag*ENV.bdm*dt);const sp=b.v.length();if(sp>130)b.v.multiplyScalar(130/sp);const wl=b.w.length();if(wl>6)b.w.multiplyScalar(6/wl);
  b.p.addScaledVector(b.v,dt);
  for(let it=0;it<3;it++){query(b.p,C);if(C.d>=RB)break;bn.copy(C.n);b.p.addScaledVector(bn,RB-C.d);const vn=b.v.dot(bn);if(vn>=0)continue;
-  const e=vn<-3.5?.6:0;b.v.addScaledVector(bn,-vn*(1+e));
+  const e=vn<-3.5?ENV.be:0;b.v.addScaledVector(bn,-vn*(1+e));
   // friction couples spin and slide (solid sphere)
   bs.copy(b.v).addScaledVector(bn,-b.v.dot(bn));br.copy(bn).multiplyScalar(-RB);bj.crossVectors(b.w,br);bs.add(bj);const sl=bs.length();
-  if(sl>1e-4){const J=Math.min(sl*2/7,ENV.ballFric*((1+e)*-vn+G*dt*Math.max(0,bn.y)));bs.multiplyScalar(-J/sl);b.v.add(bs);bj.crossVectors(br,bs).multiplyScalar(5/(2*RB*RB));b.w.add(bj);}
+  if(sl>1e-4){const J=Math.min(sl*2/7,ENV.ballFric*((1+e)*-vn+G*ENV.gm*ENV.bg*dt*Math.max(0,bn.y)));bs.multiplyScalar(-J/sl);b.v.add(bs);bj.crossVectors(br,bs).multiplyScalar(5/(2*RB*RB));b.w.add(bj);}
   if(bn.y>.7&&-vn<4)b.v.multiplyScalar(1-.1*dt);
   if(C.bump>=0){const bb=BUMPERS[C.bump];bn.y=Math.max(bn.y,.25);bn.normalize();b.v.addScaledVector(bn,18);bb.hit=performance.now?performance.now():0;bb.n=(bb.n||0)+1;}
   if(onBounce&&-vn>7)onBounce(-vn,bn,b.p);}
@@ -154,7 +157,7 @@ export function stepCar(c,dt,ev){
    // grip: tyres kill sideways slide fast; powerslide lets the tail swing
    lv*=Math.exp(-(k.hb?1.5:ENV.grip)*dt);c.drift=Math.abs(lv);
    c.v.copy(cf).multiplyScalar(fv).addScaledVector(clf,lv);
-   cg.set(0,-G,0);cg.addScaledVector(n,-cg.dot(n));c.v.addScaledVector(cg,dt);
+   cg.set(0,-G*ENV.gm,0);cg.addScaledVector(n,-cg.dot(n));c.v.addScaledVector(cg,dt);
    c.p.addScaledVector(c.v,dt);
    const pr=probe(c,CAR.ride+.8),spd=c.v.length();
    if(pr.hits<2||(pr.n.y<.3&&spd<8&&pr.n.y>-.5)||(pr.n.y<=-.5&&spd<14)){// drove off an edge, or too slow to hold a wall / the ceiling
@@ -189,7 +192,7 @@ export function stepCar(c,dt,ev){
    const r=Math.min(1,dt*9);c.wl.x+=(tx-c.wl.x)*r;c.wl.y+=(ty-c.wl.y)*r;c.wl.z+=(tz-c.wl.z)*r;}
   const wl=c.wl.length();if(wl>1e-4){cq.setFromAxisAngle(cw.copy(c.wl).divideScalar(wl),wl*dt);c.q.multiply(cq).normalize();}
   if(c.boosting)c.v.addScaledVector(c.fwd(cf),SP.boostAcc*dt);
-  c.v.y-=G*dt;const sp=c.v.length();if(sp>SP.max+4)c.v.multiplyScalar((SP.max+4)/sp);
+  c.v.y-=G*ENV.gm*dt;const sp=c.v.length();if(sp>SP.max+4)c.v.multiplyScalar((SP.max+4)/sp);
   c.p.addScaledVector(c.v,dt);
   const pr=probe(c,CAR.ride+.35);c.up(cu);
   if(pr.hits>=(c.roofT>0?2:3)&&c.jumpT>.12&&cu.dot(pr.n)>.55&&c.v.dot(pr.n)<3&&!(pr.n.y<=-.5&&c.v.length()<14)){// land on the wheels
@@ -227,7 +230,7 @@ export function carBall(c,b,ev){
  let power=0;
  if(c.hitCD<=0){// extra "shot" impulse, aimed from the car's centre through the ball (flattened), so contact point steers the shot
   const dv=Math.min(124,hd.subVectors(c.v,b.v).length());c.fwd(cf);hd.subVectors(b.p,c.p);hd.y*=.35;hd.addScaledVector(cf,-.35*hd.dot(cf)).normalize();
-  power=dv*hitScale(dv)*(c.dodging>0?1.3:1)*(b.charge&&b.cteam===c.team?1.3:1);b.v.addScaledVector(hd,power);c.hitCD=.1;
+  power=dv*hitScale(dv)*(c.dodging>0?1.3:1)*(b.charge&&b.cteam===c.team?1.3:1);b.v.addScaledVector(hd,power*ENV.bhit);c.hitCD=.1;
   b.w.addScaledVector(cw.crossVectors(hn,vr).multiplyScalar(-.05),1);}
  const sp=b.v.length();if(sp>130)b.v.multiplyScalar(130/sp);
  ev&&ev('hit',c,-vn,cp,hn,power);return true;}

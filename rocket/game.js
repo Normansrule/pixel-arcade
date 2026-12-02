@@ -4,7 +4,7 @@ import {cinematic,bindQualityKey,quality} from '../js/fx3d.js';
 import * as PH from './physics.js';
 import {buildVariants} from './variants.js';
 import {W,L,GW,GH,GD,RB,CAR,SP} from './physics.js';
-import {TEAM,makeEnv,buildArena,buildPads,makeCar,makeBall,Particles,Trail,Shocks,Mirror} from './models.js';
+import {TEAM,makeEnv,buildArena,buildPads,makeCar,makeBall,ballSkin,Particles,Trail,Shocks,Mirror} from './models.js';
 import {DIFF,assignRoles,think} from './ai.js';
 import {Sound} from './sound.js';
 import {addRound,bestScore,saveBest} from '../js/kit3d/score.js';
@@ -34,7 +34,7 @@ const ball=new PH.Ball(),snd=new Sound();
 const mainCam=new THREE.PerspectiveCamera(60,1,.3,2400);mainCam.layers.enable(1);
 
 /* ================= game state ================= */
-let opt={size:2,humans:1,diff:1,len:3,oc:1,assist:1,arena:0};const saveOpt=stored('pxd_rocket_opt',opt);
+let opt={size:2,humans:1,diff:1,len:3,oc:1,assist:1,arena:0,grav:0,ball:0,boost:0};const saveOpt=stored('pxd_rocket_opt',opt);
 let app='menu',phase='countdown',cars=[],views=[],score=[0,0],clock=180,overtime=false,otT=0,cdT=3,goT=0,goalT=0,endT=0,time=0,acc=0,timeScale=1;
 let hideBall=false,kickTouched=false,kickT=0,goalInfo=null,rec=[],recTick=0,replay=null,bloomKick=0,hype=0,freeplay=false,attract=true,lastBeep=-1,lastClockSec=-1;
 let pred=[],preGoal=null,world=null,diff=DIFF[1],fpReset=0;
@@ -60,10 +60,10 @@ function setupViews(){const host=$('views');host.innerHTML='';views=[];const hum
 
 /* ================= match flow ================= */
 function start(o={}){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();Object.assign(opt,o);saveOpt();snd.init();
- freeplay=opt.size===0;attract=false;app='match';diff=DIFF[opt.diff];roster({humans:opt.humans,size:opt.size,freeplay});cars.forEach(c=>{c.inf=freeplay;c.assist=c.human>=0&&!!opt.assist;});
- PH.setArena(opt.arena|0);variants.apply(opt.arena|0);R.shadowMap.needsUpdate=true;score=[0,0];clock=MATCH();overtime=false;otT=0;rec=[];replay=null;pads.forEach(p=>p.t=0);setupViews();kickoff();
+ freeplay=opt.size===0;attract=false;app='match';diff=DIFF[opt.diff];roster({humans:opt.humans,size:opt.size,freeplay});cars.forEach(c=>{c.inf=freeplay||opt.boost===1;c.assist=c.human>=0&&!!opt.assist;});
+ PH.setArena(opt.arena|0);PH.setRules(opt.grav|0,opt.ball|0);ballSkin(ballG,opt.ball|0);variants.apply(opt.arena|0);R.shadowMap.needsUpdate=true;score=[0,0];clock=MATCH();overtime=false;otT=0;rec=[];replay=null;pads.forEach(p=>p.t=0);setupViews();kickoff();
  $('menu').hidden=true;$('keys').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('hud').hidden=false;document.body.classList.add('playing');$('feed').innerHTML='';$('board').style.visibility=freeplay?'hidden':'';}
-function toMenu(){PH.setArena(0);variants.apply(0);R.shadowMap.needsUpdate=true;app='menu';attract=true;freeplay=false;diff=DIFF[2];roster({attract:true});views=[];$('views').innerHTML='';kickoff();
+function toMenu(){PH.setArena(0);PH.setRules(0,0);ballSkin(ballG,0);variants.apply(0);R.shadowMap.needsUpdate=true;app='menu';attract=true;freeplay=false;diff=DIFF[2];roster({attract:true});views=[];$('views').innerHTML='';kickoff();
  $('menu').hidden=false;$('keys').hidden=false;$('over').hidden=true;$('pause').hidden=true;$('hud').hidden=true;$('bars').classList.remove('on');document.body.classList.remove('playing');}
 function kickoff(){ball.reset();heat={team:-1,n:0,t:-9};chargeT=0;hideBall=false;ballTrail.clear();timeScale=1;goalInfo=null;replay=null;$('replay').hidden=true;$('bars').classList.remove('on');
  const spots=PH.KICK.map((s,i)=>i).sort(()=>Math.random()-.5);
@@ -218,7 +218,7 @@ function visuals0(dt,live,vt){
   ballG.position.set(A.b[0]+(B.b[0]-A.b[0])*f,A.b[1]+(B.b[1]-A.b[1])*f,A.b[2]+(B.b[2]-A.b[2])*f);ballG.quaternion.copy(lerpQ(A.b,B.b,3));}
  const bv=!(hideBall&&live)&&!(replay&&replay.end>0&&!live);ballG.visible=bv;ballLight.visible=bv;ballLight.position.copy(ballG.position);
  ballTrail.push(ballG.position,bv&&(live?ball.v.length()>48||(ball.charge&&ball.v.length()>12):true)&&!(phase==='countdown'),dt);
- ballG.userData.halo.material.opacity=.55+Math.sin(vt*3)*.1;chargeVis(dt,bv,vt);markVis(bv);
+ ballG.userData.halo.material.opacity=(.55+Math.sin(vt*3)*.1)*(ballG.userData.skinH??1);chargeVis(dt,bv,vt);markVis(bv);
  parts.update(dt);shocks.update(dt);padVis(vt);if(arena.ads)arena.ads.offset.x=(vt*.012)%1;arena.time.value=vt;hype=Math.max(0,hype-dt*.25);arena.hype.value=hype;snd.hype&&snd.ac&&snd.hype(hype);
  for(const n of arena.nets){n.U.uT.value+=dt;}
  variants.update(dt,views[0]?views[0].cam:mainCam,flash,snd);flash.intensity*=Math.exp(-dt*3.2);bloomKick*=Math.exp(-dt*1.8);
@@ -239,7 +239,7 @@ function markVis(bv){const h=ballG.position.y-RB,a=bv?Math.min(1,Math.max(0,(h-1
 const BASE_EM=new THREE.Color(.8,.9,1),BASE_TR=ballTrail.col.clone(),BASE_BL=ballLight.color.clone(),ctmp=new THREE.Color();let chargeK=0;
 function chargeVis(dt,bv,vt){const on=!!ball.charge&&phase!=='replay';chargeK+=((on?1:0)-chargeK)*Math.min(1,dt*(on?6:2));const m=ballG.userData.mesh.material,team=ball.cteam>=0?ball.cteam:heat.team;
  const glow=team>=0?TEAM[team].glow:BASE_EM;const pulse=.75+.25*Math.sin(vt*14);
- m.emissive.copy(BASE_EM).lerp(ctmp.copy(glow).multiplyScalar(.9*pulse),chargeK);m.emissiveIntensity=1.1+chargeK*1.4;
+ m.emissive.copy(ballG.userData.skinE||BASE_EM).lerp(ctmp.copy(glow).multiplyScalar(.9*pulse),chargeK);m.emissiveIntensity=(ballG.userData.skinEI??1.1)+chargeK*1.4;
  ballG.userData.halo.material.color.copy(ctmp.setRGB(1,1,1).lerp(glow,chargeK*.8));ballG.userData.halo.scale.setScalar(RB*(5+chargeK*2.2*pulse));
  ballLight.color.copy(BASE_BL).lerp(ctmp.copy(glow).multiplyScalar(.4),chargeK);ballLight.intensity=30+chargeK*50;
  ballTrail.col.copy(BASE_TR).lerp(ctmp.copy(glow).multiplyScalar(.7),chargeK);
@@ -338,7 +338,7 @@ addEventListener('resize',()=>{fxFull&&(fxFull.w=0);fxSplit.forEach(f=>f&&(f.w=0
 
 /* ================= menu wiring ================= */
 const seg=pickers(opt);
-seg('o-mode','size');seg('o-pl','humans');seg('o-diff','diff');seg('o-len','len');seg('o-oc','oc');seg('o-as','assist');seg('o-ar','arena');
+seg('o-mode','size');seg('o-pl','humans');seg('o-diff','diff');seg('o-len','len');seg('o-oc','oc');seg('o-as','assist');seg('o-ar','arena');seg('o-gr','grav');seg('o-bl','ball');seg('o-bo','boost');
 $('go').onclick=()=>start();$('again').onclick=()=>start();$('omenu').onclick=toMenu;$('resume').onclick=()=>pause(false);$('quit').onclick=toMenu;
 postButton($('post'),'rocket3d',()=>{const a=lastAward||{};
  return[a.pts||0,`Game: Rocket Arena\nPoints: ${a.pts||0}\nResult: ${a.won?'win':'loss'} ${a.score||''}\nGoals: ${a.goals||0} · Saves: ${a.saves||0}\nMode: ${a.mode||''}${a.split?' split-screen':''} · CPU ${a.diff||''}`];});

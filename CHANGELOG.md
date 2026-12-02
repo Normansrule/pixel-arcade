@@ -4,6 +4,16 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round41`)
 
+### Round 41, batch 7 (v129): Rocket Arena match rules
+- **GRAVITY: MOON**: cars and ball weigh about 40% as much, so jumps go higher, aerials last longer and the ball hangs in the air.
+- **BALL: HEAVY or BEACH**:
+  - **Heavy:** a dark iron ball with glowing orange seams. It drops faster, takes harder hits to move and barely bounces.
+  - **Beach:** a striped beach ball that floats, slows down quickly in the air, springs off walls and flies further off your bumper.
+  - The CPU drivers' ball prediction uses the same physics, so they adapt to both.
+- **BOOST: UNLIMITED**: every car has endless boost in a normal match (before, this was only in freeplay).
+- These combine with the three arenas, so a Storm match with moon gravity and a beach ball now works too. Each setting was checked with headless 3-a-side CPU matches: no cars or ball escaping, glitching or getting stuck.
+- Desktop app 1.5.0.
+
 ### Round 41, batch 6 (v128): supplies in Dustwater and Long Shot, fireworks light the city
 - **Dustwater:** ammo crates, medicine kits and bandages sit at the edge of every outlaw camp and on the porch by the bounty board in town. Ammo crates top up revolver and rifle cartridges, and the medicine heals on top of the slow regeneration.
 - **Long Shot:** the sniper hide has an ammo case. When the rifle runs dry it is refilled after a 4-second dig through the kit, so a mission can no longer be lost to OUT OF AMMUNITION.

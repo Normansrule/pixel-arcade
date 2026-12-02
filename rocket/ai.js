@@ -1,6 +1,6 @@
 // ROCKET ARENA — CPU drivers: role rotation (attack / support / keeper), shots lined up at goal, boost runs, dodges, aerials.
 import * as THREE from '../vendor/three.module.min.js';
-import {W,L,GW,GH,RB,G,SP,CAR,query,mkQ,BUMPERS,BR} from './physics.js';
+import {W,L,GW,GH,RB,G,SP,CAR,query,mkQ,BUMPERS,BR,ENV} from './physics.js';
 const V=THREE.Vector3;const cl=(v,a,b)=>v<a?a:v>b?b:v;
 export const DIFF=[
  {n:'EASY',react:.38,noise:7,boost:.4,dodge:.15,jump:false,aerial:false,speed:.86,save:.45},
@@ -115,7 +115,7 @@ function aerial(c,k,w,dt){const A=c.ai.aer;A.t+=dt;const el=w.time-A.t0,pred=w.p
  if(A.t>2.6||(c.ground&&A.t>.4)||c.boost<=0&&A.t>.6)return false;
  // re-target the predicted ball each frame
  let best=null;for(let i=0;i<pred.n;i++){const p=pred[i];if(p.t<.15)continue;const tau=p.t;d.set(p.x-c.p.x,p.y-c.p.y,p.z-c.p.z);
-  const req=t1.copy(d).addScaledVector(c.v,-tau).multiplyScalar(2/(tau*tau));req.y+=G;const need=req.length();if(need<SP.boostAcc*1.05){best={p,tau,req:req.clone()};break;}}
+  const req=t1.copy(d).addScaledVector(c.v,-tau).multiplyScalar(2/(tau*tau));req.y+=G*ENV.gm;const need=req.length();if(need<SP.boostAcc*1.05){best={p,tau,req:req.clone()};break;}}
  if(!best)return A.t<.5;
  k.jump=A.t<.18||(A.t>.24&&A.t<.3);k.thr=0;k.steer=0;
  if(A.t<.24&&c.ground)return true;

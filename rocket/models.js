@@ -275,6 +275,16 @@ export function makeBall(){const tex=ctex(1024,512,(x,w,h)=>{x.fillStyle='#b8bcc
  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(128,128,(x)=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,.5)');g.addColorStop(.35,'rgba(200,220,255,.18)');g.addColorStop(1,'rgba(200,220,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);},{clamp:true}),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));halo.scale.set(RB*5,RB*5,1);
  const g=new THREE.Group();g.add(m);g.add(halo);g.userData={mesh:m,halo};return g;}
 
+/* ball skins for the BALL rule: 0 the stock glowing ball, 1 heavy iron, 2 striped beach ball. Textures are made once and swapped in place. */
+const SKINS={};
+export function ballSkin(g,kind){const m=g.userData.mesh.material;if(!SKINS[0])SKINS[0]={map:m.map,emissiveMap:m.emissiveMap,ei:m.emissiveIntensity,r:m.roughness,mt:m.metalness,e:m.emissive.clone(),h:1};
+ if(kind===1&&!SKINS[1])SKINS[1]={map:ctex(1024,512,(x,w,h)=>{const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#5a5e66');gr.addColorStop(.5,'#3a3d44');gr.addColorStop(1,'#25272c');x.fillStyle=gr;x.fillRect(0,0,w,h);for(let i=0;i<9000;i++){x.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${rnd(.08)})`;x.fillRect(rnd(w),rnd(h),2,2);}
+   x.fillStyle='#1a1c20';for(const y of[h*.25,h*.75])x.fillRect(0,y-7,w,14);x.fillStyle='#8a8e96';for(let j=0;j<2;j++)for(let i=0;i<24;i++){x.beginPath();x.arc(i*w/24+w/48,j?h*.75:h*.25,5,0,7);x.fill();}},{}),
+  emissiveMap:ctex(1024,512,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.fillStyle='#f63';x.fillRect(0,h/2-2,w,4);}),ei:.9,r:.55,mt:.85,e:new THREE.Color(1,.4,.15),h:.5};
+ if(kind===2&&!SKINS[2])SKINS[2]={map:ctex(1024,512,(x,w,h)=>{const C=['#ff4d4d','#ffffff','#ffd23f','#ffffff','#3aa0ff','#ffffff'];for(let i=0;i<6;i++){x.fillStyle=C[i];x.fillRect(i*w/6,0,w/6+1,h);}x.fillStyle='#fff';x.fillRect(0,0,w,h*.07);x.fillRect(0,h*.93,w,h*.07);for(let i=0;i<4000;i++){x.fillStyle=`rgba(0,0,0,${rnd(.03)})`;x.fillRect(rnd(w),rnd(h),2,2);}},{}),
+  emissiveMap:ctex(64,64,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);}),ei:0,r:.38,mt:0,e:new THREE.Color(0,0,0),h:.25};
+ const S=SKINS[kind]||SKINS[0];m.map=S.map;m.emissiveMap=S.emissiveMap;m.emissiveIntensity=S.ei;m.roughness=S.r;m.metalness=S.mt;m.emissive.copy(S.e);m.needsUpdate=true;g.userData.halo.material.opacity=S.h;g.userData.skinH=S.h;g.userData.skinE=kind?S.e:null;g.userData.skinEI=kind?S.ei:1.1;}
+
 /* ---------- particles (one draw call) ---------- */
 export class Particles{constructor(scene,n=4000){this.n=n;this.p=new Float32Array(n*3);this.v=new Float32Array(n*3);this.c=new Float32Array(n*3);this.oc=new Float32Array(n*3);this.s=new Float32Array(n);this.os=new Float32Array(n);this.life=new Float32Array(n);this.max=new Float32Array(n);this.g=new Float32Array(n);this.drag=new Float32Array(n);this.i=0;
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(this.p,3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('color',new THREE.BufferAttribute(this.c,3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('size',new THREE.BufferAttribute(this.s,1).setUsage(THREE.DynamicDrawUsage));

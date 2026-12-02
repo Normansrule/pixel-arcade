@@ -1,7 +1,7 @@
 {
   "name": "pixel-arcade-desktop",
   "productName": "Pixel Arcade",
-  "version": "1.4.9",
+  "version": "1.5.0",
   "description": "Pixel Arcade: 601 original games, 57 full-3D worlds and a game builder, as a desktop app.",
   "main": "main.js",
   "author": {
