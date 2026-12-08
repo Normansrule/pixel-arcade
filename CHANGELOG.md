@@ -4,6 +4,13 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round42`)
 
+### Round 42, batch 3 (v132): Rocket Arena glass ceiling, steadier upside-down camera, richer default backdrop
+
+- Rocket Arena: the roof is now a visible glass ceiling with the same hex grid as the walls, plus five soft light bars, so a car driving upside down sees the surface under its wheels instead of open sky.
+- Rocket Arena: when a car lands straight on the ceiling, the camera swings over the back to the new "up" instead of passing through zero, which used to point the view at the floor for a moment.
+- Cabinets: the default backdrop gains soft bokeh lights and a perspective floor, and every plain colour backdrop gets a fine seeded grain, so flat screens no longer look empty. Uses its own seeded random numbers, so online lockstep stays in sync.
+- Desktop app 1.5.3.
+
 ### Round 42, batch 2 (v131): more supplies, Laser Tag power orbs, Dungeon Brawl hall
 - **Space Defender:** spare ships and smart bombs float in the sky and stay put in the world as the camera scrolls; a spare ship comes within a second when you are on your last one. The pods' HELP label no longer slips off the screen edge.
 - **Scramble Run:** fuel cans (+30) and spare ships float through the course, never inside the terrain; a can is sent when fuel drops under 25%.

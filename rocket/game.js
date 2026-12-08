@@ -279,7 +279,8 @@ function camFor(v,dt){const c=v.car,cam=v.cam;let k=1-Math.exp(-dt*11),kl=1-Math
   tv.set(cp[0],cp[1],cp[2]);tv2.set(bp.x-tv.x,0,bp.z-tv.z);if(tv2.lengthSq()<1)tv2.set(0,0,goalInfo.side);tv2.normalize();want.copy(tv).addScaledVector(tv2,-13).add(new V(0,5.5,0));look.copy(tv).lerp(bp,.72);look.y+=1;cam.up.set(0,1,0);k=1-Math.exp(-dt*5);kl=1-Math.exp(-dt*7);v.fovT=64;}
  else if(c.demoT>0){want.copy(v.pos);look.copy(c.p);}
  else{// surface-aware rig: on a wall the horizon follows the wall and the camera stays on the arena side of the car
-  if(!v.upS)v.upS=new V(0,1,0);upT.set(0,1,0);if(c.ground&&c.n.y<.95)upT.lerp(c.n,THREE.MathUtils.smoothstep(.95-c.n.y,0,.35)).normalize();v.upS.lerp(upT,1-Math.exp(-dt*(c.ground?6:2.5))).normalize();const U=v.upS;
+  if(!v.upS)v.upS=new V(0,1,0);upT.set(0,1,0);if(c.ground&&c.n.y<.95)upT.lerp(c.n,THREE.MathUtils.smoothstep(.95-c.n.y,0,.35)).normalize();if(v.upS.dot(upT)<-.8){c.fwd(tv);v.upS.addScaledVector(tv,-.35).normalize();}// flipping straight onto the ceiling: swing over the back instead of through zero
+  v.upS.lerp(upT,1-Math.exp(-dt*(c.ground?6:2.5))).normalize();const U=v.upS;
   // car view: behind the car along its nose (flattened onto the surface)
   c.fwd(tv2);tv2.addScaledVector(U,-tv2.dot(U)*.75);if(!c.ground&&c.v.lengthSq()>100){tv.copy(c.v).normalize();tv.addScaledVector(U,-tv.dot(U)*.7);tv2.lerp(tv,.5);}tv2.normalize();
   want.copy(c.p).addScaledVector(tv2,-9.4).addScaledVector(U,3.1);look.copy(c.p).addScaledVector(tv2,5).addScaledVector(U,1.3);

@@ -111,6 +111,14 @@ export function buildArena(scene,mirror){const out={hype:{value:0},time:{value:0
  const gridM=new THREE.MeshBasicMaterial({map:hex,vertexColors:true,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
  const glassM=new THREE.MeshStandardMaterial({color:0x8090b0,transparent:true,opacity:.07,roughness:.05,metalness:.2,depthWrite:false,side:THREE.DoubleSide,envMapIntensity:1.4});
  const glass=new THREE.Mesh(glassG,glassM),grid=new THREE.Mesh(glassG,gridM);glass.renderOrder=2;grid.renderOrder=3;scene.add(glass,grid);
+ // glass ceiling: the flat roof inside the top quarter-pipes, so a car driving upside down sees the surface under its wheels
+ {const hw=W-RF,hl=L-RF,cr=Math.max(1,RC-RF),sh=new THREE.Shape();sh.moveTo(-hw+cr,-hl);sh.lineTo(hw-cr,-hl);sh.absarc(hw-cr,-hl+cr,cr,-Math.PI/2,0);sh.lineTo(hw,hl-cr);sh.absarc(hw-cr,hl-cr,cr,0,Math.PI/2);sh.lineTo(-hw+cr,hl);sh.absarc(-hw+cr,hl-cr,cr,Math.PI/2,Math.PI);sh.lineTo(-hw,-hl+cr);sh.absarc(-hw+cr,-hl+cr,cr,Math.PI,Math.PI*1.5);
+  const cg=new THREE.ShapeGeometry(sh,8);cg.rotateX(Math.PI/2);cg.translate(0,H-.02,0);const n=cg.attributes.position.count,col=new Float32Array(n*3),pp=cg.attributes.position;
+  for(let i=0;i<n;i++){const z=pp.getZ(i),c=gt(z).multiplyScalar(.2);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}cg.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const cgl=new THREE.Mesh(cg,glassM),cgr=new THREE.Mesh(cg,gridM);cgl.renderOrder=2;cgr.renderOrder=3;scene.add(cgl,cgr);
+  // light bars across the roof: a soft frame the eye can read when the arena is upside down
+  const barM=new THREE.MeshBasicMaterial({color:new THREE.Color(.5,.6,.85),transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+  for(const z of[-hl*.66,-hl*.33,0,hl*.33,hl*.66]){const b=new THREE.Mesh(new THREE.PlaneGeometry(hw*2-6,.5),barM);b.rotation.x=Math.PI/2;b.position.set(0,H-.05,z);b.renderOrder=3;scene.add(b);}}
  // glowing trims: top of the ramps + floor edge
  const trim=(prof,str)=>{const g=sweep(per,prof,(a,b,p,q)=>inMouth(a,b)&&q.y<=GH,(z)=>{const t=THREE.MathUtils.clamp(z/(L*.7),-1,1);const c=(t<0?TEAM[0].glow:TEAM[1].glow).clone().multiplyScalar(Math.abs(t)*.8+.2).add(new THREE.Color(.35,.35,.4).multiplyScalar(1-Math.abs(t)));return c.multiplyScalar(str);});
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false}));scene.add(m);return m;};
