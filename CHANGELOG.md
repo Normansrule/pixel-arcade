@@ -2,7 +2,23 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branch `round41`)
+## Unreleased (on branch `round42`)
+
+### Round 42, batch 1 (v130): supplies kit, Zombie Night ammo, Tunnel Run and Candy Rope graphics, tyre marks
+- **Field supplies for cabinets** (new shared kit in `js/gx.js`): floating crates for med kits, ammo, extra lives, EMP bombs, power-ups and fuel, with a glow, a bob and a blink before they vanish. When you are on your last life (or low on fuel), the right crate is sent within a second.
+  - **Robo Riot:** extra lives and rapid fire.
+  - **Maze Bots:** extra lives and an EMP that clears the room's robots; crates never land inside a wall.
+  - **Sky Fury:** spare planes and rapid fire drift down the sea.
+  - **Road Agent:** repair kits and twin guns ride the road.
+  - **Cave Raid:** fuel cans and spare ships float through the cave.
+- **Zombie Night:** the rifle now has ammunition (40 rounds, crates give +30) and an ammo crate is always on its way when you run low. Med kits (+35 health) and shotgun shells (5-pellet spread for 10 seconds) also drop. With an empty rifle, A is a shove that knocks close zombies back. The street is brighter, with pools of lamplight, and the zombies are bigger, with shirts, hands and faces you can read.
+- **Tunnel Run 3D:** the walls are armoured blast panels with neon rims, light bars, hazard stripes and rivets instead of flat pink blocks, a wall you have just passed fades instead of filling the screen, runway lights race along the tunnel's corners, and green repair cells in some gaps restore a shield.
+- **Candy Rope:** a sweet-shop kitchen (tiled wall, sunny window with a light shaft, jar shelf, striped awning, wooden counter) replaces the plain paper.
+- **Rocket Arena:** rear tyres leave dark marks on the pitch when you powerslide or brake hard; they fade over 7 seconds and clear at each kickoff.
+- **Site:** the intro's chapter rail has a soft dark backdrop so its labels stay readable when a cabinet slides behind them.
+- Desktop app 1.5.1.
+
+## Round 41 (on branch `round41`)
 
 ### Round 41, batch 7 (v129): Rocket Arena match rules
 - **GRAVITY: MOON**: cars and ball weigh about 40% as much, so jumps go higher, aerials last longer and the ball hangs in the air.

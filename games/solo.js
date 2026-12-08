@@ -115,12 +115,13 @@ A.add({id:'rhythm',name:'RHYTHM TAP',cat:'PUZZLE',how:'HIT THE ARROW WHEN IT REA
  return g;}});
 
 /* ---- SKY FURY ---- */
-A.add({id:'skyfury',name:'SKY FURY',cat:'CLASSICS',how:'FLY. A FIRES. SHOOT EVERYTHING.',make(){
+A.add({id:'skyfury',name:'SKY FURY',cat:'CLASSICS',how:'FLY. A FIRES. SHOOT EVERYTHING. GRAB REPAIR AND POWER CRATES.',make(){
  const g={over:null,score:0},fx=X.fx();let p={x:160,y:200},en=[],bl=[],eb=[],lives=3,inv=0,t=0,pw=0,bank=0;
+ const sup=X.supplies({area:[30,-14,290,-8],vy:.9,every:480,fx,life:900,kinds:{life:()=>{if(lives<5){lives++;return'+1 PLANE';}g.score+=100;return'+100';},power:()=>{pw=600;return'RAPID FIRE';}},need:()=>({life:lives<=1?'now':false})});
  g.update=()=>{t++;const k=A.in(0);p.x=cl(p.x+ax(k)*3,8,W-8);p.y=cl(p.y+ay(k)*2.5,30,H-10);bank+=(ax(k)-bank)*.2;if(inv>0)inv--;
   if(A.hit(0).a||A.in(0).a&&t%(pw?5:9)===0){bl.push({x:p.x-4,y:p.y-8});bl.push({x:p.x+4,y:p.y-8});S('shoot');}
   if(t%Math.max(18,50-(t/200|0))===0){const big=Math.random()<.15;en.push({x:rnd(W-40)+20,y:-10,vx:rnd(1.6)-.8,vy:big?.6:1.2+rnd(.8),hp:big?6:1,big,w:0,hit:0});}
-  bl.forEach(b=>b.y-=6);bl=bl.filter(b=>b.y>-10);
+  bl.forEach(b=>b.y-=6);bl=bl.filter(b=>b.y>-10);sup.update(p.x,p.y);
   for(const e of en){e.x+=e.vx;e.y+=e.vy;if(e.hit)e.hit--;if(e.x<10||e.x>W-10)e.vx*=-1;e.w++;if(e.w%(e.big?40:90)===0&&e.y>0){const d=Math.hypot(p.x-e.x,p.y-e.y);eb.push({x:e.x,y:e.y,vx:(p.x-e.x)/d*2,vy:(p.y-e.y)/d*2});}
    for(const b of bl)if(Math.abs(b.x-e.x)<(e.big?12:7)&&Math.abs(b.y-e.y)<(e.big?12:7)){b.y=-99;e.hp--;e.hit=4;fx.spark(b.x,b.y,'#fff0a0',3,1.5);if(e.hp<=0){g.score+=e.big?200:10;S(e.big?'boom':'hit');fx.spark(e.x,e.y,e.big?K.p:K.o,e.big?24:10,3);fx.debris(e.x,e.y,'#5a5a6a',e.big?10:4,2);fx.ring(e.x,e.y,'#ffd080',e.big?36:16);if(e.big){fx.pop(e.x,e.y-14,'+200',K.y);if(!pw){pw=600;S('win');fx.pop(p.x,p.y-24,'RAPID FIRE!',K.g);}}}}
    if(inv===0&&Math.abs(p.x-e.x)<(e.big?14:8)&&Math.abs(p.y-e.y)<(e.big?14:8)){e.hp=0;lives--;inv=90;S('boom');fx.flash(K.r,8);fx.spark(p.x,p.y,K.c,16,3);if(lives<=0)g.over='SHOT DOWN';}}
@@ -152,7 +153,7 @@ A.add({id:'skyfury',name:'SKY FURY',cat:'CLASSICS',how:'FLY. A FIRES. SHOOT EVER
   eb.forEach(b=>{X.glow(b.x,b.y,8,'#ff5020',.7);X.disc(b.x,b.y,2.6,'#ff7030');X.disc(b.x,b.y,1.4,'#fff0c0');});
   for(let i=0;i<5;i++){const yy=((i*120+sc*1.8)%480)-80,xx=(i*97+40)%W;cloud(xx,yy,1+(i%3)*.15,.6);}
   if(inv%8<5){if(A.gfx!=='off'){X.glow(p.x,p.y+12,9,'#ff8030',.7);X.glow(p.x,p.y+16,5,'#ffe080',.6);}else X.glow(p.x,p.y+11,6,'#ff8030',.6);plane(p.x,p.y,1.1,'#e8eef8','#3a90e8',1,bank);}
-  fx.draw();X.bar('SCORE '+g.score,'',pw>0?'RAPID FIRE '+Math.ceil(pw/60):'');for(let i=0;i<lives;i++)X.heart(W-10-i*11,8,1);};
+  sup.draw();fx.draw();X.bar('SCORE '+g.score,'',pw>0?'RAPID FIRE '+Math.ceil(pw/60):'');for(let i=0;i<lives;i++)X.heart(W-10-i*11,8,1);};
  return g;}});
 
 /* ---- WHACK BOTS ---- */

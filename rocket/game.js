@@ -30,6 +30,18 @@ const ballG=makeBall();scene.add(ballG);const ballLight=new THREE.PointLight(0xd
 const flash=new THREE.PointLight(0xffffff,0,140,1.2);scene.add(flash);
 const variants=buildVariants(scene,key,hemi);
 const parts=new Particles(scene,5000),shocks=new Shocks(scene),ballTrail=new Trail(scene,24,1.1,new THREE.Color(1.1,1.2,1.6));
+/* tyre marks: rear wheels lay dark rubber on the pitch while powersliding or braking hard; one instanced mesh, marks shrink away over 7 s */
+const skids=(()=>{const N=900,g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const m=new THREE.MeshBasicMaterial({color:0x0a0d08,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const im=new THREE.InstancedMesh(g,m,N);im.frustumCulled=false;im.renderOrder=1;scene.add(im);const age=new Float32Array(N).fill(99),M=new THREE.Matrix4(),Z=new THREE.Matrix4().makeScale(0,0,0),q=new THREE.Quaternion(),s=new V(),pv=new V(),fw=new V(),rt=new V(),up=new V(0,1,0);let n=0,acc=0;
+ for(let i=0;i<N;i++)im.setMatrixAt(i,Z);const last=new Map();
+ return{get count(){let k=0;for(let i=0;i<N;i++)if(age[i]<99)k++;return k;},clear(){age.fill(99);for(let i=0;i<N;i++)im.setMatrixAt(i,Z);im.instanceMatrix.needsUpdate=true;last.clear();},
+  update(dt,list){acc+=dt;let dirty=false;if(acc>.25){acc=0;for(let i=0;i<N;i++){if(age[i]>=99)continue;age[i]+=.25;if(age[i]>7){age[i]=99;im.setMatrixAt(i,Z);}else{im.getMatrixAt(i,M);M.decompose(pv,q,s);s.x=.32*(1-age[i]/7.5);M.compose(pv,q,s);im.setMatrixAt(i,M);}dirty=true;}}
+   for(const c of list){const k=c.ctrl||{},sp=c.v.length(),on=c.demoT<=0&&c.ground&&c.n.y>.97&&c.p.y<1.6&&sp>9&&(c.drift>5||(k.hb&&sp>14)||(k.thr<0&&c.v.dot(c.fwd(fw))>18));
+    for(const sx of[-1,1]){const key=c.id+':'+sx;c.fwd(fw);fw.y=0;fw.normalize();rt.crossVectors(fw,up);pv.copy(c.p).addScaledVector(fw,-1.18).addScaledVector(rt,sx*1.13);pv.y=.035;const lp=last.get(key);
+     if(!on){last.delete(key);continue;}if(lp&&lp.distanceTo(pv)<.55)continue;if(lp&&lp.distanceTo(pv)<3){s.subVectors(pv,lp);const l=s.length();q.setFromUnitVectors(new V(0,0,1),s.divideScalar(l));M.compose(tv3.addVectors(pv,lp).multiplyScalar(.5),q,s.set(.32,1,l+.06));im.setMatrixAt(n,M);age[n]=0;n=(n+1)%N;dirty=true;}
+     last.set(key,(lp||new V()).copy(pv));}}
+   if(dirty)im.instanceMatrix.needsUpdate=true;}};})();
+const tv3=new V();
 const ball=new PH.Ball(),snd=new Sound();
 const mainCam=new THREE.PerspectiveCamera(60,1,.3,2400);mainCam.layers.enable(1);
 
@@ -65,7 +77,7 @@ function start(o={}){if(document.activeElement&&document.activeElement.blur)docu
  $('menu').hidden=true;$('keys').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('hud').hidden=false;document.body.classList.add('playing');$('feed').innerHTML='';$('board').style.visibility=freeplay?'hidden':'';}
 function toMenu(){PH.setArena(0);PH.setRules(0,0);ballSkin(ballG,0);variants.apply(0);R.shadowMap.needsUpdate=true;app='menu';attract=true;freeplay=false;diff=DIFF[2];roster({attract:true});views=[];$('views').innerHTML='';kickoff();
  $('menu').hidden=false;$('keys').hidden=false;$('over').hidden=true;$('pause').hidden=true;$('hud').hidden=true;$('bars').classList.remove('on');document.body.classList.remove('playing');}
-function kickoff(){ball.reset();heat={team:-1,n:0,t:-9};chargeT=0;hideBall=false;ballTrail.clear();timeScale=1;goalInfo=null;replay=null;$('replay').hidden=true;$('bars').classList.remove('on');
+function kickoff(){ball.reset();skids.clear();heat={team:-1,n:0,t:-9};chargeT=0;hideBall=false;ballTrail.clear();timeScale=1;goalInfo=null;replay=null;$('replay').hidden=true;$('bars').classList.remove('on');
  const spots=PH.KICK.map((s,i)=>i).sort(()=>Math.random()-.5);
  for(const t of[0,1]){const team=cars.filter(c=>c.team===t),s=t?-1:1;team.forEach((c,i)=>{let[x,z]=PH.KICK[spots[i%5]];if(freeplay){x=t?0:0;z=-L*.45;}c.place(x*s,z*s,Math.atan2(-x*s,-z*s));c.boost=c.inf?100:33;c.demoT=0;c.kick=false;c.ai=null;c.mesh.visible=true;c.trail.clear();c.vp.copy(c.p);c.vv.set(0,0,0);});
   const taker=team.slice().sort((a,b)=>(a.p.x**2+a.p.z**2)-(b.p.x**2+b.p.z**2)||a.p.x*s-b.p.x*s)[0];if(taker)taker.kick=true;}
@@ -219,7 +231,7 @@ function visuals0(dt,live,vt){
  const bv=!(hideBall&&live)&&!(replay&&replay.end>0&&!live);ballG.visible=bv;ballLight.visible=bv;ballLight.position.copy(ballG.position);
  ballTrail.push(ballG.position,bv&&(live?ball.v.length()>48||(ball.charge&&ball.v.length()>12):true)&&!(phase==='countdown'),dt);
  ballG.userData.halo.material.opacity=(.55+Math.sin(vt*3)*.1)*(ballG.userData.skinH??1);chargeVis(dt,bv,vt);markVis(bv);
- parts.update(dt);shocks.update(dt);padVis(vt);if(arena.ads)arena.ads.offset.x=(vt*.012)%1;arena.time.value=vt;hype=Math.max(0,hype-dt*.25);arena.hype.value=hype;snd.hype&&snd.ac&&snd.hype(hype);
+ parts.update(dt);shocks.update(dt);if(live&&phase!=='end')skids.update(dt,cars);padVis(vt);if(arena.ads)arena.ads.offset.x=(vt*.012)%1;arena.time.value=vt;hype=Math.max(0,hype-dt*.25);arena.hype.value=hype;snd.hype&&snd.ac&&snd.hype(hype);
  for(const n of arena.nets){n.U.uT.value+=dt;}
  variants.update(dt,views[0]?views[0].cam:mainCam,flash,snd);flash.intensity*=Math.exp(-dt*3.2);bloomKick*=Math.exp(-dt*1.8);
  // engine audio
@@ -351,4 +363,4 @@ let last=performance.now();function loop(now){const dt=Math.max(0,Math.min(.05,(
 window.ROCKET={get state(){return app==='match'?phase:app;},get app(){return app;},get phase(){return phase;},step,render,start,toMenu,ball,get cars(){return cars;},get score(){return score;},pads,
  setClock(s){clock=s;},get clock(){return clock;},get overtime(){return overtime;},get replay(){return replay;},get goalInfo(){return goalInfo;},
  setIdle(team,on=true){cars.forEach(c=>{if(c.team===team)c.idle=on;});},skip(){edge.Enter=true;},keys,PH,scene,R,get views(){return views;},get time(){return time;},get rec(){return rec;},kickoff,pause,
- setQuality:applyQuality,charge(t){ball.charge=1;ball.cteam=t;chargeT=CHARGE_T;},clearTrails(){cars.forEach(c=>c.trail.clear());ballTrail.clear();},get stats(){return cars.map(c=>({name:c.name,team:c.team,...c.stats}));},parts,cam:()=>views[0]?views[0].cam:mainCam};
+ setQuality:applyQuality,get skids(){return skids.count;},charge(t){ball.charge=1;ball.cteam=t;chargeT=CHARGE_T;},clearTrails(){cars.forEach(c=>c.trail.clear());ballTrail.clear();},get stats(){return cars.map(c=>({name:c.name,team:c.team,...c.stats}));},parts,cam:()=>views[0]?views[0].cam:mainCam};

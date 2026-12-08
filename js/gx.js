@@ -90,6 +90,24 @@ const X={hx,lt,rgba,lg,rg,
   flash:(col,t)=>{fl=t||8;flc=col||'#ffffff';},
   draw:()=>{const c=A.c;for(const p of L){p.t--;const f=p.t/p.m;if(p.k===0){c.globalAlpha=Math.max(0,f);c.strokeStyle=p.c;c.lineWidth=1+2*f;c.beginPath();c.arc(p.x,p.y,Math.max(.5,p.r1*(1-f)+2),0,6.2832);c.stroke();}else if(p.k===1){p.x+=p.vx;p.y+=p.vy;p.vx*=.9;p.vy*=.9;c.globalAlpha=Math.max(0,f*1.4>1?1:f*1.4);c.strokeStyle=p.c;c.lineWidth=1.2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-p.vx*3,p.y-p.vy*3);c.stroke();}else if(p.k===3){p.x+=p.vx;p.y+=p.vy;p.vy+=.15;p.r+=.2;c.globalAlpha=Math.min(1,f*2);c.save();c.translate(p.x,p.y);c.rotate(p.r);c.fillStyle=p.c;c.fillRect(-p.s/2,-p.s/2,p.s,p.s);c.restore();}else{p.y-=.6;c.globalAlpha=Math.min(1,f*2);const hw=p.txt.length*2+2;A.text(p.txt,Math.max(hw,Math.min(W-hw,p.x)),Math.max(20,Math.min(H-8,p.y)),p.c,1,'c');}}c.globalAlpha=1;for(let i=L.length-1;i>=0;i--)if(L[i].t<=0)L.splice(i,1);if(L.length>300)L.splice(0,L.length-300);if(fl>0){c.globalAlpha=fl/16;c.fillStyle=flc;c.fillRect(0,0,W,H);c.globalAlpha=1;fl--;}},
   clear:()=>{L.length=0;fl=0;}};return o;},
+ /* field supplies for cabinets with health and weapons. o = {area:[x0,y0,x1,y1], kinds:{med:fn,ammo:fn,...} (fn(item) applies it and
+    returns the pop text), need:()=>({med:true}) asks for a kind to be sent soon ('now' sends it within a second), ok(x,y) rejects bad spots, area may be a function, every (frames between drops), vx/vy drift for scrolling games,
+    r pickup radius, fx}. update(px,py) collects; draw() paints the crates. Kinds drawn: med, ammo, life, bomb, power, fuel. */
+ supplies:o=>{const L=[],ks=Object.keys(o.kinds);let t=o.first||240,nt=0;const ar=o.area||[24,40,W-24,H-24];
+  const spawn=(k,x,y)=>{const a=typeof ar==='function'?ar():ar;let n=0;do{if(x===undefined||n){x=a[0]+Math.random()*(a[2]-a[0]);y=a[1]+Math.random()*(a[3]-a[1]);}n++;}while(o.ok&&!o.ok(x,y)&&n<20);L.push({k,x,y,t:o.life||720,ph:Math.random()*6});};
+  const COL={med:'#7dff9a',ammo:'#ffcf3f',life:'#ff6a8a',bomb:'#ff9a4a',power:'#9ad8ff',fuel:'#ffd060'};
+  return{L,spawn,update(px,py){const nd=o.need?o.need():{};if(--t<=0){t=(o.every||420)+(Math.random()*120|0);let k=ks[Math.random()*ks.length|0];for(const q of ks)if(nd[q]&&!L.some(i=>i.k===q)){k=q;break;}spawn(k);}
+    if(++nt>=60){nt=0;for(const q of ks)if(nd[q]==='now'&&!L.some(i=>i.k===q))spawn(q);}
+    for(const i of L){i.t--;if(o.vx)i.x+=typeof o.vx==='function'?o.vx():o.vx;if(o.vy)i.y+=typeof o.vy==='function'?o.vy():o.vy;if(px!==undefined&&Math.hypot(i.x-px,i.y-py)<(o.r||13)){i.t=-1;const txt=o.kinds[i.k](i);if(!A.silent)A.sfx('power');if(o.fx){o.fx.ring(i.x,i.y,COL[i.k]||'#fff',26,12);if(txt)o.fx.pop(i.x,i.y-12,txt,COL[i.k]||'#fff');}}}
+    for(let n=L.length-1;n>=0;n--){const i=L[n];if(i.t<=0||i.x<-30||i.x>W+30||i.y<-40||i.y>H+30)L.splice(n,1);}},
+   draw(){const c=A.c;for(const i of L){if(i.t<100&&i.t%10<5)continue;const x=i.x,y=i.y+Math.sin(A.t*.12+i.ph)*1.5,col=COL[i.k]||'#fff';X.shadow(x,i.y+8,9,3,.4);X.glow(x,y,18,col,.32+.12*Math.sin(A.t*.2+i.ph));
+    if(i.k==='med'){X.block(x-8,y-6,16,12,'#f2f2f6',2);c.fillStyle='#e03040';c.fillRect(x-1.6,y-4,3.2,8);c.fillRect(x-4,y-1.6,8,3.2);X.rr(x-3,y-8,6,2.5,1,'#9aa0b0');}
+    else if(i.k==='ammo'){X.block(x-8,y-6,16,11,'#5a6a34',2);c.fillStyle='#2e3818';c.fillRect(x-8,y-2,16,1.5);for(let q=0;q<3;q++){X.rr(x-5+q*3.5,y-10,2.2,5,1,'#e8b040');X.disc(x-3.9+q*3.5,y-10,1.1,'#ffe8a0');}}
+    else if(i.k==='life'){X.disc(x,y,8,X.rg(x-2,y-3,1,x,y,8,['#ffd0dc','#ff6a8a','#b02848']));X.heart(x,y,.9,'#ffffff');}
+    else if(i.k==='bomb'){X.disc(x,y+1,6.5,X.rg(x-2,y-1,1,x,y,7,['#7a7a8a','#2a2a34','#101016']));X.rr(x-1.5,y-8,3,3,1,'#c8a060');X.disc(x+1,y-9,1.5,A.t%8<4?'#ffe070':'#ff6030');}
+    else if(i.k==='fuel'){X.block(x-6,y-8,12,15,'#d04030',3);X.rr(x-2,y-10,4,3,1,'#888');if(y>8&&y<H-8&&x>6&&x<W-6)X.ot('F',x,y-3,'#fff0c0',1,'c');}
+    else{X.disc(x,y,7.5,X.rg(x-2,y-3,1,x,y,8,['#ffffff','#9ad8ff','#3a6ab0']));X.poly([[x+1.5,y-5.5],[x-3.5,y+.8],[x-.2,y+.8],[x-1.5,y+5.5],[x+3.5,y-.8],[x+.2,y-.8]],'#0a2040');}
+    A.ring(x,y,12+2*Math.sin(A.t*.15+i.ph),'rgba(255,255,255,.35)');}}};},
  /* squash/stretch helper: returns scale pair from a 0..1 impulse */
  sq:v=>[1+v*.35,1-v*.3]
 };
