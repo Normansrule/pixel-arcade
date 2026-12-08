@@ -4,6 +4,13 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round42`)
 
+### Round 42, batch 2 (v131): more supplies, Laser Tag power orbs, Dungeon Brawl hall
+- **Space Defender:** spare ships and smart bombs float in the sky and stay put in the world as the camera scrolls; a spare ship comes within a second when you are on your last one. The pods' HELP label no longer slips off the screen edge.
+- **Scramble Run:** fuel cans (+30) and spare ships float through the course, never inside the terrain; a can is sent when fuel drops under 25%.
+- **Laser Tag:** power orbs appear on the arena: SPREAD fans your next 3 shots three ways, SHIELD soaks one hit (shown as a ring). The CPU goes for orbs near it.
+- **Dungeon Brawl:** a worn red runner with gold trim down the hall, stone pillars, a drain grate and a puddle, plus flickering warm torch light on the floor.
+- Desktop app 1.5.2.
+
 ### Round 42, batch 1 (v130): supplies kit, Zombie Night ammo, Tunnel Run and Candy Rope graphics, tyre marks
 - **Field supplies for cabinets** (new shared kit in `js/gx.js`): floating crates for med kits, ammo, extra lives, EMP bombs, power-ups and fuel, with a glow, a bob and a blink before they vanish. When you are on your last life (or low on fuel), the right crate is sent within a second.
   - **Robo Riot:** extra lives and rapid fire.

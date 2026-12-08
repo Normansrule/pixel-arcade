@@ -321,10 +321,11 @@ A.add({id:'highrise',name:'HIGH RISE',cat:'CLASSICS',warm:120,how:'HOLD UP TO CL
 return g;}});
 
 /* ================= SCRAMBLE RUN ================= */
-A.add({id:'scramble',name:'SCRAMBLE RUN',cat:'CLASSICS',warm:120,how:'ARROWS FLY. HOLD A TO FIRE, B DROPS BOMBS. BOMB FUEL TANKS. BLOW UP THE BASE.',make(){
+A.add({id:'scramble',name:'SCRAMBLE RUN',cat:'CLASSICS',warm:120,how:'FLY. HOLD A TO FIRE, B BOMBS. BOMB FUEL TANKS, GRAB FUEL CANS. BLOW UP THE BASE.',make(){
  const g={over:null,score:0},ZL=1500,ZN=['HILLS','SAUCERS','METEORS','TOWERS','BASE'],ZC=[['#2f7a3a','#6ad05a'],['#8a5a2a','#e0a860'],['#4a4a6a','#a0a0c8'],['#2a2a48','#7a7ab8'],['#6a2a2a','#e05a5a']];
  const hs=n=>{const v=Math.sin(n*12.9898)*43758.5453;return v-Math.floor(v);};
  let wx=0,s={x:60,y:100},fuel=100,lives=3,inv=90,bl=[],bm=[],obj=[],air=[],loop=1,nextObj=260,msg='HILLS',mt=90,done=0,airT=0,lastZ=0;const ef=GX.fx();
+ const sup=GX.supplies({area:[W+6,40,W+10,200],vx:()=>-(1.5+loop*.25),every:540,life:700,fx:ef,ok:(x,y)=>y>cei(wx+x)+16&&y<gnd(wx+x)-16,kinds:{fuel:()=>{fuel=Math.min(100,fuel+30);return'+30 FUEL';},life:()=>{if(lives<5){lives++;return'+1 SHIP';}g.score+=100;return'+100';}},need:()=>({fuel:fuel<25?'now':false,life:lives<=1})});
  const zoneOf=w=>Math.floor(w/ZL)%5;
  const gz=(z,w)=>{if(z===0)return 192-22*Math.sin(w*.013)-12*Math.sin(w*.031+1);if(z===1)return 206-10*Math.sin(w*.02);if(z===2)return 212-6*Math.sin(w*.05);if(z===3){const b=Math.floor(w/32);return 214-(hs(b)<.55?24+hs(b+7)*70:0);}return 206;};
  const gnd=w=>{const z=zoneOf(w),f=w%ZL;let v=gz(z,w);if(f>ZL-80){const q=(f-(ZL-80))/80;v=v*(1-q)+gz((z+1)%5,w)*q;}return v;};
@@ -334,7 +335,7 @@ A.add({id:'scramble',name:'SCRAMBLE RUN',cat:'CLASSICS',warm:120,how:'ARROWS FLY
  g.update=()=>{if(mt)mt--;if(inv)inv--;if(done){done--;if(done===0)g.over='BASE DESTROYED! WIN';wx+=1;return;}
   const sp=1.5+loop*.25;wx+=sp;const z=zoneOf(wx+s.x);if(z!==lastZ){lastZ=z;msg=ZN[z];mt=80;S('blip');if(z===0){loop++;msg='LOOP '+loop;}}
   fuel-=.05+loop*.008;if(fuel<=0){fuel=0;crash();if(g.over)return;}
-  const k=A.in(0);s.x=cl(s.x+ax(k)*2.2,16,200);s.y+=ay(k)*2.2;const w=wx+s.x;s.y=cl(s.y,20,H-6);
+  const k=A.in(0);s.x=cl(s.x+ax(k)*2.2,16,200);s.y+=ay(k)*2.2;const w=wx+s.x;s.y=cl(s.y,20,H-6);sup.update(s.x,s.y);
   if(!inv&&(s.y>gnd(w)-4||s.y<cei(w)+4)){crash();if(g.over)return;}else if(inv){s.y=cl(s.y,cei(w)+6,gnd(w)-6);}
   if(A.fire(8)){bl.push({x:s.x+10,y:s.y});S('shoot');}if(A.hit(0).b&&bm.length<2){bm.push({x:s.x,y:s.y+5,vx:1.2,vy:.5});S('blip');}
   while(nextObj<wx+W+30){const oz=zoneOf(nextObj),r=Math.random();let kk=r<.5?'rock':r<.8?'fuel':'myst';if(oz===1||oz===2)kk=r<.5?'fuel':r<.75?'rock':'myst';
@@ -375,7 +376,7 @@ A.add({id:'scramble',name:'SCRAMBLE RUN',cat:'CLASSICS',warm:120,how:'ARROWS FLY
   bm.forEach(b=>{GX.orb(b.x,b.y,3,'#e8e8f0');GX.rr(b.x-1,b.y-6,2,3,1,K.r);});
   if(!(inv&&inv%8<4)){const x=s.x,y=s.y,fl=4+rnd(6);if(lo())GX.glow(x-10,y,10,'#ff9838',.6);GX.poly([[x-8,y-2.5],[x-12-fl,y],[x-8,y+2.5]],GX.lg(x-12-fl,0,x-8,0,['rgba(255,90,40,0)','#ffcf3f']));
    GX.poly([[x+14,y+1],[x-8,y-5],[x-5,y+1],[x-8,y+6]],GX.lg(0,y-5,0,y+6,['#ffffff','#c8d8f0','#6a7aa8']));GX.poly([[x-8,y-5],[x-3,y-10],[x,y-4]],'#4dabff');GX.poly([[x-7,y+5],[x-2,y+8],[x,y+3]],'#2a6ad8');GX.ell(x+3,y-2,4,1.8,GX.lg(x,y-4,x+6,y,['#e8f8ff','#4dabff']));}
-  ef.draw();hud('SCORE '+g.score,'','LIVES '+lives);GX.ot('FUEL',62,5,K.w,1);GX.meter(80,4,58,7,fuel/100,fuel<25?(A.t%20<10?'#ff4f6d':'#ffcf3f'):'#3dff8b');
+  sup.draw();ef.draw();hud('SCORE '+g.score,'','LIVES '+lives);GX.ot('FUEL',62,5,K.w,1);GX.meter(80,4,58,7,fuel/100,fuel<25?(A.t%20<10?'#ff4f6d':'#ffcf3f'):'#3dff8b');
   const zq=zoneOf(wx+s.x);for(let i=0;i<5;i++)GX.rr(150+i*24,4,22,7,2,i<zq?'#4a4a6a':i===zq?ZC[i][1]:'#1a1a2a');GX.rr(150+zq*24+((wx+s.x)%ZL)/ZL*22-1,2,2,11,1,K.w);if(mt)banner(msg,K.y,108);};
 return g;}});
 

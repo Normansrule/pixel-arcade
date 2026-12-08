@@ -3,9 +3,11 @@ const X=new Proxy({},{get:(_,k)=>A.gx[k]});
 const ax=k=>(k.r?1:0)-(k.l?1:0),ay=k=>(k.d?1:0)-(k.u?1:0);
 
 /* ---- SPACE DEFENDER ---- */
-A.add({id:'defender',name:'SPACE DEFENDER',cat:'CLASSICS',how:'FLY LEFT/RIGHT. A FIRES. B IS A SMART BOMB (3). SAVE THE PODS FROM THE LANDERS.',make(){
- const g={over:null,score:0},fx=X.fx();let p={x:100,y:120,d:1,vx:0},en=[],bl=[],pods=[],lives=3,inv=0,t=0,cam=0,bombs=3,bt=0;for(let i=0;i<6;i++)pods.push({x:rnd(1200),y:200,v:0});
- g.update=()=>{t++;const k=A.in(0);if(ax(k))p.d=ax(k);p.vx=(p.vx+ax(k)*.3)*.94;p.x+=p.vx;p.y=cl(p.y+ay(k)*2.5,30,200);if(inv>0)inv--;cam+=(p.x-160+p.d*60-cam)*.2;
+A.add({id:'defender',name:'SPACE DEFENDER',cat:'CLASSICS',how:'FLY LEFT/RIGHT. A FIRES. B IS A SMART BOMB. SAVE THE PODS. GRAB FLOATING SUPPLIES.',make(){
+ const g={over:null,score:0},fx=X.fx();let p={x:100,y:120,d:1,vx:0},en=[],bl=[],pods=[],lives=3,inv=0,t=0,cam=0,bombs=3,bt=0,cam0=0;
+ /* supplies float in screen space and slide with the camera, so they stay put in the world */
+ const sup=X.supplies({area:[40,40,280,180],vx:()=>-(cam-cam0),every:480,fx,kinds:{life:()=>{if(lives<5){lives++;return'+1 SHIP';}g.score+=100;return'+100';},bomb:()=>{if(bombs<5){bombs++;return'+1 SMART BOMB';}g.score+=100;return'+100';}},need:()=>({life:lives<=1?'now':false,bomb:bombs===0})});for(let i=0;i<6;i++)pods.push({x:rnd(1200),y:200,v:0});
+ g.update=()=>{t++;const k=A.in(0);if(ax(k))p.d=ax(k);p.vx=(p.vx+ax(k)*.3)*.94;p.x+=p.vx;p.y=cl(p.y+ay(k)*2.5,30,200);if(inv>0)inv--;cam0=cam;cam+=(p.x-160+p.d*60-cam)*.2;sup.update(p.x-cam,p.y);
   if(A.fire(6)){bl.push({x:p.x+p.d*10,y:p.y,vx:p.d*7+p.vx,t:40});S('shoot');}if(t===30||t%Math.max(30,90-(t/100|0))===0)en.push({x:p.x+(Math.random()<.5?-400:400),y:30+rnd(100),vx:0,vy:0,c:0});
   // smart bomb: every lander and mutant on screen goes, and any pod they carried drops home
   if(bt>0)bt--;if(A.hit(0).b&&bombs>0){bombs--;bt=24;S('boom');fx.flash('#ffffff',12);A.shake=8;for(const e of en)if(Math.abs(e.x-cam-160)<180){e.dead=1;g.score+=50;if(e.c){e.c.v=2;}fx.spark(e.x-cam,e.y,e.mut?'#ff6aff':'#7dff6a',10,3);}}
@@ -23,7 +25,7 @@ A.add({id:'defender',name:'SPACE DEFENDER',cat:'CLASSICS',how:'FLY LEFT/RIGHT. A
   // a far city on the horizon, its windows lit
   for(let i=0;i<26;i++){const bw=10+(i*37)%14,bh=14+(i*53)%30,x=((i*41-cam*.55)%560+560)%560-120;if(x>W||x+bw<0)continue;c.fillStyle='#1c1238';c.fillRect(x,208-bh,bw,bh);c.fillStyle='rgba(255,210,120,.55)';for(let wy=208-bh+3;wy<205;wy+=4)for(let wx=x+2;wx<x+bw-2;wx+=3)if(((wx*7+wy*13+i)|0)%5===0)c.fillRect(wx,wy,1,1.5);}
   X.vg(0,208,W,32,['#2a1a50','#120a28']);c.fillStyle='rgba(255,200,120,.6)';for(let i=0;i<40;i++){const x=((i*53-cam)%640+640)%640-160;if(x>-2&&x<W)c.fillRect(x,212+(i*7)%10,1.5,1.5);}
-  pods.forEach(q=>{const x=q.x-cam;if(x>-10&&x<W+10){X.glow(x,q.y-5,9,'#3dff8b',.35);X.rr(x-3.5,q.y-10,7,10,3,X.lg(0,q.y-10,0,q.y,['#c0ffd0','#3ddc84','#1a7a4a']));X.disc(x,q.y-12,2.6,'#f1c7a3');if(q.v===1&&A.t%10<5)X.ot('HELP',x,q.y-24,K.y,1,'c');}});
+  pods.forEach(q=>{const x=q.x-cam;if(x>-10&&x<W+10){X.glow(x,q.y-5,9,'#3dff8b',.35);X.rr(x-3.5,q.y-10,7,10,3,X.lg(0,q.y-10,0,q.y,['#c0ffd0','#3ddc84','#1a7a4a']));X.disc(x,q.y-12,2.6,'#f1c7a3');if(q.v===1&&A.t%10<5)X.ot('HELP',Math.max(10,Math.min(W-10,x)),q.y-24,K.y,1,'c');}});
   en.forEach(e=>{const x=e.x-cam;if(x<-20||x>W+20)return;if(e.mut){X.glow(x,e.y,13,'#ff4fd8',.4);X.ell(x,e.y,8,4,X.lg(0,e.y-4,0,e.y+4,['#ffc0f4','#d02ab0','#5a0a4a']));X.disc(x,e.y-2,3,'#ffe0ff');X.disc(x-3,e.y+1,1,'#fff');X.disc(x+3,e.y+1,1,'#fff');for(let i=0;i<4;i++)c.fillRect(x-6+i*4,e.y+3+((A.t>>2)+i)%2,1.2,3);return;}
    const tgp=!e.c&&pods.find(q=>q.v===0&&Math.abs(q.x-e.x)<14&&q.y-e.y<70);if(tgp||e.c){c.globalAlpha=.22+.1*Math.sin(A.t*.4);X.poly([[x-3,e.y+3],[x+3,e.y+3],[x+9,(e.c?e.c.y:tgp.y)+2],[x-9,(e.c?e.c.y:tgp.y)+2]],'#7dff9a');c.globalAlpha=1;}
    X.glow(x,e.y,12,'#7dff6a',.3);X.ell(x,e.y,9,3.5,X.lg(0,e.y-3,0,e.y+3,['#c8ffb0','#4ac040','#1a5a1a']));X.ell(x,e.y-3,4.5,3.5,'rgba(200,255,255,.8)');c.fillStyle='#1a3a1a';c.fillRect(x-7,e.y+2,1.2,4);c.fillRect(x+6,e.y+2,1.2,4);for(let i=-1;i<=1;i++)X.disc(x+i*4,e.y+.5,.9,(A.t>>2)%3===i+1?K.y:'#ff6060');if(e.c)X.stroke([[x,e.y+3],[x,e.y+8]],'rgba(120,255,160,.6)',2);});
@@ -31,7 +33,7 @@ A.add({id:'defender',name:'SPACE DEFENDER',cat:'CLASSICS',how:'FLY LEFT/RIGHT. A
   if(!g.tr)g.tr=[];g.tr.unshift([p.x,p.y,p.d]);if(g.tr.length>16)g.tr.pop();if(Math.abs(p.vx)>.6)g.tr.forEach((q,i)=>{if(i<2)return;c.globalAlpha=(1-i/16)*.5;X.rr(q[0]-cam-q[2]*10-1.5,q[1]-1,3,2,1,i<6?'#ffd080':'#ff6a3a');});c.globalAlpha=1;
   if(inv%8<5){const x=p.x-cam,d=p.d,y=p.y;if(Math.abs(p.vx)>.3){const fl=6+rnd(4)+Math.abs(p.vx)*2;X.glow(x-d*11,y,8,'#ff8030',.6);X.poly([[x-d*9,y-2],[x-d*(9+fl),y],[x-d*9,y+2]],'#ffb040');}
    X.poly([[x+d*13,y+1],[x-d*9,y-5],[x-d*6,y],[x-d*9,y+5]],X.lg(0,y-5,0,y+5,['#e8ffff','#4ad0e0','#1a6a8a']));X.poly([[x+d*2,y-2],[x+d*8,y],[x+d*2,y+1]],'#1a2a4a');X.poly([[x-d*4,y-3],[x-d*9,y-8],[x-d*7,y-3]],'#ff4f6d');}
-  fx.draw();X.bar('SCORE '+g.score,'PODS '+pods.length);for(let i=0;i<bombs;i++)X.disc(W-120-i*8,9,2.6,'#ffcf3f');if(bt>0){c.globalAlpha=bt/24;A.ring(160,120,(24-bt)*10,'#ffffff');c.globalAlpha=1;}for(let i=0;i<lives;i++)X.heart(W-74-i*11,8,1,K.c);
+  sup.draw();fx.draw();X.bar('SCORE '+g.score,'PODS '+pods.length);for(let i=0;i<bombs;i++)X.disc(W-120-i*8,9,2.6,'#ffcf3f');if(bt>0){c.globalAlpha=bt/24;A.ring(160,120,(24-bt)*10,'#ffffff');c.globalAlpha=1;}for(let i=0;i<lives;i++)X.heart(W-74-i*11,8,1,K.c);
   X.panel(98,222,124,12,K.c);pods.forEach(q=>{c.fillStyle='#3dff8b';c.fillRect(100+((q.x%1200+1200)%1200)/10,225,2,6);});en.forEach(e=>{c.fillStyle='#ff6060';c.fillRect(100+((e.x%1200+1200)%1200)/10,225,2,6);});c.fillStyle='#ffffff';c.fillRect(100+((p.x%1200+1200)%1200)/10,224,2,8);};
  return g;}});
 
