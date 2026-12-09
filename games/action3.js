@@ -990,20 +990,21 @@ A.add({id:'spellcaster',name:'SPELL CASTER',cat:'ACTION',mouse:1,time:420,how:'A
  const NM={F:'FIREBALL',FF:'INFERNO',FFF:'METEOR',I:'ICE SHARD',II:'BLIZZARD',III:'ABSOLUTE ZERO',L:'SPARK',LL:'CHAIN LIGHTNING',LLL:'THUNDERSTORM',E:'STONE',EE:'BOULDER',EEE:'EARTHQUAKE',FI:'STEAM BURST',FL:'PLASMA',EF:'MAGMA',IL:'SHATTER BOLT',EI:'GLACIER',EL:'SANDSTORM'};
  const nameOf=q=>{const s=q.slice().sort().join('');if(NM[s])return NM[s];const u=[...new Set(q)].sort().join('');if(u.length===3)return'PRISM NOVA';return'GREATER '+NM[u];};
  const MT={slime:{hp:10,sp:.35,c:'#6ad06a',aff:null,pt:50},imp:{hp:14,sp:.5,c:'#e04a2a',aff:'F',weak:'I',pt:80},yeti:{hp:22,sp:.3,c:'#d8f0ff',aff:'I',weak:'F',pt:100},golem:{hp:34,sp:.22,c:'#8a7a6a',aff:'E',weak:'L',pt:140},wisp:{hp:12,sp:.6,c:'#c0a0ff',aff:'L',weak:'E',pt:90,fly:1},lich:{hp:400,sp:.12,c:'#5a3a8a',aff:'F',pt:3000,boss:1}};
- let q=[],cd=0,mons=[],spells=[],fx2=[],hp=10,wave=0,between=90,t=0,fl=0,flc='#fff',hs=0,won=0,last='',lastT=0,aim={x:240,y:170},kills=0;
+ let q=[],cd=0,mons=[],spells=[],fx2=[],hp=10,wave=0,between=90,t=0,fl=0,flc='#fff',hs=0,won=0,last='',lastT=0,aim={x:240,y:170},kills=0,drops=[],emp=0;
+  // fallen monsters sometimes leave a heal potion (repairs the tower) or a power rune (next 3 casts hit twice as hard); both float home to the caster
  const spawnWave=()=>{wave++;const n=5+wave*2,pool=['slime','slime','imp'].concat(wave>=2?['yeti','wisp']:[],wave>=4?['golem','imp','yeti']:[],wave>=6?['golem','wisp']:[]);for(let i=0;i<n;i++){const k=pool[ri(pool.length)],M=MT[k];const hpS=1+wave*.18;mons.push({k,x:330+i*26+rnd(16),y:M.fly?100+rnd(60):150+rnd(GY-150),hp:M.hp*hpS,mh:M.hp*hpS,burn:0,slow:0,frz:0,stun:0,st:rnd(TAU),aff:M.aff,fl:0,atk:0});}
   if(wave===10)mons.push({k:'lich',x:340,y:170,hp:400,mh:400,burn:0,slow:0,frz:0,stun:0,st:0,aff:'F',fl:0,atk:0,sw:0});pop(wave===10?'THE LICH APPROACHES':'WAVE '+wave+'/10',160,80,wave===10?K.p:K.y);S('score');};
  const target=()=>{if(m.on)return{x:m.x,y:m.y};let b=null;for(const e of mons)if(e.x<318&&(!b||e.x<b.x))b=e;return b?{x:b.x,y:b.y-8}:{x:240,y:170};};
  const dmgE=(e,mult,cnt,spell)=>{const M=MT[e.k];let d=0;for(const el in cnt){if(!cnt[el])continue;let f=1;if(e.aff===el)f=.25;else if(M.weak===el||(e.k==='lich'&&{F:'I',I:'F',L:'E',E:'L'}[e.aff]===el))f=2.2;d+=cnt[el]*7*f*mult;if(f>1&&!spell.wk){spell.wk=1;pop('WEAK!',e.x,e.y-26,K.y);}if(f<1&&!spell.rs){spell.rs=1;pop('RESIST',e.x,e.y-26,K.gr);}}
   e.hp-=d;e.fl=5;if(cnt.F&&e.aff!=='F')e.burn=Math.max(e.burn,90*cnt.F);if(cnt.I&&e.aff!=='I'){e.slow=Math.max(e.slow,120);if(cnt.I>=2||e.slow&&cnt.I)e.frz=Math.max(e.frz,cnt.I*40);}if(cnt.E&&!MT[e.k].fly){e.x+=cnt.E*(e.k==='lich'?3:9);e.stun=Math.max(e.stun,cnt.E*15);}if(cnt.F&&cnt.I)e.burn+=30;};
  const impact=s=>{const n=s.q.length,cnt={F:0,I:0,L:0,E:0};s.q.forEach(c=>cnt[c]++);const rad=10+(n-1)*14+(cnt.E>=2?8:0);fx2.push({x:s.x,y:s.y,r:rad,t:20,c:EL[s.q[0]].c,q:s.q});S(n>=3?'boom':'hit');shk(2+n*2);if(n>=3)hs=3;
-  const hit=new Set();for(const e of mons)if(hyp(e.x-s.x,(e.y-8-s.y)*1.3)<rad+8){dmgE(e,1,cnt,s);hit.add(e);}
+  const hit=new Set(),mul=s.emp?2:1;for(const e of mons)if(hyp(e.x-s.x,(e.y-8-s.y)*1.3)<rad+8){dmgE(e,mul,cnt,s);hit.add(e);}
   if(cnt.L){let from={x:s.x,y:s.y},jumps=cnt.L*2;while(jumps-->0){let b=null,bd=80;for(const e of mons){if(hit.has(e))continue;const d=hyp(e.x-from.x,e.y-from.y);if(d<bd){bd=d;b=e;}}if(!b)break;hit.add(b);fx2.push({x:from.x,y:from.y,x2:b.x,y2:b.y-8,t:10,bolt:1});dmgE(b,.7,cnt,s);from={x:b.x,y:b.y-8};}}
   A.burst(s.x,s.y,EL[s.q[0]].c,8+n*6,1.6+n*.5);if(cnt.F&&cnt.E)fx2.push({x:s.x,y:Math.max(s.y,150),r:24,t:150,pool:1});};
  g.update=()=>{if(g.over)return;m.upd();if(hs){hs--;return;}t++;if(fl)fl--;if(cd)cd--;
   if(won){won--;if(won===0){g.score+=hp*300;g.over='VICTORY! THE TOWER STANDS';}return;}
   const h=A.hit(0);for(const c in EL)if(h[EL[c].k]&&q.length<3){q.push(c);S('blip');spark(BX-30,120,EL[c].c,6,1.5,10);}if(h.b&&q.length){q=[];S('blip');}
-  aim=target();if(h.a&&q.length&&!cd){const sx=BX-28,sy=118,a=atan2(aim.y-sy,aim.x-sx),v=6;spells.push({x:sx,y:sy,vx:cos(a)*v,vy:sin(a)*v,q:q.slice(),tx:aim.x,ty:aim.y});last=nameOf(q);lastT=70;cd=14+q.length*10;q=[];S('shoot');}
+  aim=target();if(h.a&&q.length&&!cd){const sx=BX-28,sy=118,a=atan2(aim.y-sy,aim.x-sx),v=6;spells.push({x:sx,y:sy,vx:cos(a)*v,vy:sin(a)*v,q:q.slice(),tx:aim.x,ty:aim.y,emp:emp>0});if(emp)emp--;last=nameOf(q);lastT=70;cd=14+q.length*10;q=[];S('shoot');}
   if(lastT)lastT--;
   for(const s of spells){s.x+=s.vx;s.y+=s.vy;let boom=hyp(s.x-s.tx,s.y-s.ty)<6||s.y>GY||s.x>W+10;if(!boom)for(const e of mons)if(hyp(e.x-s.x,e.y-8-s.y)<10){boom=true;break;}if(boom){s.d=1;impact(s);}if(t%2===0)A.fx.push({x:s.x,y:s.y,vx:0,vy:0,t:10,c:EL[s.q[s.q.length-1]].c,g:0});}spells=spells.filter(s=>!s.d);
   for(const f of fx2){f.t--;if(f.pool&&t%15===0)for(const e of mons)if(hyp(e.x-f.x,e.y-f.y)<f.r+6){e.hp-=2;e.fl=3;}}fx2=fx2.filter(f=>f.t>0);
@@ -1011,8 +1012,9 @@ A.add({id:'spellcaster',name:'SPELL CASTER',cat:'ACTION',mouse:1,time:420,how:'A
   for(const e of mons){if(e.fl)e.fl--;if(e.burn){e.burn--;if(e.burn%20===0){e.hp-=1.5;e.fl=2;}}if(e.slow)e.slow--;if(e.frz){e.frz--;continue;}if(e.stun){e.stun--;continue;}const M=MT[e.k];e.st+=.15;
    if(e.k==='lich'){e.sw++;if(e.sw%360===0){e.aff=['F','I','L','E'][(e.sw/360)%4];pop('SHIELD: '+EL[e.aff].n,e.x,e.y-50,EL[e.aff].c);}}
    if(e.x>BX+8)e.x-=M.sp*(e.slow?.5:1);else{e.atk++;if(e.atk%60===0){hp-=M.boss?2:1;fl=8;flc='#ff2040';shk(4);S('hit');if(hp<=0){g.over='THE TOWER FELL ON WAVE '+wave;S('lose');return;}}}
-   if(M.fly)e.y+=sin(e.st)*.6;if(e.hp<=0&&!e.dead){e.dead=1;kills++;g.score+=M.pt;A.burst(e.x,e.y-8,M.c,M.boss?50:12,M.boss?4:2);if(M.boss){shk(12);hs=10;}}}
-  mons=mons.filter(e=>!e.dead);};
+   if(M.fly)e.y+=sin(e.st)*.6;if(e.hp<=0&&!e.dead){e.dead=1;kills++;g.score+=M.pt;if(!M.boss&&(Math.random()<(hp<6?.16:.08)||kills%12===0))drops.push({x:e.x,y:e.y-10,k:hp<10&&Math.random()<.65?'hp':'rune',t:0});A.burst(e.x,e.y-8,M.c,M.boss?50:12,M.boss?4:2);if(M.boss){shk(12);hs=10;}}}
+  mons=mons.filter(e=>!e.dead);
+   for(const d of drops){d.t++;if(d.t<40)d.y-=.6;else{const a=atan2(112-d.y,(BX-28)-d.x),v=Math.min(4,(d.t-40)*.08);d.x+=cos(a)*v;d.y+=sin(a)*v;if(hyp(d.x-(BX-28),d.y-112)<8){d.got=1;S('win');if(d.k==='hp'){hp=Math.min(10,hp+1);pop('+1 TOWER',BX,90,K.g);}else{emp=3;pop('POWER RUNE: 3 EMPOWERED CASTS',160,60,K.p);}}}}drops=drops.filter(d=>!d.got);};
  const monD=e=>{const M=MT[e.k],x=e.x,y=e.y,w=e.fl?'#ffffff':M.c;GA(.3);R(x-7,GY-1,14,3,'#000000');GA1();
   if(e.k==='slime'){const sq=1+.15*sin(e.st);A.c.fillStyle=w;A.c.beginPath();A.c.ellipse(x,y-5,8*sq,7/sq,0,0,TAU);A.c.fill();R(x-4,y-8,2,2,'#103010');R(x+1,y-8,2,2,'#103010');}
   else if(e.k==='imp'){C(x,y-9,6,w);P([[x-5,y-14],[x-7,y-20],[x-2,y-15]],w,1);P([[x+5,y-14],[x+7,y-20],[x+2,y-15]],w,1);R(x-3,y-11,2,2,K.y);R(x+1,y-11,2,2,K.y);R(x-3,y-3,2,4,w);R(x+1,y-3,2,4,w);}
@@ -1046,6 +1048,8 @@ A.add({id:'spellcaster',name:'SPELL CASTER',cat:'ACTION',mouse:1,time:420,how:'A
   const sorted=mons.slice().sort((a,b)=>a.y-b.y);sorted.forEach(monD);
   for(const s of spells){glow(s.x,s.y,6+s.q.length*2,EL[s.q[0]].c,.4);C(s.x,s.y,2+s.q.length,EL[s.q[0]].c);if(s.q.length>1)C(s.x,s.y,1.5,EL[s.q[1]].c);}
   for(const f of fx2){if(f.bolt){GA(f.t/10);let px=f.x,py=f.y;for(let i=1;i<=5;i++){const nx=f.x+(f.x2-f.x)*i/5+(i<5?rnd(8)-4:0),ny=f.y+(f.y2-f.y)*i/5+(i<5?rnd(8)-4:0);L(px,py,nx,ny,'#fff8a0',2);px=nx;py=ny;}GA1();}else if(!f.pool){GA(f.t/20);A.ring(f.x,f.y,f.r*(1.3-f.t/40),f.c);C(f.x,f.y,f.r*(1-f.t/25)*.8,f.c);GA1();}}
+  for(const d of drops){const y=d.y+sin(t*.15+d.x)*1.2;if(d.k==='hp'){glow(d.x,y,10,'#ff5a7a',.4);C(d.x,y+1,4,'#e83a5a');R(d.x-1.5,y-5,3,3,'#c8c0b0');R(d.x-1,y-1,1.5,1.5,'#ffd0dc');}else{glow(d.x,y,11,'#c07aff',.45);P([[d.x,y-6],[d.x+4,y],[d.x,y+6],[d.x-4,y]],'#a060ff',1);P([[d.x,y-3],[d.x+2,y],[d.x,y+3],[d.x-2,y]],'#f0d8ff',1);}}
+  if(emp){glow(BX-28,118,18+sin(t*.3)*3,'#c07aff',.35);T('EMPOWERED x'+emp,54,100,K.p,1,'c');}
   if(!m.on&&mons.length){A.ring(aim.x,aim.y,6+sin(t*.2),'#ffffff');}if(fl){GA(fl/20);R(0,0,W,H,flc);GA1();}m.draw('#ffffff');
   R(0,0,W,18,'rgba(0,0,0,.5)');T('TOWER',6,6,K.gr,1);bar(30,5,60,7,hp/10,hp<4?K.r:K.g);T('WAVE '+Math.max(1,wave)+'/10',160,6,K.w,1,'c');T('SCORE '+g.score,W-6,6,K.y,1,'r');
   R(60,H-30,200,26,'rgba(0,0,0,.55)');A.box(60,H-30,200,26,'#5a4a8a');for(let i=0;i<3;i++){const c=q[i];R(68+i*16,H-24,12,12,c?EL[c].c:'#2a2440');if(c)T(EL[c].n[0],74+i*16,H-21,'#000000',1,'c');}

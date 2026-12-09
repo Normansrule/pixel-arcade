@@ -4,6 +4,13 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round42`)
 
+### Round 42, batch 5 (v134): Fjord Race scenery and rowing rhythm, Tide Pool beach and golden shells, Spell Caster drops
+
+- Fjord Race: snow-capped peaks, a waterfall, pine shoreline, sun glare and mountain reflections. Each lane's water now scrolls with its boat, with distance buoys, carved rune stones at the finish, bow wakes that grow with speed and oar splashes. New rowing rhythm: four steady strokes in a row put the crew IN SYNC for a higher top speed (lost if you double-tap or stop).
+- Tide Pool: a real beach with surf on the horizon, foam line, grainy sand, shells, footprints, driftwood, a striped umbrella and towel, and rock pools ringed with shaded boulders, barnacles and weed, plus sun sparkles on the water. Golden shells now appear in the pools: scoop one to push the tide back.
+- Spell Caster: fallen monsters sometimes leave a heal potion (repairs the tower) or a power rune (the next three spells hit twice as hard). Drops float home to the caster on their own.
+- Desktop app 1.5.5.
+
 ### Round 42, batch 4 (v133): Run N Gun desert and supply drops, sharper 3D mazes, Archer Tower valley, more pickups
 
 - Run N Gun: dusk desert with banded mesas, rolling dunes, drifting clouds, adobe ruins, sandbag walls and ground shadows. Parachute supply crates now drop in: ammo for the heavy or spread gun (sent straight away when a special gun runs dry), extra lives and grenades.
