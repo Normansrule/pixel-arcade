@@ -4,6 +4,15 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round42`)
 
+### Round 42, batch 4 (v133): Run N Gun desert and supply drops, sharper 3D mazes, Archer Tower valley, more pickups
+
+- Run N Gun: dusk desert with banded mesas, rolling dunes, drifting clouds, adobe ruins, sandbag walls and ground shadows. Parachute supply crates now drop in: ammo for the heavy or spread gun (sent straight away when a special gun runs dry), extra lives and grenades.
+- Strike Zone 3D: twice as many wall columns in HD and 128 px wall textures, so close-up walls are sharp. Med packs now appear in the maze (sooner when health is low) and show on the radar.
+- Dungeon 3D: the same sharper walls, plus finer moss on the stone.
+- Archer Tower: a dusk valley with mountain ridges, a lit enemy keep with waving banners, pine line, dirt road and grass; a shaded stone tower with a glowing door, torch and banner. Supply balloons float over during waves: shoot one for a tower repair or a spell of fire arrows.
+- Bullet Hell: big fairies drop a bomb, and blue fairies sometimes drop a 1UP while you have fewer than four lives.
+- Desktop app 1.5.4.
+
 ### Round 42, batch 3 (v132): Rocket Arena glass ceiling, steadier upside-down camera, richer default backdrop
 
 - Rocket Arena: the roof is now a visible glass ceiling with the same hex grid as the walls, plus five soft light bars, so a car driving upside down sees the surface under its wheels instead of open sky.
