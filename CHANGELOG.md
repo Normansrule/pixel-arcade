@@ -4,6 +4,12 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round43`)
 
+### Round 43, batch 3 (v137): Nightfall faces and bodies, Silent Contract guard loot
+
+- Nightfall: every survivor and zombie now has the Blender-sculpted head (brow, cheekbones, nose, jaw, ears) instead of a ball with boxes, a sculpted torso with chest and shoulder blades instead of a squashed sphere, and baked shading on all Blender parts. Zombies keep a heavier brow, sunken glowing eyes and a hanging jaw.
+- Silent Contract: downed or subdued guards drop a pistol clip (12 rounds) and often a first-aid pouch (+40 health, more often on the easy contract), so a loud plan no longer runs dry. Dropped items clear when the contract restarts.
+- Desktop app 1.5.8.
+
 ### Round 43, batch 2 (v136): Blender character pass, sculpted arms and legs
 
 - New Blender limb kit (tools/blender/limbkit.py, js/chars3d/limbs.js): upper arms, forearms, thighs and shins sculpted with deltoids, biceps, forearm swell, the teardrop above the knee, kneecaps and calves, plus cloth versions (sleeves, trousers and lower legs with folds and cuffs). Every part is lofted, smoothed and ambient-occlusion baked in Blender, then packed for the browser.

@@ -2,6 +2,9 @@
 // vertex-coloured outfits, ember eyes, hit flash, moonlight rim and an ash-dissolve shader for deaths.
 import * as THREE from '../vendor/three.module.min.js';
 import {limbGeo} from '../js/body3d.js';
+import {KIT} from '../js/chars3d/kit.js';
+import {BODY} from '../js/chars3d/body.js';
+import {geo as kitGeo} from '../js/head3d.js';
 const V=THREE.Vector3,C=THREE.Color;
 
 const BONES=[['root',null,0,0,0],['hips','root',0,.95,0],['spine','hips',0,.12,0],['chest','spine',0,.2,0],['neck','chest',0,.28,0],['head','neck',0,.08,0],['jaw','head',0,.05,.02],
@@ -40,19 +43,21 @@ export function buildHumanoid(o){const bones={},list=[];for(const[n,p,x,y,z]of B
  // torso
  P('hips',box(.34*bulk,.2,.21*bulk),o.pants,0,0,-.02,0);
  P('spine',cap(.14,.1),o.overall?o.pants:o.shirt,0,0,.08,0,0,0,0,1.15*bulk,1,.82*bulk);
- P('chest',sph(.25,14,10),o.shirt,0,0,.12,0,0,0,0,1.0*bulk,.75,.58*bulk);
- for(const s of[-1,1])P('chest',sph(.085,10,8),o.shirt,0,s*.2*bulk,.2,0);
+ // Blender-sculpted torso (chest, shoulder blades, waist) instead of a squashed ball
+ P('chest',kitGeo(BODY.torso,'acc').clone(),o.shirt,0,0,-.225,0,0,0,0,.98*bulk,.86,1.5*bulk);
+ for(const s of[-1,1])P('chest',sph(.07,10,8),o.shirt,0,s*.2*bulk,.2,0);
  if(o.overall){P('chest',box(.3,.2,.02),o.pants,0,0,.05,.14);for(const s of[-1,1])P('chest',box(.04,.3,.02),o.pants,0,s*.1,.2,.12,.15);}
  P('neck',new THREE.CylinderGeometry(.052,.06,.14,8),o.skin,0,0,.04,0);
  // head
- const hs=o.kind==='boss'?.9:1;P('head',sph(.115,14,11),o.skin,0,0,.1,.01,0,0,0,.95*hs,1.1*hs,1.02*hs);
- P('head',box(.2,.035,.06),dk(o.skin,.8),0,0,.15,.085);P('head',box(.035,.06,.04),dk(o.skin,.9),0,0,.095,.115);
- for(const s of[-1,1]){P('head',box(.03,.055,.03),o.skin,0,s*.112,.1,0);
-  if(Z){P('head',sph(.032,8,6),0x0a0806,0,s*.043,.122,.088);P('head',sph(.022,8,6),o.eyes,1,s*.043,.122,.1);}else{P('head',sph(.016,8,6),0xf0f0f0,0,s*.04,.12,.1);P('head',sph(.009,6,5),0x201810,0,s*.04,.12,.112);}}
+ // Blender-sculpted head (js/chars3d/kit.js): brow, cheekbones, nose, jaw and ears; the undead get a heavier brow and sunken sockets
+ const hs=o.kind==='boss'?.9:1,hk=.124*hs,HY=.085,E=KIT.meta.eyeL;P('head',kitGeo(KIT.head,'skin').clone(),o.skin,0,0,HY,.01,0,0,0,hk*.96,hk*1.04,hk);
+ if(Z)P('head',box(.13*hs,.022,.04),dk(o.skin,.78),0,0,HY+(E[1]+.28)*hk,.01+E[2]*hk-.012);
+ for(const s of[-1,1]){const ex=s*E[0]*hk*.96,ey=HY+E[1]*hk*1.04,ez=.01+E[2]*hk;
+  if(Z){P('head',sph(.03,8,6),0x0a0806,0,ex,ey,ez-.008);P('head',sph(.02,8,6),o.eyes,1,ex,ey,ez+.004);}else{P('head',sph(.016,8,6),0xf0f0f0,0,ex,ey,ez-.002);P('head',sph(.009,6,5),0x201810,0,ex,ey,ez+.01);}}
  if(o.hair>=0&&o.hair!==undefined&&!o.cap&&!o.hat){P('head',sph(.122,12,8,0,Math.PI*.42),o.hair,0,0,.12,-.005,-.15);}
  if(o.cap){P('head',sph(.125,12,8,0,Math.PI*.5),o.cap,0,0,.12,0);P('head',box(.2,.015,.11),o.cap,0,0,.16,.12,-.15);}
  if(o.hat){P('head',new THREE.CylinderGeometry(.27,.27,.02,16),o.hat,0,0,.19,0);P('head',new THREE.CylinderGeometry(.1,.125,.16,12),o.hat,0,0,.27,0);}
- P('jaw',box(.14,.045,.1),dk(o.skin,.92),0,0,-.02,.05);if(Z)for(const s of[-1,0,1])P('jaw',box(.012,.02,.01),0xc8c0a0,0,s*.03,.005,.1);
+ if(Z){P('jaw',box(.09,.03,.07),dk(o.skin,.85),0,0,-.03,.035);for(const s of[-1,0,1])P('jaw',box(.012,.02,.01),0xc8c0a0,0,s*.025,-.012,.07);}
  // arms
  for(const[sd,s]of[['L',1],['R',-1]]){P('sh'+sd,limbGeo('sleeve',.28,.054*bulk),o.shirt,0,0,.0,0);P('el'+sd,limbGeo(o.long?'sleeve':'farm',.26,.047*bulk),o.sleeve,0,0,.0,0);
   P('ha'+sd,box(.075,.09,.035),o.kind==='ally'?0x2a2420:o.skin,0,0,-.06,0);for(let f=-1;f<=1;f++)P('ha'+sd,box(.018,.075,.02),o.kind==='ally'?0x2a2420:o.skin,0,f*.024,-.13,0,Z?.25:0);
@@ -66,9 +71,9 @@ export function buildHumanoid(o){const bones={},list=[];for(const[n,p,x,y,z]of B
  // merge
  let n=0;for(const p of parts){if(p.geo.index)p.geo=p.geo.toNonIndexed();n+=p.geo.attributes.position.count;}
  const Pp=new Float32Array(n*3),Nn=new Float32Array(n*3),Uu=new Float32Array(n*2),Cc=new Float32Array(n*3),Si=new Uint16Array(n*4),Sw=new Float32Array(n*4),Em=new Float32Array(n);let off=0;const nm=new THREE.Matrix3(),tv=new V();
- for(const p of parts){const b=bones[p.bone],bi=list.indexOf(b);const g=p.geo;const M=b.matrixWorld;nm.getNormalMatrix(M);const pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv;const vary=.9+Math.random()*.2;
+ for(const p of parts){const b=bones[p.bone],bi=list.indexOf(b);const g=p.geo;const M=b.matrixWorld;nm.getNormalMatrix(M);const pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv,ca=g.attributes.color;const vary=.9+Math.random()*.2;
   for(let i=0;i<pa.count;i++){tv.set(pa.getX(i),pa.getY(i),pa.getZ(i)).applyMatrix4(M);Pp.set([tv.x,tv.y,tv.z],(off+i)*3);tv.set(na.getX(i),na.getY(i),na.getZ(i)).applyMatrix3(nm).normalize();Nn.set([tv.x,tv.y,tv.z],(off+i)*3);
-   Uu.set([ua?ua.getX(i)*.5+bi*.13:0,ua?ua.getY(i)*.5:0],(off+i)*2);Cc.set([p.col.r*vary,p.col.g*vary,p.col.b*vary],(off+i)*3);Si[(off+i)*4]=bi;Sw[(off+i)*4]=1;Em[off+i]=p.em;}off+=pa.count;g.dispose();}
+   Uu.set([ua?ua.getX(i)*.5+bi*.13:0,ua?ua.getY(i)*.5:0],(off+i)*2);const ao=ca?ca.getX(i):1;Cc.set([p.col.r*vary*ao,p.col.g*vary*ao,p.col.b*vary*ao],(off+i)*3);Si[(off+i)*4]=bi;Sw[(off+i)*4]=1;Em[off+i]=p.em;}off+=pa.count;g.dispose();}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(Pp,3));geo.setAttribute('normal',new THREE.BufferAttribute(Nn,3));geo.setAttribute('uv',new THREE.BufferAttribute(Uu,2));geo.setAttribute('color',new THREE.BufferAttribute(Cc,3));
  geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(Si,4));geo.setAttribute('skinWeight',new THREE.BufferAttribute(Sw,4));geo.setAttribute('aEm',new THREE.BufferAttribute(Em,1));geo.computeBoundingSphere();geo.boundingSphere.radius*=1.6;
  const U={uDis:{value:0},uFlash:{value:0},uH:{value:1.85},uEye:{value:o.kind==='ally'?new C(0,0,0):o.kind==='boss'?new C(3.5,2.2,.6):new C(3.2,1.1,.25)},uRim:{value:new C(.15,.19,.3)},uEmber:{value:new C(1,.35,.08)}};

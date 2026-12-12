@@ -85,7 +85,7 @@ function start(o={}){Object.assign(G.opt,o);const d=G.opt.diff|0;G.diff=DIFF[d];
  G.opps=[{id:'chand',name:'CRYSTAL FALL',steps:['Unbolt the chandelier winch (service corridor)','Release it during Vane\'s toast'],at:0},{id:'poison',name:'LAST DRAM',steps:['Rat poison: kitchen pantry','Poison the study decanter','Vane takes a nightcap'],at:0},
   {id:'rail',name:'SEA AIR',steps:['Wrench: gardener\'s shed','Loosen the pier railing','Corvo leans on it'],at:0}];
  G.decanter=false;G.winch=0;G.railLoose=false;G.railBroken=false;G.chandFall=null;G.dyn.chand.position.set(L.chand.x,L.chand.y,L.chand.z);G.dyn.chand.rotation.set(0,0,0);G.dyn.rail.position.set(55,-12,66.85);G.dyn.rail.rotation.set(0,0,0);L.railing.move=true;
- for(const u of L.uses){u.on=false;u.done=false;u.sab=false;if(u.led)u.led.material.color.set(0x222222);}for(const it of L.items){it.taken=false;it.mesh.visible=true;}for(const c of L.containers)c.body=null;
+ for(const u of L.uses){u.on=false;u.done=false;u.sab=false;if(u.led)u.led.material.color.set(0x222222);}for(const it of L.items)if(it.dyn)it.mesh.removeFromParent();L.items=L.items.filter(it=>!it.dyn);for(const it of L.items){it.taken=false;it.mesh.visible=true;}for(const c of L.containers)c.body=null;
  // player
  const sp=L.spots[G.opt.start?'start_service':'start_drive'];P.pos.set(sp.x,0,sp.z);P.y=L.h(sp.x,sp.z)||0;P.yaw=sp.yaw;G.camYaw=sp.yaw;G.camPitch=-.1;Object.assign(P,{disguise:'suit',crouch:false,hp:G.diff.hp,maxHp:G.diff.hp,mag:12,res:24,coins:3,items:{},hidden:null,drag:null,illegal:null,act:null,aimK:0,fireT:0,reloadT:0,hurtT:0});
  P.lk=look('player');P.rig.setLook(P.lk);P.rig.root.visible=true;
@@ -118,8 +118,8 @@ G.kill=(n,cause,o={})=>{if(!n.alive)return;n.alive=false;n.ko=false;n.deathCause
   const op=G.opps.find(o=>o.id===(cause==='chandelier'?'chand':cause==='poison'?'poison':cause==='fall'&&n.target==='corvo'&&G.railBroken?'rail':''));if(op){op.done=true;hud.opps();}
   if(G.canExit()){hud.feed('Both targets down. <b>Exit</b>: your car on the drive or the speedboat at the pier.','info',9000);}}
  else{G.stats.kills++;hud.feed('Non-target killed','bad');}
- if(cause==='pistol')blood(n);if(n.isGuard)n.rig.setProp(null);};
-function ko(n){n.ko=true;n.state='ko';n.sus=0;n.task=null;n.path=null;G.bodies.push(n);G.stats.ko++;snd.play('thud',n.pos);hear(G,n.pos.x,n.pos.z,3.5,'thud');}
+ if(cause==='pistol')blood(n);if(n.isGuard)n.rig.setProp(null);if(cause!=='fall')dropLoot(n);};
+function ko(n){dropLoot(n);n.ko=true;n.state='ko';n.sus=0;n.task=null;n.path=null;G.bodies.push(n);G.stats.ko++;snd.play('thud',n.pos);hear(G,n.pos.x,n.pos.z,3.5,'thud');}
 function blood(n){const m=new THREE.Mesh(new THREE.CircleGeometry(.55+Math.random()*.3,16).rotateX(-PI/2),new THREE.MeshStandardMaterial({color:0x3a0408,roughness:.15,transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
  m.position.set(n.pos.x,n.y+.012,n.pos.z);scene.add(m);G.fx.push({m,blood:true});}
 
@@ -155,7 +155,14 @@ function startAct(kind,n,dur){P.act={kind,n,t:0,dur};n.held=true;n.path=null;n.s
 function hideBody(c){const b=P.drag;c.body=b;b.hidden=true;b.dragged=false;b.rig.root.visible=false;P.drag=null;snd.play('cloth');snd.play('thud',c,{v:.5});}
 function dumpBody(){const b=P.drag;b.hidden=true;b.dragged=false;b.rig.root.visible=false;P.drag=null;snd.play('splash',P.pos);}
 function dropBody(){const b=P.drag;b.dragged=false;P.drag=null;snd.play('thud',b.pos,{v:.6});}
-function pickItem(it){it.taken=true;it.mesh.visible=false;snd.play('pick');if(it.id==='coins'){P.coins+=it.n;hud.feed('+'+it.n+' coins','info',2000);}else{P.items[it.id]=1;hud.feed('Picked up <b>'+it.name+'</b>','info');const op=it.id==='poison'?G.opps[1]:G.opps[2];op.at=Math.max(op.at,1);hud.opps();}}
+// guards carry a spare clip (and a first-aid pouch on easier contracts): searching a downed guard keeps the pistol fed
+function dropLoot(n){if(n.looted||!n.isGuard)return;n.looted=true;const y=L.h(n.pos.x,n.pos.z)||0,a=Math.random()*PI*2;
+ const add=(id,name,dx,dz,geo,col,extra={})=>{const x=n.pos.x+dx,z=n.pos.z+dz;const m=new THREE.Mesh(geo,dynMat({color:col,roughness:.6,metalness:id==='ammo'?.5:0},'scdyn'));m.position.set(x,y+.06,z);m.castShadow=true;scene.add(m);m.rotation.y=a;L.items.push({id,name,x,z,y,dyn:true,mesh:m,...extra});};
+ add('ammo','PISTOL CLIP',Math.cos(a)*.5,Math.sin(a)*.5,new THREE.BoxGeometry(.05,.12,.03),0x2a2c30,{n:12});
+ if(Math.random()<(G.diff.hp>100?.8:.45))add('med','FIRST-AID POUCH',-Math.sin(a)*.5,Math.cos(a)*.5,new THREE.BoxGeometry(.18,.08,.12),0xc83030,{n:40});}
+function pickItem(it){if(it.id==='ammo'||it.id==='med'){it.taken=true;it.mesh.visible=false;snd.play('pick');
+  if(it.id==='ammo'){P.res=Math.min(72,P.res+it.n);hud.feed('+'+it.n+' rounds','info',2000);}else{P.hp=Math.min(P.maxHp||100,P.hp+it.n);hud.feed('Patched up <b>+'+it.n+'</b> health','good',2000);}return;}
+it.taken=true;it.mesh.visible=false;snd.play('pick');if(it.id==='coins'){P.coins+=it.n;hud.feed('+'+it.n+' coins','info',2000);}else{P.items[it.id]=1;hud.feed('Picked up <b>'+it.name+'</b>','info');const op=it.id==='poison'?G.opps[1]:G.opps[2];op.at=Math.max(op.at,1);hud.opps();}}
 // the player keeps his own head: a gown or a ladies' suit becomes a dinner jacket of the same colour
 function wear(lk){let o=lk;if(o.female){let sd=1;while(look('guest',sd).female)sd++;const m=look('guest',sd);o={...m,jacket:o.gown||o.suitF||m.jacket,pants:0x111114,bow:0x101010};}
  const pl=look('player');return{...o,skin:pl.skin,hair:pl.hair,hairS:o.hat?'crop':pl.hairS,face:pl.face,stubble:1,beard:0,glasses:0,female:false,prop:null,neck:0};}
