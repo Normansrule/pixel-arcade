@@ -256,15 +256,45 @@ def s_swept(bm, uvs, acc):
 
 @style('crop')    # short textured crop, laid back with a lifted quiff
 def s_crop(bm, uvs, acc):
-    cap(bm, uvs)
-    for el in (.45, .8, 1.15, 1.42):
-        n = max(5, int(15 * math.cos(el)) + 3)
-        for i in range(n):
-            az = (i + .5 * (el * 3 % 1)) / n * 2 * math.pi
-            fr = math.cos(az)
-            fl = (lambda fr: (lambda p, t: Vector((0, .9, .25 - .6 * t)) if fr > .2 else Vector((0, .4, -.9))))(fr)
-            d0 = Vector((0, -.3, 1)) if fr > .2 else None
-            clump(bm, uvs, az + jitter(.06), el + jitter(.04), fl, 7, .42 + .12 * max(0, fr), .26, th=.36, taper=1.0, d0=d0)
+    # round 43: a sculpted shell instead of loose clumps. A short cut is one solid mass, so it is built as a thick shell
+    # over the skull: fuller on top with a lifted front, tight at the back and sides, with fine comb grooves that fan
+    # back from the hairline to the crown, a softly jagged fringe, and a rounded rim where it meets the skin. The groove
+    # phase is stored as the strand coordinate, so the hair shader adds light and dark streaks along the grooves.
+    src = quad_sphere(44)
+    keep = {}
+    def place(v):
+        d = v.co.normalized(); p = skull(d.copy())
+        az = math.atan2(d.x, -d.y); top = smooth(.25, .95, p.z); front = smooth(-.1, .8, -d.y)
+        hl = hairline(az, .6, -.42) + .022 * math.sin(az * 23) * smooth(1.2, .2, abs(az))
+        if p.z < hl + .06: return None
+        edge = smooth(hl + .06, hl + .2, p.z)                 # thins to nothing at the hairline
+        thick = (.035 + .075 * top + .05 * top * front + .05 * front * smooth(.45, .75, p.z) * smooth(1.0, .95, p.z)) * edge   # lifted front
+        # grooves run from the front hairline back to the crown: their phase is the angle around the crown point
+        cx, cy = d.x, d.y - .45
+        ph = math.atan2(cx, -cy) * 9 + (.6 * math.sin(p.z * 6) if p.z < .4 else 0)
+        gr = .5 + .5 * math.cos(ph * 2 * math.pi / 2)
+        r = 1.012 + thick + .008 * gr * edge
+        return p * r, gr
+    for v in src.verts:
+        q = place(v)
+        if q:
+            keep[v] = bm.verts.new(q[0]); uvs.append((0, .25 + .7 * q[1]))
+    for f in src.faces:
+        if all(v in keep for v in f.verts):
+            bm.faces.new([keep[v] for v in f.verts])
+    src.free()
+    # rounded rim: an inner layer just above the skin joined to the outer edge
+    bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+    edges = [e for e in bm.edges if len(e.link_faces) == 1]
+    inner = {}
+    for e in edges:
+        for v in e.verts:
+            if v not in inner:
+                d = v.co.normalized(); inner[v] = bm.verts.new(skull(d) * 1.006); uvs.append((0, .2))
+    for e in edges:
+        a, b = e.verts
+        try: bm.faces.new((a, b, inner[b], inner[a]))
+        except ValueError: pass
 
 @style('bob')     # chin-length bob with straight bangs
 def s_bob(bm, uvs, acc):
@@ -299,18 +329,18 @@ def s_long(bm, uvs, acc):
 def s_bun(bm, uvs, acc):
     cap(bm, uvs)
     bun = Vector((0, .36, 1.02))
-    for i in range(18):
-        az = i / 18 * 2 * math.pi
-        for el in (.45, .9):
-            clump(bm, uvs, az + jitter(.04), el + jitter(.04), toward(bun, .55), 8, (scalp(az, el) - bun).length, .2)
-    for i in range(10):                      # the bun: clumps wound around a ring
-        a0 = i / 10 * 2 * math.pi
+    for i in range(28):                      # round 43: slimmer, flatter locks pulled up to the bun (no lumpy rows)
+        az = i / 28 * 2 * math.pi
+        for el in (.42, .72, 1.0):
+            clump(bm, uvs, az + jitter(.03), el + jitter(.03), toward(bun, .55), 9, (scalp(az, el) - bun).length, .15, k=1.035, th=.24, bulge=.08)
+    for i in range(14):                      # the bun: smooth locks wound around a ring
+        a0 = i / 14 * 2 * math.pi
         path = []
-        for k in range(12):
-            a = a0 + k / 11 * 2.6
-            r = .2 * (1 - .25 * k / 11)
-            path.append(bun + Vector((math.cos(a) * r, math.sin(a) * r, .1 + .1 * math.sin(k / 11 * math.pi) + .03 * math.sin(a * 2))))
-        sweep(bm, path, .14, taper=.6, bulge=.4, uvs=uvs, root=.8, flat_out=lambda p, t: (p - bun - Vector((0, 0, -.05))).normalized())
+        for k in range(14):
+            a = a0 + k / 13 * 2.8
+            r = .19 * (1 - .3 * k / 13)
+            path.append(bun + Vector((math.cos(a) * r, math.sin(a) * r, .1 + .09 * math.sin(k / 13 * math.pi) + .015 * math.sin(a * 2))))
+        sweep(bm, path, .12, th=.3, taper=.6, bulge=.15, uvs=uvs, root=.8, flat_out=lambda p, t: (p - bun - Vector((0, 0, -.05))).normalized())
     for s in (1, -1):                        # wisps
         clump(bm, uvs, s * .62, 1.0, lambda p, t: Vector((0, -.2, -1)), 10, 1.0, .1, bulge=.1)
     for i in range(6):
@@ -465,6 +495,12 @@ def main():
     for name, (ob, uvs, accs) in hairs.items():
         kit['hair'][name] = {'m': pack(ob, uv=vert_uvs(uvs, ob)), 'acc': [pack(a) for a in accs]}
         print(name, len(ob.data.vertices), 'verts')
+    only = [x for x in os.environ.get('HAIR_ONLY', '').split(',') if x]
+    if only:   # keep the shipped head, brows and other hairstyles; replace just these
+        src = open(os.path.join(ROOT, 'js', 'chars3d', 'kit.js')).read()
+        old = json.loads(src[src.index('KIT=') + 4:src.rindex(';')])
+        for name in only: old['hair'][name] = kit['hair'][name]
+        kit = old
     os.makedirs(os.path.join(ROOT, 'js', 'chars3d'), exist_ok=True)
     js = ('// Generated by tools/blender/charkit.py in Blender ' + bpy.app.version_string + '. Do not edit by hand.\n'
           '// Sculpted head (+low LOD), brows and six hairstyles as quantised arrays with baked ambient occlusion.\n'

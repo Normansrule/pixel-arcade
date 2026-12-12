@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {KIT} from '../js/chars3d/kit.js';
 import {geo} from '../js/head3d.js';
-import {kitGeo} from '../js/body3d.js';
+import {kitGeo,limbGeo} from '../js/body3d.js';
 import {spring,wobble,idleLife} from '../js/anim/loose.js';
 const V=THREE.Vector3,lerp=(a,b,k)=>a+(b-a)*k,cl=(v,a,b)=>v<a?a:v>b?b:v;
 
@@ -122,8 +122,10 @@ function inkMat(U){const m=new THREE.MeshBasicMaterial({color:0x0c0a12,side:THRE
  m.customProgramCacheKey=()=>'tfink1';return m;}
 function bake(group,mat,ink){const parts=group.children.filter(o=>o.isMesh&&o.userData.c);if(!parts.length)return null;
  const P=[],N=[],Cc=[],E=[],Rg=[];
- for(const m of parts){m.updateMatrix();const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);const p=g.attributes.position,n=g.attributes.normal,c=m.userData.c,e=m.userData.e,r=m.userData.r;
-  for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));Cc.push(c.r,c.g,c.b);E.push(e.r,e.g,e.b);Rg.push(r);}g.dispose();m.geometry.dispose();group.remove(m);}
+ for(const m of parts){m.updateMatrix();const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);const p=g.attributes.position,n=g.attributes.normal,ao=g.attributes.color,c=m.userData.c,e=m.userData.e,r=m.userData.r;
+  // a mirrored part (negative scale) would come out inside-out once baked: walk each triangle backwards instead
+  const flip=m.matrix.determinant()<0,ix=i=>flip?i-i%3+(2-i%3):i;
+  for(let k=0;k<p.count;k++){const i=ix(k),a=ao?ao.getX(i):1;P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));Cc.push(c.r*a,c.g*a,c.b*a);E.push(e.r,e.g,e.b);Rg.push(r);}g.dispose();m.geometry.dispose();group.remove(m);}
  const Gm=new THREE.BufferGeometry();Gm.setAttribute('position',new THREE.Float32BufferAttribute(P,3));Gm.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));Gm.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));Gm.setAttribute('emi',new THREE.Float32BufferAttribute(E,3));Gm.setAttribute('rgh',new THREE.Float32BufferAttribute(Rg,1));Gm.computeBoundingSphere();
  const mesh=new THREE.Mesh(Gm,mat);mesh.castShadow=true;group.add(mesh);if(ink){const o=new THREE.Mesh(Gm,ink);o.userData.ink=1;group.add(o);}return mesh;}
 
@@ -143,6 +145,8 @@ export function makeRig(def,alt=0){const L=def.look,H=def.H,b=L.build,X=new Set(
  const cap=(r,l,s=12)=>new THREE.CapsuleGeometry(r,Math.max(.001,l),4,s),sph=(r,a=16,b2=12)=>new THREE.SphereGeometry(r,a,b2),box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
  const lathe=(pts,seg=20)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(Math.max(.001,r),y)),seg);
  // tapered limb segment hanging from its joint: rounded top (r0), muscle belly (rm at mp), rounded bottom (r1)
+ // Blender-sculpted limb (tools/blender/limbkit.py): muscles or cloth folds; side<0 mirrors it so the deltoid and calf face the right way
+ const LG=(par,name,len,r,c,side,y=0)=>{const m=p(par,limbGeo(name,len,r),c,0,y,0);if(side<0)m.scale.x=-1;return m;};
  const limb=(len,r0,rm,r1,mp=.35,seg=14)=>lathe([[0,-len-r1*.95],[r1*.62,-len-r1*.72],[r1,-len],[rm,-len*mp],[r0,0],[r0*.62,r0*.72],[0,r0*.95]],seg);
 
  const root=new THREE.Group(),yawG=new THREE.Group(),body=new THREE.Group(),pitchG=new THREE.Group(),inner=new THREE.Group();root.add(yawG);yawG.add(body);body.add(pitchG);pitchG.add(inner);
@@ -200,10 +204,10 @@ export function makeRig(def,alt=0){const L=def.look,H=def.H,b=L.build,X=new Set(
  if(X.has('beard'))p(head,sph(hr*.7,12,10).scale(1,.75,.8),col.hair,0,-hr*.6,hr*.35);
  // arms
  const arm=s=>{const sh=new THREE.Group();sh.position.set(s*(tw+ar*.3),torsoL*.9,0);torso.add(sh);const sleeve=X.has('coat')||X.has('gi')||X.has('robe')||X.has('armor')||(L.hair==='hood');
-  const armC=sleeve?col.top:col.skin;p(sh,sph(ar*1.45,12,10).scale(1.05,1,1),X.has('tank')||X.has('singlet')?col.skin:armC,s*ar*.1,0,0);p(sh,limb(upA,ar*1.3,ar*(heavy?1.32:1.2),ar*.86,.38),armC);
+  const armC=sleeve?col.top:col.skin;p(sh,sph(ar*1.45,12,10).scale(1.05,1,1),X.has('tank')||X.has('singlet')?col.skin:armC,s*ar*.1,0,0);LG(sh,sleeve?'sleeve':'uarm',upA+ar*.4,ar*(heavy?1.2:1.1),armC,s,ar*.25);
   const el=new THREE.Group();el.position.y=-upA;sh.add(el);
   const big=X.has('gauntlet')&&s<0;
-  p(el,limb(foA-ar*.6,ar*(big?1.3:.95),ar*(big?1.4:1.05),ar*.68,.28),sleeve&&!X.has('gi')?col.top:col.skin);
+  LG(el,sleeve&&!X.has('gi')?'sleeve':'farm',foA-ar*.2,ar*(big?1.2:.9),sleeve&&!X.has('gi')?col.top:col.skin,s,ar*.2);
   if(X.has('wraps'))p(el,cap(ar*1.02,foA*.35),col.glove,0,-foA*.78,0);
   if(big){metal(el,new THREE.CylinderGeometry(ar*1.7,ar*1.45,foA*.75,12),col.steel,0,-foA*.55,0);for(let k=0;k<3;k++)gp(el,new THREE.TorusGeometry(ar*1.65,ar*.12,6,14).rotateX(Math.PI/2),0,-foA*(.3+k*.2),0);metal(el,new THREE.BoxGeometry(ar*2.3,ar*2.4,ar*2.4),col.steel.clone().multiplyScalar(.8),0,-foA-ar*.3,ar*.1);gp(el,new THREE.BoxGeometry(ar*2.0,ar*.3,ar*2.45),0,-foA-ar*.6,ar*.1);}
   else{const fs=H*(heavy?.04:.034);const f=p(el,kitGeo(s>0?'fistL':'fistR'),col.glove,0,-foA+fs*.75,fs*.05);f.scale.setScalar(fs*3.6);}// Blender-made fist
@@ -218,9 +222,9 @@ export function makeRig(def,alt=0){const L=def.look,H=def.H,b=L.build,X=new Set(
   fx.staffTip=new THREE.Object3D();fx.staffTip.position.set(-ar*1.2,-foA-H*.55,0);aR.el.add(fx.staffTip);flatten(aR.el,st);}
  // legs
  const legF=s=>{const hp=new THREE.Group();hp.position.set(s*hipW,0,0);hips.add(hp);const ps=col.pants,bare=b==='tall'&&X.has('gi')?false:false;
-  p(hp,limb(thigh,lr*1.18,lr*(heavy?1.2:1.12),lr*.82,.3),ps);
+  const bareL=L.pants===L.skin;LG(hp,bareL?'thigh':'pant',thigh+lr*.45,lr*(heavy?1.08:1.0),ps,s,lr*.3);
   const kn=new THREE.Group();kn.position.y=-thigh;hp.add(kn);
-  p(kn,limb(shin-lr*.4,lr*.84,lr*.92,lr*.56,.3),ps);
+  LG(kn,bareL?'shin':'pantL',shin-lr*.1,lr*.8,ps,s,lr*.15);
   if(X.has('kneepads'))p(kn,sph(lr*1.25,12,10).scale(1,1,.9),col.white,0,-lr*.2,lr*.3);
   if(X.has('gi')||X.has('cord'))p(kn,lathe([[lr*1.05,-shin*.55],[lr*1.25,-shin*.88]],12),ps,0,0,0);
   const footC=X.has('gi')||(L.boot===L.skin)?col.skin:col.boot;

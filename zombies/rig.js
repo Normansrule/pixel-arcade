@@ -1,6 +1,7 @@
 // NIGHTFALL — procedural skinned humanoids: rigid parts merged into ONE SkinnedMesh per character (one draw call),
 // vertex-coloured outfits, ember eyes, hit flash, moonlight rim and an ash-dissolve shader for deaths.
 import * as THREE from '../vendor/three.module.min.js';
+import {limbGeo} from '../js/body3d.js';
 const V=THREE.Vector3,C=THREE.Color;
 
 const BONES=[['root',null,0,0,0],['hips','root',0,.95,0],['spine','hips',0,.12,0],['chest','spine',0,.2,0],['neck','chest',0,.28,0],['head','neck',0,.08,0],['jaw','head',0,.05,.02],
@@ -53,9 +54,9 @@ export function buildHumanoid(o){const bones={},list=[];for(const[n,p,x,y,z]of B
  if(o.hat){P('head',new THREE.CylinderGeometry(.27,.27,.02,16),o.hat,0,0,.19,0);P('head',new THREE.CylinderGeometry(.1,.125,.16,12),o.hat,0,0,.27,0);}
  P('jaw',box(.14,.045,.1),dk(o.skin,.92),0,0,-.02,.05);if(Z)for(const s of[-1,0,1])P('jaw',box(.012,.02,.01),0xc8c0a0,0,s*.03,.005,.1);
  // arms
- for(const[sd,s]of[['L',1],['R',-1]]){P('sh'+sd,cap(.052*bulk,.2),o.shirt,0,0,-.14,0);P('el'+sd,cap(.045*bulk,.19),o.sleeve,0,0,-.13,0);
+ for(const[sd,s]of[['L',1],['R',-1]]){P('sh'+sd,limbGeo('sleeve',.28,.054*bulk),o.shirt,0,0,.0,0);P('el'+sd,limbGeo(o.long?'sleeve':'farm',.26,.047*bulk),o.sleeve,0,0,.0,0);
   P('ha'+sd,box(.075,.09,.035),o.kind==='ally'?0x2a2420:o.skin,0,0,-.06,0);for(let f=-1;f<=1;f++)P('ha'+sd,box(.018,.075,.02),o.kind==='ally'?0x2a2420:o.skin,0,f*.024,-.13,0,Z?.25:0);
-  P('th'+sd,cap(.075*bulk,.26),o.pants,0,0,-.21,0);P('kn'+sd,cap(.06*bulk,.28),o.pants,0,0,-.21,0);P('ft'+sd,box(.1,.08,.24),o.shoes,0,0,-.01,.05);
+  P('th'+sd,limbGeo('pant',.45,.078*bulk),o.pants,0,0,.03,0);P('kn'+sd,limbGeo('pantL',.4,.064*bulk),o.pants,0,0,.0,0);P('ft'+sd,box(.1,.08,.24),o.shoes,0,0,-.01,.05);
   if(o.kind==='ally')P('kn'+sd,new THREE.CylinderGeometry(.068,.072,.16,8),o.shoes,0,0,-.33,0);}
  // tattered cloth for the undead
  if(Z&&o.kind!=='boss'){for(let k=0;k<5;k++){const x=rnd(-.18,.18);P('spine',box(.05,rnd(.08,.2),.012),dk(o.shirt,.8),0,x,-.06,(Math.random()<.5?.12:-.12),rnd(-.2,.2),0,rnd(-.3,.3));}}

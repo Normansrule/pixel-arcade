@@ -4,6 +4,13 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round43`)
 
+### Round 43, batch 2 (v136): Blender character pass, sculpted arms and legs
+
+- New Blender limb kit (tools/blender/limbkit.py, js/chars3d/limbs.js): upper arms, forearms, thighs and shins sculpted with deltoids, biceps, forearm swell, the teardrop above the knee, kneecaps and calves, plus cloth versions (sleeves, trousers and lower legs with folds and cuffs). Every part is lofted, smoothed and ambient-occlusion baked in Blender, then packed for the browser.
+- The kit replaces the plain tubes on Storm Royale (trousers, sleeves, forearms, new knee pads), the quest hero and creatures, all nine Tempest Fist fighters (mirrored per side, with baked shading) and every Nightfall survivor and zombie (one unbroken trouser leg instead of two capsules with a gap at the knee).
+- Hair: the crop is now one sculpted, combed shell with a lifted front instead of lumpy clumps, and the bun has slimmer, flatter locks and a smooth bun.
+- Desktop app 1.5.7.
+
 ### Round 43, batch 1 (v135): one-tap Play a friend and tournaments with invite links
 
 - Play a friend in one tap: a new button above every online game makes a room for that game and shows one big SHARE INVITE LINK button (share menu on phones, copy elsewhere) plus the code and a QR code. Invite links always point at the public site, so they work when made in the desktop app too.

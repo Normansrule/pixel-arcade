@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {addFace,blink} from '../js/face3d.js';
 import {makeHead} from '../js/head3d.js';
-import {makeHand,makeBoot,kitGeo} from '../js/body3d.js';
+import {makeHand,makeBoot,kitGeo,limbGeo} from '../js/body3d.js';
 import {springJoints,idleLife} from '../js/anim/loose.js';
 const V=THREE.Vector3,G=()=>new THREE.Group();
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,flatShading:!!o.flat});
@@ -127,12 +127,12 @@ function dressHero(r){const{j,S}=r;const T=tex(),add=dresser();const cloth=(c,o=
  // limbs: leather pauldron + bracers + gloves, sleeve cuffs, knee guards, cuffed boots with soles
  for(const[s,sx]of[['L',1],['R',-1]]){add(j['sh'+s],tunic,new THREE.SphereGeometry(.075,12,8));
   if(s==='L'){add(j.shL,belt,new THREE.SphereGeometry(.105,14,8,0,Math.PI*2,0,Math.PI*.45),.01,.01,0,0,0,-.3,1,.9,1);add(j.shL,gold,new THREE.TorusGeometry(.085,.008,4,18).rotateX(Math.PI/2),.04,-.03,0,0,0,-.3);}
-  add(j['arm'+s],tunic,cap(.058,Math.max(.01,S.ua-.116),10),0,-S.ua/2,0);add(j['arm'+s],tunic2,new THREE.TorusGeometry(.058,.016,5,14).rotateX(Math.PI/2),0,-S.ua+.03,0);
-  add(j['fore'+s],skin,cap(.048,Math.max(.01,S.fa-.096),10),0,-S.fa/2,0);add(j['fore'+s],belt,new THREE.CylinderGeometry(.058,.05,.14,12),0,-S.fa*.62,0);
+  add(j['arm'+s],tunic,limbGeo('sleeve',S.ua+.02,.066),0,.015,0);add(j['arm'+s],tunic2,new THREE.TorusGeometry(.058,.016,5,14).rotateX(Math.PI/2),0,-S.ua+.03,0);
+  add(j['fore'+s],skin,limbGeo('farm',S.fa+.01,.056),0,.01,0);add(j['fore'+s],belt,new THREE.CylinderGeometry(.058,.05,.14,12),0,-S.fa*.62,0);
   for(const y of[-.11,-.2])add(j['fore'+s],gold,new THREE.TorusGeometry(.057,.006,4,14).rotateX(Math.PI/2),0,y,0);
   {const h=makeHand(sx,0x4a2e1a);h.scale.setScalar(.17);h.position.y=.01;j['hand'+s].add(h);}// Blender-made gloved hand
-  add(j['leg'+s],pants,cap(.075,Math.max(.01,S.th-.15),10),0,-S.th/2,0);add(j['knee'+s],belt,new THREE.SphereGeometry(.06,10,6,0,Math.PI*2,0,Math.PI*.5),0,.0,.035,1.25,0,0,1,1,.6);
-  add(j['knee'+s],boot,new THREE.CylinderGeometry(.068,.06,S.sh,12),0,-S.sh/2-.01,0);add(j['knee'+s],boot,new THREE.TorusGeometry(.072,.02,6,16).rotateX(Math.PI/2),0,-.07,0);
+  add(j['leg'+s],pants,limbGeo('thigh',S.th+.03,.08),0,.03,0);add(j['knee'+s],belt,new THREE.SphereGeometry(.06,10,6,0,Math.PI*2,0,Math.PI*.5),0,.0,.035,1.25,0,0,1,1,.6);
+  add(j['knee'+s],boot,limbGeo('pantL',S.sh+.02,.07),0,0,0);add(j['knee'+s],boot,new THREE.TorusGeometry(.072,.02,6,16).rotateX(Math.PI/2),0,-.07,0);
   {const b=makeBoot(0x5a3a24,0x1a1410);b.scale.setScalar(.3);b.position.set(0,.075,.035);j['foot'+s].add(b);}}
  add.flush();
  // gear
@@ -164,9 +164,9 @@ function dressGrunt(r){const{j,S}=r;const T=tex(),SK=skinTex(),add=dresser();con
  for(const sx of[-1,1]){add(hd,eye,new THREE.SphereGeometry(.028,8,6),sx*.07,.15,.17);add(hd,dark,new THREE.TorusGeometry(.04,.01,5,10),sx*.07,.15,.165);const h1=new THREE.ConeGeometry(.045,.26,7);h1.translate(0,.13,0);add(hd,bone,h1,sx*.13,.25,-.02,-.25,0,-sx*.55);}
  // limbs: lathed muscle, bone bracers, clawed hands and toes
  for(const[s,sx]of[['L',1],['R',-1]]){add(j['sh'+s],skin,new THREE.SphereGeometry(.13,12,10),0,0,0,0,0,0,1.1,1,1);if(s==='L'){add(j.shL,bone,new THREE.SphereGeometry(.16,12,8,0,Math.PI*2,0,Math.PI*.45),.02,.04,0,0,0,-.35,1,.85,1);for(let i=0;i<3;i++)add(j.shL,bone,new THREE.ConeGeometry(.03,.14,5),.04+i*.04,.16,(i-1)*.07,0,0,-.5);}
-  add(j['arm'+s],skin,flesh(.1,.085,S.ua,1.25));add(j['fore'+s],skin,flesh(.09,.075,S.fa,1.2));add(j['fore'+s],hide,new THREE.CylinderGeometry(.095,.085,.12,10),0,-S.fa*.65,0);
+  add(j['arm'+s],skin,limbGeo('uarm',S.ua,.1));add(j['fore'+s],skin,limbGeo('farm',S.fa,.09));add(j['fore'+s],hide,new THREE.CylinderGeometry(.095,.085,.12,10),0,-S.fa*.65,0);
   add(j['hand'+s],skin,new THREE.SphereGeometry(.085,10,8),0,-.04,0,0,0,0,1,1.1,.9);for(let i=0;i<3;i++)add(j['hand'+s],bone,new THREE.ConeGeometry(.018,.07,5),(i-1)*.04,-.12,.04,Math.PI,0,0);
-  add(j['leg'+s],skin,flesh(.11,.09,S.th,1.2));add(j['knee'+s],skin,flesh(.09,.07,S.sh,1.25));add(j['knee'+s],hide,new THREE.CylinderGeometry(.085,.075,.1,10),0,-S.sh*.75,0);
+  add(j['leg'+s],skin,limbGeo('thigh',S.th,.11));add(j['knee'+s],skin,limbGeo('shin',S.sh,.09));add(j['knee'+s],hide,new THREE.CylinderGeometry(.085,.075,.1,10),0,-S.sh*.75,0);
   add(j['foot'+s],skin,new THREE.SphereGeometry(.1,10,8),0,-.03,.05,0,0,0,.8,.55,1.35);for(let i=0;i<3;i++)add(j['foot'+s],bone,new THREE.ConeGeometry(.016,.06,5),(i-1)*.035,-.05,.18,Math.PI/2,0,0);}
  add.flush();r.weapon=makeClub();j.handR.add(r.weapon);r.weapon.position.set(0,-.06,0);r.eyes=eye;}
 function dressArcher(r){const{j,S}=r;const T=tex(),SK=skinTex(),add=dresser();const skin=new THREE.MeshStandardMaterial({color:0x8a4a2c,roughness:.7,map:SK,bumpMap:SK,bumpScale:1.4}),hood=new THREE.MeshStandardMaterial({color:0x34402c,roughness:.95,map:T.weave,bumpMap:T.weave,bumpScale:.8,side:THREE.DoubleSide}),
@@ -177,8 +177,8 @@ function dressArcher(r){const{j,S}=r;const T=tex(),SK=skinTex(),add=dresser();co
  add(j.hips,cloth,lath([[.17,.04],[.2,-.08],[.24,-.24],[.27,-.32]],12),0,0,0,0,0,0,1,1,.85);
  const hd=j.head;add(hd,skin,new THREE.SphereGeometry(S.head,14,10),0,.11,0);add(hd,hood,lath([[0,.42],[.08,.38],[.17,.3],[.21,.16],[.22,.0],[.2,-.06]],12),0,0,-.03,-.15,0,0,1,1,1.05);
  add(hd,mask,new THREE.SphereGeometry(S.head*.95,12,8,0,Math.PI*2,0,Math.PI*.5),0,.1,.06,Math.PI/2,0,0,1,.6,1.1);add(hd,dark,new THREE.BoxGeometry(.13,.015,.02),0,.07,.15);for(const sx of[-1,1]){add(hd,eye,new THREE.SphereGeometry(.022,6,5),sx*.055,.13,.15);add(hd,skin,new THREE.ConeGeometry(.04,.16,5),sx*.17,.13,-.02,0,0,sx*1.4,1,1,.3);}
- for(const[s,sx]of[['L',1],['R',-1]]){add(j['arm'+s],skin,flesh(.065,.055,S.ua,1.15,8));add(j['fore'+s],skin,flesh(.06,.05,S.fa,1.12,8));add(j['fore'+s],cloth,new THREE.CylinderGeometry(.065,.058,.14,8),0,-S.fa*.6,0);add(j['hand'+s],skin,new THREE.SphereGeometry(.06,8,6),0,-.03,0);
-  add(j['leg'+s],cloth,flesh(.08,.065,S.th,1.1,8));add(j['knee'+s],skin,flesh(.065,.05,S.sh,1.15,8));add(j['knee'+s],cloth,new THREE.CylinderGeometry(.065,.055,.16,8),0,-S.sh*.7,0);add(j['foot'+s],skin,new THREE.SphereGeometry(.07,8,6),0,-.02,.05,0,0,0,.8,.55,1.4);}
+ for(const[s,sx]of[['L',1],['R',-1]]){add(j['arm'+s],skin,limbGeo('uarm',S.ua,.065));add(j['fore'+s],skin,limbGeo('farm',S.fa,.06));add(j['fore'+s],cloth,new THREE.CylinderGeometry(.065,.058,.14,8),0,-S.fa*.6,0);add(j['hand'+s],skin,new THREE.SphereGeometry(.06,8,6),0,-.03,0);
+  add(j['leg'+s],cloth,limbGeo('thigh',S.th,.08));add(j['knee'+s],skin,limbGeo('shin',S.sh,.065));add(j['knee'+s],cloth,new THREE.CylinderGeometry(.065,.055,.16,8),0,-S.sh*.7,0);add(j['foot'+s],skin,new THREE.SphereGeometry(.07,8,6),0,-.02,.05,0,0,0,.8,.55,1.4);}
  add.flush();r.weapon=makeBow(0x3a2414);j.handL.add(r.weapon);r.weapon.position.set(0,-.04,.03);r.weapon.rotation.set(-Math.PI/2,0,0);r.eyes=eye;}
 function dressGolem(r){const{j,S}=r;const st=std(0x6c6a62,{r:.92,flat:true}),moss=std(0x3c5a22,{r:.95,flat:true}),glow=std(0x000000,{e:0x30e8ff,ei:3});
  const rock=(p,w,h,d,y,x=0,z=0)=>{const m=mesh(new THREE.DodecahedronGeometry(1,0),st,p,x,y,z);m.scale.set(w,h,d);return m;};
