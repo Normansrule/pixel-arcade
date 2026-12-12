@@ -70,13 +70,33 @@ const MSG={
  quit:{t:{t:'str',max:4},n:{t:'int',min:0,max:1e6}},
  bye:{t:{t:'str',max:4}},
  wh:{t:{t:'str',max:4},world:{t:'str',max:16,re:/^[a-z0-9]{2,16}$/}},
- w3d:{t:{t:'str',max:4},game:{t:'str',max:24,re:GAME_ID},room:{t:'str',max:6,re:/^[A-HJ-NP-Z2-9]{6}$/}}
+ w3d:{t:{t:'str',max:4},game:{t:'str',max:24,re:GAME_ID},room:{t:'str',max:6,re:/^[A-HJ-NP-Z2-9]{6}$/}},
+ /* tournaments (js/tour.js): the host's browser runs the event and is linked to every player; players never link to
+    each other. tn = player names, ts = event state and standings (parallel arrays, one entry per player in join
+    order), tm = your next match, to = your opponent's live score, tx = your match result, tc = chat relayed by the
+    host, tr = your score (player to host), tq = a notice. */
+ tn:{t:{t:'str',max:4},names:{t:'arr',max:32,of:{t:'str',max:64}}},
+ ts:{t:{t:'str',max:4},code:{t:'str',max:6,re:/^[A-HJ-NP-Z2-9]{6}$/},game:{t:'str',max:24,re:GAME_ID},fmt:{t:'enum',of:['arena','swiss','rr','ko']},
+  ph:{t:'enum',of:['lobby','run','done']},mins:{t:'int',min:0,max:240},rounds:{t:'int',min:0,max:64},rnd:{t:'int',min:0,max:64},
+  start:{t:'int',min:-1,max:86400},left:{t:'int',min:0,max:86400},me:{t:'int',min:-1,max:31},max:{t:'int',min:2,max:32},
+  pts:{t:'arr',max:32,of:{t:'int',min:0,max:9999}},w:{t:'arr',max:32,of:{t:'int',min:0,max:999}},d:{t:'arr',max:32,of:{t:'int',min:0,max:999}},
+  l:{t:'arr',max:32,of:{t:'int',min:0,max:999}},on:{t:'arr',max:32,of:{t:'int',min:0,max:3}},fire:{t:'arr',max:32,of:{t:'int',min:0,max:99}}},
+ tm:{t:{t:'str',max:4},n:{t:'int',min:0,max:1e6},game:{t:'str',max:24,re:GAME_ID},seed:{t:'int',min:0,max:2147483647},opp:{t:'str',max:64},rnd:{t:'int',min:0,max:64}},
+ tr:{t:{t:'str',max:4},n:{t:'int',min:0,max:1e6},s:{t:'num',min:-1e9,max:1e9},done:{t:'bool',opt:1}},
+ to:{t:{t:'str',max:4},n:{t:'int',min:0,max:1e6},s:{t:'num',min:-1e9,max:1e9},done:{t:'bool',opt:1}},
+ tx:{t:{t:'str',max:4},n:{t:'int',min:0,max:1e6},r:{t:'enum',of:['w','d','l','b','x']},pts:{t:'int',min:0,max:99},my:{t:'num',min:-1e9,max:1e9,opt:1},opp:{t:'num',min:-1e9,max:1e9,opt:1}},
+ tc:{t:{t:'str',max:4},name:{t:'str',max:64},text:{t:'str',max:CHAT_MAX*4},sys:{t:'bool',opt:1}},
+ tq:{t:{t:'str',max:4},k:{t:'enum',of:['full','started','closed','kicked']}}
 };
 function parse(raw){if(typeof raw!=='string'||raw.length>MAX_MSG)return null;let o;try{o=JSON.parse(raw);}catch(_){return null;}
  if(!plain(o)||typeof o.t!=='string'||!hasOwn(MSG,o.t))return null;const m=validate(o,MSG[o.t]);if(!m)return null;
  if(m.t==='hi')m.name=cleanName(m.name);
  if(m.t==='chat'){m.text=cleanChat(m.text);if(!m.text)return null;}
  if(m.t==='sc'){if(m.over!==undefined)m.over=cleanText(m.over,40).toUpperCase();}
+ if(m.t==='tn')m.names=m.names.map(n=>cleanName(n));
+ if(m.t==='tm')m.opp=cleanName(m.opp,'Rival');
+ if(m.t==='tc'){m.name=cleanName(m.name);m.text=cleanChat(m.text);if(!m.text)return null;}
+ if(m.t==='ts'){const n=m.pts.length;if(['w','d','l','on','fire'].some(k=>m[k].length!==n)||m.me>=n)return null;}
  return m;}
 function encode(m){if(!plain(m)||typeof m.t!=='string'||!hasOwn(MSG,m.t))throw new Error('unknown message');if(!validate(m,MSG[m.t]))throw new Error('bad '+m.t+' message');const s=JSON.stringify(m);if(s.length>MAX_MSG)throw new Error('message too big');return s;}
 /* messages from the signaling server (PeerJS protocol). Payloads are written by the other player's browser. */

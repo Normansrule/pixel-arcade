@@ -85,8 +85,49 @@ function make(hooks){const H=hooks||{},call=(k,...a)=>{if(typeof H[k]==='functio
  const leave=()=>{send({t:'bye'});close();};
  return{st,send,close,leave,strike,host,join,codesHost,codesAccept,codesJoin};}
 
+/* ---------- many guests: the tournament host (js/tour.js) ----------
+   PXLink.hub(hooks) opens a room that stays open: every guest who knocks gets its own WebRTC link to the host, up to
+   max players. Guests use the ordinary make().join(); the host never forwards one guest's connection to another, so
+   guests only ever see the host's address. hooks: status(text), open(code), peer(p) a guest linked, message(p,m),
+   gone(p,why), fail(text). p = {id, name, rtt, send(m)}. */
+function hub(hooks){const H=hooks||{},call=(k,...a)=>{if(typeof H[k]==='function')H[k](...a);};
+ const st={phase:'idle',room:null,sig:null,peers:new Map(),max:32,tries:0,fixed:false,pingT:null};
+ const mk=(id,name)=>{const p={id,name,pc:null,dc:null,cands:[],nc:0,strikes:0,inB:new S.Bucket(240,480),rtt:0,linked:false,timer:null};
+  p.send=m=>{if(!p.dc||p.dc.readyState!=='open')return false;try{p.dc.send(S.encode(m));return true;}catch(e){return false;}};return p;};
+ function drop(p,why){if(!st.peers.has(p.id))return;st.peers.delete(p.id);clearTimeout(p.timer);try{p.dc&&p.dc.close();}catch(_){}try{p.pc&&p.pc.close();}catch(_){}if(p.linked)call('gone',p,why||'left');}
+ function close(){clearInterval(st.pingT);if(st.sig)st.sig.close();for(const p of [...st.peers.values()]){p.send({t:'bye'});drop(p,'closed');}
+  Object.assign(st,{phase:'idle',room:null,sig:null,pingT:null});}
+ const strike=p=>{if(++p.strikes>60){p.send({t:'bye'});drop(p,'bad data');}};
+ function wire(p,dc){p.dc=dc;dc.onopen=()=>{clearTimeout(p.timer);p.linked=true;call('peer',p);};dc.onclose=()=>drop(p,'left');
+  dc.onmessage=e=>{if(typeof e.data!=='string'||!p.inB.take(now())){strike(p);return;}const m=S.parse(e.data);if(!m){strike(p);return;}
+   if(m.t==='ping'){p.send({t:'pong',p:m.p});return;}if(m.t==='pong'){p.rtt=Math.max(0,Math.round(now())-m.p);return;}if(m.t==='bye'){drop(p,'left');return;}call('message',p,m);};}
+ async function answer(m){if(st.phase!=='open'||!GUEST.test(m.src)||st.peers.has(m.src))return;
+  if(st.peers.size>=st.max){return;}// full: the guest's own timer tells them
+  const p=mk(m.src,S.cleanName(m.payload.name,'Guest'));st.peers.set(p.id,p);
+  const pc=p.pc=new RTCPeerConnection({iceServers:JSON.parse(JSON.stringify(CFG.ice))});
+  pc.onicecandidate=e=>{if(e.candidate&&st.sig)st.sig.send('CANDIDATE',p.id,{c:e.candidate.candidate||'',m:String(e.candidate.sdpMid||'').slice(0,64),i:e.candidate.sdpMLineIndex||0});};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')drop(p,'network');};
+  pc.ondatachannel=e=>{if(!p.dc&&e.channel.label==='px')wire(p,e.channel);};
+  try{await pc.setRemoteDescription({type:'offer',sdp:m.payload.sdp});p.cands.splice(0).forEach(c=>pc.addIceCandidate({candidate:c.c,sdpMid:c.m||'0',sdpMLineIndex:c.i||0}).catch(()=>{}));
+   await pc.setLocalDescription(await pc.createAnswer());if(st.sig)st.sig.send('ANSWER',p.id,{k:'a',sdp:pc.localDescription.sdp});
+   p.timer=setTimeout(()=>{if(!p.linked)drop(p,'timeout');},25000);}catch(e){drop(p,'bad offer');}}
+ function onSig(m){switch(m.type){
+  case'OPEN':st.tries=0;st.phase='open';call('open',st.room);break;
+  case'ID-TAKEN':if(!st.fixed&&st.tries++<3){st.sig.close();st.sig=null;openRoom();}else{close();call('fail','That code is busy. Make a new tournament.');}break;
+  case'OFFER':answer(m);break;
+  case'CANDIDATE':{const p=st.peers.get(m.src);if(p&&p.pc&&p.nc++<60){if(p.pc.remoteDescription)p.pc.addIceCandidate({candidate:m.payload.c,sdpMid:m.payload.m||'0',sdpMLineIndex:m.payload.i||0}).catch(()=>{});else p.cands.push(m.payload);}break;}
+  case'LEAVE':case'EXPIRE':{const p=st.peers.get(m.src);if(p&&!p.linked)drop(p,'left');break;}
+  case'INVALID-KEY':case'ERROR':case'FAIL':case'CLOSED':if(st.phase!=='idle'){const was=st.phase;st.sig=null;if(was==='opening'){close();call('fail',NET_FAIL);}else{st.phase='offline';call('status','The online server dropped: players who are in stay in, but nobody new can join. Reconnecting…');setTimeout(()=>{if(st.phase==='offline'){st.fixed=true;openRoom();}},4000);}}break;}}
+ function openRoom(){if(!st.room)st.room=S.newRoom();st.phase=st.phase==='offline'?'offline':'opening';st.sig=Signal(CFG.prefix+st.room.toLowerCase(),onSig);}
+ function open(code,max){close();st.max=Math.max(2,Math.min(CFG.maxPlayers||32,max||32));st.tries=0;st.fixed=!!code;st.room=code?S.cleanRoom(code):null;if(code&&!st.room){call('fail','That code is not valid.');return;}
+  openRoom();call('status','Opening the tournament…');st.pingT=setInterval(()=>{for(const p of st.peers.values())if(p.linked)p.send({t:'ping',p:Math.round(now())>>>0});},2000);}
+ /* stop taking new players (the signaling link closes; linked players stay) or take them again */
+ function lock(on){if(on){if(st.sig){st.sig.close();st.sig=null;}st.phase='locked';}else if(st.phase==='locked'){st.fixed=true;st.phase='opening';openRoom();}}
+ const broadcast=m=>{let n=0;for(const p of st.peers.values())if(p.linked&&p.send(m))n++;return n;};
+ return{st,open,close,lock,broadcast,drop,strike};}
+
 /* names are shared by the hub and the worlds: stored on this device only */
 function myName(){let v='',u='';try{v=localStorage.getItem('pxd_nick')||'';u=(JSON.parse(localStorage.getItem('pxd_profile'))||{}).user||'';}catch(_){}return S.cleanName(v||u,'')||('Guest '+S.randomId(3).toUpperCase());}
 function setName(v){const n=S.cleanName(v,'');try{n?localStorage.setItem('pxd_nick',n):localStorage.removeItem('pxd_nick');}catch(_){}return n;}
-root.PXLink=Object.freeze({make,myName,setName,pack,unpack});
+root.PXLink=Object.freeze({make,hub,myName,setName,pack,unpack});
 })(typeof window!=='undefined'?window:globalThis);

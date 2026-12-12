@@ -8,10 +8,13 @@
 (function(root){
 'use strict';
 const cfg={
- app:'32',
+ app:'43',
  signal:{host:'0.peerjs.com',port:443,path:'/',key:'peerjs',secure:true},
  ice:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}],
- prefix:'pxarc32-'
+ prefix:'pxarc32-',
+ // invite links always point at the public site, so a link made in the desktop app or a local copy works for anyone
+ site:'https://normansrule.github.io/pixel-arcade/',
+ maxPlayers:32
 };
 const deep=o=>{Object.values(o).forEach(v=>{if(v&&typeof v==='object')deep(v);});return Object.freeze(o);};
 root.PX_ONLINE=deep(cfg);

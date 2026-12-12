@@ -65,15 +65,29 @@ const L=window.PXLink.make({
  message:m=>handle(m),
  fail:msg=>{reset();ui.home(msg);},
  lost:msg=>{const M=st.match;reset();if(M&&E.state!=='hub'){if(M.mode==='lock')oc();else if(A.toast)A.toast('RIVAL LEFT');}ui.home(msg);}});
-const st=L.st;Object.assign(st,{rival:null,match:null,chatB:null,myChatB:null,pick:null,n:0,w3d:null});
+const st=L.st;Object.assign(st,{rival:null,match:null,chatB:null,myChatB:null,pick:null,n:0,w3d:null,want:null});
 A.online=st;
 const myName=window.PXLink.myName,setName=window.PXLink.setName,send=L.send;
 function reset(){clearTimeout(st.w3d&&st.w3d.timer);Object.assign(st,{rival:null,pick:null,w3d:null});endMatch();ui.dock();}
 function teardown(){L.close();reset();}
-function linked(){st.chatB=new S.Bucket(.6,4);st.myChatB=new S.Bucket(.6,4);send({t:'hi',v:1,name:myName(),app:CFG.app});ui.lobby();if(A.uiSfx)A.uiSfx('coin',.4);}
+function linked(){st.chatB=new S.Bucket(.6,4);st.myChatB=new S.Bucket(.6,4);send({t:'hi',v:1,name:myName(),app:CFG.app});ui.lobby();if(A.uiSfx)A.uiSfx('coin',.4);
+ // "Play a friend" from a game: that game starts for both as soon as the friend arrives
+ if(st.role==='host'&&st.want){const g=st.want;st.want=null;ui.sys('Starting '+(E.tc?E.tc(g.name):g.name)+'…');setTimeout(()=>{if(st.phase==='linked'&&!st.match)choose(g);},1200);}}
 const strike=()=>L.strike();
-function hostRoom(){reset();L.host(myName());}
-function joinRoom(code){if(!S.cleanRoom(code)){ui.err('Room codes are 6 letters and numbers, like K7QF2M.');return;}reset();L.join(myName(),code);}
+/* invite links always go to a public copy of the arcade: this page when it is on the web, else the arcade's own site
+   (the desktop app and a local copy have no address a friend could open) */
+const siteBase=()=>{try{if(location.protocol==='https:'&&!/^(localhost|127\.|\[::1\])/.test(location.hostname))return location.origin+location.pathname;}catch(_){}return CFG.site;};
+const inviteLink=(kind,code)=>siteBase()+'#'+kind+'='+code;
+A.inviteLink=inviteLink;
+/* share: the phone's share sheet when there is one, else the clipboard; returns what happened */
+async function shareLink(url,text){try{if(navigator.share&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){await navigator.share({title:'PIXEL ARCADE',text,url});return'Shared';}}catch(e){if(e&&e.name==='AbortError')return'';}
+ try{await navigator.clipboard.writeText(url);return'Link copied';}catch(_){return'Copy failed: select the link';}}
+A.shareLink=shareLink;
+/* a code or a whole invite link pasted into one box */
+function readInvite(v){const s=String(v||'').trim();const m=s.match(/#(room|tour)=([A-Za-z0-9-]{6,9})/);if(m)return{kind:m[1],code:S.cleanRoom(m[2])};return{kind:'room',code:S.cleanRoom(s)};}
+A.readInvite=readInvite;
+function hostRoom(g){reset();st.want=g&&modeOf(g)?g:null;L.host(myName());}
+function joinRoom(v){const iv=readInvite(v);if(iv.kind==='tour'&&iv.code&&A.tourJoin){ui.hide();A.tourJoin(iv.code);return;}if(!iv.code){ui.err('Room codes are 6 letters and numbers, like K7QF2M. You can also paste the whole invite link.');return;}clearInterval(st.cdT);reset();L.join(myName(),iv.code,6000);}
 /* no-server mode: the same link, set up by swapping two codes */
 const codesHost=()=>{reset();return L.codesHost(myName());};
 const codesAccept=code=>L.codesAccept(code);
@@ -153,6 +167,8 @@ function hud(){const M=st.match;if(!M||E.state!=='play')return;const c=A.c;c.sav
   c.fillStyle='rgba(8,8,8,.78)';c.fillRect(A.W-w-4,22,w,12);c.fillStyle='#ff4d00';c.fillRect(A.W-w-4,22,2,12);c.fillStyle='#f4f2ec';c.textAlign='right';c.fillText(t,A.W-10,28.5);}
  else if(M.stall>20){c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,A.H/2-12,A.W,24);c.fillStyle='#f4f2ec';c.textAlign='center';c.fillText('WAITING FOR '+rivalName().toUpperCase().slice(0,12)+'…',A.W/2,A.H/2);}
  c.restore();}
+/* the cabinet bar's "Play a friend" button shows only on games that can be played online */
+const oo=A.open;A.open=(...a)=>{const r=oo(...a);const pf=document.getElementById('pfBtn');if(pf)pf.hidden=!modeOf(E.cur)||!!E.tourOn;return r;};
 const oc=A.close;A.close=(...a)=>{const M=st.match;if(M){send({t:'quit',n:M.n});endMatch();}const r=oc(...a);if(st.phase==='linked')ui.open();return r;};
 
 /* ---------- lobby UI (DOM built with textContent only) ---------- */
@@ -172,18 +188,28 @@ ui.status=t=>{ensure();clear(body);body.append(h('p',{class:'nmsg',text:t}),h('d
 ui.err=t=>{if(!body)return;let s=body.querySelector('.nerr');if(!s){s=h('p',{class:'nmsg nerr',role:'alert'});body.appendChild(s);}s.textContent=t;};
 function nameRow(){const inp=h('input',{class:'ninp',type:'text',maxlength:S.NAME_MAX,autocomplete:'nickname',spellcheck:'false','aria-label':'Your name'});inp.value=myName();
  inp.addEventListener('change',()=>{inp.value=setName(inp.value)||myName();});return h('label',{class:'nlab'},'Your name ',inp,h('small',{text:' letters, numbers, spaces; 16 max'}));}
-ui.home=(msg,pre)=>{ensure();box.hidden=false;clear(body);const code=h('input',{class:'ninp ncode',type:'text',maxlength:9,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'K7QF2M','aria-label':'Room code'});
+ui.home=(msg,pre)=>{ensure();box.hidden=false;clear(body);const code=h('input',{class:'ninp ncode',type:'text',maxlength:200,autocomplete:'off',autocapitalize:'characters',spellcheck:'false',placeholder:'K7QF2M or a link','aria-label':'Room code or invite link'});
  if(pre&&pre.room)code.value=pre.room;
+ const g=pre&&pre.game,gn=g?(E.tc?E.tc(g.name):g.name):'';
  body.append(nameRow(),
-  h('div',{class:'ncols'},
-   h('div',{class:'ncol'},h('b',{text:'Make a room'}),h('p',{text:'You get a code to send to a friend.'}),h('button',{type:'button',class:'nhot',text:'CREATE ROOM',onclick:hostRoom})),
-   h('div',{class:'ncol'},h('b',{text:'Join a room'}),h('p',{text:'Type your friend\'s room code.'}),code,h('button',{type:'button',class:'nhot',text:'JOIN',onclick:()=>joinRoom(code.value)}))),
+  h('button',{type:'button',class:'nhot nbig',onclick:()=>hostRoom(g)},h('b',{text:g?'INVITE A FRIEND TO '+gn.toUpperCase():'INVITE A FRIEND'}),h('small',{text:'One tap: you get a link to send. When your friend opens it, you are linked'+(g?' and the game starts.':'.')})),
+  h('div',{class:'njoin'},h('b',{text:'Got an invite?'}),h('p',{text:'Open the link, or paste it (or the 6-letter code) here.'}),h('div',{class:'nrow'},code,h('button',{type:'button',class:'nhot',text:'JOIN',onclick:()=>joinRoom(code.value)}))),
+  h('div',{class:'nrow ntour'},h('button',{type:'button',text:'🏆 Tournaments',onclick:()=>{ui.hide();if(A.tourOpen)A.tourOpen();}}),h('small',{text:'Host one with an invite link anyone can join, or join one.'})),
   h('p',{class:'nsmall'},h('a',{href:'#',text:'No internet server? Swap codes instead (works on one network)',onclick:e=>{e.preventDefault();ui.codes(pre&&pre.code);}})));
  code.addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom(code.value);});if(msg)ui.err(msg);if(pre&&pre.code)ui.codes(pre.code);};
-ui.room=note=>{ensure();clear(body);const link=location.href.split('#')[0]+'#room='+st.room,cv=h('canvas',{class:'nqr','aria-label':'QR code for the room link'});
- body.append(h('p',{text:'Send this room code to your friend, or let them scan the QR code:'}),h('div',{class:'nroom',text:st.room.slice(0,3)+' '+st.room.slice(3)}),
-  h('div',{class:'nrow'},h('button',{type:'button',text:'Copy link',onclick:async e=>{try{await navigator.clipboard.writeText(link);e.target.textContent='Copied';}catch(_){e.target.textContent='Copy failed';}}}),h('button',{type:'button',text:'Close room',onclick:()=>{teardown();ui.home();}})),
-  cv,h('p',{class:'nmsg',text:note||'Waiting for a friend… the room closes when you close this.'}));drawQR(cv,link);};
+/* opened from an invite link: one big JOIN button that presses itself after a short countdown (Cancel stops it) */
+ui.invite=code=>{ensure();box.hidden=false;clear(body);let n=5;const btn=h('button',{type:'button',class:'nhot nbig',onclick:()=>joinRoom(code)},h('b',{text:'JOIN NOW'}),h('small',{text:'Joining in '+n+'…'}));
+ const stop=()=>{clearInterval(st.cdT);const s=btn.querySelector('small');if(s)s.textContent='Press to join';};
+ body.append(h('p',{class:'nkick',text:'You are invited to play!'}),h('div',{class:'nroom',text:code.slice(0,3)+' '+code.slice(3)}),nameRow(),btn,
+  h('div',{class:'nrow'},h('button',{type:'button',text:'Cancel',onclick:()=>{stop();ui.home('',{room:code});}})));
+ const nm=body.querySelector('.nlab input');if(nm)nm.addEventListener('focus',stop);
+ clearInterval(st.cdT);st.cdT=setInterval(()=>{if(box.hidden||st.phase!=='idle'){clearInterval(st.cdT);return;}n--;const s=btn.querySelector('small');if(s)s.textContent='Joining in '+n+'…';if(n<=0){clearInterval(st.cdT);joinRoom(code);}},1000);btn.focus();};
+ui.room=note=>{ensure();clear(body);const link=inviteLink('room',st.room),cv=h('canvas',{class:'nqr','aria-label':'QR code for the invite link'}),lk=h('input',{class:'ninp nlink',type:'text',readonly:true,'aria-label':'Invite link'});lk.value=link;
+ lk.addEventListener('focus',()=>lk.select());
+ const g=st.want,steps=h('ol',{class:'nsteps'},h('li',{class:'on',text:'Send the link'}),h('li',{class:'on now',text:'Friend opens it'}),h('li',{text:g?'Game starts':'Pick a game'}));
+ body.append(steps,h('button',{type:'button',class:'nhot nbig',onclick:async e=>{const r=await shareLink(link,'Play '+(g?(E.tc?E.tc(g.name):g.name):'a game')+' with me on PIXEL ARCADE');const s=e.currentTarget.querySelector('small');if(s&&r)s.textContent=r;}},h('b',{text:'SHARE INVITE LINK'}),h('small',{text:'Copies the link (or opens your share menu)'})),
+  lk,h('p',{class:'nsmall',text:'Or read out the room code:'}),h('div',{class:'nroom',text:st.room.slice(0,3)+' '+st.room.slice(3)}),
+  cv,h('p',{class:'nmsg nwait',text:note||'Waiting for your friend… keep this open. The room closes when you close it.'}),h('div',{class:'nrow'},h('button',{type:'button',text:'Close room',onclick:()=>{teardown();ui.home();}})));drawQR(cv,link);};
 ui.codes=async pre=>{ensure();clear(body);const ta=h('textarea',{class:'noff',rows:3,placeholder:'PXA2…',spellcheck:'false','aria-label':'Host code'});if(pre)ta.value=pre;
  body.append(h('p',{text:'Without a server, the two browsers set up the link by swapping two codes. This normally only works when you are both on the same network.'}),
   h('div',{class:'nrow'},h('button',{type:'button',class:'nhot',text:'MAKE A HOST CODE',onclick:hostCodes})),h('label',{text:'Or paste the host\'s code:'}),ta,
@@ -215,9 +241,13 @@ ui.dock=()=>{const on=st.phase==='linked';if(!dockEl){if(!on)return;dockEl=h('bu
  dockEl.hidden=!on||(box&&!box.hidden);if(on)dockEl.textContent='ONLINE · '+rivalName()+' · chat';};
 A.netLobby=()=>ui.open();
 const fromHash=()=>{const r=location.hash.match(/^#room=([A-Za-z0-9-]{6,9})$/),c=location.hash.match(/^#join=(PXA2\.[A-Za-z0-9_-]{8,12000})$/);if(!r&&!c)return;
- try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}// the player still has to press JOIN: opening a link never connects by itself
- if(st.phase!=='idle')return;ui.open(r?{room:S.cleanRoom(r[1])||''}:{code:c[1]});};
-const boot=()=>{const b=document.getElementById('netBtn');if(b){b.title='Play a friend anywhere, as a guest';b.onclick=e=>{e.preventDefault();ui.open();};}fromHash();addEventListener('hashchange',fromHash);};
+ try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}
+ if(st.phase!=='idle')return;const code=r&&S.cleanRoom(r[1]);if(!window.RTCPeerConnection){ui.open();return;}
+ if(code){ensure();ui.invite(code);}else ui.open({code:c[1]});};// a room link shows a JOIN card that counts down from 5 (Cancel stops it)
+A.playFriend=g=>{if(!window.RTCPeerConnection){alert('This browser cannot play online.');return;}if(E.state==='play'&&!E.paused&&!st.match)E.paused=true;ensure();box.hidden=false;
+ if(st.phase==='linked'){if(g&&st.role==='host'&&modeOf(g)){choose(g);return;}ui.lobby();return;}if(st.phase==='idle')hostRoom(g);else ui.open();};
+const boot=()=>{const b=document.getElementById('netBtn');if(b){b.title='Play a friend anywhere, as a guest';b.onclick=e=>{e.preventDefault();ui.open();};}
+ const pf=document.getElementById('pfBtn');if(pf)pf.onclick=e=>{e.preventDefault();pf.blur();A.playFriend(E.cur);};fromHash();addEventListener('hashchange',fromHash);};
 if(typeof document!=='undefined')document.readyState==='loading'?document.addEventListener('DOMContentLoaded',boot):boot();
 A._net={st,handle,start,tick,applyInputs,info,choose,modeOf};// test hooks
 })();

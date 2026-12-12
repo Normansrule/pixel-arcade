@@ -4,8 +4,9 @@
 // have finished the same round, a banner names the winner.
 //
 // How to start one: press DUEL ONLINE on the world's menu (create a room, or type a friend's code), or pick the world
-// in the arcade's online lobby; the hub then hands the room to the world through sessionStorage. A link or URL can
-// never start a connection by itself.
+// in the arcade's online lobby; the hub then hands the room to the world through sessionStorage. The host can also
+// share an invite link to this world (#room=CODE): opening it shows a JOIN button that presses itself after a
+// five-second countdown, which the friend can cancel.
 //
 // Security: the connection is js/online/link.js (strict schemas, size limits, rate limits); names are cleaned by
 // PXSafe.cleanName and every piece of text from the other player is shown with textContent, never as HTML.
@@ -105,9 +106,21 @@ ui.home = msg => {
     h('div', { class: 'pxd-row' }, h('button', { type: 'button', text: 'Close', onclick: () => ui.show(false) })));
   if (msg) ui.err(msg);
 };
+/* invite links go to a public copy of the arcade (the desktop app and local copies have no address a friend can open) */
+const inviteLink = c => { let base = CFG.site; try { if (location.protocol === 'https:' && !/^(localhost|127\.)/.test(location.hostname)) base = location.origin + location.pathname.replace(/[a-z0-9]{2,16}\/(?:index\.html)?$/, ''); } catch (_) { } return base + (st.world ? st.world + '/' : '') + '#room=' + c; };
+async function share(url, btn) {
+  try { if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ title: 'PIXEL ARCADE', text: 'Duel me in this 3D world', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); btn.textContent = 'LINK COPIED'; } catch (_) { btn.textContent = 'COPY FAILED'; }
+}
+ui.invite = c => {
+  clear(body); let n = 5; const btn = h('button', { type: 'button', class: 'hot', text: 'JOIN NOW (' + n + ')', onclick: () => { clearInterval(t); reset(); st.link.join(PX.myName(), c, 8000); } });
+  body.append(h('p', { text: 'You are invited to a duel in this world! Room ' + c.slice(0, 3) + ' ' + c.slice(3) + '.' }), nameInput(), h('div', { class: 'pxd-row' }, btn, h('button', { type: 'button', text: 'Cancel', onclick: () => { clearInterval(t); ui.home(); } })));
+  const t = setInterval(() => { if (!st.open || st.link.st.phase !== 'idle') { clearInterval(t); return; } n--; btn.textContent = 'JOIN NOW (' + n + ')'; if (n <= 0) { clearInterval(t); reset(); st.link.join(PX.myName(), c, 8000); } }, 1000);
+};
 ui.room = note => {
-  const c = st.link.st.room; clear(body);
-  body.append(h('p', { text: 'Send this code to your friend. They open this world, press DUEL ONLINE and type it:' }),
+  const c = st.link.st.room, url = inviteLink(c); clear(body); const sb = h('button', { type: 'button', class: 'hot', text: 'SHARE INVITE LINK', onclick: e => share(url, e.currentTarget) });
+  body.append(h('p', { text: 'Send your friend the invite link: it opens this world and joins your duel. Or read out the code:' }),
+    h('div', { class: 'pxd-row' }, sb),
     h('div', { class: 'pxd-code', text: c.slice(0, 3) + ' ' + c.slice(3) }),
     h('p', null, h('small', { text: note || 'Waiting for your friend…' })),
     h('div', { class: 'pxd-row' }, h('button', { type: 'button', text: 'Close room', onclick: () => { st.link.close(); ui.home(); } })));
@@ -186,5 +199,8 @@ if (ready) {
   });
   addEventListener('pagehide', () => { if (linked()) st.link.leave(); });
   build(); handoff();
+  const fromHash = () => { const m = /^#room=([A-Za-z0-9-]{6,9})$/.exec(location.hash); if (!m) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (_) { }
+    const c = S.cleanRoom(m[1]); if (!c || st.link.st.phase !== 'idle' || !window.RTCPeerConnection) return; ui.show(true); ui.invite(c); };
+  fromHash(); addEventListener('hashchange', fromHash);
   window.PXDuel = Object.freeze({ state: () => ({ phase: st.link.st.phase, rival: st.rival, mine: st.mine.slice(), theirs: st.theirs.slice(), told: st.told, world: st.world, strikes: st.link.st.strikes }), dc: () => st.link.st.dc });
 }

@@ -57,7 +57,8 @@ Can't decide? Hit **Surprise me** on the front page (or the dice in the top bar)
 - **Scores on GitHub.** Post a score and it becomes a GitHub issue tied to your account, so the global top 10 is real.
 - **Real sound, six screens.** 76 recorded CC0 sound effects play in every cabinet (press **X** for retro beeps), and **V** redraws any game on a curved arcade tube, a dithered handheld, an eight-colour micro, a photocopy or ASCII art.
 - **Make your own.** A 2D (two-dimensional) and 3D game builder runs in the same browser tab and can publish straight into the arcade.
-- **Online play, anywhere.** Make a room, send your friend the 6-character code (or a QR (Quick Response) code), and play over the internet: all 544 cabinets and all 56 3D worlds: the 2-player cabinets head to head, the solo ones as live score duels on the same level and clock, and the 3D worlds as round-by-round score duels, with chat. Play as a guest with a nickname; there are no accounts. Every message is checked against a strict schema and rate limited ([docs/ONLINE.md](docs/ONLINE.md)).
+- **Play a friend in one tap, and host tournaments.** Press **Play a friend** on any game and share the invite link: your friend opens it, joins by themselves and the game starts. **Tournaments** work like chess sites: pick a game and a format (Arena, Swiss, Round robin or Knockout), share one invite link, and the lobby pairs players, keeps live standings and ends on a podium, with no paid server (the host's browser runs it).
+- **Online play, anywhere.** Make a room, send your friend the link or the 6-character code (or a QR (Quick Response) code), and play over the internet: all 544 cabinets and all 56 3D worlds: the 2-player cabinets head to head, the solo ones as live score duels on the same level and clock, and the 3D worlds as round-by-round score duels, with chat. Play as a guest with a nickname; there are no accounts. Every message is checked against a strict schema and rate limited ([docs/ONLINE.md](docs/ONLINE.md)).
 
 ## 📸 The front page
 
@@ -496,7 +497,8 @@ js/intro.js               the front-page intro: the arcade room in 3D, flown int
 js/arcade-scene.js        the arcade room itself, shared by the intro and the README header renderer
 js/fx.js                  scroll polish for the hub and docs: reveals, decoding headings, the marquee, the progress bar
 js/kit3d/, js/fx3d.js     shared pieces for the 3D worlds: input, audio, menus, score posting, graphics presets
-js/net.js                 online play: room codes, lockstep 2-player games, score duels, chat (WebRTC, Web Real-Time Communication)
+js/net.js                 online play: invite links, room codes, lockstep 2-player games, score duels, chat (WebRTC, Web Real-Time Communication)
+js/tour.js                tournaments: lobby, invite link, pairing, live standings (rules in js/online/tourney.js)
 js/online/                safe.js (sanitisers, message schemas, rate limits), config.js (public servers), link.js (the shared connection)
 games/                    the 544 canvas cabinets in themed packs; games/index.json is the load order
 <world>/                  one folder per full-3D world (city/, zombies/, surf/…), each with its own index.html

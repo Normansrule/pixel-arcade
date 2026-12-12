@@ -25,6 +25,7 @@ jobs:
       - run: node tests/scorecheck.js
       # online play: sanitisers and message schemas, lockstep determinism, Content Security Policy tags
       - run: node tests/safe.test.js
+      - run: node tests/tourney.test.js
       - run: node tests/net.test.js
       - run: python3 tools/csp.py --check
       # README counts, the 3D table, docs/GAMES.md and index.html's script tags must match the registry

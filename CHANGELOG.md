@@ -2,7 +2,19 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branch `round42`)
+## Unreleased (on branch `round43`)
+
+### Round 43, batch 1 (v135): one-tap Play a friend and tournaments with invite links
+
+- Play a friend in one tap: a new button above every online game makes a room for that game and shows one big SHARE INVITE LINK button (share menu on phones, copy elsewhere) plus the code and a QR code. Invite links always point at the public site, so they work when made in the desktop app too.
+- Opening an invite link shows a JOIN NOW card that joins by itself after a 5-second countdown (or press it, or Cancel). When the friend arrives, the game starts for both. One box now takes a pasted code or a whole link.
+- 3D worlds: DUEL ONLINE gives the same share link; it opens the world and joins the duel.
+- Tournaments, chess-site style: a host picks a game, a format (Arena, Swiss, Round robin or Knockout), the length or rounds, a start time and the player limit, then shares one invite link. The lobby shows live standings, win streaks, everyone's status, your current match, chat, and a podium with Copy results at the end. Pairing and rounds run by themselves.
+- No paid server: the host's browser runs the tournament and each player links directly to it (up to 32 players). The lobby says so plainly: the host must keep the page open.
+- New tests: tests/tourney.test.js (47 rule checks) and tests/tour.e2e.js (invite link, a 4-browser round robin and a 1-minute arena).
+- Desktop app 1.5.6.
+
+## Round 42 (on branch `round42`)
 
 ### Round 42, batch 5 (v134): Fjord Race scenery and rowing rhythm, Tide Pool beach and golden shells, Spell Caster drops
 

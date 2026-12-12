@@ -22,7 +22,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     await p.goto(`http://127.0.0.1:${WEB}/index.html`); await p.waitForFunction(() => window.A && A.netLobby && A.games.length > 500); p.errs = errs; return p; };
   const host = await open(); console.log('host page loaded'); const guest = await open(); console.log('guest page loaded');
   // host makes a room
-  await host.evaluate(() => A.netLobby()); await host.click('.netbox .nhot >> text=CREATE ROOM');
+  await host.evaluate(() => A.netLobby()); await host.click('.netbox .nbig');
   await host.waitForSelector('.netbox .nroom', { timeout: 10000 }).catch(async e => { console.log('lobby text:', await host.textContent('.netbox .nb'), host.errs); throw e; }); const room = (await host.textContent('.netbox .nroom')).replace(/\s/g, '');
   ok(/^[A-Z2-9]{6}$/.test(room), 'host got room code ' + room);
   // a bad code is refused before any network call
