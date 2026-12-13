@@ -3,6 +3,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {V,cl,damp,merge,M4} from './util.js';
 import {panelSet,hexTex} from './tex.js';
+import {armorGeo,withCol} from '../js/armor3d.js';
+import {limbGeo} from '../js/body3d.js';
 
 let shared=null;
 function S(){if(shared)return shared;const pn=panelSet('#808080',41);pn.map.repeat.set(.5,.5);pn.normalMap.repeat.set(.5,.5);
@@ -28,25 +30,25 @@ export class Fighter3D{
   const glowC=new THREE.Color(accent??color);const lite=new THREE.MeshBasicMaterial({color:glowC.clone().multiplyScalar(2.6)});
   const visor=new THREE.MeshStandardMaterial({color:0xffc070,roughness:.08,metalness:1,emissive:0x5a2a00,emissiveIntensity:.6,envMapIntensity:2});
   const suit=s.suit.clone(),dark=s.dark.clone();rim(armor,glowC,.7);rim(suit,glowC,.45);this.mats=[armor,suit,dark,visor,lite];this.armor=armor;this.lite=lite;
-  const pend=new Map();const G=s.geo,mk=(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,p)=>{let l=pend.get(p);if(!l)pend.set(p,l=[]);l.push([g,M4(x,y,z,0,0,0,sx,sy,sz),m]);},grp=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
+  const SGC=S().lg||(S().lg={}),SG=(n,l,r)=>SGC[n+l+r]||(SGC[n+l+r]=limbGeo(n,l,r));armor.vertexColors=true;dark.vertexColors=true;suit.vertexColors=true;const pend=new Map();const G=s.geo,AG=n=>(AGC[n]||(AGC[n]=armorGeo(n))),AGC={},mkr=(n,m,x,y,z,ry,sx,sy,sz,p)=>{let l=pend.get(p);if(!l)pend.set(p,l=[]);l.push([AG(n),M4(x,y,z,0,ry,0,sx,sy,sz),m]);},mk=(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,p)=>{let l=pend.get(p);if(!l)pend.set(p,l=[]);l.push([g,M4(x,y,z,0,0,0,sx,sy,sz),m]);},grp=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
   const root=this.root=new THREE.Group();const body=this.body=grp(root);const hips=this.hips=grp(body,0,.98,0);
   mk(G.box,suit,0,0,0,.34,.2,.24,hips);mk(G.box,armor,0,.04,-.02,.38,.1,.27,hips);mk(G.box,lite,0,.04,-.16,.12,.03,.01,hips);
-  const leg=sx=>{const th=grp(hips,sx*.11,-.04,0);mk(G.cap(.085,.28),suit,0,-.21,0,1,1,1,th);mk(G.box,armor,0,-.17,-.06,.15,.24,.06,th);
-   const kn=grp(th,0,-.44,0);mk(G.sph,armor,0,0,-.05,.075,.075,.06,kn);mk(G.cap(.075,.28),suit,0,-.21,0,1,1,1,kn);mk(G.box,armor,0,-.2,-.06,.13,.26,.07,kn);mk(G.box,lite,sx*.0,-.13,-.1,.03,.12,.01,kn);
-   const ft=grp(kn,0,-.45,0);mk(G.box,dark,0,-.03,-.05,.13,.08,.27,ft);return{th,kn,ft};};
+  const leg=sx=>{const th=grp(hips,sx*.11,-.04,0);mk(SG('thigh',.46,.09),suit,0,.02,0,1,1,1,th);mkr('thighP',armor,0,-.03,0,Math.PI,1.1,.98,1.12,th);
+   const kn=grp(th,0,-.44,0);mkr('greave',armor,0,.03,0,Math.PI,1,1,1,kn);mk(SG('shin',.44,.075),suit,0,.0,0,1,1,1,kn);mk(G.box,lite,sx*.0,-.13,-.1,.03,.12,.01,kn);
+   const ft=grp(kn,0,-.45,0);mkr('boot',dark,0,.05,0,Math.PI,1.05,.95,1.05,ft);return{th,kn,ft};};
   this.legL=leg(-1);this.legR=leg(1);
   const spine=this.spine=grp(hips,0,.08,0);mk(G.cap(.15,.12),suit,0,.1,0,1,1,.8,spine);
-  const chest=this.chest=grp(spine,0,.26,0);mk(G.box,armor,0,.06,0,.5,.34,.3,chest);mk(G.box,armor,0,.18,-.02,.44,.14,.32,chest);mk(G.box,dark,0,-.07,-.13,.3,.08,.08,chest);
-  mk(G.box,lite,-.13,.1,-.155,.1,.025,.01,chest);mk(G.box,lite,.13,.1,-.155,.1,.025,.01,chest);
+  const chest=this.chest=grp(spine,0,.26,0);mkr('cuirass',armor,0,.0,0,Math.PI,.98,.92,1.02,chest);
+  mk(G.box,lite,-.12,.02,-.19,.08,.02,.01,chest);mk(G.box,lite,.12,.02,-.19,.08,.02,.01,chest);
   // jetpack
   const pack=this.pack=grp(chest,0,.02,.2);mk(G.box,dark,0,0,0,.36,.4,.14,pack);mk(G.box,armor,0,.08,.04,.3,.18,.08,pack);this.flames=[];
   for(const sx of[-1,1]){mk(G.cyl,dark,sx*.11,-.24,.02,.06,.12,.06,pack);const fl=new THREE.Mesh(s.flameGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(2.4,1.3,.5),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));fl.position.set(sx*.11,-.3,.02);fl.visible=false;pack.add(fl);this.flames.push(fl);}
   // shoulders + head
-  for(const sx of[-1,1])mk(G.sph,armor,sx*.31,.17,0,.13,.1,.15,chest);
-  const head=this.head=grp(chest,0,.33,0);mk(G.cap(.06,.06),suit,0,-.06,0,1,1,1,head);mk(G.sph,armor,0,.1,.01,.155,.17,.175,head);
+  for(const sx of[-1,1])mkr('pauldron',armor,sx*.3,.15,0,sx<0?Math.PI:0,.88,.8,.9,chest);
+  const head=this.head=grp(chest,0,.33,0);mk(G.cap(.06,.06),suit,0,-.06,0,1,1,1,head);mkr('helmet',armor,0,.1,.01,Math.PI,1,1.05,1,head);
   mk(G.sph,visor,0,.1,-.06,.13,.085,.13,head);mk(G.box,armor,0,.21,.0,.04,.06,.24,head);mk(G.box,lite,0,.03,-.165,.06,.012,.01,head);
   // arms posed toward a chest-mounted weapon
-  const arm=(sx)=>{const sh=grp(chest,sx*.31,.12,0);mk(G.cap(.07,.2),suit,0,-.15,0,1,1,1,sh);mk(G.box,armor,0,-.1,0,.15,.18,.15,sh);const el=grp(sh,0,-.3,0);mk(G.cap(.065,.2),suit,0,-.14,0,1,1,1,el);mk(G.box,armor,0,-.15,0,.12,.2,.13,el);mk(G.sph,dark,0,-.3,0,.06,.06,.07,el);return{sh,el};};
+  const arm=(sx)=>{const sh=grp(chest,sx*.31,.12,0);mk(SG('uarm',.32,.075),suit,0,.02,0,1,1,1,sh);mkr('bracer',armor,0,-.03,0,Math.PI,1.2,.85,1.2,sh);const el=grp(sh,0,-.3,0);mk(SG('farm',.3,.068),suit,0,.01,0,1,1,1,el);mkr('bracer',armor,0,-.05,0,Math.PI,1.08,1,1.08,el);mk(G.sph,dark,0,-.3,0,.06,.06,.07,el);return{sh,el};};
   this.armR=arm(1);this.armL=arm(-1);
   this.gunMount=grp(chest,.1,-.02,-.3);
   // shield shell
@@ -56,7 +58,7 @@ export class Fighter3D{
   this.shell.scale.set(.5,1.02,.42);this.shell.position.y=.95;this.shell.visible=false;root.add(this.shell);
   this.ph=0;this.st={air:0,jet:0,slide:0,lean:0,kick:0};this.dead=null;this.camo=0;this.vis=true;
   // merge each bone's parts per material (keeps draw calls low)
-  for(const[p,l]of pend){const by=new Map();for(const[g,m4,m]of l){let a=by.get(m);if(!a)by.set(m,a=[]);a.push([g,m4]);}for(const[m,a]of by){const o=new THREE.Mesh(merge(a),m);o.castShadow=m!==lite;p.add(o);}}}
+  for(const[p,l]of pend){const by=new Map();for(const[g,m4,m]of l){let a=by.get(m);if(!a)by.set(m,a=[]);a.push([g,m4]);}for(const[m,a]of by){const o=new THREE.Mesh(withCol(merge(a)),m);o.castShadow=m!==lite;p.add(o);}}}
  setGun(mesh){if(this.gun)this.gunMount.remove(this.gun);this.gun=mesh;if(mesh){this.gunMount.add(mesh);mesh.traverse(o=>{if(o.isMesh)o.castShadow=true;});}}
  hit(localPoint,strength=1){this.SU.uHP.value.copy(localPoint);this.SU.uHit.value=Math.min(1,Math.max(this.SU.uHit.value,.55+strength*.45));}
  setCamo(k){if(Math.abs(k-this.camo)<.01)return;this.camo=k;const op=1-k*.93;for(const m of this.mats){m.transparent=k>0.01;m.opacity=op;m.depthWrite=k<.5;}if(this.gun)this.gun.traverse(o=>{if(o.isMesh){o.material.transparent=k>.01;o.material.opacity=op;}});}

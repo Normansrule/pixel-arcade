@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round43`)
 
+### Round 43, batch 4 (v138): Blender armour kit for the sci-fi shooters
+
+- New Blender armour kit (tools/blender/armorkit.py, js/chars3d/armor.js, js/armor3d.js): a helmet with brow, visor recess, ear pods, cheek guards and crest; a cuirass with chest plates, sternum cleft, shoulder blades, spine ridge and a segmented abdomen; layered pauldrons; ribbed bracers; a greave with knee cop; a thigh plate; an armoured boot. Panel seams are cut into the shapes, then smoothed and ambient-occlusion baked in Blender.
+- Nova Arena: every fighter now wears the kit instead of stacked boxes, over sculpted undersuit limbs.
+- Starfall Vanguard: Vanguard and marines get the new chest plate, pauldrons, bracers, greaves and boots (Vanguard also the helmet and thigh plates; marines keep their open helmets and tan undersuit).
+- Zenith Protocol: all seven heroes get the chest plate, bracers, greaves and boots while keeping their signature helmets, packs and pads; the thighs stay team-coloured so teams still read at a glance.
+- Desktop app 1.5.9.
+
 ### Round 43, batch 3 (v137): Nightfall faces and bodies, Silent Contract guard loot
 
 - Nightfall: every survivor and zombie now has the Blender-sculpted head (brow, cheekbones, nose, jaw, ears) instead of a ball with boxes, a sculpted torso with chest and shoulder blades instead of a squashed sphere, and baked shading on all Blender parts. Zombies keep a heavier brow, sunken glowing eyes and a hanging jaw.

@@ -497,7 +497,7 @@ js/intro.js               the front-page intro: the arcade room in 3D, flown int
 js/arcade-scene.js        the arcade room itself, shared by the intro and the README header renderer
 js/fx.js                  scroll polish for the hub and docs: reveals, decoding headings, the marquee, the progress bar
 js/kit3d/, js/fx3d.js     shared pieces for the 3D worlds: input, audio, menus, score posting, graphics presets
-js/chars3d/, tools/blender/  Blender-made heads, hair, hands, boots and sculpted arms and legs (rebuild: pip install bpy, then python3 tools/blender/charkit.py, bodykit.py, limbkit.py)
+js/chars3d/, tools/blender/  Blender-made heads, hair, hands, boots, sculpted arms and legs, and sci-fi armour (rebuild: pip install bpy, then python3 tools/blender/charkit.py, bodykit.py, limbkit.py, armorkit.py; js/armor3d.js loads the armour)
 js/net.js                 online play: invite links, room codes, lockstep 2-player games, score duels, chat (WebRTC, Web Real-Time Communication)
 js/tour.js                tournaments: lobby, invite link, pairing, live standings (rules in js/online/tourney.js)
 js/online/                safe.js (sanitisers, message schemas, rate limits), config.js (public servers), link.js (the shared connection)

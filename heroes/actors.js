@@ -4,6 +4,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {V,cl,damp,merge,M4,rbox} from './util.js';
 import {panelSet,hexTex} from './tex.js';
+import {armorGeo,withCol} from '../js/armor3d.js';
+import {limbGeo} from '../js/body3d.js';
+const AGC={},AG=n=>AGC[n]||(AGC[n]=armorGeo(n)),LGC={},LG=(n,l,r)=>LGC[n+l+r]||(LGC[n+l+r]=limbGeo(n,l,r)),PI=Math.PI;
 
 let shared=null;
 function S(){if(shared)return shared;const pn=panelSet('#808080',41);pn.map.repeat.set(.5,.5);pn.normalMap.repeat.set(.5,.5);
@@ -23,18 +26,18 @@ export class Hero3D{
   const trim=new THREE.MeshStandardMaterial({color:L.trim,roughness:.42,metalness:.55,envMapIntensity:.9});
   const suit=new THREE.MeshStandardMaterial({color:tc,roughness:.7,metalness:.15,normalMap:s.pn.normalMap,normalScale:new THREE.Vector2(.25,.25)});
   const lite=new THREE.MeshBasicMaterial({color:glowC.clone()});const acc=new THREE.MeshBasicMaterial({color:new THREE.Color(...L.accent)});const dark=s.dark;
-  this.mats=[armor,trim,suit,lite,acc];this.armor=armor;this.lite=lite;this.acc=acc;
+  armor.vertexColors=true;suit.vertexColors=true;trim.vertexColors=true;this.mats=[armor,trim,suit,lite,acc];this.armor=armor;this.lite=lite;this.acc=acc;
   const pend=new Map();const G=s.geo,mk=(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,p,rx=0,ry=0,rz=0)=>{if(g===G.box&&Math.min(sx,sy,sz)>.025){g=rbox(sx,sy,sz);sx=sy=sz=1;}let l=pend.get(p);if(!l)pend.set(p,l=[]);l.push([g,M4(x,y,z,rx,ry,rz,sx,sy,sz),m]);},grp=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
   const root=this.root=new THREE.Group();const body=this.body=grp(root);body.scale.setScalar(L.height||1);const hips=this.hips=grp(body,0,.98,0);const lg=L.legs||1;
   mk(G.box,suit,0,0,0,.34*Bk,.2,.24,hips);mk(G.box,armor,0,.04,-.02,.4*Bk,.1,.28,hips);mk(G.box,lite,0,.04,-.165,.14,.03,.01,hips);mk(G.box,trim,0,-.06,-.13,.16*Bk,.14,.04,hips);
-  const leg=sx=>{const th=grp(hips,sx*.11*Math.sqrt(Bk),-.04,0);mk(G.cap(.09*lg,.26),suit,0,-.21,0,1,1,1,th);mk(G.box,armor,0,-.17,-.06,.16*lg,.26,.07,th);mk(G.box,trim,sx*.07*lg,-.2,0,.03,.24,.14,th);
-   const kn=grp(th,0,-.44,0);mk(G.sph,armor,0,0,-.05,.085*lg,.08,.07,kn);mk(G.cap(.08*lg,.26),suit,0,-.21,0,1,1,1,kn);mk(G.box,armor,0,-.2,-.06,.14*lg,.28,.08,kn);mk(G.box,lite,0,-.13,-.105,.03,.13,.01,kn);
+  const leg=sx=>{const th=grp(hips,sx*.11*Math.sqrt(Bk),-.04,0);mk(LG('thigh',.46,.092*lg),suit,0,.02,0,1,1,1,th);mk(G.box,armor,0,-.12,-.085*lg,.13*lg,.16,.03,th);mk(G.box,trim,sx*.09*lg,-.2,0,.03,.22,.1,th);
+   const kn=grp(th,0,-.44,0);mk(LG('shin',.44,.078*lg),suit,0,0,0,1,1,1,kn);mk(AG('greave'),armor,0,.03,0,1.08*lg,1,1.08*lg,kn,0,PI);mk(G.box,lite,0,-.2,-.085*lg,.025,.12,.01,kn);
    if(L.back==='fins')mk(G.box,acc,sx*.06,-.22,.07,.015,.22,.09,kn,-.3);
-   const ft=grp(kn,0,-.45,0);mk(G.box,dark,0,-.03,-.05,.14*lg,.09,.28,ft);mk(G.box,trim,0,.0,-.16,.12*lg,.06,.07,ft);return{th,kn,ft};};
+   const ft=grp(kn,0,-.45,0);mk(AG('boot'),dark,0,.05,0,1.08*lg,1,1.06,ft,0,PI);mk(G.box,trim,0,-.035,-.15,.1*lg,.04,.05,ft);return{th,kn,ft};};
   this.legL=leg(-1);this.legR=leg(1);
   const spine=this.spine=grp(hips,0,.08,0);mk(G.cap(.16*Bk,.12),suit,0,.1,0,1,1,.8,spine);
-  const chest=this.chest=grp(spine,0,.26,0);mk(G.box,armor,0,.06,0,.5*Bk,.34,.3,chest);mk(G.box,armor,0,.18,-.02,.46*Bk,.14,.33,chest);mk(G.box,trim,0,-.07,-.13,.3*Bk,.08,.08,chest);
-  mk(G.box,lite,-.13*Bk,.1,-.16,.1,.025,.01,chest);mk(G.box,lite,.13*Bk,.1,-.16,.1,.025,.01,chest);mk(G.box,trim,0,.2,-.17,.18,.05,.02,chest);
+  const chest=this.chest=grp(spine,0,.26,0);mk(AG('cuirass'),armor,0,0,0,.98*Bk,.92,1.04,chest,0,PI);mk(G.box,trim,0,-.17,-.12,.26*Bk,.05,.06,chest);
+  mk(G.box,lite,-.12*Bk,.02,-.19,.08,.02,.01,chest);mk(G.box,lite,.12*Bk,.02,-.19,.08,.02,.01,chest);mk(G.box,trim,0,.19,-.15,.16,.04,.02,chest);
   if(L.helm==='dome'){mk(G.box,trim,0,.02,-.16,.34*Bk,.16,.04,chest);mk(G.cyl,acc,0,.04,-.19,.05,.02,.05,chest,Math.PI/2);}
   if(L.helm==='mask'){for(const sx of[-1,1])mk(G.box,acc,sx*.09,-.02,-.16,.05,.1,.015,chest);}
   // shoulders
@@ -42,7 +45,7 @@ export class Hero3D{
   for(const sx of[-1,1]){if(L.pads==='block'){mk(G.box,armor,sx*(SW+.02),.2,0,.26,.18,.3,chest,0,0,sx*-.2);mk(G.box,trim,sx*(SW+.05),.12,0,.27,.04,.31,chest,0,0,sx*-.2);mk(G.box,lite,sx*(SW+.15),.17,-.16,.02,.06,.01,chest);}
    else if(L.pads==='round'){mk(G.sph,armor,sx*SW,.18,0,.19,.15,.2,chest);mk(G.tor,trim,sx*SW,.12,0,.19,.19,.19,chest,Math.PI/2);}
    else if(L.pads==='one'&&sx<0){mk(G.sph,armor,sx*SW,.18,0,.16,.12,.17,chest);mk(G.box,trim,sx*(SW+.04),.24,0,.12,.03,.18,chest);}
-   else mk(G.sph,armor,sx*SW,.17,0,.11,.09,.12,chest);}
+   else mk(AG('pauldron'),armor,sx*SW,.15,0,.8,.72,.82,chest,0,sx<0?PI:0);}
   // back items
   const pack=this.pack=grp(chest,0,.04,.2);this.wings=[];this.cape=null;
   if(L.back==='reactor'){mk(G.box,trim,0,0,.02,.46,.46,.2,pack);mk(G.cyl,acc,0,.02,.13,.09,.3,.09,pack);mk(G.box,armor,0,.25,.04,.5,.08,.22,pack);for(const sx of[-1,1])mk(G.cyl,dark,sx*.17,.3,.06,.04,.18,.04,pack);}
@@ -63,8 +66,8 @@ export class Hero3D{
   else if(H==='halo'){mk(G.sph,armor,0,.1,.01,.15,.16,.17,head);mk(G.box,acc,0,.11,-.14,.2,.04,.05,head);mk(G.box,trim,0,.2,-.04,.08,.04,.2,head);this.halo=new THREE.Mesh(new THREE.TorusGeometry(.17,.016,8,40),acc);this.halo.rotation.x=Math.PI/2+.25;this.halo.position.set(0,.36,.04);head.add(this.halo);}
   else if(H==='phones'){mk(G.sph,armor,0,.1,.01,.15,.16,.16,head);mk(G.box,acc,0,.11,-.14,.22,.05,.05,head);for(const sx of[-1,1]){mk(G.cyl,trim,sx*.16,.1,0,.08,.06,.08,head,0,0,Math.PI/2);mk(G.cyl,acc,sx*.195,.1,0,.05,.01,.05,head,0,0,Math.PI/2);}mk(G.tor,trim,0,.12,0,.17,.17,.17,head,0,Math.PI/2);for(let i=0;i<3;i++)mk(G.cone,acc,0,.27-i*.01,-.05+i*.08,.025,.1,.025,head,-.4);}
   // arms posed toward a chest-mounted weapon
-  const arm=(sx)=>{const sh=grp(chest,sx*SW,.12,0);mk(G.cap(.075,.2),suit,0,-.15,0,1,1,1,sh);mk(G.box,armor,0,-.1,0,.16,.18,.16,sh);const el=grp(sh,0,-.3,0);mk(G.cap(.07,.2),suit,0,-.14,0,1,1,1,el);
-   if(L.gauntlets){mk(G.box,armor,0,-.17,0,.2,.28,.2,el);mk(G.box,acc,0,-.17,-.105,.1,.03,.01,el);}else mk(G.box,armor,0,-.15,0,.13,.2,.14,el);mk(G.sph,dark,0,-.3,0,.065,.065,.075,el);return{sh,el};};
+  const arm=(sx)=>{const sh=grp(chest,sx*SW,.12,0);mk(LG('uarm',.32,.078),suit,0,.02,0,1,1,1,sh);mk(AG('bracer'),armor,0,-.03,0,1.22,.85,1.22,sh,0,PI);const el=grp(sh,0,-.3,0);mk(LG('farm',.3,.07),suit,0,.01,0,1,1,1,el);
+   if(L.gauntlets){mk(G.box,armor,0,-.17,0,.2,.28,.2,el);mk(G.box,acc,0,-.17,-.105,.1,.03,.01,el);}else mk(AG('bracer'),armor,0,-.05,0,1.1,1,1.1,el,0,PI);mk(G.sph,dark,0,-.3,0,.065,.065,.075,el);return{sh,el};};
   this.armR=arm(1);this.armL=arm(-1);
   this.gunMount=grp(chest,.1,-.02,-.3);
   // hit / buff shell + x-ray reveal outline
@@ -74,7 +77,7 @@ export class Hero3D{
   this.XU={uC:{value:new THREE.Color(2.4,.35,.3)},uA:{value:1}};this.xray=new THREE.Mesh(shellGeo,new THREE.ShaderMaterial({uniforms:this.XU,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,vertexShader:SHELL_VS,fragmentShader:XRAY_FS}));
   this.xray.scale.set(.42*Math.max(1,Bk*.85),.98,.36);this.xray.position.y=.95;this.xray.renderOrder=20;this.xray.visible=false;body.add(this.xray);
   this.ph=0;this.st={air:0,kick:0,cast:0};this.dead=null;this.vis=true;
-  for(const[p,l]of pend){const by=new Map();for(const[g,m4,m]of l){let a=by.get(m);if(!a)by.set(m,a=[]);a.push([g,m4]);}for(const[m,a]of by){const o=new THREE.Mesh(merge(a),m);o.castShadow=m!==lite&&m!==acc;p.add(o);}}}
+  for(const[p,l]of pend){const by=new Map();for(const[g,m4,m]of l){let a=by.get(m);if(!a)by.set(m,a=[]);a.push([g,m4]);}for(const[m,a]of by){const o=new THREE.Mesh(withCol(merge(a)),m);o.castShadow=m!==lite&&m!==acc;p.add(o);}}}
  setGun(mesh){if(this.gun)this.gunMount.remove(this.gun);this.gun=mesh;if(mesh){this.gunMount.add(mesh);mesh.traverse(o=>{if(o.isMesh)o.castShadow=true;});}}
  hit(localPoint,strength=1){this.SU.uHP.value.copy(localPoint);this.SU.uHit.value=Math.min(1,Math.max(this.SU.uHit.value,.45+strength*.45));}
  // f: fighter state
