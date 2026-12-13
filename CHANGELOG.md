@@ -4,6 +4,13 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round43`)
 
+### Round 43, batch 5 (v139): Hardfall and Starwarden armour, swept hair
+
+- Hardfall: pilots now wear the Blender armour (helmet, chest plate, pauldrons, bracers, thigh plates, greaves, boots) over sculpted undersuit limbs; grunts keep their vests and caps but get the new limbs, greaves, bracers and boots. Hardfall bakes colours into its vertices, so the kit parts are tinted with each soldier's colours (js/armor3d.js tint).
+- Starwarden: all three guardian classes (Strider, Bulwark, Seer) wear the kit, the Bulwark with wider plates; the Strider and Bulwark keep their signature helmets.
+- Hair: the swept style's back and crown are now one combed shell drawn toward the tie (no more lumpy clumps), with grooves that fan from the tie and a hairline that follows a smooth curve instead of a stair-step.
+- Desktop app 1.6.0.
+
 ### Round 43, batch 4 (v138): Blender armour kit for the sci-fi shooters
 
 - New Blender armour kit (tools/blender/armorkit.py, js/chars3d/armor.js, js/armor3d.js): a helmet with brow, visor recess, ear pods, cheek guards and crest; a cuirass with chest plates, sternum cleft, shoulder blades, spine ridge and a segmented abdomen; layered pauldrons; ribbed bracers; a greave with knee cop; a thigh plate; an armoured boot. Panel seams are cut into the shapes, then smoothed and ambient-occlusion baked in Blender.

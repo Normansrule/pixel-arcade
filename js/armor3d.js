@@ -14,3 +14,5 @@ export function armorGeo(name,uvScale=3){const d=ARMOR[name],g=geo(d,'acc').clon
 /* give a merged geometry a white colour attribute when it has none, so one vertex-coloured material serves both the
    baked Blender parts and plain primitives merged on another bone */
 export function withCol(g){if(!g.attributes.color){const c=new Float32Array(g.attributes.position.count*3).fill(1);g.setAttribute('color',new THREE.BufferAttribute(c,3));}return g;}
+/* bake a colour into a kit geometry's ambient-occlusion colours (for worlds that merge vertex-coloured parts) */
+export function tint(g,col){g=g.clone();const c=new THREE.Color(col),a=g.attributes.color;if(!a)return g;for(let i=0;i<a.count;i++)a.setXYZ(i,a.getX(i)*c.r,a.getY(i)*c.g,a.getZ(i)*c.b);return g;}

@@ -3,6 +3,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {V,cl,damp,merge,M4} from './util.js';
 import {panelSet,hexTex} from './tex.js';
+import {armorGeo,withCol} from '../js/armor3d.js';
+import {limbGeo} from '../js/body3d.js';
+const AGC={},AG=n=>AGC[n]||(AGC[n]=armorGeo(n)),LGC={},LG=(n,l,r)=>LGC[n+l+r]||(LGC[n+l+r]=limbGeo(n,l,r)),PI=Math.PI;
 
 let shared=null;
 function S(){if(shared)return shared;const pn=panelSet('#808080',41);pn.map.repeat.set(.5,.5);pn.normalMap.repeat.set(.5,.5);
@@ -23,7 +26,7 @@ function shell(s){const U={uHex:{value:s.hex},uHit:{value:0},uT:{value:0},uOver:
 // rig helper: parts are merged per bone + material
 function Rig(){const pend=new Map();this.mk=(g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,p,rx=0,ry=0,rz=0)=>{let l=pend.get(p);if(!l)pend.set(p,l=[]);l.push([g,M4(x,y,z,rx,ry,rz,sx,sy,sz),m]);};
  this.grp=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
- this.done=(noShadow)=>{for(const[p,l]of pend){const by=new Map();for(const[g,m4,m]of l){let a=by.get(m);if(!a)by.set(m,a=[]);a.push([g,m4]);}for(const[m,a]of by){const o=new THREE.Mesh(merge(a),m);o.castShadow=!noShadow.includes(m);p.add(o);}}};}
+ this.done=(noShadow)=>{for(const[p,l]of pend){const by=new Map();for(const[g,m4,m]of l){let a=by.get(m);if(!a)by.set(m,a=[]);a.push([g,m4]);}for(const[m,a]of by){const o=new THREE.Mesh(withCol(merge(a)),m);o.castShadow=!noShadow.includes(m);p.add(o);}}};}
 
 /* ================= guardians ================= */
 export const CLS={
@@ -38,28 +41,28 @@ export class Guardian3D{
   const armor=new THREE.MeshStandardMaterial({color:C.armor,roughness:.4,metalness:.35,map:s.pn.map,normalMap:s.pn.normalMap,normalScale:new THREE.Vector2(.6,.6),envMapIntensity:1.1});
   const cloth=new THREE.MeshStandardMaterial({color:C.cloth,roughness:.9,metalness:0,side:THREE.DoubleSide});const lite=new THREE.MeshBasicMaterial({color:new THREE.Color(C.glow).multiplyScalar(2.6)});
   const visor=new THREE.MeshStandardMaterial({color:new THREE.Color(C.glow).lerp(new THREE.Color(1,1,1),.3),roughness:.08,metalness:1,emissive:new THREE.Color(C.glow).multiplyScalar(.3),envMapIntensity:2});
-  const suit=s.suit,dark=s.dark,G=s.geo;this.lite=lite;
+  const suit=s.suit,dark=s.dark,G=s.geo;this.lite=lite;armor.vertexColors=true;suit.vertexColors=true;dark.vertexColors=true;
   const root=this.root=new THREE.Group();const body=this.body=grp(root);const hips=this.hips=grp(body,0,.98,0);
   mk(G.box,suit,0,0,0,.34,.2,.24,hips);mk(G.box,armor,0,.04,-.02,.38,.1,.27,hips);mk(G.box,lite,0,.04,-.16,.12,.03,.01,hips);
   if(cls==='bulwark'){mk(G.box,cloth,0,-.2,-.15,.22,.42,.02,hips);mk(G.box,lite,0,-.06,-.162,.14,.02,.01,hips);}
-  const leg=sx=>{const th=grp(hips,sx*.11,-.04,0);mk(G.cap(.085,.28),suit,0,-.21,0,1,1,1,th);mk(G.box,armor,0,-.17,-.06,.15,.24,.06,th);
+  const leg=sx=>{const th=grp(hips,sx*.11,-.04,0);mk(LG('thigh',.46,.09),suit,0,.02,0,1,1,1,th);mk(AG('thighP'),armor,0,-.03,0,1.1,.98,1.12,th,0,PI);
    if(cls==='seer')mk(G.box,cloth,sx*.02,-.24,.0,.2,.5,.22,th);
-   const kn=grp(th,0,-.44,0);mk(G.sph,armor,0,0,-.05,.075,.075,.06,kn);mk(G.cap(.075,.28),suit,0,-.21,0,1,1,1,kn);mk(G.box,armor,0,-.2,-.06,.13,.26,.07,kn);mk(G.box,lite,0,-.13,-.1,.03,.12,.01,kn);
-   const ft=grp(kn,0,-.45,0);mk(G.box,dark,0,-.03,-.05,.13,.08,.27,ft);return{th,kn,ft};};
+   const kn=grp(th,0,-.44,0);mk(LG('shin',.44,.075),suit,0,0,0,1,1,1,kn);mk(AG('greave'),armor,0,.03,0,1.05,1,1.05,kn,0,PI);mk(G.box,lite,0,-.2,-.083,.025,.12,.01,kn);
+   const ft=grp(kn,0,-.45,0);mk(AG('boot'),dark,0,.05,0,1.05,.95,1.05,ft,0,PI);return{th,kn,ft};};
   this.legL=leg(-1);this.legR=leg(1);
   const spine=this.spine=grp(hips,0,.08,0);mk(G.cap(.15,.12),suit,0,.1,0,1,1,.8,spine);
-  const chest=this.chest=grp(spine,0,.26,0);mk(G.box,armor,0,.06,0,.5,.34,.3,chest);mk(G.box,armor,0,.18,-.02,.44,.14,.32,chest);mk(G.box,dark,0,-.07,-.13,.3,.08,.08,chest);
-  mk(G.box,lite,-.13,.1,-.155,.1,.025,.01,chest);mk(G.box,lite,.13,.1,-.155,.1,.025,.01,chest);
+  const chest=this.chest=grp(spine,0,.26,0);mk(AG('cuirass'),armor,0,0,0,cls==='bulwark'?1.06:.98,.92,cls==='bulwark'?1.1:1.02,chest,0,PI);
+  mk(G.box,lite,-.12,.02,-.19,.08,.02,.01,chest);mk(G.box,lite,.12,.02,-.19,.08,.02,.01,chest);
   const pack=this.pack=grp(chest,0,.02,.2);mk(G.box,dark,0,0,0,.32,.36,.12,pack);mk(G.box,armor,0,.08,.04,.26,.16,.08,pack);this.flames=[];
   for(const sx of[-1,1]){const fl=new THREE.Mesh(s.flameGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(C.glow).multiplyScalar(1.6),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));fl.position.set(sx*.11,-.24,.02);fl.visible=false;pack.add(fl);this.flames.push(fl);}
   if(cls==='strider'){const cl=grp(chest,0,.16,.27);this.cloak=cl;mk(G.box,cloth,0,-.42,0,.46,.86,.02,cl);mk(G.box,lite,0,-.84,.0,.46,.02,.025,cl);mk(G.box,cloth,0,.06,-.12,.5,.1,.26,chest);}
-  const shS=cls==='bulwark'?1.35:1;for(const sx of[-1,1])mk(G.sph,armor,sx*.31,.17,0,.13*shS,.1*shS,.15*shS,chest);
+  const shS=cls==='bulwark'?1.35:1;for(const sx of[-1,1])mk(AG('pauldron'),armor,sx*.3,.15,0,.88*shS,.8*shS,.9*shS,chest,0,sx<0?PI:0);
   if(cls==='bulwark')for(const sx of[-1,1])mk(G.box,lite,sx*.34,.2,-.08,.08,.02,.02,chest);
   const head=this.head=grp(chest,0,.33,0);mk(G.cap(.06,.06),suit,0,-.06,0,1,1,1,head);
   if(cls==='strider'){mk(G.sph,armor,0,.1,.01,.15,.165,.17,head);mk(G.box,visor,0,.1,-.14,.2,.05,.04,head);mk(G.cone,cloth,0,.2,.04,.19,.22,.2,head,-.25);}
   else if(cls==='bulwark'){mk(G.box,armor,0,.1,.0,.27,.28,.29,head);mk(G.box,visor,0,.11,-.145,.2,.06,.02,head);mk(G.box,armor,0,.25,.01,.05,.06,.27,head);}
-  else{mk(G.sph,armor,0,.1,.01,.155,.175,.175,head);mk(G.sph,visor,0,.1,-.06,.13,.085,.13,head);for(const sx of[-1,1])mk(G.cone,armor,sx*.1,.27,.03,.03,.14,.03,head,0,0,-sx*.4);}
-  const arm=sx=>{const sh=grp(chest,sx*.31,.12,0);mk(G.cap(.07,.2),suit,0,-.15,0,1,1,1,sh);mk(G.box,armor,0,-.1,0,.15,.18,.15,sh);const el=grp(sh,0,-.3,0);mk(G.cap(.065,.2),suit,0,-.14,0,1,1,1,el);mk(G.box,armor,0,-.15,0,.12,.2,.13,el);mk(G.sph,dark,0,-.3,0,.06,.06,.07,el);
+  else{mk(AG('helmet'),armor,0,.1,.01,1,1.03,1,head,0,PI);mk(G.sph,visor,0,.1,-.06,.13,.085,.13,head);for(const sx of[-1,1])mk(G.cone,armor,sx*.1,.27,.03,.03,.14,.03,head,0,0,-sx*.4);}
+  const arm=sx=>{const sh=grp(chest,sx*.31,.12,0);mk(LG('uarm',.32,.075),suit,0,.02,0,1,1,1,sh);mk(AG('bracer'),armor,0,-.03,0,1.2,.85,1.2,sh,0,PI);const el=grp(sh,0,-.3,0);mk(LG('farm',.3,.068),suit,0,.01,0,1,1,1,el);mk(AG('bracer'),armor,0,-.05,0,1.08,1,1.08,el,0,PI);mk(G.sph,dark,0,-.3,0,.06,.06,.07,el);
    if(cls==='seer'&&sx<0)mk(G.oct,lite,0,-.2,-.09,.05,.06,.02,el);return{sh,el};};
   this.armR=arm(1);this.armL=arm(-1);this.gunMount=grp(chest,.1,-.02,-.3);
   this.shell=shell(s);this.SU=this.shell.userData.U;this.shell.scale.set(.5,1.02,.42);this.shell.position.y=.95;root.add(this.shell);

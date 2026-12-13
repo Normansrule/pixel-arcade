@@ -226,12 +226,47 @@ def clump(bm, uvs, az, el, flow, steps, length, w, k=1.055, d0=None, th=.38, tap
 
 @style('swept')   # adventurer: side-swept fringe, tied-back ponytail
 def s_swept(bm, uvs, acc):
-    cap(bm, uvs)
+    # round 43 batch 5: the back and crown are one sculpted shell combed toward the tie (the 48 loose clumps that met
+    # there read as lumps); grooves radiate from the tie, the mass swells slightly into it, and a rim tucks it to the skin.
     tie = Vector((0, .93, .36))
-    for i in range(16):                      # back and crown pulled to the tie
-        az = math.pi * (.42 + .58 * i / 15) * (1 if i % 2 else -1)
-        for el in (.45, .85, 1.2):
-            clump(bm, uvs, az + jitter(.05), el + jitter(.05), toward(tie, .5), 8, (scalp(az, el) - tie).length * 1.05, .2)
+    tn = tie.normalized(); e1 = Vector((1, 0, 0)); e2 = tn.cross(e1).normalized()
+    src = quad_sphere(44)
+    keep = {}
+    for v in src.verts:
+        d = v.co.normalized(); p = skull(d.copy())
+        az = math.atan2(d.x, -d.y)
+        hl = hairline(az)
+        if p.z < hl + .06: continue
+        edge = smooth(hl + .06, hl + .22, p.z)
+        top = smooth(.2, .95, p.z)
+        near = max(0.0, d.dot(tn))                              # swell into the tie
+        thick = (.03 + .045 * top + .035 * near ** 3) * edge
+        ph = math.atan2(d.dot(e1), d.dot(e2)) * 11
+        gr = .5 + .5 * math.cos(ph)
+        r = 1.012 + thick + .007 * gr * edge * (1 - near ** 4)
+        keep[v] = bm.verts.new(p * r); uvs.append((0, .25 + .7 * gr))
+    for fc in src.faces:
+        if all(v in keep for v in fc.verts):
+            bm.faces.new([keep[v] for v in fc.verts])
+    src.free()
+    bm.verts.ensure_lookup_table(); bm.edges.ensure_lookup_table()
+    edges = [e for e in bm.edges if len(e.link_faces) == 1]
+    # slide the edge vertices onto the hairline itself so the border is a smooth curve, not a staircase of quads
+    for v in {v for e in edges for v in e.verts}:
+        d = v.co.normalized()
+        for _ in range(6):
+            az = math.atan2(d.x, -d.y); tgt = hairline(az) + .06
+            d.z += (tgt - skull(d.copy()).z) * .8; d.normalize()
+        v.co = skull(d.copy()) * 1.012
+    inner = {}
+    for e in edges:
+        for v in e.verts:
+            if v not in inner:
+                inner[v] = bm.verts.new(skull(v.co.normalized()) * 1.006); uvs.append((0, .2))
+    for e in edges:
+        a, b = e.verts
+        try: bm.faces.new((a, b, inner[b], inner[a]))
+        except ValueError: pass
     for i in range(9):                       # fringe sweeping to the character's right
         az = -.75 + 1.5 * i / 8
         clump(bm, uvs, az, 1.05 + jitter(.05), lambda p, t: Vector((-.55, -.25, -.9 * t - .2)), 10, .72 + .12 * math.cos(az * 2), .19,
