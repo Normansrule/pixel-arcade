@@ -41,7 +41,7 @@ applyQuality(gfx);
 const opts={mode:'dogfight',map:0,cls:'fighter',diff:1,clock:480,view:'cockpit',aim:'direct',sens:1};
 const saveOpts=stored('pxd_voidwing_opt',opts);
 const G={app:'menu',ships:[],caps:[],time:0,clock:0,player:null,score:0,stats:null,result:null,endT:0,tk:[0,0],cap:30,phase:0,ev:[],attract:true,target:null,lockK:0,dead:null,auto:false};
-const W={ships:G.ships,caps:G.caps,rocks:null,missiles,mode:'dogfight',arena:ARENA,humanBias:0,time:0};
+const W={ships:G.ships,caps:G.caps,rocks:null,missiles,mode:'dogfight',arena:ARENA,humanBias:0,time:0};W.supply=supply;
 let camMode='cockpit',cockpit=null,cockpitKey='',shake=0,dmgFlash=0,shFlash=0,slowmo=1,bounds=0,menuFocus=null,menuSwitch=0,menuCamT=0,lastWarn=0,lookY=0,lookP=0;
 const stick={x:0,y:0};
 

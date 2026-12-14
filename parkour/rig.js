@@ -1,5 +1,9 @@
 // RUNLINE — procedural runner rigs: full-body hologram figures (rival + personal-best ghost) and the first-person arms/legs viewmodel.
 import * as THREE from '../vendor/three.module.min.js';
+import {KIT} from '../js/chars3d/kit.js';
+import {BODY} from '../js/chars3d/body.js';
+import {LIMB} from '../js/chars3d/limbs.js';
+import {geo as kitGeo} from '../js/head3d.js';
 const V=THREE.Vector3,TAU=Math.PI*2,cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k;
 
 /* ---------- hologram material ---------- */
@@ -9,8 +13,9 @@ export function holoMat(col){return new THREE.ShaderMaterial({transparent:true,d
  fragmentShader:'uniform vec3 uC;uniform float uT,uA;varying vec3 vN;varying vec3 vV;varying float vY;void main(){float f=pow(1.-abs(dot(normalize(vN),normalize(vV))),1.6);float s=.72+.28*sin(vY*42.-uT*9.);float d=smoothstep(80.,3.,length(vV))*.5+.5;gl_FragColor=vec4(uC*(.8+f*1.8)*s,(.22+f*.78)*uA*d);}'});}
 
 /* ---------- limb helper: pivot -> upper bone (points -Y) -> joint pivot -> lower bone -> end ---------- */
-function bone(len,r0,r1,mat){const g=new THREE.CapsuleGeometry((r0+r1)/2,len-(r0+r1),4,10);g.translate(0,-len/2,0);const m=new THREE.Mesh(g,mat);return m;}
-function limb(l1,l2,r,mat,endMesh){const root=new THREE.Group(),up=bone(l1,r,r*.85,mat),j=new THREE.Group(),lo=bone(l2,r*.85,r*.7,mat),end=new THREE.Group();
+// bones are the Blender-sculpted limb segments (js/chars3d/limbs.js): deltoid, biceps, forearm swell, quads, calf
+function bone(len,r,mat,name){if(!name){const g=new THREE.CapsuleGeometry(r*.92,len-r*1.85,4,10);g.translate(0,-len/2,0);return new THREE.Mesh(g,mat);}const d=LIMB[name],k=r/d.R,m=new THREE.Mesh(kitGeo(d,'acc'),mat);m.scale.set(k,len,k);m.rotation.y=Math.PI;return m;}
+function limb(l1,l2,r,mat,endMesh,names=[]){const root=new THREE.Group(),up=bone(l1,r*1.15,mat,names[0]),j=new THREE.Group(),lo=bone(l2,r*1.0,mat,names[1]),end=new THREE.Group();
  root.add(up);j.position.y=-l1;root.add(j);j.add(lo);end.position.y=-l2;j.add(end);if(endMesh)end.add(endMesh);return{root,j,end,up,lo};}
 
 /* ======================= full-body figure ======================= */
@@ -19,11 +24,13 @@ export class Figure{
   this.pelvis=new THREE.Group();this.pelvis.position.y=.95;g.add(this.pelvis);
   const hip=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.14,4,10),mat);hip.rotation.z=Math.PI/2;this.pelvis.add(hip);
   this.spine=new THREE.Group();this.spine.position.y=.08;this.pelvis.add(this.spine);
-  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.32,4,12),mat);torso.position.y=.28;torso.scale.set(1.12,1,.7);this.spine.add(torso);
-  this.neck=new THREE.Group();this.neck.position.y=.55;this.spine.add(this.neck);const head=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),mat);head.position.y=.13;head.scale.set(.92,1.08,1);this.neck.add(head);
-  const visor=new THREE.Mesh(new THREE.BoxGeometry(.18,.045,.06),mat);visor.position.set(0,.15,-.1);this.neck.add(visor);
-  this.arm=[-1,1].map(s=>{const hand=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),mat);const L=limb(.29,.27,.04,mat,hand);L.root.position.set(s*.2,.49,0);this.spine.add(L.root);return L;});
-  this.leg=[-1,1].map(s=>{const foot=new THREE.Mesh(new THREE.BoxGeometry(.1,.08,.24),mat);foot.position.set(0,-.02,-.06);const L=limb(.44,.44,.058,mat,foot);L.root.position.set(s*.09,-.02,0);this.pelvis.add(L.root);return L;});
+  // Blender-sculpted torso, head (brow, nose, jaw, ears), hands and shoes; the figure faces -z so kit parts turn half a turn
+  const torso=new THREE.Mesh(kitGeo(BODY.torso,'acc'),mat);torso.position.y=-.02;torso.rotation.y=Math.PI;torso.scale.set(.86,.9,.95);this.spine.add(torso);
+  this.neck=new THREE.Group();this.neck.position.y=.55;this.spine.add(this.neck);const nk=new THREE.Mesh(new THREE.CylinderGeometry(.045,.052,.1,10),mat);nk.position.y=.02;this.neck.add(nk);
+  const head=new THREE.Mesh(kitGeo(KIT.headLo,'skin'),mat);head.position.y=.14;head.rotation.y=Math.PI;head.scale.set(.104,.112,.108);this.neck.add(head);
+  const visor=new THREE.Mesh(new THREE.BoxGeometry(.17,.035,.05),mat);visor.position.set(0,.158,-.094);this.neck.add(visor);
+  this.arm=[-1,1].map(s=>{const hand=new THREE.Mesh(kitGeo(s<0?BODY.handL:BODY.handR,'acc'),mat);hand.rotation.y=Math.PI;hand.scale.setScalar(.125);const L=limb(.29,.27,.048,mat,hand,['uarm','farm']);L.root.position.set(s*.19,.47,0);this.spine.add(L.root);return L;});
+  this.leg=[-1,1].map(s=>{const foot=new THREE.Mesh(kitGeo(BODY.shoe,'acc'),mat);foot.rotation.y=Math.PI;foot.scale.set(.3,.2,.32);foot.position.set(0,.005,-.015);const L=limb(.44,.44,.068,mat,foot,['thigh','shin']);L.root.position.set(s*.09,-.02,0);this.pelvis.add(L.root);return L;});
   this.col=col;if(label){const c=document.createElement('canvas');this.lc=c;c.width=256;c.height=64;const x=c.getContext('2d');x.font="700 30px 'JetBrains Mono', monospace";x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(8,10,16,.6)';x.beginPath();x.roundRect(8,8,240,48,24);x.fill();x.fillStyle='#'+new THREE.Color(col).getHexString();x.fillText(label,128,33);
    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,depthTest:false,fog:false}));this.tag.scale.set(1.1,.275,1);this.tag.position.y=2.25;this.setLabel(label);this.tag.renderOrder=5;g.add(this.tag);}
   this.ph=0;this.lean=0;this.roll=0;this.g.frustumCulled=false;}

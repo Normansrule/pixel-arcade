@@ -17,6 +17,7 @@ export class Supply{
  place(c){const a=Math.random()*Math.PI*2,r=500+Math.random()*2200;c.p.set(Math.cos(a)*r,(Math.random()-.5)*700,Math.sin(a)*r);c.live=true;c.m.visible=true;c.m.position.copy(c.p);}
  reset(){for(const c of this.list)this.place(c);}
  live(){return this.list.filter(c=>c.live).map(c=>c.p);}
+ nearest(p,max){let b=null,bd=max*max;for(const c of this.list){if(!c.live)continue;const d=c.p.distanceToSquared(p);if(d<bd){bd=d;b=c.p;}}return b;}
  step(dt,ships,onGet){for(const c of this.list){if(!c.live){c.t-=dt;if(c.t<=0)this.place(c);continue;}
   for(const s of ships){if(!s.alive||s.p.distanceToSquared(c.p)>R*R)continue;const k=s.c,got=[];
    if(k.sec&&s.secN<k.sec.n){s.secN=Math.min(k.sec.n,s.secN+Math.max(1,Math.ceil(k.sec.n/2)));got.push(k.sec.name);}

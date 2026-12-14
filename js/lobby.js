@@ -71,7 +71,9 @@ A.lobby=()=>{
   frontline:'Operators rebuilt from the Blender trooper kit: sculpted faces, balaclavas with an eye slit, high-cut helmets, cloth limbs, gloves and boots.',
   longbowkeep:'Every soldier now has a sculpted face with eyes and brows under the helmet, and real gloved hands.',
   beaconrescue:'The lighthouse keeper has a sculpted face that blinks and looks around, and a proper beard.',
-  voidwing:'Resupply canisters drift near the fight: fly through one to reload missiles and flares and patch the hull. They show on the radar.'}};
+  voidwing:'Resupply canisters drift near the fight: fly through one to reload missiles and flares and patch the hull. They show on the radar, and CPU pilots divert to them when their racks run dry.',
+  runline:'The rival and personal-best holograms are now Blender-sculpted runners: shaped torso, head, muscled limbs, hands and shoes.',
+  starfall:'Marines wear an open-face high-cut helmet over a sculpted face with eyes and brows, instead of a closed ball helmet.'}};
  A.updates=UPD;
  A.played=id=>{recent=[id].concat(recent.filter(x=>x!==id)).slice(0,12);lsSet('pxd_recent',recent);plays[id]=(plays[id]||0)+1;lsSet('pxd_plays',plays);syncChips();};
 
@@ -266,7 +268,7 @@ A.lobby=()=>{
  A.shelf.filter=(c)=>setFilter(c);
  A.shelf.chipStep=d=>{const bs=[...chips.querySelectorAll('button')].filter(b=>!b.hidden),i=bs.findIndex(b=>b.dataset.c===filt),n=bs[(i+d+bs.length)%bs.length];if(n)setFilter(n.dataset.c);};
  chip('All','All',A.games.length);const cRec=chip('RECENT','Recent',0),cFav=chip('FAV','Favorites',0);
- chip('WORLDS','3D worlds',A.games.filter(g=>g.href).length);
+ chip('WORLDS','3D worlds',A.games.filter(g=>g.href).length);chip('UPD','Updated',Object.keys(UPD.notes).filter(id=>byGid.has(id)).length);
  cats.forEach(c=>chip(c,tc(c),A.games.filter(g=>g.cat===c).length));
  function syncChips(){cRec.lastChild.textContent=recent.length;cFav.lastChild.textContent=favs.size;cRec.hidden=!recent.length&&filt!=='RECENT';cFav.hidden=!favs.size&&filt!=='FAV';if(filt==='RECENT'||filt==='FAV')show();}
 
@@ -274,7 +276,7 @@ A.lobby=()=>{
  function norm(v){return(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
  const tagHit=(el,s)=>{if(!el._grams){const w=el._tags.split(/[^a-z0-9]+/).filter(Boolean),g=[];for(let i=0;i<w.length;i++)for(let k=1;k<=3&&i+k<=w.length;k++)g.push(w.slice(i,i+k).join(''));el._grams=g;}return el._grams.some(x=>x.startsWith(s));};
  const score=(gm,el,s)=>{if(!s)return 1;const n=el._norm;if(n.startsWith(s))return 5;if(gm.id.startsWith(s))return 4.5;if(n.includes(s)||gm.id.includes(s))return 4;if(tagHit(el,s))return 2;if(norm(gm.cat).startsWith(s))return 1;return 0;};
- const inFilter=gm=>filt==='All'||gm.cat===filt||(filt==='FAV'&&favs.has(gm.id))||(filt==='RECENT'&&recent.includes(gm.id))||(filt==='WORLDS'&&!!gm.href);
+ const inFilter=gm=>filt==='All'||gm.cat===filt||(filt==='FAV'&&favs.has(gm.id))||(filt==='RECENT'&&recent.includes(gm.id))||(filt==='WORLDS'&&!!gm.href)||(filt==='UPD'&&!!UPD.notes[gm.id]);
  const SORTS={
   new:(a,b)=>(NEW.has(b.id)-NEW.has(a.id))||(!!UPD.notes[b.id]-!!UPD.notes[a.id])||(idx.get(b.id)-idx.get(a.id)),
   played:(a,b)=>((plays[b.id]||0)-(plays[a.id]||0))||(recent.indexOf(a.id)+1||99)-(recent.indexOf(b.id)+1||99)||idx.get(a.id)-idx.get(b.id),
@@ -285,7 +287,7 @@ A.lobby=()=>{
  function show(anim){
   const s=norm(q.value);let n=0;const sc=new Map();
   A.games.forEach(gm=>{const el=byId[gm.id],v=inFilter(gm)?score(gm,el,s):0;el.hidden=!v;if(v){n++;sc.set(gm.id,v);}});
-  const wantFlat=!!s||sort!=='shelf'||filt==='RECENT'||filt==='FAV';
+  const wantFlat=!!s||sort!=='shelf'||filt==='RECENT'||filt==='FAV'||filt==='UPD';
   if(wantFlat){
    let list=A.games.slice();
    if(sort!=='shelf')list.sort(SORTS[sort]);

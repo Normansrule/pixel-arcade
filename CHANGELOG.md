@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round44`)
 
+### Round 44, batch 2 (v141): sculpted Runline holograms, open-face marines, smarter Voidwing pilots
+
+- Runline: the rival and personal-best holograms are built from the Blender kits (shaped torso, sculpted head under the visor, muscled arm and leg segments, hands and shoes) instead of capsules and a ball head.
+- Starfall Vanguard: marines wear the open-face high-cut helmet from the trooper kit over a sculpted face with eyes and brows, with the visor flipped up.
+- Voidwing: CPU pilots out of missiles or below 35% hull divert to the nearest resupply canister.
+- Site: an Updated filter chip lists every game changed in the latest round.
+- Desktop app 1.6.2.
+
 ### Round 44, batch 1 (v140): Blender trooper kit, sculpted heads for archers and the keeper, Voidwing resupply
 
 - New Blender trooper kit (tools/blender/troopkit.py, js/chars3d/troop.js, js/trooper3d.js): a high-cut ballistic helmet (shell cut high over the ears, rolled rim, NVG shroud, side rails, counterweight pouch, velcro patch), low-poly cloth sleeve and trouser segments lofted from the limb kit profiles, and gloves and boots decimated from the body kit, all with baked ambient occlusion and sized for lobbies of dozens of soldiers.

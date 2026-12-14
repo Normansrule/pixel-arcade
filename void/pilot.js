@@ -69,6 +69,8 @@ export function think(s,W,dt){const ai=s.ai,k=s.ctrl,S=SKILL[ai.skill],c=s.c;ai.
  if(s.age-s.lastHit<.3&&s.lastHitBy&&s.lastHitBy.p&&_l.subVectors(s.lastHitBy.p,s.p).dot(s.fwd(_w))<0&&Math.random()<.35*(ai.skill+1)*dt*20)ai.evade=Math.max(ai.evade||0,1+rnd(1));
  if(ai.evade>0){ai.evade-=dt;if(!ai.jink||ai.jinkT<=0){ai.jink=new V(rs(),rs(),rs()).normalize();ai.jinkT=.5+rnd(.6);}ai.jinkT-=dt;want.copy(s.fwd(_w)).add(ai.jink.clone().multiplyScalar(1.4)).normalize();boost=true;thr=.6;}
  else if(ai.extend>0){ai.extend-=dt;want.copy(ai.extDir);boost=s.boostE>1;thr=1;}
+ // resupply run: out of missiles or badly hurt, divert to the nearest canister within 1.6 km (game.js sets W.supply)
+ else if(W.supply&&(s.secN===0||s.hull<s.maxHull*.35)&&(ai.sup=W.supply.nearest(s.p,1600))){want.subVectors(ai.sup,s.p).normalize();boost=s.boostE>1;thr=1;}
  else if(tg){const tp=tg.wp?tg.wp(new V()):tg.p.clone();const dist=tp.distanceTo(s.p);const isCap=!!(tg.cap||tg.L);
   const aim=leadPoint(s,tg,c.laser.spd+s.sp*.3,new V());aim.lerp(tp,1-S.lead);if(ai.err===undefined||ai.mt<=0){ai.err=new V(rs(),rs(),rs()).multiplyScalar(S.err*dist);ai.mt=.5+rnd(.6);}aim.add(ai.err);
   want.subVectors(aim,s.p).normalize();precise=dist<900;

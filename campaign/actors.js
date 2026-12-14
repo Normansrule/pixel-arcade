@@ -6,6 +6,10 @@ import {V,cl,damp,merge,M4} from './util.js';
 import {panelSet,hexTex} from './tex.js';
 import {armorGeo,withCol} from '../js/armor3d.js';
 import {limbGeo} from '../js/body3d.js';
+import {KIT} from '../js/chars3d/kit.js';
+import {geo as kitGeo} from '../js/head3d.js';
+import {helmetGeo} from '../js/trooper3d.js';
+const MSKIN=[0xc89070,0x8a5a3c,0xe0b090,0x6a4430,0xb07850];let mskinI=0;
 const AGC={},AG=n=>AGC[n]||(AGC[n]=armorGeo(n)),LGC={},LG=(n,l,r)=>LGC[n+l+r]||(LGC[n+l+r]=limbGeo(n,l,r)),PI=Math.PI;
 
 let shared=null;
@@ -65,8 +69,13 @@ export class Actor3D{
    mk(G.box,visor,0,.06,-.15,.15,.025,.04,head);for(const sx of[-1,1]){mk(G.box,skin,sx*.06,-.04,-.14,.025,.025,.14,head,0,sx*.25);mk(G.box,skin,sx*.06,-.07,-.13,.022,.022,.12,head,.3,sx*.35);}}
   else if(alien){mk(G.sph,skin,0,.04,-.02,.19,.17,.2,head);mk(G.box,armor,0,.14,0,.32,.08,.3,head);mk(G.box,visor,0,.06,-.18,.24,.035,.04,head);
    for(const sx of[-1,1])mk(G.cone,lite,sx*.12,-.06,-.16,.025,.16,.025,head,-.6,0,sx*.3);if(kind==='overseer')for(let i=0;i<5;i++)mk(G.cone,lite,(i-2)*.07,.24,.04,.02,.14+(i===2?.08:0),.02,head);}
-  else{mk(G.cap(.06,.06),suit,0,-.06,0,1,1,1,head);if(kind==='vanguard')mk(AG('helmet'),armor,0,.1,.01,1,1,1,head,0,PI);else mk(G.sph,armor,0,.1,.01,.155,.16,.175,head);
-   if(kind==='vanguard')mk(G.sph,visor,0,.1,-.07,.13,.07,.13,head);else{mk(G.sph,skin,0,.04,-.04,.1,.11,.1,head);mk(G.box,visor,0,.1,-.14,.18,.04,.06,head);mk(G.box,armor,0,.17,-.12,.3,.03,.12,head);}}
+  else{mk(G.cap(.06,.06),suit,0,-.06,0,1,1,1,head);if(kind==='vanguard')mk(AG('helmet'),armor,0,.1,.01,1,1,1,head,0,PI);
+   if(kind==='vanguard')mk(G.sph,visor,0,.1,-.07,.13,.07,.13,head);else{// marines: open-face high-cut helmet (tools/blender/troopkit.py) over a Blender-sculpted face with eyes; visor flipped up
+    const fs=new THREE.MeshStandardMaterial({color:MSKIN[mskinI++%MSKIN.length],roughness:.6,vertexColors:true}),ew=new THREE.MeshStandardMaterial({color:0xe8e2da,roughness:.3,vertexColors:true}),E=KIT.meta.eyeL;this.mats.push(fs,ew);
+    const k=1.2,hy=.045,hz=-.03,sx_=.1*k,sy_=.108*k,sz_=.104*k;mk(kitGeo(KIT.headLo,'skin'),fs,0,hy,hz,sx_,sy_,sz_,head,0,PI);
+    for(const sx of[-1,1]){const ex=sx*E[0]*sx_,ey=hy+E[1]*sy_,ez=hz-E[2]*sz_;mk(G.sph,ew,ex,ey,ez+.006,.013,.013,.013,head);mk(G.sph,dark,ex,ey,ez-.005,.007,.007,.007,head);}
+    mk(kitGeo(KIT.brows,'hair'),dark,0,hy,hz,sx_,sy_,sz_,head,0,PI);
+    mk(helmetGeo(),armor,0,hy+.018*k-.13*k*1.04,hz-.004,1.04*k,1.04*k,1.04*k,head,0,PI);mk(G.box,visor,0,.2,-.15,.22,.04,.05,head,.5);}}
   // arms toward a chest-mounted weapon
   const arm=sx=>{const sh=grp(chest,sx*(alien?.36*bulk:.31),.12,0);if(alien){mk(G.cap(.07*bulk,.2),suit,0,-.15,0,1,1,1,sh);mk(G.box,armor,0,-.1,0,.15*bulk,.18,.15*bulk,sh);}else{mk(LG('uarm',.32,.075*bulk),suit,0,.02,0,1,1,1,sh);mk(AG('bracer'),armor,0,-.03,0,1.2,.85,1.2,sh,0,PI);}const el=grp(sh,0,-.3,0);if(alien){mk(G.cap(.065*bulk,.2),suit,0,-.14,0,1,1,1,el);mk(G.box,armor,0,-.15,0,.12*bulk,.2,.13*bulk,el);}else{mk(LG('farm',.3,.068*bulk),suit,0,.01,0,1,1,1,el);mk(AG('bracer'),armor,0,-.05,0,1.08,1,1.08,el,0,PI);}mk(G.sph,alien?skin:dark,0,-.3,0,.06*bulk,.06,.07,el);return{sh,el};};
   this.armR=arm(1);this.armL=arm(-1);this.gunMount=grp(chest,.1,-.02,-.3);
