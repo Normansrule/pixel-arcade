@@ -6,6 +6,7 @@ Pixel Arcade's own code and art are under the [MIT licence](LICENSE). It ships t
 |---|---|---|
 | [Three.js](https://threejs.org/) r160 (core build) | `vendor/three.module.min.js` | MIT, Copyright 2010–2023 Three.js Authors |
 | Three.js examples: controls, math, objects, post-processing passes and shaders | `vendor/jsm/` | MIT, Copyright 2010–2023 Three.js Authors |
+| [Anime.js](https://animejs.com/) v4.5.0 (UMD build), drives the hub's motion layer in `js/motion.js` | `vendor/anime.umd.min.js` | MIT, Copyright 2026 Julian Garnier |
 | [Anton](https://github.com/googlefonts/AntonFont) | `fonts/anton-400.woff2` | SIL Open Font License (OFL) 1.1, see [fonts/OFL-Anton.txt](fonts/OFL-Anton.txt) |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | `fonts/jetbrains-mono-*.woff2` | SIL Open Font License (OFL) 1.1, see [fonts/OFL-JetBrainsMono.txt](fonts/OFL-JetBrainsMono.txt) |
 | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | `fonts/atkinson-next-*.woff2` | SIL Open Font License (OFL) 1.1, see [fonts/OFL-AtkinsonHyperlegibleNext.txt](fonts/OFL-AtkinsonHyperlegibleNext.txt) |

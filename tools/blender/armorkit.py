@@ -108,6 +108,20 @@ def p_cuirass(t, a):
 def smooth_(a, b, x):
     x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x)
 
+# ---------------- vest: grunt plate carrier, 0.40 tall, chest centre at 0 ----------------
+def p_vest(t, a):
+    top = smooth_(0, .12, t)
+    w = .17 + .075 * top - .02 * smooth_(.6, 1, t)
+    d = .1 + .06 * top
+    k = 1 + .07 * ga(a, FRONT, .55) * g(t, .32, .2)                                   # front plate
+    k *= 1 + .06 * ga(a, BACK, .6) * g(t, .35, .22)                                   # back plate
+    k *= 1 + .12 * g(t, .68, .075) * sum(ga(a, FRONT + o, .12) for o in (-.42, 0, .42))  # three magazine pouches
+    k *= 1 + .07 * g(t, .6, .09) * (ga(a, OUT, .2) + ga(a, IN, .2))                   # side pouches
+    k *= 1 + .03 * g(t, .1, .05) * (ga(a, FRONT, .5) + ga(a, BACK, .5))               # collar padding
+    for at in (.56, .8): k *= groove(t, at, .008, .03)                                # cummerbund webbing
+    k *= groove(t, .5, .008, .025)                                                    # plate edge
+    return w, d, 0, 0, k
+
 # ---------------- pauldron: layered dome over the shoulder joint, 0.2 tall ----------------
 def p_pauldron(t, a):
     dome = math.sqrt(max(0, 1 - max(0, (.5 - t) / .5) ** 2))
@@ -156,6 +170,7 @@ PARTS = [  # name, profile, top y, height, superellipse n, caps
     ('bracer', p_bracer, 0, .24, 3.0, (.4, .4), (.35, .5, .65)),
     ('greave', p_greave, .03, .42, 2.8, (.6, .4), (.16, .88)),
     ('thighP', p_thigh, 0, .4, 2.6, (.5, .5), (.5,)),
+    ('vest', p_vest, .2, .4, 3.4, (.3, .45), (.5, .56, .8)),
     ('boot', p_boot, 0, .12, 3.0, (.3, .25), (.35,)),
 ]
 

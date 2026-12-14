@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round44`)
 
+### Round 44, batch 3 (v142): an animated hub in the anime.js style, the shelf in pixels, Hardfall grunt kit
+
+- Site motion layer (js/motion.js) built on Anime.js 4.5.0, vendored locally (vendor/anime.umd.min.js, MIT, no CDN): section headings and the hero title split into letters that spring up one after another, the game and world counts tick up from zero, and filtering the library cascades the first screenful of cards in with an elastic stagger.
+- New "The shelf in pixels" section: all 601 cartridges as one wall of dots coloured by shelf (3D worlds are ringed). Pointing at a dot shows its name, tapping one sends a ripple across the whole grid and opens that game's box, and the wall ripples by itself every few seconds while on screen.
+- Everything new respects reduced motion: without it, or without Anime.js, the page is static and every control still works.
+- Hardfall: grunts wear a new Blender plate carrier (tools/blender/armorkit.py "vest": front and back plates, three magazine pouches, side pouches, cummerbund webbing, baked ambient occlusion) and the high-cut trooper helmet instead of boxes and a ball.
+- Desktop app 1.6.3.
+
 ### Round 44, batch 2 (v141): sculpted Runline holograms, open-face marines, smarter Voidwing pilots
 
 - Runline: the rival and personal-best holograms are built from the Blender kits (shaped torso, sculpted head under the visor, muscled arm and leg segments, hands and shoes) instead of capsules and a ball head.

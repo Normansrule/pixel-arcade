@@ -73,7 +73,8 @@ A.lobby=()=>{
   beaconrescue:'The lighthouse keeper has a sculpted face that blinks and looks around, and a proper beard.',
   voidwing:'Resupply canisters drift near the fight: fly through one to reload missiles and flares and patch the hull. They show on the radar, and CPU pilots divert to them when their racks run dry.',
   runline:'The rival and personal-best holograms are now Blender-sculpted runners: shaped torso, head, muscled limbs, hands and shoes.',
-  starfall:'Marines wear an open-face high-cut helmet over a sculpted face with eyes and brows, instead of a closed ball helmet.'}};
+  starfall:'Marines wear an open-face high-cut helmet over a sculpted face with eyes and brows, instead of a closed ball helmet.',
+  hardfall:'Grunts now wear a Blender-modelled plate carrier with magazine and side pouches, and the high-cut trooper helmet over their goggles.'}};
  A.updates=UPD;
  A.played=id=>{recent=[id].concat(recent.filter(x=>x!==id)).slice(0,12);lsSet('pxd_recent',recent);plays[id]=(plays[id]||0)+1;lsSet('pxd_plays',plays);syncChips();};
 
@@ -316,7 +317,8 @@ A.lobby=()=>{
  }
  // filtering: the first screenful of cards rises in, a few milliseconds apart
  let reT=0;function reflow(){if(RM.matches)return;grid.classList.remove('reflow');
-  let k=0;for(const c of containers()){for(const el of visible(c)){el.style.setProperty('--i',k);if(++k>24)break;}if(k>24)break;}
+  let k=0;const els=[];for(const c of containers()){for(const el of visible(c)){el.style.setProperty('--i',k);els.push(el);if(++k>24)break;}if(k>24)break;}
+  if(window.PXMotion&&PXMotion.cards(els))return;
   void grid.offsetWidth;grid.classList.add('reflow');clearTimeout(reT);reT=setTimeout(()=>grid.classList.remove('reflow'),900);}
  const clearAll=()=>{q.value='';filt='All';show(true);pop();};
  $('emptyclear').onclick=()=>{clearAll();q.focus();};
