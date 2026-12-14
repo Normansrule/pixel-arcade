@@ -1,6 +1,7 @@
 // FRONTLINE OPS — soldiers: one skinned mesh per operator (rounded gear, plate carrier, helmet kit, rifle) driven by a
 // procedural rig: walk/run/strafe cycles, crouch, aim pitch, two-bone arm IK onto the weapon, reload, recoil, flinch, topple deaths.
 import * as THREE from '../vendor/three.module.min.js';
+import * as TR from '../js/trooper3d.js';
 const V=THREE.Vector3,PI=Math.PI,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const UA=.28,LA=.26,TH=.45,SH=.45;
 const M4=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V(sx,sy,sz));
@@ -37,10 +38,10 @@ function buildBody(type,rnd,det=1){const parts=[];const ally=type==='ally',vip=t
   helm=ally?[0x7e7052,0x6a6648][rnd()*2|0]:[0x34373a,0x40423e][rnd()*2|0],camoW=0xffffff,metal=0x1c1d1f;
  if(vip){const shirt=0xe8e6e0,trou=0x2a3040;// civilian: shirt, trousers, shoes, jacket
   add('chest',RB(.38,.44,.22,.07),M4(0,.13,0),shirt);add('chest',RB(.4,.38,.24,.07),M4(0,.15,0,0,0,0,1,1,.98),0x3a4048);add('spine',RB(.33,.2,.2,.06),M4(0,.06,0),shirt);add('hips',RB(.34,.2,.21,.06),M4(0,.0,0),trou);
-  for(const s of['L','R']){add('arm'+s,CP(.056,UA-.06),M4(0,-.03,0),0x3a4048);add('fore'+s,CP(.047,LA-.06),M4(0,-.03,0),0x3a4048);add('hand'+s,RB(.07,.1,.04,.018),M4(0,-.05,0),skin);
-   add('thigh'+s,CP(.075,TH-.08),M4(0,-.04,0),trou);add('shin'+s,CP(.06,SH-.06),M4(0,-.03,0),trou);add('foot'+s,RB(.1,.07,.24,.03),M4(0,-.035,.05),0x3a2a20);}
-  add('neck',C(.05,.055,.1,10),M4(0,.02,0),skin);add('head',S(.105,14,12),M4(0,.11,.01,0,0,0,1,1.08,1.02),skin);add('head',S(.11,14,8,0,PI*2,0,PI*.5),M4(0,.13,-.005),0x2a2018);
-  add('head',RB(.15,.03,.02,.008),M4(0,.12,.1),0x111111);// sunglasses
+  for(const s of['L','R']){const sd=s==='L'?1:-1;add('arm'+s,TR.limb('sleeve',UA+.03,.058),M4(0,.03,0),0x3a4048);add('fore'+s,TR.limb('sleeve',LA,.05),M4(0,0,0),0x3a4048);add('hand'+s,TR.glove(sd),M4(0,0,0,0,0,0,.115,.115,.115),skin);
+   add('thigh'+s,TR.limb('pant',TH+.03,.082),M4(0,.03,0),trou);add('shin'+s,TR.limb('pantL',SH-.02,.066),M4(0,0,0),trou);add('foot'+s,TR.boot(),M4(0,-.005,.03,0,0,0,.4,.2,.31),0x3a2a20);}
+  add('neck',C(.05,.055,.1,10),M4(0,.02,0),skin);TR.head(add,M4,{skin,hair:0x2a2018,hs:'crop',y:.105});
+  add('head',RB(.15,.022,.02,.008),M4(0,.118,.115),0x111111);// sunglasses
   return parts;}
  /* torso: tapered combat shirt, plate carrier with cummerbund, MOLLE rows, mag pouches with mags, admin flap, radio */
  add('chest',RB(.36,.4,.22,.08),M4(0,.12,0,0,0,0,1,1,1),camoW,true);add('spine',RB(.31,.22,.2,.07),M4(0,.06,0),camoW,true);
@@ -61,32 +62,32 @@ function buildBody(type,rnd,det=1){const parts=[];const ally=type==='ally',vip=t
  /* arms */
  if(!ally)for(const s of['L','R'])add('arm'+s,C(.064,.064,.05,12),M4(0,-.11,0),0xb82a1c);// enemy armband
  else for(const s of['L','R'])add('arm'+s,RB(.03,.05,.05,.01),M4(s==='L'?.055:-.055,-.06,0),0x2a3a5a);// patch
- for(const s of['L','R']){const sx=s==='L'?1:-1;add('arm'+s,CP(.066,UA-.07),M4(0,-.035,0),camoW,true);add('arm'+s,RB(.13,.08,.13,.035),M4(0,-.0,0),camoW,true);
-  add('fore'+s,CP(.057,LA-.07),M4(0,-.035,0),camoW,true);if(hi&&rnd()<.5)add('fore'+s,C(.056,.054,.05,10),M4(0,-.03,0),gear2);// elbow pad
+ for(const s of['L','R']){const sx=s==='L'?1:-1;add('arm'+s,TR.limb('sleeve',UA+.03,.068),M4(0,.03,0),camoW,true);add('arm'+s,RB(.13,.08,.13,.035),M4(0,-.0,0),camoW,true);
+  add('fore'+s,TR.limb('sleeve',LA,.058),M4(0,0,0),camoW,true);if(hi&&rnd()<.5)add('fore'+s,C(.056,.054,.05,10),M4(0,-.03,0),gear2);// elbow pad
   add('fore'+s,C(.052,.046,.07,10),M4(0,-.21,0),glove);// glove cuff
-  add('hand'+s,RB(.08,.1,.05,.02),M4(0,-.05,.0),glove);add('hand'+s,RB(.026,.065,.026,.01),M4(sx*.036,-.03,.025,.3),glove);if(hi)add('hand'+s,RB(.07,.025,.04,.008),M4(0,-.002,.012),0x2a2a2a);// knuckle guard
+  add('hand'+s,TR.glove(sx),M4(0,.005,0,0,0,0,.13,.13,.13),glove);if(hi)add('hand'+s,RB(.022,.05,.06,.008),M4(sx*-.012,-.06,.012),0x2a2a2a);// Blender glove + knuckle guard
   /* legs: combat pants, knee pads, drop pouch, boots with soles and laces */
-  add('thigh'+s,CP(.097,TH-.1),M4(0,-.05,0),camoW,true);if(hi)add('thigh'+s,RB(.06,.11,.13,.02),M4(sx*.088,-.2,0),camoW,true);// cargo pocket
-  add('shin'+s,CP(.074,SH-.08),M4(0,-.04,0),camoW,true);add('shin'+s,RB(.11,.13,.07,.035),M4(0,-.02,.065),gear);if(hi)add('shin'+s,RB(.115,.03,.05,.01),M4(0,-.06,.07),web);
-  add('foot'+s,RB(.115,.13,.28,.04),M4(0,-.04,.05),boot);add('foot'+s,RB(.12,.03,.29,.012),M4(0,-.1,.05),sole);add('shin'+s,C(.064,.07,.12,10),M4(0,-.39,0),boot);
+  add('thigh'+s,TR.limb('pant',TH+.03,.097),M4(0,.03,0),camoW,true);if(hi)add('thigh'+s,RB(.06,.11,.13,.02),M4(sx*.088,-.2,0),camoW,true);// cargo pocket
+  add('shin'+s,TR.limb('pantL',SH-.02,.078),M4(0,0,0),camoW,true);add('shin'+s,RB(.11,.13,.07,.035),M4(0,-.02,.065),gear);if(hi)add('shin'+s,RB(.115,.03,.05,.01),M4(0,-.06,.07),web);
+  add('foot'+s,TR.boot(),M4(0,.0,.035,0,0,0,.46,.21,.34),boot);
   if(hi)for(let l=0;l<3;l++)add('foot'+s,RB(.07,.006,.012,.002),M4(0,.0-l*.025,.15-l*.02,.5),0x111111);}
  if(rnd()<.55)add('thighR',RB(.06,.16,.1,.02),M4(-.1,-.1,0),gear2),hi&&add('thighR',RB(.03,.06,.04,.01),M4(-.11,.0,.0),metal);// drop-leg holster + pistol grip
  /* head: neck, shaped skull, nose, jaw; ballistic glasses or balaclava; high-cut helmet with NVG shroud, rails, counterweight, headset */
- add('neck',C(.05,.056,.11,10),M4(0,.02,0),skin);add('head',S(.1,14,12),M4(0,.1,.012,0,0,0,1,1.12,1.06),skin);add('head',RB(.03,.045,.035,.012),M4(0,.085,.112),skin);add('head',RB(.12,.07,.1,.04),M4(0,.035,.03),skin);
- const balac=!ally&&rnd()<.6,shem=!ally&&!balac&&rnd()<.5;
- if(balac){add('head',S(.106,14,12,0,PI*2,PI*.4,PI*.6),M4(0,.1,.012,0,0,0,1,1.12,1.06),0x1c1d1e);add('head',RB(.13,.08,.11,.04),M4(0,.035,.03),0x1c1d1e);}
+ add('neck',C(.05,.056,.11,10),M4(0,.02,0),skin);
+ const balac=!ally&&rnd()<.6,shem=!ally&&!balac&&rnd()<.5,hairC=[0x2a1e14,0x1a1410,0x3a2c1e,0x121212][rnd()*4|0];
+ // Blender-sculpted head (brow, cheekbones, nose, jaw, ears) with eyes and brows
+ TR.head(add,M4,{skin,hair:hairC,y:.1,iris:[0x2a1c12,0x3a5a7a,0x4a3a1a][rnd()*3|0]});
+ if(balac){for(const[t0,t1]of[[0,.4],[.535,.465]])add('head',S(.112,16,8,0,PI*2,PI*t0,PI*t1),M4(0,.1,.014,0,0,0,1,1.06,1.04),0x1c1d1e);}// balaclava with an eye slit
  if(shem)add('neck',C(.085,.075,.1,12),M4(0,.0,0),0x8a7a62);
  if(hi||ally)add('head',RB(.17,.032,.03,.01),M4(0,.118,.11,-.05),0x121314);// ballistic glasses / goggles band
  const capT=ally?(rnd()<.85?'helm':'cap'):(rnd()<.65?'helm':'beanie');
- if(capT==='helm'){const hp=[[.0,.178],[.06,.172],[.1,.155],[.13,.12],[.144,.075],[.146,.035],[.143,-.01],[.138,-.03]];add('head',lathe(hp,hi?18:10),M4(0,.088,-.008,0,0,0,1.02,1,1.1),helm,true);
-  add('head',RB(.06,.045,.03,.01),M4(0,.235,.15,-.5),0x18191a);// NVG shroud
-  if(hi){for(const s of[-1,1])add('head',RB(.016,.03,.13,.005),M4(s*.146,.135,0),0x2a2b2c);add('head',RB(.08,.05,.04,.012),M4(0,.17,-.16,.4),0x2a2b2c);add('head',RB(.06,.03,.05,.01),M4(0,.262,-.04),0x5a5a50);}// rails, counterweight, velcro
+ if(capT==='helm'){if(hi)add('head',TR.helmetGeo(),M4(0,-.012,.004),helm);// Blender high-cut helmet: shell, rim, NVG shroud, rails, counterweight, velcro
+  else{const hp=[[.0,.178],[.06,.172],[.1,.155],[.13,.12],[.144,.075],[.146,.035],[.143,-.01],[.138,-.03]];add('head',lathe(hp,10),M4(0,.088,-.008,0,0,0,1.02,1,1.1),helm,true);add('head',RB(.06,.045,.03,.01),M4(0,.235,.15,-.5),0x18191a);}
   if(rnd()<.75)for(const s of[-1,1])add('head',C(.048,.048,.045,12),M4(s*.12,.09,.0,0,0,PI/2),0x2a2c2a);// headset cups
   if(!ally||rnd()<.35)add('head',RB(.19,.05,.05,.02),M4(0,.215,.13,.35),0x111214);}// goggles up on helmet
  else if(capT==='cap'){add('head',S(.115,14,8,0,PI*2,0,PI*.5),M4(0,.12,0),helm,true);add('head',RB(.13,.012,.09,.005),M4(0,.13,.11,.15),helm);if(hi)for(const s of[-1,1])add('head',C(.045,.045,.04,12),M4(s*.115,.09,.0,0,0,PI/2),0x2a2c2a);}
  else{add('head',S(.118,14,8,0,PI*2,0,PI*.55),M4(0,.115,0),0x26282a);}
- if(!balac)add('head',S(.104,10,6,PI,PI,PI*.28,PI*.42),M4(0,.1,.012,0,0,0,1,1.12,1.06),[0x2a1e14,0x1a1410,0x3a2c1e,0x121212][rnd()*4|0]);// short hair, back of head
- if(!balac&&ally&&rnd()<.45)add('head',S(.1,12,8,0,PI*2,PI*.6,PI*.32),M4(0,.1,.02,0,0,0,1,1.12,1.06),[0x3a2a1c,0x241a12,0x5a4a3a][rnd()*3|0]);// beard
+ if(!balac)add('head',S(.108,10,6,PI,PI,PI*.28,PI*.42),M4(0,.1,.008,0,0,0,1,1.08,1.04),hairC);// short hair, back of head
  /* rifle on the gun bone (+z forward): lower/upper receiver, rail, handguard, curved mag, stock, optic, muzzle */
  const gc=ally?0x2a2b2d:0x202122,fur=ally?(rnd()<.5?0x8a7a5a:0x2a2b2d):0x2a2420;
  add('gun',RB(.045,.06,.24,.008),M4(0,.0,.04),gc);add('gun',RB(.05,.035,.26,.008),M4(0,.045,.06),gc);add('gun',RB(.055,.065,.27,.012),M4(0,.02,.3),fur);
@@ -97,9 +98,9 @@ function buildBody(type,rnd,det=1){const parts=[];const ally=type==='ally',vip=t
  if(hi)add('gun',RB(.025,.08,.03,.008),M4(0,-.055,.32,.15),0x1c1d1e);// foregrip
  return parts;}
 function assemble(parts){const P=[],N=[],U=[],C=[],SI=[],SW=[];const nm=new THREE.Matrix3(),v=new V(),bind=new THREE.Matrix4();
- for(const pt of parts){const g=pt.geo.index?pt.geo.toNonIndexed():pt.geo,p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;bind.makeTranslation(BW[pt.b].x,BW[pt.b].y,BW[pt.b].z).multiply(pt.m);nm.getNormalMatrix(bind);
+ for(const pt of parts){const g=pt.geo.index?pt.geo.toNonIndexed():pt.geo,p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,ca=g.attributes.color;bind.makeTranslation(BW[pt.b].x,BW[pt.b].y,BW[pt.b].z).multiply(pt.m);nm.getNormalMatrix(bind);
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(bind);P.push(v.x,v.y,v.z);v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);
-   if(pt.camo&&u)U.push(.02+u.getX(i)*.46,.01+u.getY(i)*.98);else U.push(.75,.5);C.push(pt.col.r,pt.col.g,pt.col.b);SI.push(pt.b,0,0,0);SW.push(1,0,0,0);}}
+   if(pt.camo&&u)U.push(.02+u.getX(i)*.46,.01+u.getY(i)*.98);else U.push(.75,.5);C.push(pt.col.r*(ca?ca.getX(i):1),pt.col.g*(ca?ca.getY(i):1),pt.col.b*(ca?ca.getZ(i):1));SI.push(pt.b,0,0,0);SW.push(1,0,0,0);}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
  g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(SI,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(SW,4));return g;}
 

@@ -64,6 +64,15 @@ A.lobby=()=>{
  // "new": the newest canvas packs and the highest-numbered 3D world releases
  const canvas=A.games.filter(g=>!g.href),NEW=new Set(canvas.slice(-24).map(g=>g.id));
  {const vs=A.games.filter(g=>g.href&&g.v).sort((a,b)=>b.v-a.v).slice(0,4);vs.forEach(g=>NEW.add(g.id));}
+ // "updated": what changed in the latest overhaul round, shown as a badge, a card tag and a line in the game panel
+ const UPD={round:44,notes:{
+  dropzone:'Operators rebuilt from a new Blender trooper kit: sculpted faces with eyes and brows, a high-cut helmet, cloth sleeves and trousers, gloves and boots.',
+  warfront:'Soldiers and crews rebuilt from the Blender trooper kit: sculpted faces, high-cut helmets, cloth sleeves and trousers, gloves and boots.',
+  frontline:'Operators rebuilt from the Blender trooper kit: sculpted faces, balaclavas with an eye slit, high-cut helmets, cloth limbs, gloves and boots.',
+  longbowkeep:'Every soldier now has a sculpted face with eyes and brows under the helmet, and real gloved hands.',
+  beaconrescue:'The lighthouse keeper has a sculpted face that blinks and looks around, and a proper beard.',
+  voidwing:'Resupply canisters drift near the fight: fly through one to reload missiles and flares and patch the hull. They show on the radar.'}};
+ A.updates=UPD;
  A.played=id=>{recent=[id].concat(recent.filter(x=>x!==id)).slice(0,12);lsSet('pxd_recent',recent);plays[id]=(plays[id]||0)+1;lsSet('pxd_plays',plays);syncChips();};
 
  /* shelves: a section per genre, every game a button (card face and spine face share one element) */
@@ -90,7 +99,7 @@ A.lobby=()=>{
   el.querySelector('.cap').textContent=gm.href?'3D WORLD':capOf(gm);el.querySelector('.nm').textContent=el._name;
   el.querySelector('.clk').textContent=gm.href?'FREE':fmt(A.limitOf(gm));
   el.querySelector('.ct').textContent=tc(gm.cat)+(gm.vs?' · Versus':gm.href?'':' · Solo');
-  if(NEW.has(gm.id))el.dataset.new='1';if(gm.net)el.dataset.net='1';
+  if(NEW.has(gm.id))el.dataset.new='1';if(UPD.notes[gm.id])el.dataset.upd='1';if(gm.net)el.dataset.net='1';
   paintBest(el,gm);label(el,gm);el.title=el._name;
   el.onclick=e=>{const qp=e.target.closest&&e.target.closest('.qp');if(qp&&e.detail)play(gm,el.querySelector('.art'));else look(gm,el);};
   byId[gm.id]=el;rows[gm.cat].appendChild(el);
@@ -173,7 +182,7 @@ A.lobby=()=>{
   if(gm.mouse)return kbd('Mouse','aim')+kbd('Click','fire')+kbd('Arrows','move')+kbd('P','pause');
   return kbd('Arrows','move')+kbd('Space','A')+kbd('X','B')+kbd('P','pause')+(matchMedia('(pointer: coarse)').matches?kbd('Touch','on-screen pad'):'');
  }
- function badges(gm){const b=[];if(NEW.has(gm.id))b.push(['new','New']);if(gm.href)b.push(['w','3D world']);if(gm.vs)b.push(['vs','Versus']);if(gm.net)b.push(['net','Online']);if(gm.hd)b.push(['hd','HD']);if(favs.has(gm.id))b.push(['fav','Favourite']);
+ function badges(gm){const b=[];if(NEW.has(gm.id))b.push(['new','New']);else if(UPD.notes[gm.id])b.push(['upd','Updated']);if(gm.href)b.push(['w','3D world']);if(gm.vs)b.push(['vs','Versus']);if(gm.net)b.push(['net','Online']);if(gm.hd)b.push(['hd','HD']);if(favs.has(gm.id))b.push(['fav','Favourite']);
   return b.map(([k,t])=>'<i data-b="'+k+'">'+t+'</i>').join('');}
  function more(gm){
   const row=$('boxmore');row.innerHTML='';
@@ -196,6 +205,7 @@ A.lobby=()=>{
   const b=bestOf(gm),bb=$('boxbest');bb.parentNode.hidden=!!(gm.href||gm.vs);bb.textContent=b===null?'None yet':String(b);bb.classList.toggle('none',b===null);
   const pl=plays[gm.id]||0,pe=$('boxplays');pe.textContent=pl?pl+(pl===1?' time':' times'):'Never';pe.classList.toggle('none',!pl);
   $('boxhow').textContent=sentence(gm.how)||(gm.href?'A full 3D world. Press G inside it to change the graphics quality.':'');
+  {const u=$('boxupd'),n=UPD.notes[gm.id];if(u){u.hidden=!n;u.innerHTML=n?'<b>New in round '+UPD.round+'</b> ':'';if(n)u.append(n);}}
   $('boxctl').innerHTML=controls(gm);$('boxbadges').innerHTML=badges(gm);
   $('boxlvl').hidden=!(gm.vs&&!gm.href);syncLvl();
   $('boxplay').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>'+(gm.href?'Enter world':'Play')+' <kbd>Enter</kbd>';
@@ -266,7 +276,7 @@ A.lobby=()=>{
  const score=(gm,el,s)=>{if(!s)return 1;const n=el._norm;if(n.startsWith(s))return 5;if(gm.id.startsWith(s))return 4.5;if(n.includes(s)||gm.id.includes(s))return 4;if(tagHit(el,s))return 2;if(norm(gm.cat).startsWith(s))return 1;return 0;};
  const inFilter=gm=>filt==='All'||gm.cat===filt||(filt==='FAV'&&favs.has(gm.id))||(filt==='RECENT'&&recent.includes(gm.id))||(filt==='WORLDS'&&!!gm.href);
  const SORTS={
-  new:(a,b)=>(NEW.has(b.id)-NEW.has(a.id))||(idx.get(b.id)-idx.get(a.id)),
+  new:(a,b)=>(NEW.has(b.id)-NEW.has(a.id))||(!!UPD.notes[b.id]-!!UPD.notes[a.id])||(idx.get(b.id)-idx.get(a.id)),
   played:(a,b)=>((plays[b.id]||0)-(plays[a.id]||0))||(recent.indexOf(a.id)+1||99)-(recent.indexOf(b.id)+1||99)||idx.get(a.id)-idx.get(b.id),
   best:(a,b)=>{const x=bestOf(a),y=bestOf(b);return(y!==null)-(x!==null)||((plays[b.id]||0)-(plays[a.id]||0))||idx.get(a.id)-idx.get(b.id);},
   quick:(a,b)=>(a.href?1e4:A.limitOf(a))-(b.href?1e4:A.limitOf(b))||idx.get(a.id)-idx.get(b.id),

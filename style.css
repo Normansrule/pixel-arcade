@@ -820,6 +820,7 @@ body{background:var(--paper)}
 .spines.boxes .spine .cap{align-self:end;margin:0 10px 20px}
 .spines.boxes .spine .clk{align-self:end;justify-self:end;margin:0 10px 20px}
 .spines.boxes .spine.world .cap{background:var(--cobalt-fill);color:var(--on-cobalt)}
+.spines.boxes .spine[data-upd]:not([data-new]) .cap::after{content:"UPDATED";margin-left:7px;padding-left:7px;border-left:1px solid rgba(244,242,236,.3);color:#ffd27a}
 .spines.boxes .spine[data-new] .cap::after{content:"NEW";margin-left:7px;padding-left:7px;border-left:1px solid rgba(244,242,236,.3);color:#ffb38a}
 .spines.boxes .spine[data-net] .cap::before{content:"ONLINE";margin-right:7px;padding-right:7px;border-right:1px solid rgba(244,242,236,.3);color:#8be28b}
 .spines.boxes .spine .fav{grid-area:art;z-index:2;position:static;align-self:start;justify-self:end;margin:10px;width:18px;height:18px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
@@ -906,6 +907,10 @@ body{background:var(--paper)}
 .box-badges i{padding:6px 9px 4px;border-radius:7px;background:rgba(8,8,10,.7);color:#f4f2ec;font:.7rem/1 var(--pixel);font-style:normal;letter-spacing:.08em;text-transform:uppercase;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .box-badges i[data-b=new],.box-badges i[data-b=w]{background:var(--cobalt-fill);color:var(--on-cobalt)}
 .box-badges i[data-b=net]{background:#1f9d55;color:#fff}
+.box-badges i[data-b=upd]{background:#ffb000;color:#1a1204}
+.box-upd{position:relative;margin:var(--s3) 0 0;padding:10px 12px 10px 14px;border-radius:10px;font-size:var(--t-sm);line-height:1.5;color:var(--ink-2);background:linear-gradient(90deg,rgba(255,176,0,.14),rgba(255,176,0,0) 75%);box-shadow:inset 3px 0 0 #ffb000}
+.box-upd b{display:block;margin-bottom:2px;font:.68rem/1.2 var(--pixel);letter-spacing:.1em;text-transform:uppercase;color:#ffb000}
+.box-upd[hidden]{display:none}
 .box-info{grid-area:info;display:flex;flex-direction:column;align-items:stretch;gap:var(--s3);padding:30px 30px 26px 8px;min-width:0}
 .box-cat{margin:0;padding-right:48px;font:.75rem/1.3 var(--pixel);letter-spacing:.12em;text-transform:uppercase;color:var(--signal-text)}
 .box-name{margin:0;font:400 clamp(2.2rem,4.2vw,3.8rem)/.9 var(--disp);letter-spacing:.005em;text-transform:uppercase;text-wrap:balance}

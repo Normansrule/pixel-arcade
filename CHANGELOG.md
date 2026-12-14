@@ -2,7 +2,19 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branch `round43`)
+## Unreleased (on branch `round44`)
+
+### Round 44, batch 1 (v140): Blender trooper kit, sculpted heads for archers and the keeper, Voidwing resupply
+
+- New Blender trooper kit (tools/blender/troopkit.py, js/chars3d/troop.js, js/trooper3d.js): a high-cut ballistic helmet (shell cut high over the ears, rolled rim, NVG shroud, side rails, counterweight pouch, velcro patch), low-poly cloth sleeve and trouser segments lofted from the limb kit profiles, and gloves and boots decimated from the body kit, all with baked ambient occlusion and sized for lobbies of dozens of soldiers.
+- Dropzone, Iron Vanguard and Frontline Ops: every soldier now has the sculpted head (eyes, brows, nose, cheekbones, jaw, ears), the new helmet, cloth sleeves and trousers instead of capsules, gloved hands and boots. Balaclavas have an eye slit, and the black half-sphere beards are gone.
+- Longbow Keep: soldiers get the sculpted head with eyeballs and brows under their helmets, and gloved hands.
+- Beacon Rescue: the keeper has a sculpted head that blinks and glances around, and a beard.
+- Voidwing: seven resupply canisters drift near the fight. Flying through one reloads half the missile rack, refills countermeasures and patches 30% of the hull; it respawns elsewhere after 25 seconds and shows on the radar as a green square.
+- Site: games changed in the latest round carry an UPDATED badge (and a tag on the cartridge spines), the game panel says what is new in this round, and the New sort lists updated games next.
+- Desktop app 1.6.1.
+
+## Round 43 (on branch `round43`, merged to main as v139)
 
 ### Round 43, batch 5 (v139): Hardfall and Starwarden armour, swept hair
 

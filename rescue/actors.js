@@ -2,6 +2,7 @@
 // cable plugs, charger docks, cell cradles and load pans. All built from primitives; nothing here is from another game.
 import * as THREE from '../vendor/three.module.min.js';
 import {springAfter,idleLife} from '../js/anim/loose.js';
+import {makeHead} from '../js/head3d.js';
 const V=THREE.Vector3;
 const std=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.55,metalness:0},o));
 export const MAT={cream:std({color:0xf0e2c4,roughness:.45}),teal:std({color:0x2c8a8c,roughness:.4,metalness:.15}),dark:std({color:0x262a34,roughness:.35,metalness:.2}),
@@ -49,15 +50,15 @@ function animRobot0(R,dt,st){const u=R.userData;u.t+=dt;const sp=st.speed||0,car
 export function makeKeeper(){const K=new THREE.Group(),body=new THREE.Group();K.add(body);
  const coat=new THREE.Mesh(new THREE.CylinderGeometry(.24,.38,.75,14),MAT.oil);coat.position.y=.55;body.add(coat);
  for(const s of[-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.08,.35,4,8),MAT.wool);leg.rotation.x=Math.PI/2;leg.position.set(s*.12,.22,-.25);body.add(leg);const bt=new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.22),MAT.boot);bt.position.set(s*.12,.1,-.5);body.add(bt);}
- const head=new THREE.Group();head.position.y=1.08;body.add(head);const face=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),MAT.skin);head.add(face);
+ const head=new THREE.Group();head.position.y=1.08;body.add(head);// Blender-sculpted head with blinking eyes and grey brows, turned to face the lantern side (-z)
+ const hd=makeHead({skin:0xe8b48c,hair:0xd8d4cc,brow:0xd0ccc4,iris:0x4a6a8a});hd.g.scale.setScalar(.165);hd.g.rotation.y=Math.PI;hd.g.position.y=-.01;head.add(hd.g);hd.g.traverse(o=>{if(o.isMesh&&o!==hd.head)o.userData.noOutline=true;});
+ const beard=new THREE.Mesh(new THREE.SphereGeometry(.13,14,10,Math.PI*.15,Math.PI*1.7,Math.PI*.66,Math.PI*.34),MAT.hair);beard.scale.set(1,1.35,1);beard.position.set(0,.0,-.03);head.add(beard);
  const hair=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),MAT.hair);hair.position.set(0,-.02,.13);head.add(hair);
  const hat=new THREE.Mesh(new THREE.CylinderGeometry(.13,.3,.16,16),MAT.oil);hat.position.y=.13;hat.rotation.x=-.12;head.add(hat);
- for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.022,6,5),MAT.dark);e.position.set(s*.06,.02,-.155);head.add(e);}
- const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),MAT.skin);nose.position.set(0,-.02,-.17);head.add(nose);
- const arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*.27,.85,0);body.add(sh);const a=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.3,4,8),MAT.oil);a.position.y=-.2;sh.add(a);const h=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),MAT.skin);h.position.y=-.4;sh.add(h);sh.rotation.x=-.6;arms.push(sh);}
+  const arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*.27,.85,0);body.add(sh);const a=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.3,4,8),MAT.oil);a.position.y=-.2;sh.add(a);const h=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),MAT.skin);h.position.y=-.4;sh.add(h);sh.rotation.x=-.6;arms.push(sh);}
  const lan=new THREE.Group();const lb=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.22,10),MAT.iron);lan.add(lb);const lg=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color:0x332a20}));lg.position.y=.02;lan.add(lg);lan.position.set(.38,.12,-.15);K.add(lan);
- K.userData={body,head,arms,t:0,lg};return K;}
-export function animKeeper(K,dt,mode){animKeeper0(K,dt,mode);const u=K.userData,V=u.V||(u.V={}),L=idleLife(u.t,3.7),w=mode==='wave';
+ K.userData={body,head,arms,t:0,lg,hd};return K;}
+export function animKeeper(K,dt,mode){animKeeper0(K,dt,mode);K.userData.hd.update(dt);const u=K.userData,V=u.V||(u.V={}),L=idleLife(u.t,3.7),w=mode==='wave';
  // breathing under the coat, a shiver, and a waving arm that whips and settles
  u.body.scale.y=1+L.breath*.02;u.body.rotation.z=w?Math.sin(u.t*4.5)*.05:L.shift*.03;u.head.rotation.z=L.sway*.06;
  springAfter(V,[[u.arms[1],'rotation','x','a1x',8,.4],[u.arms[1],'rotation','z','a1z',11,.3],[u.arms[0],'rotation','x','a0x',8,.4],[u.head,'rotation','x','hx',6,.45],[u.head,'rotation','y','hy',6,.5]],dt);}

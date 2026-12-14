@@ -1,6 +1,9 @@
 // LONGBOW KEEP — procedural low-poly soldiers (articulated rigs + animation), first-person viewmodels, arrows, flags, bomb pots and build pieces.
 import * as THREE from '../vendor/three.module.min.js';
 import {V,C,TEAMS,merge,mat4,boxGeo,clothMat} from './gfx.js';
+import {KIT} from '../js/chars3d/kit.js';
+import {geo as kitGeo} from '../js/head3d.js';
+import * as TR from '../js/trooper3d.js';
 
 const SKIN=[0xf0c8a0,0xd9a77e,0xb07a52,0x8a5a3a,0xf5d2b5];
 const charMat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.62,metalness:.12});
@@ -38,10 +41,12 @@ export class Rig{
   const helm=hat===0?[[new THREE.SphereGeometry(.175,9,6,0,Math.PI*2,0,Math.PI/2),STEEL,[0,.16,0]],[new THREE.CylinderGeometry(.19,.19,.04,10),DSTEEL,[0,.16,0]],[box(.03,.12,.03),STEEL,[0,.11,-.17]],[new THREE.ConeGeometry(.05,.22,5),T.col,[0,.36,.03],[-.3,0,0]]]
    :hat===1?[[new THREE.CylinderGeometry(.16,.18,.2,9),STEEL,[0,.2,0]],[new THREE.ConeGeometry(.19,.16,9),DSTEEL,[0,.37,0]],[box(.24,.03,.02),0x222222,[0,.17,-.17]],[box(.06,.18,.06),T.col,[0,.47,0]]]
    :[[new THREE.SphereGeometry(.18,9,6,0,Math.PI*2,0,Math.PI*.55),T.dark,[0,.13,0]],[new THREE.ConeGeometry(.12,.28,6),T.col,[0,.35,.08],[-.6,0,0]],[box(.32,.03,.06),T.dark,[0,.13,-.12]]];
-  const head=this.head=mk([[new THREE.IcosahedronGeometry(.155,1),sk,[0,.13,0]],[box(.035,.035,.02),0x1a1410,[.055,.15,-.142]],[box(.035,.035,.02),0x1a1410,[-.055,.15,-.142]],[box(.04,.05,.04),sk,[0,.11,-.16]],...helm]);neck.add(head);
+  // Blender-sculpted head (js/chars3d/kit.js) turned to face -z, with eyeballs and brows under the helmet
+  const HS=[.148,.158,.152],E=KIT.meta.eyeL,eye=[];for(const x of[1,-1]){const ex=x*E[0]*HS[0],ey=.13+E[1]*HS[1],ez=-E[2]*HS[2];eye.push([new THREE.SphereGeometry(.017,8,6),0xe8e2da,[ex,ey,ez+.007]],[new THREE.SphereGeometry(.009,6,5),0x2a1a10,[ex,ey,ez-.007]]);}
+  const head=this.head=mk([[kitGeo(KIT.headLo,'skin'),sk,[0,.13,0],[0,Math.PI,0],HS],[kitGeo(KIT.brows,'hair'),[0x3a2416,0x1a1410,0x6a4a2a][seed%3],[0,.13,0],[0,Math.PI,0],HS],...eye,...helm]);neck.add(head);
   const arm=(s)=>{const sh=new THREE.Group();sh.position.set(s*.29,.47,0);spine.add(sh);sh.add(mk([[cap(.07,.2),0x8c929c,[0,-.14,0]],[box(.15,.08,.15),T.col,[0,-.02,0]]]));
    const el=new THREE.Group();el.position.y=-.29;sh.add(el);el.add(mk([[cap(.062,.18),LEATHER,[0,-.12,0]],[new THREE.CylinderGeometry(.075,.07,.1,7),DLEATHER,[0,-.2,0]]]));
-   const hand=new THREE.Group();hand.position.y=-.29;el.add(hand);hand.add(mk([[new THREE.IcosahedronGeometry(.065,0),DLEATHER,[0,0,0]]]));return{sh,el,hand};};
+   const hand=new THREE.Group();hand.position.y=-.29;el.add(hand);hand.add(mk([[TR.glove(-s),DLEATHER,[0,.03,0],[0,Math.PI,0],[.14,.14,.14]]]));return{sh,el,hand};};
   this.R=arm(1);this.L=arm(-1);
   const leg=(s)=>{const th=new THREE.Group();th.position.set(s*.11,-.07,0);hips.add(th);th.add(mk([[cap(.085,.28),T.dark,[0,-.2,0]]]));const kn=new THREE.Group();kn.position.y=-.42;th.add(kn);
    kn.add(mk([[cap(.075,.26),DLEATHER,[0,-.18,0]],[box(.13,.1,.27),0x2e1e12,[0,-.4,-.04]],[new THREE.CylinderGeometry(.09,.085,.12,7),LEATHER,[0,-.08,0]]]));return{th,kn};};

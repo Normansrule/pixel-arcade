@@ -78,6 +78,7 @@ export class HUD{constructor(cv,radar){this.cv=cv;this.x=cv.getContext('2d');thi
   const dot=(wp,col,s,sq)=>{_l.subVectors(wp,pl.p).applyQuaternion(_iq);let px=_l.x*k,pz=_l.z*k;const dd=Math.hypot(px,pz);if(dd>r-3){px*=(r-3)/dd;pz*=(r-3)/dd;}const el=cl(_l.y*k,-r*.6,r*.6);const X=cx+px,Y=cy+pz*.62;
    x.strokeStyle=col;x.globalAlpha=.55;x.lineWidth=1;x.beginPath();x.moveTo(X,Y);x.lineTo(X,Y-el*.62);x.stroke();x.globalAlpha=1;x.fillStyle=col;if(sq)x.fillRect(X-s,Y-el*.62-s,2*s,2*s);else{x.beginPath();x.arc(X,Y-el*.62,s,0,TAU);x.fill();}};
   for(const cp of S.caps)if(!cp.dead)dot(cp.p,cp.team===pl.team?BLUE:RED,5,true);
+  if(S.supply)for(const c of S.supply)dot(c,'#7dffb0',2.4,true);
   for(const m of S.missiles)dot(m.p,m.target===pl?RED:'rgba(255,255,255,.7)',1.4);
   for(const o of S.ships){if(o===pl||!o.alive)continue;dot(o.p,o===S.target?GOLD:o.team===pl.team?BLUE:RED,o.cls==='bomber'?3.4:2.6);}
   x.fillStyle=WHITE;x.beginPath();x.moveTo(cx,cy-6);x.lineTo(cx+4,cy+4);x.lineTo(cx-4,cy+4);x.closePath();x.fill();

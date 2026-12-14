@@ -12,6 +12,7 @@ import {Capital,TurretSet} from './fleet.js';
 import {Ship,fly,think,steer,leadPoint,SKILL} from './pilot.js';
 import {HUD,drawScreen} from './hud.js';
 import {Sound} from './sound.js';
+import {Supply} from './supply.js';
 
 const $=id=>document.getElementById(id),DT=1/60,ID='voidwing';
 const NAMES=[['VANE','ORRIN','SOLACE','PIKE','JUNO','MERIT','TERN','BRISK','CALLA','REED'],['HEX','RAVEN','SCOUR','VIGIL','THRAX','MORROW','KADE','SKARN','VESS','NULL','GRAVE','ASH']];
@@ -33,6 +34,7 @@ const sunDir=new V(),fillDir=new V();
 function applyQuality(q){gfx=q;R.setPixelRatio(Math.min(devicePixelRatio,[1,1.25,1.5][q]));sun.castShadow=q>=2;sun.shadow.mapSize.set(2048,2048);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}post=null;}
 let post=null;bindQualityKey(()=>gfx,q=>applyQuality(q));
 const fx=new FX(scene,gfx),bolts=new Bolts(2600),missiles=new Missiles(scene,fx),turrets=new TurretSet(scene,80),snd=new Sound(),hud=new HUD($('hudc'),$('radar'));
+const supply=new Supply(scene,ARENA); // floating resupply canisters: missiles, countermeasures and hull patch
 applyQuality(gfx);
 
 /* ================= state ================= */
@@ -59,7 +61,7 @@ function launchShip(s,i=0,warp=false){const sp=spawnPoint(s.team),dir=new V(0,0,
  if(warp){fx.warpIn(p,dir,TEAMS[s.team].glow);if(s.human)snd.play('warp');}}
 
 /* ================= session flow ================= */
-function clearWorld(){for(const s of G.ships){scene.remove(s.mesh);for(const t of s.trails)t.orphan=.01;}G.ships.length=0;for(const c of G.caps){scene.remove(c.group);}G.caps.length=0;
+function clearWorld(){supply.reset();for(const s of G.ships){scene.remove(s.mesh);for(const t of s.trails)t.orphan=.01;}G.ships.length=0;for(const c of G.caps){scene.remove(c.group);}G.caps.length=0;
  bolts.clear();missiles.clear();fx.clear();G.player=null;G.target=null;G.lockK=0;G.dead=null;G.ev.length=0;nameI=[0,0];}
 function setupMatch(mode,attract){clearWorld();setMap(attract?env.map<0?0:env.map:opts.map);G.mode=W.mode=mode;G.attract=attract;G.time=0;W.time=0;G.result=null;G.endT=0;slowmo=1;G.tk=[0,0];G.phase=0;G.score=0;bounds=0;
  G.stats={kills:0,deaths:0,assists:0,shots:0,hits:0,capDmg:0,subs:0,msl:0,taken:0,bonus:0};G.clock=opts.clock;G.cap={300:20,480:30,720:40}[opts.clock]||30;
@@ -223,7 +225,7 @@ function collide(s,dt){if(!s.alive)return;s.bumpT=(s.bumpT||0)-dt;
  for(const cp of G.caps){if(cp.dead&&cp.sinkT>4)continue;const h=cp.collide(s.p,s.c.rad*.7);if(h){s.p.addScaledVector(h.n,h.depth+.1);bump(s,h.n,null);}}}
 function bump(s,n,src){const vn=s.v.dot(n);if(vn<0){s.v.addScaledVector(n,-vn*1.6);s.sp=s.v.length()*.6;s.v.multiplyScalar(.6);}if(s.bumpT>0)return;s.bumpT=.6;const d=12+Math.max(0,-vn)*.35;
  if(s.human){shake=1;snd.play('hullHit');toast('COLLISION',true);}if(near(s.p,800))fx.hitSpark(s.p.clone().addScaledVector(n,-s.c.rad),null);const sh=s.shield;s.shield=0;hurtShip(s,d+sh*0,null,null);s.shield=Math.max(0,sh-d);if(!s.human&&s.ai){s.ai.extend=1.2;s.ai.extDir=n.clone();}}
-function sim(dt){G.time+=dt;W.time=G.time;const P=G.app==='play'?readPad():null;if(P&&P.e.start)pause(true);
+function sim(dt){G.time+=dt;W.time=G.time;supply.step(dt,G.ships,(s,got)=>{if(s.human&&!G.attract){snd.play('ui');toast('SUPPLY CANISTER · '+got);}});const P=G.app==='play'?readPad():null;if(P&&P.e.start)pause(true);
  for(let i=G.ev.length-1;i>=0;i--){const e=G.ev[i];e.t-=dt;if(e.t<=0){G.ev.splice(i,1);e.fn();}}
  for(const s of G.ships){if(!s.alive)continue;if(s.human){if(G.app==='play'&&!G.result)playerInput(s,dt,P);else{s.ctrl.fire=s.ctrl.sec=s.ctrl.cm=false;}}else think(s,W,dt);
   fly(s,dt);weapons(s,dt);collide(s,dt);if(s.human)playerLock(s,dt);
@@ -256,7 +258,7 @@ function menuDirector(dt){menuSwitch-=dt;if(!menuFocus||menuFocus.alive===false|
 
 /* ================= visuals ================= */
 const _w=new V();
-function visuals(dt){const ply=G.app==='play'&&G.player;
+function visuals(dt){supply.visuals(dt,G.time);const ply=G.app==='play'&&G.player;
  for(const s of G.ships){const m=s.mesh;if(!s.alive){continue;}m.position.copy(s.p);m.quaternion.copy(s.q);m.visible=!(s.human&&camMode==='cockpit'&&ply&&!G.result);
   const ud=m.userData,k=s.boosting?1.6:.45+s.thr*.6;for(const f of ud.flames){f.scale.z+=(k*(.9+rnd(.2))-f.scale.z)*Math.min(1,dt*10);}
   const u=s.shFx.material.uniforms.uA;u.value=Math.max(0,u.value-dt*3);s.shFx.visible=u.value>.02;
@@ -315,7 +317,7 @@ function hudUpdate(dt){if(banT>0){banT-=dt;if(banT<=0)$('banner').classList.remo
  let lead=null,leadIn=false;if(soft&&alive){lead=leadPoint(pl,soft,pl.c.laser.spd,new V());const tp=soft.wp?soft.wp(new V()):soft.p;leadIn=pl.fwd(_f).angleTo(_d.subVectors(lead,pl.p))<Math.atan2(soft.r||soft.c&&soft.c.rad||10,tp.distanceTo(pl.p))+.01;}
  const incoming=missiles.list.filter(m=>m.target===pl&&m.seek);const enemyLock=G.ships.some(o=>o.alive&&o.team!==pl.team&&o.lockTgt===pl&&o.lockT>.2);
  const reticle=camMode==='cockpit'?null:hud.proj(cam,_t.copy(pl.p).addScaledVector(pl.fwd(_f),900),{});
- hud.draw({cam,pl,dt,time:G.time,ships:G.ships,caps:G.caps,missiles:missiles.list,target:tgt||soft,lead,leadIn,lockTgt:G.lockK>0?tgt:null,lockT:G.lockK,incoming,stick:opts.aim==='stick'&&!padMode?stick:null,reticle,radarRange:3000});
+ hud.draw({cam,pl,dt,time:G.time,ships:G.ships,caps:G.caps,missiles:missiles.list,supply:supply.live(),target:tgt||soft,lead,leadIn,lockTgt:G.lockK>0?tgt:null,lockT:G.lockK,incoming,stick:opts.aim==='stick'&&!padMode?stick:null,reticle,radarRange:3000});
  // warnings
  let warn='',wl=0;if(alive){if(incoming.length){warn='MISSILE INCOMING · F COUNTERMEASURES';wl=2;}else if(enemyLock){warn='ENEMY LOCKING ON';wl=1;}else if(bounds>0){warn='LEAVING THE BATTLE ZONE '+Math.max(0,Math.ceil(8-bounds));wl=1;}else if(pl.overheat){warn='LASERS OVERHEATED';}else if(pl.hull<pl.maxHull*.25){warn='HULL CRITICAL';wl=1;}}
  setTxt('warn',warn);$('warn').className=wl===2?'hot':wl?'on':warn?'soft':'';

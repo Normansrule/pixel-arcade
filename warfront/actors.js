@@ -1,6 +1,7 @@
 // IRON VANGUARD (adapted from FRONTLINE OPS) — soldiers: one skinned mesh per operator (rounded gear, plate carrier, helmet kit, rifle) driven by a
 // procedural rig: walk/run/strafe cycles, crouch, aim pitch, two-bone arm IK onto the weapon, reload, recoil, flinch, topple deaths.
 import * as THREE from '../vendor/three.module.min.js';
+import * as TR from '../js/trooper3d.js';
 const V=THREE.Vector3,PI=Math.PI,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const UA=.28,LA=.26,TH=.45,SH=.45;
 const M4=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V(sx,sy,sz));
@@ -32,9 +33,9 @@ function buildBody(type,rnd,cls){const parts=[];const ally=type==='ally',vip=typ
  const gear2=ally?0x7a6c4e:0x4a4c4e,glove=ally?0x5a4c38:0x262728,boot=ally?0x8a7050:0x2a2a2c,helm=ally?[0x8a7a58,0x6e6a4c][rnd()*2|0]:[0x3a3c40,0x4a4c44][rnd()*2|0],camoW=0xffffff,pants=0xe4e4e4;
  if(vip){const shirt=0xe8e6e0,trou=0x2a3040;// civilian: shirt, trousers, shoes
   add('chest',rbox(.38,.44,.22,.07),M4(0,.13,0),shirt);add('spine',rbox(.33,.2,.2,.06),M4(0,.06,0),shirt);add('hips',rbox(.34,.2,.21,.06),M4(0,.0,0),trou);
-  for(const s of['L','R']){add('arm'+s,cap(.052,UA-.06),M4(0,-.03,0),shirt);add('fore'+s,cap(.045,LA-.06),M4(0,-.03,0),shirt);add('hand'+s,rbox(.07,.1,.04,.018),M4(0,-.05,0),skin);
-   add('thigh'+s,cap(.075,TH-.08),M4(0,-.04,0),trou);add('shin'+s,cap(.06,SH-.06),M4(0,-.03,0),trou);add('foot'+s,rbox(.1,.07,.24,.03),M4(0,-.035,.05),0x3a2a20);}
-  add('neck',CY(.05,.055,.1),M4(0,.02,0),skin);add('head',SP(.105,14,12),M4(0,.11,.01,0,0,0,1,1.08,1.02),skin);add('head',SP(.11,14,8,0,PI*2,0,PI*.5),M4(0,.13,-.005),0x2a2018);
+  for(const s of['L','R']){const sd=s==='L'?1:-1;add('arm'+s,TR.limb('sleeve',UA+.03,.056),M4(0,.03,0),shirt);add('fore'+s,TR.limb('sleeve',LA,.048),M4(0,.0,0),shirt);add('hand'+s,TR.glove(sd),M4(0,0,0,0,0,0,.115,.115,.115),skin);
+   add('thigh'+s,TR.limb('pant',TH+.03,.082),M4(0,.03,0),trou);add('shin'+s,TR.limb('pantL',SH-.02,.066),M4(0,0,0),trou);add('foot'+s,TR.boot(),M4(0,-.005,.03,0,0,0,.4,.2,.31),0x3a2a20);}
+  add('neck',CY(.05,.055,.1),M4(0,.02,0),skin);TR.head(add,M4,{skin,hair:0x2a2018,hs:'crop',y:.105});
   return parts;}
  // torso: camo shirt + plate carrier with pouches
  add('chest',rbox(.37,.42,.22,.07),M4(0,.13,0),camoW,true);add('spine',rbox(.33,.2,.2,.06),M4(0,.06,0),camoW,true);
@@ -47,25 +48,26 @@ function buildBody(type,rnd,cls){const parts=[];const ally=type==='ally',vip=typ
  add('hips',rbox(.35,.22,.22,.07),M4(0,-.02,0),pants,true);add('hips',rbox(.37,.06,.24,.02),M4(0,.07,0),gear2);
  for(const s of[-1,1])add('hips',rbox(.06,.1,.06,.015),M4(s*.16,.02,.08),gear2);add('hips',rbox(.06,.12,.06,.015),M4(-.17,.0,-.02),gear);
  // arms
- for(const s of['L','R'])add('arm'+s,CY(.064,.064,.05,12),M4(0,-.11,0),ally?0x2a6ad8:0xc82418);
- for(const s of['L','R']){const sx=s==='L'?1:-1;add('arm'+s,cap(.058,UA-.07),M4(0,-.035,0),camoW,true);add('arm'+s,rbox(.12,.08,.12,.03),M4(0,-.005,0),gear);
-  add('fore'+s,cap(.05,LA-.07),M4(0,-.035,0),camoW,true);add('fore'+s,CY(.052,.052,.05,10),M4(0,-.2,0),glove);
-  add('hand'+s,rbox(.075,.1,.05,.02),M4(0,-.05,.0),glove);add('hand'+s,rbox(.025,.06,.025,.01),M4(sx*.035,-.03,.025,.3),glove);void sx;
+ for(const s of['L','R'])add('arm'+s,CY(.066,.066,.05,12),M4(0,-.11,0),ally?0x2a6ad8:0xc82418);
+ for(const s of['L','R']){const sx=s==='L'?1:-1;add('arm'+s,TR.limb('sleeve',UA+.03,.062),M4(0,.03,0),camoW,true);add('arm'+s,rbox(.12,.08,.12,.03),M4(0,-.005,0),gear);
+  add('fore'+s,TR.limb('sleeve',LA,.054),M4(0,0,0),camoW,true);add('fore'+s,CY(.05,.046,.05,10),M4(0,-.21,0),glove);
+  add('hand'+s,TR.glove(sx),M4(0,.005,0,0,0,0,.125,.125,.125),glove);
   // legs
-  add('thigh'+s,cap(.085,TH-.1),M4(0,-.05,0),pants,true);add('thigh'+s,rbox(.06,.12,.12,.02),M4(sx*.085,-.18,.0),gear2);
-  add('shin'+s,cap(.066,SH-.08),M4(0,-.04,0),pants,true);add('shin'+s,rbox(.11,.12,.06,.025),M4(0,-.04,.06),gear);
-  add('foot'+s,rbox(.11,.11,.27,.035),M4(0,-.045,.05),boot);add('foot'+s,rbox(.115,.025,.28,.01),M4(0,-.095,.05),0x161616);}
+  add('thigh'+s,TR.limb('pant',TH+.03,.088),M4(0,.03,0),pants,true);add('thigh'+s,rbox(.06,.12,.12,.02),M4(sx*.085,-.18,.0),gear2);
+  add('shin'+s,TR.limb('pantL',SH-.02,.072),M4(0,0,0),pants,true);add('shin'+s,rbox(.11,.12,.06,.025),M4(0,-.04,.07),gear);
+  add('foot'+s,TR.boot(),M4(0,-.002,.035,0,0,0,.44,.2,.33),boot);}
  // head
- add('neck',CY(.05,.056,.11),M4(0,.02,0),skin);add('head',SP(.102,14,12),M4(0,.1,.012,0,0,0,1,1.1,1.04),skin);add('head',rbox(.03,.04,.03,.01),M4(0,.09,.11),skin);
- const balac=!ally&&rnd()<.6;if(balac){add('head',SP(.106,14,12,0,PI*2,PI*.42,PI*.58),M4(0,.1,.012,0,0,0,1,1.1,1.04),0x1c1d1e);}
+ add('neck',CY(.05,.056,.11),M4(0,.02,0),skin);
+ // Blender-sculpted head (brow, cheekbones, nose, jaw, ears) with eyes and brows; balaclava or a short crop under the headgear
+ const balac=!ally&&rnd()<.6,hairC=[0x2a1e14,0x1a1410,0x3a2c1e,0x121212][rnd()*4|0];
  const capT=ally?(rnd()<.85?'helm':'cap'):(rnd()<.65?'helm':'beanie');
- if(capT==='helm'){add('head',SP(.138,16,10,0,PI*2,0,PI*.5),M4(0,.13,0,0,0,0,1,.92,1.05),helm);add('head',CY(.142,.142,.035,18),M4(0,.13,0,0,0,0,1,1,1.05),helm);
-  add('head',rbox(.05,.035,.03,.008),M4(0,.205,.125,-.4),0x1a1a1a);for(const s of[-1,1])add('head',rbox(.02,.04,.12,.006),M4(s*.135,.15,0),0x2a2a2a);
+ TR.head(add,M4,{skin,hair:hairC,hs:null,y:.1,iris:[0x2a1c12,0x3a5a7a,0x4a3a1a][rnd()*3|0]});
+ if(balac){for(const[t0,t1]of[[0,.4],[.535,.465]])add('head',SP(.112,16,8,0,PI*2,PI*t0,PI*t1),M4(0,.1,.014,0,0,0,1,1.06,1.04),0x1c1d1e);}// balaclava with an eye slit
+ if(capT==='helm'){add('head',TR.helmetGeo(),M4(0,-.012,.004),helm);
   if(rnd()<.7)for(const s of[-1,1])add('head',CY(.045,.045,.04,12),M4(s*.115,.1,.0,0,0,PI/2),0x2a2c2a);// ear pro
   if(!ally||rnd()<.4)add('head',rbox(.19,.05,.05,.02),M4(0,.16,.11,.25),0x111214);}// goggles up on helmet
  else if(capT==='cap'){add('head',SP(.115,14,8,0,PI*2,0,PI*.5),M4(0,.12,0),helm);add('head',rbox(.13,.012,.09,.005),M4(0,.13,.11,.15),helm);}
  else{add('head',SP(.118,14,8,0,PI*2,0,PI*.55),M4(0,.115,0),0x26282a);}
- if(!balac&&rnd()<.4&&ally)add('head',SP(.1,12,8,0,PI*2,PI*.62,PI*.3),M4(0,.1,.02,0,0,0,1,1.1,1.05),0x3a2a1c);// beard
  // rifle on the gun bone (+z forward)
  const gc=ally?0x2c2d2f:0x232425,fur=ally?(rnd()<.5?0x8a7a5a:0x2c2d2f):0x3a2a20;
  add('gun',rbox(.05,.08,.34,.012),M4(0,0,.06),gc);add('gun',rbox(.055,.06,.26,.015),M4(0,.0,.33),fur);add('gun',CY(.012,.012,.3,8),M4(0,.01,.58,PI/2),0x18191a);
@@ -77,9 +79,9 @@ function buildBody(type,rnd,cls){const parts=[];const ally=type==='ally',vip=typ
  if(cls==='assault')add('chest',rbox(.24,.14,.1,.02),M4(0,-.06,.19),ally?0x6a6448:0x2e3032);
  return parts;}
 function assemble(parts){const P=[],N=[],U=[],C=[],SI=[],SW=[];const nm=new THREE.Matrix3(),v=new V(),bind=new THREE.Matrix4();
- for(const pt of parts){const g=pt.geo.index?pt.geo.toNonIndexed():pt.geo,p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;bind.makeTranslation(BW[pt.b].x,BW[pt.b].y,BW[pt.b].z).multiply(pt.m);nm.getNormalMatrix(bind);
+ for(const pt of parts){const g=pt.geo.index?pt.geo.toNonIndexed():pt.geo,p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,ca=g.attributes.color;bind.makeTranslation(BW[pt.b].x,BW[pt.b].y,BW[pt.b].z).multiply(pt.m);nm.getNormalMatrix(bind);
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(bind);P.push(v.x,v.y,v.z);v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);
-   if(pt.camo&&u)U.push(u.getX(i)*.5,u.getY(i));else U.push(.75,.5);C.push(pt.col.r,pt.col.g,pt.col.b);SI.push(pt.b,0,0,0);SW.push(1,0,0,0);}}
+   if(pt.camo&&u)U.push(u.getX(i)*.5,u.getY(i));else U.push(.75,.5);const ao=ca?ca.getX(i):1;C.push(pt.col.r*ao,pt.col.g*(ca?ca.getY(i):1),pt.col.b*(ca?ca.getZ(i):1));SI.push(pt.b,0,0,0);SW.push(1,0,0,0);}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
  g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(SI,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(SW,4));return g;}
 
