@@ -2,7 +2,18 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branch `round44`)
+## Unreleased (on branch `round45`)
+
+### Round 45, batch 1 (v143): Press Again, a 2.5D time-travel platformer in full 3D
+
+- New world PRESS AGAIN (pressagain/): a night-shift museum intern presses a button marked DO NOT PRESS and has to press it again in six eras to get home: the Late Cretaceous, the Ice Age, Pompeii in 79 CE, a pirate ship in 1718, Tranquility Base in 1969 and the museum today. Full 3D scenes, side-on play on a 20 by 11 tile grid.
+- No combat: any hit rewinds the screen in 0.4 seconds, lives are unlimited. Each era has a journal page, a clean-run medal and a speed medal; the story runs on an eight-minute clock with a results screen, tokens and score posting, and every reached era can be replayed from the museum map.
+- Hazards per era: a tyrannosaur that wakes, roars, patrols and lunges (hide in the hollow log); slippery and cracking ice, a sabre-tooth that crouches before it pounces, a mammoth to ride; falling pumice with shadow markers, collapsing roofs and the surge; a pitching deck with rolling barrels, crew, a swinging boom, cannon volleys, ropes and the mast ladder; low gravity, crater pits, a 60-second air bubble and the ascent-stage blast.
+- Intro panels, era cards with fact cards, Professor Varga's journal, settings with key rebinding and assist mode (game speed, frozen timers, invincibility), touch buttons and gamepad.
+- New Blender beast kit (tools/blender/beastkit.py, js/chars3d/beasts.js): sculpted tyrannosaur, woolly mammoth and sabre-tooth cat with baked ambient occlusion.
+- tests/pressagain.test.mjs proves every era can be finished from both spawn sides with the real physics; it runs in the test workflow.
+
+## Round 44 (on branch `round44`)
 
 ### Round 44, batch 3 (v142): an animated hub in the anime.js style, the shelf in pixels, Hardfall grunt kit
 

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Press Again · Pixel Arcade</title>
+<meta name="description" content="Press Again: a single-screen time-travel platformer in 3D. A museum intern presses a brass button and is flung 67 million years into the past. Reach the button in every era, from the Late Cretaceous to the Moon, and get home.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="pa.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fade"></div>
+<div id="rw"><b>◀◀</b><i></i></div>
+<div id="hud" hidden>
+  <div class="hl"><p class="era" id="hEra">LATE CRETACEOUS</p><p class="when" id="hWhen"></p></div>
+  <div class="hc"><p class="lvl" id="hLvl" hidden></p></div>
+  <div class="hr"><p class="clock" id="hClock">8:00</p><p class="sub"><span id="hRw">0</span> REWINDS <span id="hPage" class="pg" title="Journal page">✎</span></p></div>
+  <div id="prompt" hidden><kbd id="pk">E</kbd> PRESS</div>
+  <div id="toasts"></div>
+  <div id="keysline"><kbd>A</kbd><kbd>D</kbd> MOVE <kbd>SPACE</kbd> JUMP (HOLD FOR HIGHER) <kbd>E</kbd><kbd>↑</kbd> PRESS · GRAB · CLIMB <kbd>ESC</kbd> PAUSE</div>
+</div>
+<div id="touch" hidden><div><button id="tL">◀</button><button id="tR">▶</button></div><div><button id="tA">E</button><button id="tJ">JUMP</button></div></div>
+
+<div id="menu" class="scr">
+  <p class="eye">[ PIXEL ARCADE ] FULL 3D · TIME-TRAVEL PLATFORMER</p>
+  <h1 class="title"><span class="w">PRESS</span><br><span class="m">AGAIN</span></h1>
+  <p class="how">A night-shift intern, a brass button marked DO NOT PRESS, and 67 million years between Wren and home. Every press throws you forward, but the button always lands somewhere else on the screen. Reach it, press it, survive.</p>
+  <div class="row"><button id="go" class="go">NEW STORY</button><button id="cont" class="ghost" hidden>CONTINUE</button><button id="bMap" class="ghost">MUSEUM MAP</button><button id="bJour" class="ghost">JOURNAL</button><button id="bSet" class="ghost">SETTINGS</button></div>
+  <p class="best" id="best"></p>
+</div>
+<div class="card" id="keys">
+  <h3>HOW TO PLAY</h3>
+  <table>
+    <tr><td>Move</td><td><kbd>A</kbd><kbd>D</kbd> / <kbd>◀</kbd><kbd>▶</kbd></td></tr>
+    <tr><td>Jump, hold for higher</td><td><kbd>Space</kbd></td></tr>
+    <tr><td>Press the Moment · grab a rope · climb</td><td><kbd>E</kbd> <kbd>↑</kbd></td></tr>
+    <tr><td>Pause · graphics</td><td><kbd>Esc</kbd> <kbd>G</kbd></td></tr>
+  </table>
+  <p>No combat: dodge and outsmart. Any hit rewinds the screen; lives are unlimited. Pads work too (south jumps, west presses).</p>
+</div>
+
+<div id="map" class="panel" hidden>
+  <p class="eye">MUSEUM MAP · CHOOSE A WING</p>
+  <svg id="plan" viewBox="0 0 600 300"></svg>
+  <p class="note" id="mapNote">Wings open as the story reaches them. Each wing is a 2:30 run on its own.</p>
+  <div class="row"><button class="ghost" data-close>BACK</button></div>
+</div>
+<div id="journal" class="panel" hidden>
+  <p class="eye">VARGA'S JOURNAL</p>
+  <div id="pages"></div>
+  <div class="row"><button class="ghost" data-close>BACK</button></div>
+</div>
+<div id="settings" class="panel" hidden>
+  <p class="eye">SETTINGS</p>
+  <div class="opts">
+    <label>MUSIC</label><div class="seg" id="o-mus"><button data-v="0">OFF</button><button data-v="0.35">LOW</button><button data-v="0.6">MED</button><button data-v="0.9">HIGH</button></div>
+    <label>EFFECTS</label><div class="seg" id="o-vol"><button data-v="0">OFF</button><button data-v="0.5">LOW</button><button data-v="0.8">MED</button><button data-v="1.1">HIGH</button></div>
+    <label>SCREEN SHAKE</label><div class="seg" id="o-shake"><button data-v="0">OFF</button><button data-v="0.5">SOFT</button><button data-v="1">FULL</button></div>
+    <label>FLASHES</label><div class="seg" id="o-flash"><button data-v="1">FULL</button><button data-v="0.35">REDUCED</button></div>
+    <label>GRAPHICS</label><div class="seg" id="o-gfx"><button data-v="0">LOW</button><button data-v="1">MEDIUM</button><button data-v="2">ULTRA</button></div>
+    <label>ASSIST SPEED</label><div class="seg" id="o-aspd"><button data-v="0.5">50%</button><button data-v="0.75">75%</button><button data-v="1">100%</button></div>
+    <label>ASSIST TIMERS</label><div class="seg" id="o-afrz"><button data-v="0">RUNNING</button><button data-v="1">FROZEN</button></div>
+    <label>ASSIST HITS</label><div class="seg" id="o-ainv"><button data-v="0">REWIND</button><button data-v="1">INVINCIBLE</button></div>
+  </div>
+  <p class="note">Assist mode carries no penalty and no judgment: medals and scores still count.</p>
+  <p class="eye sm">CONTROLS · CLICK, THEN PRESS A KEY</p>
+  <div id="binds" class="binds"></div>
+  <div class="row"><button class="ghost" id="bReset">DEFAULT KEYS</button><button class="ghost" data-close>BACK</button></div>
+</div>
+
+<div id="intro" hidden><p id="cap"></p><p class="skip"><kbd>SPACE</kbd> NEXT · <kbd>ESC</kbd> SKIP</p></div>
+<div id="arrive" hidden><p class="yr" id="aYear">67,000,000 BC</p><p class="nm" id="aName">LATE CRETACEOUS</p><p class="pl" id="aPlace"></p><p class="hint" id="aHint"></p></div>
+
+<div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1 class="title">TIME<br><span class="m">STANDS STILL</span></h1>
+  <div class="row"><button id="resume" class="go">RESUME</button><button id="restart" class="ghost">REWIND SCREEN</button><button id="pSet" class="ghost">SETTINGS</button><button id="quit" class="ghost">QUIT TO TITLE</button></div></div>
+
+<div id="eraCard" class="scr" hidden>
+  <p class="eye" id="ecEye">ERA COMPLETE</p>
+  <p class="res" id="ecName">LATE CRETACEOUS</p>
+  <table id="ecStats"></table>
+  <div class="medals" id="ecMedals"></div>
+  <p class="fact" id="ecFact"></p>
+  <div class="row"><button id="ecGo" class="go">PRESS AGAIN</button></div>
+</div>
+<div id="page" hidden><div class="paper"><p class="pe">FOUND: A PAGE OF THE JOURNAL</p><p id="pageText"></p><p class="sig">I.V.</p></div></div>
+<div id="ending" hidden><p id="endText"></p></div>
+<div id="over" class="scr" hidden>
+  <p class="eye" id="oEye">RUN REPORT</p>
+  <p class="res" id="ores">HOME</p>
+  <p class="sub2" id="osub"></p>
+  <p class="fs" id="ofs">0</p>
+  <table id="stats"></table>
+  <p class="tok" id="otok"></p>
+  <div class="row"><button id="again" class="go">PRESS AGAIN</button><button id="omenu" class="ghost">TITLE</button><button id="post" class="ghost">POST SCORE</button></div>
+</div>
+<div id="loading"><b>PRESS AGAIN</b><span>WINDING THE MOMENT…</span></div>
+<a class="back" href="../">← ARCADE</a>
+<script type="module" src="game.js"></script>
+</body>
+</html>

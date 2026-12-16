@@ -65,16 +65,8 @@ A.lobby=()=>{
  const canvas=A.games.filter(g=>!g.href),NEW=new Set(canvas.slice(-24).map(g=>g.id));
  {const vs=A.games.filter(g=>g.href&&g.v).sort((a,b)=>b.v-a.v).slice(0,4);vs.forEach(g=>NEW.add(g.id));}
  // "updated": what changed in the latest overhaul round, shown as a badge, a card tag and a line in the game panel
- const UPD={round:44,notes:{
-  dropzone:'Operators rebuilt from a new Blender trooper kit: sculpted faces with eyes and brows, a high-cut helmet, cloth sleeves and trousers, gloves and boots.',
-  warfront:'Soldiers and crews rebuilt from the Blender trooper kit: sculpted faces, high-cut helmets, cloth sleeves and trousers, gloves and boots.',
-  frontline:'Operators rebuilt from the Blender trooper kit: sculpted faces, balaclavas with an eye slit, high-cut helmets, cloth limbs, gloves and boots.',
-  longbowkeep:'Every soldier now has a sculpted face with eyes and brows under the helmet, and real gloved hands.',
-  beaconrescue:'The lighthouse keeper has a sculpted face that blinks and looks around, and a proper beard.',
-  voidwing:'Resupply canisters drift near the fight: fly through one to reload missiles and flares and patch the hull. They show on the radar, and CPU pilots divert to them when their racks run dry.',
-  runline:'The rival and personal-best holograms are now Blender-sculpted runners: shaped torso, head, muscled limbs, hands and shoes.',
-  starfall:'Marines wear an open-face high-cut helmet over a sculpted face with eyes and brows, instead of a closed ball helmet.',
-  hardfall:'Grunts now wear a Blender-modelled plate carrier with magazine and side pouches, and the high-cut trooper helmet over their goggles.'}};
+ const UPD={round:45,notes:{
+  pressagain:'New: a 2.5D time-travel platformer in full 3D. Six eras from the Late Cretaceous to the Moon, Blender-sculpted tyrannosaur, mammoth and sabre-tooth, any hit rewinds the screen, journal pages, medals, assist mode and rebindable keys.'}};
  A.updates=UPD;
  A.played=id=>{recent=[id].concat(recent.filter(x=>x!==id)).slice(0,12);lsSet('pxd_recent',recent);plays[id]=(plays[id]||0)+1;lsSet('pxd_plays',plays);syncChips();};
 

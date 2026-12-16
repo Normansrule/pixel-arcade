@@ -1,0 +1,223 @@
+// PRESS AGAIN - a single-screen time-travel platformer for Pixel Arcade (original game; working title).
+// Wren, a museum night-shift intern, presses a brass button marked DO NOT PRESS and is thrown 67 million years back.
+// Every press throws Wren forward to a new era, but the button (the Moment) always lands somewhere else on the screen.
+// 2.5D: 3D-rendered dioramas and characters, movement locked to a 20 x 11 tile plane, a fixed camera per screen.
+// Story run: intro panels, five eras and home, an eight-minute clock, results per era (time, rewinds, journal page and
+// three medals) and a run report. Museum map: replay any reached era as a 2:30 run. Journal: pages and real-history cards.
+// Settings: music and effects volume, screen shake, flash reduction, graphics, assist mode, key rebinding.
+import * as THREE from '../vendor/three.module.min.js';
+import {cinematic,bindQualityKey,quality,setQuality} from '../js/fx3d.js';
+import {addRound,bestScore,saveBest} from '../js/kit3d/score.js';
+import {postButton,stored,pickers,toast} from '../js/kit3d/ui.js';
+import {gamepad,deadzone} from '../js/kit3d/input.js';
+import {ERAS,INTRO} from './levels.js';
+import {buildEra,LOOK,makeMoment} from './world.js';
+import {Visit} from './actors.js';
+import {Sound} from './sound.js';
+import {makePerson} from './wren.js';
+
+const $=id=>document.getElementById(id);
+const ID='pressagain',DT=1/60,STORY_LIMIT=480,ERA_LIMIT=150;
+const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+
+/* ================= saved options and progress ================= */
+const DEFKEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],jump:['Space','KeyW'],act:['KeyE','ArrowUp'],down:['KeyS','ArrowDown']};
+const opt={mus:.6,vol:.8,shake:1,flash:1,aspd:1,afrz:0,ainv:0,keys:JSON.parse(JSON.stringify(DEFKEYS))};const saveOpt=stored('pa_opts',opt);
+const prog={reached:0,eras:{},story:null};const saveProg=stored('pa_progress',prog);
+const snd=new Sound();snd.setVol(opt.vol);snd.mus=opt.mus;
+
+/* ================= renderer ================= */
+const canvas=$('c');const R=new THREE.WebGLRenderer({canvas,powerPreference:'high-performance',antialias:false});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(30,1,.5,1200);
+let Q=quality(),post=null;
+function makePost(){const L=LOOK[world?world.era.id:'home']||LOOK.home;post=cinematic(R,scene,cam,{quality:Q,bloom:.55,bloomThreshold:.86,exposure:L.exp,vignette:.32,saturation:L.grade.saturation,tint:L.grade.tint,warm:L.grade.warm,grain:.035,haze:.25,shafts:world&&world.era.id==='home'?.6:.35,sun:world?world.sunDir:undefined});
+ // the AO normal pass draws sprites and soft particles as opaque quads: hide them from it like Points and Lines
+ if(post.ao){const ov=post.ao.overrideVisibility.bind(post.ao);post.ao.overrideVisibility=function(){ov();this.scene.traverse(x=>{if(x.isSprite||(x.material&&x.material.transparent&&x.material.depthWrite===false))x.visible=false;});};}
+ resize();}
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;
+ // fit the 20 x 11 playfield (plus a margin) whatever the window shape
+ const vh=12.6,vw=21.4,t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));cam.userData.dist=Math.max(vh/2/t,vw/2/t/cam.aspect);cam.updateProjectionMatrix();if(post)post.setSize(w,h);}
+addEventListener('resize',resize);
+bindQualityKey(()=>Q,q=>{Q=q;opt.gfx=q;makePost();});
+
+/* ================= game state ================= */
+const G={app:'title',mode:'story',era:0,clock:STORY_LIMIT,score:0,eraStats:[],T:0,shake:0,fadeA:0};
+let world=null,visit=null,person=null,eraT=0,rewindT=0,rewindFrom=null,cutT=0,introI=0,pressT=0,endT=0;
+function setEra(i,side){if(visit){visit.dispose();visit=null;}
+ while(scene.children.length)scene.remove(scene.children[0]);
+ const era=ERAS[i];world=buildEra(scene,era);world.era=era;G.era=i;
+ const got=!!(G.got&&G.got[era.id]);visit=new Visit(era,world,scene,{assist:assist(),side,got});
+ makePost();snd.play(era.id);snd.noAir(era.id==='moon');eraT=0;G.rw=0;placeCam(true);
+ $('hEra').textContent=era.name;$('hWhen').textContent=era.when;$('hPage').classList.toggle('on',visit.got);$('hLvl').hidden=!era.limit;}
+const assist=()=>({speed:opt.aspd,freeze:!!opt.afrz,inv:!!opt.ainv});
+function placeCam(snap){const d=cam.userData.dist||40;const b=visit?visit.b:{x:10,y:5};const sx=(b.x-10)*.04,sy=(b.y-5)*.02;
+ const tx=10+sx,ty=5.6+sy;const p=new THREE.Vector3(tx+sx*6,ty+1.2,d);if(snap)cam.position.copy(p);else cam.position.lerp(p,.06);
+ const s=G.shake*opt.shake;cam.position.x+=(Math.random()-.5)*s*.25;cam.position.y+=(Math.random()-.5)*s*.25;cam.lookAt(tx,ty,0);}
+
+/* ================= input: keyboard (rebindable), gamepad, touch ================= */
+const held=new Set(),hit=new Set();let bindWait=null;
+addEventListener('keydown',e=>{if(bindWait){e.preventDefault();bindWait(e.code);return;}if(!e.repeat)hit.add(e.code);held.add(e.code);
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&G.app!=='title')e.preventDefault();
+ if(e.code==='Escape'&&!e.repeat)onEsc();if((e.code==='Space'||e.code==='Enter')&&!e.repeat)onConfirm(e);});
+addEventListener('keyup',e=>held.delete(e.code));addEventListener('blur',()=>held.clear());
+const K=(a,set)=>opt.keys[a].some(c=>set.has(c));
+const touch={l:0,r:0,j:0,a:0,jh:0,ah:0};
+for(const[id,k]of[['tL','l'],['tR','r'],['tJ','j'],['tA','a']]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();touch[k]=1;if(k==='j')touch.jh=1;if(k==='a')touch.ah=1;snd.init();});for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>touch[k]=0);}
+if(matchMedia('(pointer:coarse)').matches)$('touch').hidden=false;
+let padPrev={};function readInput(){const p=gamepad();let pl=0,pr=0,pj=0,pa=0,pd=0,pu=0,pjh=0,pah=0,pst=0;
+ if(p){const ax=deadzone(p.axes[0]||0,.3),ay=deadzone(p.axes[1]||0,.5);const B=i=>p.buttons[i]&&p.buttons[i].pressed;pl=ax<0||B(14);pr=ax>0||B(15);pd=ay>0||B(13);pu=ay<0||B(12);pj=B(0);pa=B(2);
+  pjh=pj&&!padPrev.j;pah=(pa||pu)&&!padPrev.a;pst=B(9)&&!padPrev.st;padPrev={j:pj,a:pa||pu,st:B(9)};if(pst)onEsc();if(pjh)onConfirm({});}
+ const inp={l:K('left',held)||pl||touch.l,r:K('right',held)||pr||touch.r,u:K('act',held)||pu||touch.a,d:K('down',held)||pd,jump:K('jump',held)||pj||touch.j,jumpHit:K('jump',hit)||pjh||touch.jh,actHit:K('act',hit)||pah||touch.ah,act:K('act',held)||pa||touch.a};
+ hit.clear();touch.jh=touch.ah=0;return inp;}
+
+/* ================= flow ================= */
+function show(id,on=true){$(id).hidden=!on;}
+function body(cls){document.body.className=cls;}
+function title(){G.app='title';body('');['hud','pause','eraCard','over','intro','arrive','ending','page','map','journal','settings'].forEach(i=>show(i,false));show('menu');show('keys');
+ setEra(5);visit.wren.root.visible=false;visit.moment.visible=true;visit.moment.position.set(13.5,1,1.2);snd.play('title');
+ $('best').textContent=(bestScore(ID)?'BEST RUN '+bestScore(ID).toLocaleString()+' · ':'')+'ERAS REACHED '+Math.min(5,prog.reached+1)+' OF 5';$('cont').hidden=!prog.story;
+ titleAnim();}
+function titleAnim(){const h=document.querySelector('#menu h1');if(h.dataset.split)return;h.dataset.split=1;h.querySelectorAll('span').forEach(s=>{const t=s.textContent;s.textContent='';[...t].forEach((c,i)=>{const e=document.createElement('span');e.className='ch';e.textContent=c;e.style.cssText=`opacity:0;transform:translateY(40px) rotate(8deg);transition:transform .7s cubic-bezier(.2,1.4,.4,1) ${i*.06}s,opacity .5s ${i*.06}s`;s.appendChild(e);requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.opacity=1;e.style.transform='none';}));});});}
+function newStory(){snd.init();G.mode='story';G.clock=STORY_LIMIT;G.score=0;G.eraStats=[];G.got={};prog.story=null;saveProg();startIntro();}
+function startIntro(){G.app='intro';body('playing');['menu','keys','map','journal','settings','over'].forEach(i=>show(i,false));setEra(5,'L');introI=-1;cutT=0;
+ person=visit.wren;visit.moment.visible=true;visit.moment.position.set(16.2,1,.2);
+ // the crate the Moment came out of
+ const crate=new THREE.Mesh(new THREE.BoxGeometry(1.4,.9,1.1),new THREE.MeshStandardMaterial({color:0x8a6a42,roughness:.9}));crate.position.set(17.8,1.45,-.4);crate.castShadow=true;scene.add(crate);
+ const lid=new THREE.Mesh(new THREE.BoxGeometry(1.5,.08,1.2),new THREE.MeshStandardMaterial({color:0x7a5a38}));lid.position.set(18.9,1.2,-.2);lid.rotation.z=-1.2;scene.add(lid);
+ const mop=new THREE.Group();const st=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.5,6),new THREE.MeshStandardMaterial({color:0xc8a060}));st.position.y=.75;mop.add(st);const hd=new THREE.Mesh(new THREE.CylinderGeometry(.18,.12,.2,10),new THREE.MeshStandardMaterial({color:0xe0e0d8,roughness:1}));mop.add(hd);mop.rotation.z=.5;scene.add(mop);G.mop=mop;
+ show('intro');nextPanel();}
+function nextPanel(){introI++;cutT=0;if(introI>=INTRO.length){endIntro();return;}const P=INTRO[introI];$('cap').textContent=P.t;
+ if(P.shot==='press'){snd.fx('press');setTimeout(()=>{flashScreen(1);snd.fx('roar');G.shake=1;},900);}}
+function endIntro(){show('intro',false);if(G.mop){scene.remove(G.mop);G.mop=null;}arrive(0);}
+function arrive(i){G.app='arrive';eraT=0;body('playing');['eraCard','page','intro','pause'].forEach(x=>show(x,false));setEra(i);show('hud');
+ const E=ERAS[i];$('aYear').textContent=E.card;$('aName').textContent=E.name;$('aPlace').textContent=E.place+' · '+E.when;$('aHint').textContent=E.hint;show('arrive');
+ splitIn($('aName'));fade(0,.6);snd.fx('whoosh');
+ if(G.mode==='story'){prog.story={era:i,clock:G.clock,score:G.score,stats:G.eraStats,got:G.got};saveProg();}}
+function splitIn(el){const t=el.textContent;el.textContent='';[...t].forEach((c,i)=>{const e=document.createElement('span');e.className='ch';e.textContent=c===' '?'\u00a0':c;e.style.cssText=`opacity:0;transform:translateY(.5em) scale(.8);filter:blur(6px);transition:all .6s cubic-bezier(.2,1.3,.4,1) ${i*.035}s`;el.appendChild(e);requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.opacity=1;e.style.transform='none';e.style.filter='none';}));});}
+function play(){G.app='play';show('arrive',false);eraT=0;$('keysline').classList.remove('fade');setTimeout(()=>$('keysline').classList.add('fade'),6000);}
+function fade(to,secs,black){const f=$('fade');f.classList.toggle('black',!!black);f.style.transition=`opacity ${secs}s`;f.style.opacity=to;}
+function flashScreen(a){const f=$('fade');f.classList.remove('black');f.style.transition='opacity .05s';f.style.opacity=a*opt.flash;setTimeout(()=>{f.style.transition='opacity .6s';f.style.opacity=0;},90);}
+function onEsc(){if(G.app==='play'||G.app==='rewind'){G.app='pause';show('pause');body('');}else if(G.app==='pause'){resume();}else if(G.app==='intro'){endIntro();}else if(['map','journal','settings'].includes(G.app)){closePanel();}}
+function resume(){show('pause',false);G.app='play';body('playing');}
+function onConfirm(e){if(G.app==='intro'){if(cutT>.5)nextPanel();}else if(G.app==='arrive'){if(eraT>.6)play();}else if(G.app==='eraCard'){if(cutT>.8)continueStory();}else if(G.app==='pageshow'){if(cutT>.6){show('page',false);G.app='play';}}}
+
+/* ================= a visit: rewinds, presses, results ================= */
+function doRewind(){G.app='rewind';rewindT=0;G.rw++;visit.rewinds=G.rw;$('hRw').textContent=G.rw;snd.fx('rewind');body('playing rewinding');G.shake=Math.max(G.shake,.6);
+ rewindFrom=visit.trail.slice();if(post&&post.grade)post.grade.uniforms.sat.value=.15;}
+function endRewind(){body('playing');G.app='play';visit.reset(visit.side);if(post&&post.grade)post.grade.uniforms.sat.value=LOOK[visit.era.id].grade.saturation;}
+function pressed(){G.app='press';pressT=0;snd.fx('press');}
+function eraDone(){const E=visit.era,t=eraT,rw=G.rw,page=visit.got,clean=rw===0,speed=t<=E.speed;
+ const pts=E.id==='home'?500:1000+Math.round(Math.max(0,E.speed*2-t)*20)+(clean?300:0)+(page?250:0)+(speed?200:0);
+ G.score+=pts;const st={id:E.id,name:E.name,t,rw,page,clean,speed,pts};G.eraStats.push(st);G.got[E.id]=page||G.got[E.id];
+ const rec=prog.eras[E.id]||{};rec.page=rec.page||page;rec.clean=rec.clean||clean;rec.speed=rec.speed||speed;rec.best=Math.min(rec.best||1e9,t);rec.visited=1;prog.eras[E.id]=rec;prog.reached=Math.max(prog.reached,G.era+1);saveProg();
+ if(E.id==='home'){startEnding();return;}
+ G.app='eraCard';cutT=0;body('over');show('hud',false);
+ $('ecEye').textContent=G.mode==='story'?'ERA '+(G.era+1)+' OF 5 · COMPLETE':'WING COMPLETE';$('ecName').textContent=E.name;
+ $('ecStats').innerHTML=`<tr><td>TIME</td><td>${t.toFixed(1)} s <small>(target ${E.speed} s)</small></td></tr><tr><td>REWINDS</td><td>${rw}</td></tr><tr><td>JOURNAL PAGE</td><td>${page?'FOUND':'NOT FOUND'}</td></tr><tr><td>POINTS</td><td>+${pts.toLocaleString()}</td></tr>`;
+ $('ecMedals').innerHTML=[['PAGE','✎',page,1],['CLEAN','0',clean,0],['SPEED','»',speed,0]].map(([n,g,on,p],i)=>`<div class="medal${on?' on':''}${p?' p':''}" style="--d:${i}"><i style="animation-delay:${.2+i*.25}s">${g}</i>${n}</div>`).join('');
+ $('ecFact').textContent=E.fact;$('ecGo').textContent=G.mode==='story'?'PRESS AGAIN':'FINISH';show('eraCard');
+ [page,clean,speed].forEach((m,i)=>m&&setTimeout(()=>snd.fx('medal'),250+i*250));
+ if(G.mode!=='story'){finishRun(true);}}
+function continueStory(){show('eraCard',false);if(G.mode!=='story'){show('eraCard',false);showOver();return;}arrive(G.era+1);}
+
+/* ================= the ending ================= */
+function startEnding(){G.app='ending';endT=0;G.endL=null;show('hud',false);show('ending');body('playing');$('endText').textContent='The Moment goes back on its shelf.';
+ const m=makeMoment();m.position.set(17.5,2,.1);scene.add(m);G.endM=m;visit.moment.visible=false;snd.play('home');}
+function endingStep(dt){endT+=dt;const m=G.endM,u=m.userData.label;
+ const lines=[[0,'The Moment goes back on its shelf.'],[3.2,'Its label slowly changes.'],[8.5,'FORWARD.'],[11.5,'']];for(const[t,s]of lines)if(endT>=t&&endT-dt<t)$('endText').textContent=s;
+ if(endT>4&&endT<8.5){const k=(endT-4)/4.5,a='DO NOT PRESS',b='FORWARD',n=Math.max(a.length,b.length),s=[...Array(n)].map((_,i)=>i/n<k?(b[i]||' '):(a[i]||' ')).join('');u.x.fillStyle='#b88a3a';u.x.fillRect(0,32,256,32);u.x.fillStyle='#5a3a12';u.x.font='16px serif';u.x.textAlign='center';u.x.fillText(s.trim(),128,52);u.tex.needsUpdate=true;}
+ {const close=endT>3,P=close?new THREE.Vector3(17.45,2.5,1.75):new THREE.Vector3(17.1,3.2,6.5),L=close?new THREE.Vector3(17.5,2.37,.3):new THREE.Vector3(17.5,2.7,0);cam.position.lerp(P,close?.05:.04);G.endL=(G.endL||L.clone()).lerp(L,close?.06:.04);cam.lookAt(G.endL);}
+ if(endT>9.5)fade(1,1.5,true);if(endT>11.5){fade(0,.4);show('ending',false);if(G.endM){scene.remove(G.endM);G.endM=null;}finishRun(true);showOver();}}
+
+/* ================= results ================= */
+let lastPts=0,lastText='';
+function finishRun(won){if(G.finished)return;G.finished=true;const pts=G.score;lastPts=pts;const tok=Math.max(1,Math.round(pts/250));addRound(tok,won);saveBest(ID,pts);if(G.mode==='story'){prog.story=null;saveProg();}
+ const pages=G.eraStats.filter(s=>s.page).length,rws=G.eraStats.reduce((a,s)=>a+s.rw,0);
+ lastText=`PRESS AGAIN ${G.mode==='story'?'story':'wing'} run: ${pts} points, ${G.eraStats.length} eras, ${rws} rewinds, ${pages} journal pages${opt.ainv||opt.afrz||opt.aspd<1?' (assist on)':''}.`;G.tok=tok;}
+function showOver(){G.app='over';body('over');['hud','eraCard','ending','pause','arrive'].forEach(i=>show(i,false));const home=G.eraStats.some(s=>s.id==='home');
+ $('oEye').textContent=G.mode==='story'?'RUN REPORT':'WING REPORT';$('ores').textContent=G.mode==='story'?(home?'HOME AGAIN':'LOST IN TIME'):G.eraStats[0]?G.eraStats[0].name:'OUT OF TIME';
+ $('osub').textContent=G.mode==='story'?(home?'Wren made it back with '+fmt(G.clock)+' on the clock.':'The clock ran out in '+ERAS[G.era].name.toLowerCase()+'.'):(G.eraStats.length?'Wing cleared.':'The clock ran out.');
+ $('ofs').textContent=G.score.toLocaleString();
+ $('stats').innerHTML=G.eraStats.map(s=>`<tr><td>${s.name}</td><td>${s.t.toFixed(1)} s · ${s.rw} RW · ${s.page?'✎':'·'} · +${s.pts}</td></tr>`).join('')||'<tr><td>No eras cleared</td><td></td></tr>';
+ $('otok').textContent='+'+(G.tok||1)+' TOKENS · BEST '+bestScore(ID).toLocaleString();show('over');}
+postButton($('post'),ID,()=>[lastPts,lastText]);
+function timeUp(){if(G.app!=='play'&&G.app!=='rewind')return;finishRun(false);show('page',false);showOver();}
+
+/* ================= menus: museum map, journal, settings ================= */
+function openPanel(id){G.prevApp=G.app;G.app=id;show(id);body('panel');if(id==='map')drawMap();if(id==='journal')drawJournal();if(id==='settings')drawBinds();show('menu',false);show('pause',false);}
+function closePanel(){['map','journal','settings'].forEach(i=>show(i,false));if(G.prevApp==='pause'){G.app='pause';show('pause');}else title();}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanel);
+$('bMap').onclick=()=>openPanel('map');$('bJour').onclick=()=>openPanel('journal');$('bSet').onclick=()=>openPanel('settings');$('pSet').onclick=()=>openPanel('settings');
+const WING_COL=['#c86a3a','#7ab8e8','#c84a3a','#2a8aa0','#9a9aa8'];
+function drawMap(){const s=$('plan');let h=`<rect x="10" y="10" width="580" height="280" rx="18" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.15)"/>`;
+ h+=`<rect x="250" y="190" width="100" height="90" rx="10" fill="rgba(255,47,180,.18)" stroke="#ff2fb4"/><text x="300" y="232" text-anchor="middle" font-size="12">BASEMENT</text><text x="300" y="250" text-anchor="middle" font-size="9" opacity=".7">THE MOMENT</text>`;
+ const pos=[[30,30],[215,30],[400,30],[30,160],[400,160]];
+ ERAS.slice(0,5).forEach((E,i)=>{const[x,y]=pos[i],open=i<=prog.reached,r=prog.eras[E.id]||{};
+  h+=`<g class="wing${open?'':' locked'}" data-i="${i}"><rect x="${x}" y="${y}" width="170" height="${i>2?110:120}" rx="12" fill="${WING_COL[i]}" fill-opacity=".28" stroke="${WING_COL[i]}"/>`+
+   `<text x="${x+14}" y="${y+26}" font-size="13">${E.name}</text><text x="${x+14}" y="${y+44}" font-size="7.6" opacity=".75">${E.when.length>30?E.when.slice(0,29)+'…':E.when}</text>`+
+   `<text x="${x+14}" y="${y+84}" font-size="16">${r.page?'✎':'·'} ${r.clean?'◎':'·'} ${r.speed?'»':'·'}</text><text x="${x+14}" y="${y+102}" font-size="9" opacity=".7">${open?(r.best?'BEST '+r.best.toFixed(1)+' s':'OPEN'):'LOCKED'}</text></g>`;});
+ s.innerHTML=h;s.querySelectorAll('.wing').forEach(g=>g.onclick=()=>{const i=+g.dataset.i;if(i>prog.reached)return;wingRun(i);});}
+function wingRun(i){snd.init();['map','menu','keys'].forEach(x=>show(x,false));G.mode='era';G.clock=ERA_LIMIT;G.score=0;G.eraStats=[];G.finished=false;G.got={};arrive(i);}
+function drawJournal(){$('pages').innerHTML=ERAS.map(E=>{const r=prog.eras[E.id]||{};return`<div class="jp"><h4>${E.name}</h4><div class="pt${r.page?'':' no'}">${r.page?E.page:'A page is hidden somewhere in this era.'}</div>${r.visited?`<p>${E.fact}</p><p class="src">Source: ${E.src}</p>`:'<p>Reach this era to read its fact card.</p>'}</div>`;}).join('');}
+const seg=pickers(opt,saveOpt);
+seg('o-mus','mus',true,v=>snd.setMusic(v));seg('o-vol','vol',true,v=>snd.setVol(v));seg('o-shake','shake');seg('o-flash','flash');seg('o-aspd','aspd');seg('o-afrz','afrz');seg('o-ainv','ainv');
+opt.gfx=Q;seg('o-gfx','gfx',true,v=>{Q=v;setQuality(v);makePost();});
+const NAMES={left:'MOVE LEFT',right:'MOVE RIGHT',jump:'JUMP',act:'PRESS / GRAB / CLIMB',down:'DOWN / DROP'};
+function drawBinds(){const B=$('binds');B.innerHTML='';for(const a in NAMES){const b=document.createElement('button');b.innerHTML=`${NAMES[a]}<b>${opt.keys[a].map(k=>k.replace(/^Key|^Arrow/,'')).join(' · ')}</b>`;
+ b.onclick=()=>{b.classList.add('wait');b.innerHTML=NAMES[a]+'<b>PRESS A KEY</b>';bindWait=code=>{bindWait=null;if(code!=='Escape'){opt.keys[a]=[code,opt.keys[a][1]||code];saveOpt();}drawBinds();};};B.appendChild(b);}}
+$('bReset').onclick=()=>{opt.keys=JSON.parse(JSON.stringify(DEFKEYS));saveOpt();drawBinds();};
+$('go').onclick=()=>{G.finished=false;newStory();};
+$('cont').onclick=()=>{const s=prog.story;if(!s)return;snd.init();G.mode='story';G.clock=s.clock;G.score=s.score;G.eraStats=s.stats||[];G.got=s.got||{};G.finished=false;['menu','keys'].forEach(i=>show(i,false));arrive(s.era);};
+$('resume').onclick=resume;$('restart').onclick=()=>{resume();doRewind();};$('quit').onclick=()=>{title();};
+$('again').onclick=()=>{G.finished=false;if(G.mode==='story')newStory();else wingRun(G.era);};$('omenu').onclick=title;$('ecGo').onclick=continueStory;
+canvas.addEventListener('pointerdown',()=>snd.init());
+
+/* ================= the frame loop ================= */
+let acc=0,last=performance.now();
+function frame(now){const real=Math.min(.1,(now-last)/1000);last=now;tick(real);render(real);requestAnimationFrame(frame);}
+function tick(real){const dt=real*(G.app==='play'||G.app==='rewind'?opt.aspd:1);G.T+=dt;
+ if(G.app==='play'){acc+=dt;let n=0;while(acc>=DT&&n<8){acc-=DT;n++;simStep();if(G.app!=='play')break;}}
+ else{acc=0;const inp=readInput();
+  if(G.app==='arrive'){eraT+=real;if(eraT>2.4||((inp.jumpHit||inp.actHit)&&eraT>.6))play();visit.draw(real,G.T);}
+  else if(G.app==='rewind'){rewindT+=real;const k=Math.min(1,rewindT/.4),tr=rewindFrom;if(tr&&tr.length){const i=Math.floor((1-k)*(tr.length-1));visit.b.x=tr[i][0];visit.b.y=tr[i][1];}visit.draw(real,G.T);if(k>=1)endRewind();G.clock-=G.mode?real*opt.aspd:0;}
+  else if(G.app==='press'){pressT+=real;visit.draw(real,G.T);if(pressT>.45&&pressT-real<=.45){$('fade').classList.remove('black');$('fade').style.transition='opacity .5s';$('fade').style.opacity=opt.flash>.5?1:.6;}
+   if(pressT>1.1){fade(0,.5);eraDone();}}
+  else if(G.app==='intro'){cutT+=real;introStep(real);}
+  else if(G.app==='ending'){endingStep(real);visit.draw(real,G.T);}
+  else if(G.app==='title'){titleStep(real);}
+  else if(G.app==='eraCard'||G.app==='pageshow'){cutT+=real;if(G.app==='pageshow'&&cutT>3.2){show('page',false);G.app='play';}if(visit)visit.draw(real,G.T);}
+  else if(visit&&G.app!=='pause')visit.draw(real,G.T);}
+ if(world)for(const f of world.tick)f(G.T,real);
+ G.shake=Math.max(0,G.shake-real*2.2);
+ if(G.app!=='ending'&&G.app!=='intro'&&G.app!=='title')placeCam(false);hud();}
+function simStep(){const inp=readInput();const ev=visit.update(DT,inp);eraT+=DT;G.clock-=DT;
+ for(const e of ev){if(e==='jump')snd.fx('jump');else if(e==='land'){snd.fx('land',Math.min(1,Math.abs(visit.b.vy)/10+.4));visit.landK=.12;visit.wren.squash=.6;}
+  else if(e==='hit'){doRewind();return;}else if(e==='press'){pressed();return;}else if(e==='page'){snd.fx('page');$('pageText').textContent=visit.era.page;show('page');G.app='pageshow';cutT=0;$('hPage').classList.add('on');return;}
+  else if(e==='roar'){snd.fx('roar');G.shake=1;toast($('toasts'),'THE REX IS AWAKE',1600,2).className='m';}
+  else if(['growl','snap','crack','splash','trumpet','thud','creak','roll','cannon','flash','rope','pounce','rumble','liftoff'].includes(e)){snd.fx(e);if(e==='cannon')G.shake=.8;if(e==='thud')G.shake=Math.max(G.shake,.25);if(e==='rumble')G.shake=Math.max(G.shake,.6);}
+  else if(e==='collapse'){snd.fx('collapse');G.shake=.9;}}
+ if(G.clock<=0){G.clock=0;timeUp();}
+ visit.draw(DT,G.T);}
+function introStep(dt){const P=INTRO[Math.max(0,introI)],w=visit.wren;w.root.visible=true;
+ if(P.shot==='hall'){w.root.position.set(5+Math.sin(cutT*.4)*.6,1,0);w.face(1);w.pose('mop',0,0,dt);if(G.mop)G.mop.position.set(w.root.position.x+.7,1.05,.3);cam.position.lerp(new THREE.Vector3(7,3.2,13),.04);cam.lookAt(6,2.4,-3);}
+ else if(P.shot==='crate'){w.root.position.set(14.6,1,0);w.face(1);w.pose('idle',0,0,dt);if(G.mop)G.mop.position.set(13.5,1.05,.6);cam.position.lerp(new THREE.Vector3(15.5,2.6,6.5),.05);cam.lookAt(17.4,1.5,-.3);}
+ else if(P.shot==='plaque'){w.pose('idle',0,0,dt);cam.position.lerp(new THREE.Vector3(16.3,1.9,2.2),.06);cam.lookAt(16.2,1.45,.2);}
+ else{w.root.position.set(15.45,1,0);w.face(1);w.pose(cutT<1.2?'press':'jump',0,0,dt);cam.position.lerp(new THREE.Vector3(15.6,2.4,4.6),.06);cam.lookAt(16,1.7,0);}
+ if(cutT>(P.shot==='press'?2.6:6))nextPanel();visit.draw(dt,G.T);}
+function titleStep(dt){const t=G.T;cam.position.set(14+Math.sin(t*.12)*2.2,2.6+Math.sin(t*.2)*.3,9.5);cam.lookAt(13.5,1.7,0);const u=visit.moment.userData;u.btnM.emissiveIntensity=2.2+Math.sin(t*3)*.8;u.light.intensity=5+Math.sin(t*3)*2;}
+function hud(){if($('hud').hidden||!visit)return;const c=$('hClock');c.textContent=fmt(G.clock);c.classList.toggle('low',G.clock<30);
+ const E=visit.era;if(E.limit){const l=$('hLvl');const tl=visit.timeLeft??E.limit;l.innerHTML=E.id==='moon'?`AIR <b>${Math.ceil(tl)}</b> S`:`SURGE IN <b>${Math.ceil(tl)}</b> S`;l.classList.toggle('low',tl<10);}
+ const p=$('prompt');if(visit.near&&G.app==='play'){const v=new THREE.Vector3(visit.moment.position.x,visit.moment.position.y+1.4,visit.moment.position.z).project(cam);p.hidden=false;p.style.left=(v.x*.5+.5)*innerWidth+'px';p.style.top=(-v.y*.5+.5)*innerHeight+'px';$('pk').textContent=(opt.keys.act[0]||'KeyE').replace(/^Key/,'');}else p.hidden=true;}
+function render(){if(post)post.render();else R.render(scene,cam);}
+
+/* ================= boot ================= */
+resize();title();requestAnimationFrame(frame);setTimeout(()=>$('loading').classList.add('gone'),300);
+// test hook
+window.PRESSAGAIN={G,get visit(){return visit;},ERAS,
+ step(n=1){for(let i=0;i<n;i++)tick(DT);},render:()=>render(),
+ go(i,side){G.mode='story';G.finished=false;G.clock=STORY_LIMIT;G.got=G.got||{};G.eraStats=G.eraStats||[];['menu','keys'].forEach(x=>show(x,false));arrive(i);if(side)visit.reset(side);play();},
+ story:()=>{G.finished=false;newStory();},skipIntro:()=>endIntro(),
+ teleport(x,y){visit.b.x=x;visit.b.y=y;visit.b.vx=visit.b.vy=0;},
+ press(){held.add('KeyE');hit.add('KeyE');tick(DT);held.delete('KeyE');},
+ key(code,on){if(on){held.add(code);hit.add(code);}else held.delete(code);}};
