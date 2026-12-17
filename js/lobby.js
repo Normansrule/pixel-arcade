@@ -66,7 +66,7 @@ A.lobby=()=>{
  {const vs=A.games.filter(g=>g.href&&g.v).sort((a,b)=>b.v-a.v).slice(0,4);vs.forEach(g=>NEW.add(g.id));}
  // "updated": what changed in the latest overhaul round, shown as a badge, a card tag and a line in the game panel
  const UPD={round:45,notes:{
-  pressagain:'New: a 2.5D time-travel platformer in full 3D. Six eras from the Late Cretaceous to the Moon, Blender-sculpted tyrannosaur, mammoth and sabre-tooth, any hit rewinds the screen, journal pages, medals, assist mode and rebindable keys.'}};
+  pressagain:'New: a 2.5D time-travel platformer in full 3D. Six eras from the Late Cretaceous to the Moon, Blender-sculpted tyrannosaur, mammoth and sabre-tooth, any hit rewinds the screen, journal pages, medals, assist mode and rebindable keys. Your fastest run of each era now replays as a ghost beside you, and Blender-sculpted pterosaurs and gulls fly the skies.'}};
  A.updates=UPD;
  A.played=id=>{recent=[id].concat(recent.filter(x=>x!==id)).slice(0,12);lsSet('pxd_recent',recent);plays[id]=(plays[id]||0)+1;lsSet('pxd_plays',plays);syncChips();};
 

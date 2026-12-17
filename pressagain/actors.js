@@ -175,7 +175,7 @@ export class Visit{
  draw(dt,T){const b=this.b,w=this.wren;w.root.position.set(b.x,b.y,0);w.face(b.face);
   let st='idle';if(this.pressed)st='press';else if(this.onRope)st='swing';else if(b.climb)st='climb';else if(this.hidden)st='hide';else if(!b.ground)st=b.vy>0?'jump':'fall';else if(Math.abs(b.vx)>.4)st='run';
   if(b.ground&&this.landK>0)st=st==='idle'?'land':st;this.landK=Math.max(0,(this.landK||0)-dt);
-  w.pose(st,b.vx,b.vy,dt);
+  this.pst=st;w.pose(st,b.vx,b.vy,dt);
   // the Moment glows and bobs; its light breathes
   const u=this.moment.userData;u.btnM.emissiveIntensity=2+Math.sin(T*3)*.6+(this.near?1.5:0);u.light.intensity=4+Math.sin(T*3)*1.2+(this.near?3:0);u.halo.material.opacity=.6+Math.sin(T*3)*.2;u.btn.position.y=.66-(this.pressed?.04:0);
   if(this.page&&!this.got){this.page.position.y=this.pagePos[1]+Math.sin(T*2)*.08;this.page.rotation.y=Math.sin(T*1.3)*.6;}if(this.page)this.page.visible=!this.got;

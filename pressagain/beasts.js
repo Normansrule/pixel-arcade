@@ -84,3 +84,16 @@ export function makeCat(){const S=.82,root=new THREE.Group(),rig=new THREE.Group
    neck.rotation.z=st.air?.2:cr*-.25+Math.sin(st.t*.8)*.05;jaw.rotation.z=-(st.air||cr>.6?.5:0);}};}
 
 export function flash(r,v){const sh=r.mat.userData.sh;if(sh)sh.uniforms.uFlash.value=v;}
+
+/* ---------------- fliers: a crested pterosaur (about 3.4 wide) and a seagull, wings that flap and glide ---------------- */
+export function makeFlyer(kind='ptero'){const P=kind==='ptero',root=new THREE.Group(),rig=new THREE.Group();root.add(rig);
+ const mat=skinMat({rim:P?'.25,.14,.08':'.2,.2,.22',r:P?.75:.6});
+ const body=piv(rig,0,0,0);body.add(part(P?'pteroBody':'gullBody',P?0x6a4630:0xf2f2ee,P?0xd8b070:0xe8a020,mat,{mottle:P?.2:.04}));
+ const wingCol=P?0x5a3a2a:0xe8eaee,tip=P?0x8a5a3a:0x2a2a2e;const wings=[];
+ for(const s of[1,-1]){const w=piv(rig,P?.02:.0,P?.04:.03,s*(P?.07:.05));const m=part(P?'pteroWing':'gullWing',wingCol,tip,mat,{mottle:P?.25:0});if(s<0)m.scale.z=-1;w.add(m);wings.push({w,s});}
+ // the left wing's span runs along -z in three.js axes; the right one is its mirror
+ const st={t:Math.random()*10,flap:1};
+ return{root,body,wings,mat,st,
+  update(dt){st.t+=dt;const f=st.flap,beat=Math.sin(st.t*(P?3.2:7));
+   for(const{w,s}of wings)w.rotation.x=-s*(beat*.55*f+(1-f)*.08+.05);
+   body.position.y=-beat*.06*f;body.rotation.z=Math.sin(st.t*.7)*.05;}};}

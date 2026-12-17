@@ -22,7 +22,7 @@ const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,fmt=s=>{s=Math.max(0,Mat
 
 /* ================= saved options and progress ================= */
 const DEFKEYS={left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],jump:['Space','KeyW'],act:['KeyE','ArrowUp'],down:['KeyS','ArrowDown']};
-const opt={mus:.6,vol:.8,shake:1,flash:1,aspd:1,afrz:0,ainv:0,keys:JSON.parse(JSON.stringify(DEFKEYS))};const saveOpt=stored('pa_opts',opt);
+const opt={mus:.6,vol:.8,shake:1,flash:1,aspd:1,afrz:0,ainv:0,ghost:1,keys:JSON.parse(JSON.stringify(DEFKEYS))};const saveOpt=stored('pa_opts',opt);
 const prog={reached:0,eras:{},story:null};const saveProg=stored('pa_progress',prog);
 const snd=new Sound();snd.setVol(opt.vol);snd.mus=opt.mus;
 
@@ -95,7 +95,7 @@ function arrive(i){G.app='arrive';eraT=0;body('playing');['eraCard','page','intr
  splitIn($('aName'));fade(0,.6);snd.fx('whoosh');
  if(G.mode==='story'){prog.story={era:i,clock:G.clock,score:G.score,stats:G.eraStats,got:G.got};saveProg();}}
 function splitIn(el){const t=el.textContent;el.textContent='';[...t].forEach((c,i)=>{const e=document.createElement('span');e.className='ch';e.textContent=c===' '?'\u00a0':c;e.style.cssText=`opacity:0;transform:translateY(.5em) scale(.8);filter:blur(6px);transition:all .6s cubic-bezier(.2,1.3,.4,1) ${i*.035}s`;el.appendChild(e);requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.opacity=1;e.style.transform='none';e.style.filter='none';}));});}
-function play(){G.app='play';show('arrive',false);eraT=0;$('keysline').classList.remove('fade');setTimeout(()=>$('keysline').classList.add('fade'),6000);}
+function play(){G.app='play';show('arrive',false);eraT=0;ghostStart();$('keysline').classList.remove('fade');setTimeout(()=>$('keysline').classList.add('fade'),6000);}
 function fade(to,secs,black){const f=$('fade');f.classList.toggle('black',!!black);f.style.transition=`opacity ${secs}s`;f.style.opacity=to;}
 function flashScreen(a){const f=$('fade');f.classList.remove('black');f.style.transition='opacity .05s';f.style.opacity=a*opt.flash;setTimeout(()=>{f.style.transition='opacity .6s';f.style.opacity=0;},90);}
 function onEsc(){if(G.app==='play'||G.app==='rewind'){G.app='pause';show('pause');body('');}else if(G.app==='pause'){resume();}else if(G.app==='intro'){endIntro();}else if(['map','journal','settings'].includes(G.app)){closePanel();}}
@@ -110,7 +110,7 @@ function pressed(){G.app='press';pressT=0;snd.fx('press');}
 function eraDone(){const E=visit.era,t=eraT,rw=G.rw,page=visit.got,clean=rw===0,speed=t<=E.speed;
  const pts=E.id==='home'?500:1000+Math.round(Math.max(0,E.speed*2-t)*20)+(clean?300:0)+(page?250:0)+(speed?200:0);
  G.score+=pts;const st={id:E.id,name:E.name,t,rw,page,clean,speed,pts};G.eraStats.push(st);G.got[E.id]=page||G.got[E.id];
- const rec=prog.eras[E.id]||{};rec.page=rec.page||page;rec.clean=rec.clean||clean;rec.speed=rec.speed||speed;rec.best=Math.min(rec.best||1e9,t);rec.visited=1;prog.eras[E.id]=rec;prog.reached=Math.max(prog.reached,G.era+1);saveProg();
+ const rec=prog.eras[E.id]||{};ghostSave(t,rec.best);rec.page=rec.page||page;rec.clean=rec.clean||clean;rec.speed=rec.speed||speed;rec.best=Math.min(rec.best||1e9,t);rec.visited=1;prog.eras[E.id]=rec;prog.reached=Math.max(prog.reached,G.era+1);saveProg();
  if(E.id==='home'){startEnding();return;}
  G.app='eraCard';cutT=0;body('over');show('hud',false);
  $('ecEye').textContent=G.mode==='story'?'ERA '+(G.era+1)+' OF 5 · COMPLETE':'WING COMPLETE';$('ecName').textContent=E.name;
@@ -161,7 +161,7 @@ function drawMap(){const s=$('plan');let h=`<rect x="10" y="10" width="580" heig
 function wingRun(i){snd.init();['map','menu','keys'].forEach(x=>show(x,false));G.mode='era';G.clock=ERA_LIMIT;G.score=0;G.eraStats=[];G.finished=false;G.got={};arrive(i);}
 function drawJournal(){$('pages').innerHTML=ERAS.map(E=>{const r=prog.eras[E.id]||{};return`<div class="jp"><h4>${E.name}</h4><div class="pt${r.page?'':' no'}">${r.page?E.page:'A page is hidden somewhere in this era.'}</div>${r.visited?`<p>${E.fact}</p><p class="src">Source: ${E.src}</p>`:'<p>Reach this era to read its fact card.</p>'}</div>`;}).join('');}
 const seg=pickers(opt,saveOpt);
-seg('o-mus','mus',true,v=>snd.setMusic(v));seg('o-vol','vol',true,v=>snd.setVol(v));seg('o-shake','shake');seg('o-flash','flash');seg('o-aspd','aspd');seg('o-afrz','afrz');seg('o-ainv','ainv');
+seg('o-mus','mus',true,v=>snd.setMusic(v));seg('o-vol','vol',true,v=>snd.setVol(v));seg('o-shake','shake');seg('o-flash','flash');seg('o-aspd','aspd');seg('o-afrz','afrz');seg('o-ainv','ainv');seg('o-ghost','ghost');
 opt.gfx=Q;seg('o-gfx','gfx',true,v=>{Q=v;setQuality(v);makePost();});
 const NAMES={left:'MOVE LEFT',right:'MOVE RIGHT',jump:'JUMP',act:'PRESS / GRAB / CLIMB',down:'DOWN / DROP'};
 function drawBinds(){const B=$('binds');B.innerHTML='';for(const a in NAMES){const b=document.createElement('button');b.innerHTML=`${NAMES[a]}<b>${opt.keys[a].map(k=>k.replace(/^Key|^Arrow/,'')).join(' · ')}</b>`;
@@ -176,6 +176,20 @@ canvas.addEventListener('pointerdown',()=>snd.init());
 /* ================= the frame loop ================= */
 let acc=0,last=performance.now();
 function frame(now){const real=Math.min(.1,(now-last)/1000);last=now;tick(real);render(real);requestAnimationFrame(frame);}
+/* ================= best-run ghost: your fastest finish of each era replays beside you ================= */
+const GST=['idle','run','jump','fall','land','climb','swing','hide','press'];
+const GH={rec:[],cur:null,i:0,p:null,n:0};
+function ghostLoad(id){try{const g=JSON.parse(localStorage.getItem('pa_ghost_'+id)||'null');return g&&g.f&&g.f.length?g:null;}catch(e){return null;}}
+function ghostStart(){GH.rec=[];GH.n=0;GH.i=0;GH.cur=opt.ghost?ghostLoad(visit.era.id):null;
+ if(!GH.p){GH.p=makePerson('wren');GH.p.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material=new THREE.MeshBasicMaterial({color:0x38d0ff,transparent:true,opacity:.42,depthWrite:false});}});}
+ scene.add(GH.p.root);GH.p.root.visible=false;if(GH.cur)setTimeout(()=>{if(G.app==='play')toast($('toasts'),'GHOST · YOUR BEST '+GH.cur.t.toFixed(1)+' S',1800,1);},900);}
+function ghostRec(){if(GH.n++%3)return;const b=visit.b;if(GH.rec.length<6000)GH.rec.push([+eraT.toFixed(2),+b.x.toFixed(2),+b.y.toFixed(2),Math.max(0,GST.indexOf(visit.pst||'idle')),b.face<0?-1:1]);}
+function ghostStep(dt){const g=GH.cur,P=GH.p;if(!P)return;if(!g||!['play','rewind','pageshow'].includes(G.app)){P.root.visible=false;return;}
+ const f=g.f;while(GH.i<f.length-1&&f[GH.i+1][0]<=eraT)GH.i++;const a=f[GH.i];if(!a||eraT>f[f.length-1][0]+.5){P.root.visible=false;return;}
+ const b=f[Math.min(f.length-1,GH.i+1)],k=b[0]>a[0]?Math.min(1,(eraT-a[0])/(b[0]-a[0])):0;
+ P.root.visible=true;P.root.position.set(a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,-.25);P.face(a[4]);P.pose(GST[a[3]]||'idle',(b[1]-a[1])*20,(b[2]-a[2])*20,dt);}
+function ghostSave(t,prev){if(!GH.rec.length||(prev&&t>=prev))return;GH.rec.push([+t.toFixed(2),+visit.b.x.toFixed(2),+visit.b.y.toFixed(2),8,visit.b.face<0?-1:1]);
+ try{localStorage.setItem('pa_ghost_'+visit.era.id,JSON.stringify({t:+t.toFixed(2),f:GH.rec}));}catch(e){}}
 function tick(real){const dt=real*(G.app==='play'||G.app==='rewind'?opt.aspd:1);G.T+=dt;
  if(G.app==='play'){acc+=dt;let n=0;while(acc>=DT&&n<8){acc-=DT;n++;simStep();if(G.app!=='play')break;}}
  else{acc=0;const inp=readInput();
@@ -188,10 +202,11 @@ function tick(real){const dt=real*(G.app==='play'||G.app==='rewind'?opt.aspd:1);
   else if(G.app==='title'){titleStep(real);}
   else if(G.app==='eraCard'||G.app==='pageshow'){cutT+=real;if(G.app==='pageshow'&&cutT>3.2){show('page',false);G.app='play';}if(visit)visit.draw(real,G.T);}
   else if(visit&&G.app!=='pause')visit.draw(real,G.T);}
+ ghostStep(real);
  if(world)for(const f of world.tick)f(G.T,real);
  G.shake=Math.max(0,G.shake-real*2.2);
  if(G.app!=='ending'&&G.app!=='intro'&&G.app!=='title')placeCam(false);hud();}
-function simStep(){const inp=readInput();const ev=visit.update(DT,inp);eraT+=DT;G.clock-=DT;
+function simStep(){const inp=readInput();const ev=visit.update(DT,inp);eraT+=DT;G.clock-=DT;ghostRec();
  for(const e of ev){if(e==='jump')snd.fx('jump');else if(e==='land'){snd.fx('land',Math.min(1,Math.abs(visit.b.vy)/10+.4));visit.landK=.12;visit.wren.squash=.6;}
   else if(e==='hit'){doRewind();return;}else if(e==='press'){pressed();return;}else if(e==='page'){snd.fx('page');$('pageText').textContent=visit.era.page;show('page');G.app='pageshow';cutT=0;$('hPage').classList.add('on');return;}
   else if(e==='roar'){snd.fx('roar');G.shake=1;toast($('toasts'),'THE REX IS AWAKE',1600,2).className='m';}

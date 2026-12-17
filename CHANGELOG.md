@@ -4,6 +4,11 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round45`)
 
+### Round 45, batch 2 (v144): best-run ghosts and sculpted fliers in Press Again
+
+- Best-run ghost: your fastest finish of each era is recorded and replays as a translucent Wren beside you the next time you visit, with a toast showing the time to beat. It can be switched off in Settings.
+- New Blender fliers (tools/blender/beastkit.py): a crested pterosaur with a long beak and membrane wings, and a seagull with dark wingtips. They flap and glide in loops over the Cretaceous valley and above the pirate ship, replacing the flat cut-out silhouettes.
+
 ### Round 45, batch 1 (v143): Press Again, a 2.5D time-travel platformer in full 3D
 
 - New world PRESS AGAIN (pressagain/): a night-shift museum intern presses a button marked DO NOT PRESS and has to press it again in six eras to get home: the Late Cretaceous, the Ice Age, Pompeii in 79 CE, a pirate ship in 1718, Tranquility Base in 1969 and the museum today. Full 3D scenes, side-on play on a 20 by 11 tile grid.

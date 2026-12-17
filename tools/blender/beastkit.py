@@ -164,9 +164,58 @@ def cat():
     MASK[l.name] = lambda p: .6 if p.z < -.55 else 0
     return [b, h, j, l]
 
+def membrane(name, outline, bone, bone_r, curve=.0, thick=.012, tris=400, mask=None):
+    """a flying membrane: a flat fan polygon from the outline (y is span, x is chord), bent along the span, made solid,
+    with an arm bone grown by the Skin modifier along its leading edge."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([Vector(v) for v in outline], [], [list(range(len(outline)))])
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    bpy.context.view_layer.objects.active = ob
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    for v in bm.verts:  # droop toward the tip and billow between the bones
+        v.co.z += -curve * v.co.y * v.co.y + .04 * math.sin(v.co.x * 3)
+    bm.to_mesh(me); bm.free()
+    so = ob.modifiers.new('solid', 'SOLIDIFY'); so.thickness = thick; so.offset = 0
+    bpy.ops.object.modifier_apply(modifier='solid')
+    arm = skin_part(name + '_arm', *build([(bone, bone_r, None)]), tris=tris // 2, sub=2)
+    K.join(ob, arm)
+    n = sum(len(f.vertices) - 2 for f in ob.data.polygons)
+    if n > tris: K.decimate(ob, tris / n)
+    MASK[ob.name] = mask or (lambda p: 0.0)
+    return ob
+
+# ---------------------------------------------------------------- a pterosaur (about 3.4 units wingtip to wingtip)
+def ptero():
+    bv = build([
+        ([(-.55, 0, -.02), (-.3, 0, 0), (0, 0, .02), (.25, 0, .06), (.45, 0, .14), (.62, 0, .2)],
+         [(.03, .03), (.1, .1), (.14, .13), (.12, .11), (.06, .06), (.07, .07)], None),
+        # head with a long beak and a backswept crest
+        ([(.7, 0, .22), (.95, 0, .2), (1.2, 0, .16), (1.38, 0, .13)], [(.09, .07), (.06, .045), (.035, .025), (.01, .01)], 5),
+        ([(.66, 0, .28), (.5, 0, .4), (.36, 0, .47)], [(.05, .015), (.04, .01), (.012, .006)], 5),
+    ])
+    b = skin_part('pteroBody', *bv, disp=.008, disp_size=.03, tris=900)
+    MASK[b.name] = lambda p: 1.0 if p.x > .9 else (.8 if p.z > .3 else 0)
+    out = [(.18, 0, 0), (.12, .4, .02), (.18, .9, .05), (.08, 1.45, .06), (-.1, 1.7, .05), (-.22, 1.2, .03), (-.34, .7, .01), (-.38, .25, 0), (-.3, 0, 0)]
+    w = membrane('pteroWing', out, [(.15, .02, .02), (.16, .45, .05), (.18, .9, .07), (.1, 1.4, .08), (-.08, 1.68, .06)],
+                 [(.045, .04), (.04, .035), (.03, .028), (.02, .018), (.008, .008)], curve=.05, tris=520,
+                 mask=lambda p: 0.0)
+    return [b, w]
+
+def gull():
+    bv = build([([(-.32, 0, .02), (-.15, 0, 0), (.08, 0, 0), (.24, 0, .04), (.34, 0, .06), (.44, 0, .05)],
+                 [(.02, .02), (.08, .08), (.1, .1), (.08, .08), (.05, .05), (.01, .01)], None)])
+    b = skin_part('gullBody', *bv, disp=0, tris=380)
+    MASK[b.name] = lambda p: 1.0 if p.x > .36 else (.5 if p.x < -.25 else 0)
+    out = [(.08, 0, 0), (.1, .35, .03), (.02, .7, .02), (-.12, .92, 0), (-.14, .55, 0), (-.12, .2, 0), (-.1, 0, 0)]
+    w = membrane('gullWing', out, [(.07, .02, .01), (.08, .35, .04), (0, .7, .03)], [(.025, .02), (.02, .016), (.008, .008)],
+                 curve=.08, tris=240, mask=lambda p: 1.0 if p.y > .62 else 0.0)
+    return [b, w]
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    parts = rex() + mammoth() + cat()
+    parts = rex() + mammoth() + cat() + ptero() + gull()
     for ob in parts:
         print(ob.name, sum(len(p.vertices) - 2 for p in ob.data.polygons), 'tris')
         ob.hide_render = True

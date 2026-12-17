@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {roundBox} from '../js/kit3d/rbox.js';
 import {COLS,ROWS} from './physics.js';
-import {makeRex,makeMammoth,makeCat,beastGeo} from './beasts.js';
+import {makeRex,makeMammoth,makeCat,makeFlyer,beastGeo} from './beasts.js';
 
 const V=THREE.Vector3,C=THREE.Color,TAU=Math.PI*2;
 let seed=1;export const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};const rr=(a,b)=>a+rnd()*(b-a);
@@ -155,9 +155,11 @@ const ERA_BUILD={
   const vol=addMesh(root,new THREE.ConeGeometry(28,34,24,1,true),new THREE.MeshBasicMaterial({color:0x7a4a3a}),-50,14,-150,{cast:false});
   const smoke=particles(220,[-62,30,-160,-38,90,-140],0x6a5a5a,2.4,{vel:[1.5,4,0],alpha:.35});root.add(smoke);api.tick.push(smoke.userData.tick);
   const spores=particles(160,[-2,0,-6,22,12,4],0xfff0b0,.05,{vel:[.2,.15,0],add:true,alpha:.6});root.add(spores);api.tick.push(spores.userData.tick);
-  // gliding pterosaurs (silhouettes)
-  const pm=new THREE.MeshBasicMaterial({color:0x3a2018,side:THREE.DoubleSide});const pts=[];for(let i=0;i<3;i++){const g=new THREE.Group();const w=new THREE.Shape();w.moveTo(0,0);w.lineTo(-2,.4);w.lineTo(-3.2,-.2);w.lineTo(-1,-.1);w.lineTo(0,-.3);w.lineTo(1,-.1);w.lineTo(3.2,-.2);w.lineTo(2,.4);w.closePath();addMesh(g,new THREE.ShapeGeometry(w),pm,0,0,0,{cast:false});g.position.set(rr(-20,40),rr(16,24),rr(-80,-40));g.userData.v=rr(2,4);root.add(g);pts.push(g);}
-  api.tick.push((t,dt)=>{for(const g of pts){g.position.x+=g.userData.v*dt;if(g.position.x>60)g.position.x=-40;g.children[0].scale.y=1+Math.sin(t*2+g.position.z)*.3;}});
+  // pterosaurs from the Blender kit: they glide in wide loops behind the valley and flap now and then
+  const pts=[];for(let i=0;i<4;i++){const f=makeFlyer('ptero');const k=i/4;f.root.scale.setScalar(i?rr(1.4,2.2):1.2);f.u={r:rr(14,26),c:[rr(0,20),rr(10,17),rr(-55,-28)],sp:rr(.08,.14)*(i%2?1:-1),a:k*6.28,h:rr(1,3)};root.add(f.root);pts.push(f);}
+  api.tick.push((t,dt)=>{for(const f of pts){const u=f.u;u.a+=u.sp*dt;const x=u.c[0]+Math.cos(u.a)*u.r,z=u.c[2]+Math.sin(u.a)*u.r*.45,y=u.c[1]+Math.sin(u.a*2.3)*u.h;
+   const dx=-Math.sin(u.a)*u.sp,dz=Math.cos(u.a)*u.sp*.45;f.root.position.set(x,y,z);f.root.rotation.set(Math.sin(u.a*2.3)*.12,-Math.atan2(dz,dx),-Math.sign(u.sp)*.25);
+   f.st.flap+=((Math.sin(t*.4+u.a*3)>.55?1:0)-f.st.flap)*Math.min(1,dt*2);f.update(dt);}});
   // the tyrannosaur
   each(rows,'T',(c,r)=>{const rex=makeRex();rex.root.position.set(c+.5,cellY(r),api.Z-.2);root.add(rex.root);api.actors.rex=rex;});},
  iceage(root,rows,api,L){
@@ -235,8 +237,8 @@ const ERA_BUILD={
   const navy=new THREE.Group();navy.position.set(30,0,-80);navy.scale.setScalar(.8);root.add(navy);addMesh(navy,roundBox(16,3,4,.6),STD(0x3a2a24,{map:wood.map}),0,1,0);addMesh(navy,roundBox(14,.6,4.2,.1),STD(0xc8a040),0,1.8,0);
   for(const x of[-4,1,5]){addMesh(navy,new THREE.CylinderGeometry(.2,.25,14,8),STD(0x3a2a1a),x,9,0);for(const y of[6,10,13])addMesh(navy,new THREE.PlaneGeometry(5-y*.15,2.6),STD(0xe8e0d0,{side:THREE.DoubleSide}),x,y,.3);}
   api.props.navy=navy;api.props.muzzles=[-6,-3,0,3,6].map(x=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffc060,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0}));s.position.set(x,1.4,2.3);s.scale.setScalar(4);navy.add(s);return s;});
-  const gm=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});const gulls=[];for(let i=0;i<5;i++){const g=new THREE.Group();const w=new THREE.Shape();w.moveTo(0,0);w.quadraticCurveTo(-.6,.4,-1.2,.1);w.lineTo(0,-.1);w.lineTo(1.2,.1);w.quadraticCurveTo(.6,.4,0,0);addMesh(g,new THREE.ShapeGeometry(w),gm,0,0,0,{cast:false});g.position.set(rr(-10,30),rr(12,18),rr(-30,-10));root.add(g);gulls.push(g);}
-  api.tick.push((t,dt)=>{gulls.forEach((g,i)=>{g.position.x+=dt*(2+i*.3);if(g.position.x>40)g.position.x=-20;g.scale.y=1+Math.sin(t*5+i)*.5;});});
+  const gulls=[];for(let i=0;i<6;i++){const f=makeFlyer('gull');f.root.scale.setScalar(rr(1.6,2.4));f.root.position.set(rr(-10,30),rr(11,17),rr(-30,-8));f.v=rr(2,3.4);root.add(f.root);gulls.push(f);}
+  api.tick.push((t,dt)=>{gulls.forEach((f,i)=>{f.root.position.x+=dt*f.v;f.root.position.y+=Math.sin(t*.8+i)*dt*.4;if(f.root.position.x>40)f.root.position.x=-20;f.root.rotation.z=Math.sin(t*.6+i)*.15;f.st.flap+=((Math.sin(t*.7+i*2)>.2?1:0)-f.st.flap)*Math.min(1,dt*3);f.update(dt);});});
   // crew and barrels are made by the actors module
  },
  moon(root,rows,api,L){
