@@ -46,7 +46,7 @@ export function makeRex(){const S=.85,root=new THREE.Group(),rig=new THREE.Group
     for(const L of legs){L.th.position.y=bodyY;L.th.rotation.z=1.25;L.sh.rotation.z=-2.3;}}
    else{const stride=m==='run'||m==='chase'?.55:.38;
     legs.forEach((L,i)=>{const ph=p+i*Math.PI,s=Math.sin(ph);L.th.position.y=HIP+Math.max(0,Math.cos(ph))*.12;L.th.rotation.z=s*stride-.05;L.sh.rotation.z=-Math.max(0,-Math.cos(ph))*.7-.1;});
-    bodyY=HIP-Math.abs(cw)*.12+.06;bodyRot=Math.sin(p*2)*.03-.06+st.lunge*.12;headRot=-st.lunge*.35+Math.sin(p)*.04-st.look*.4;}
+    bodyY=HIP-Math.abs(cw)*.12+.06;bodyRot=Math.sin(p*2)*.03-.06+st.lunge*.12;headRot=-st.lunge*.35+Math.sin(p)*.04-st.look*.4-.14;}
    body.position.y+=(bodyY-body.position.y)*Math.min(1,dt*8);body.rotation.z+=(-bodyRot-body.rotation.z)*Math.min(1,dt*8);
    neck.rotation.z+=(headRot*-1-neck.rotation.z)*Math.min(1,dt*10);
    jaw.rotation.z+=(-jawO*.75-jaw.rotation.z)*Math.min(1,dt*18);

@@ -4,6 +4,11 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branch `round45`)
 
+### Round 45, batch 3 (v145): Press Again details and animated world cards
+
+- Press Again: the tyrannosaur carries its head higher when it walks and runs; when the Pompeii or Moon timer hits zero the bar reads THE SURGE · RUN or LIFTOFF instead of a frozen 0.
+- Hub: each 3D world card now unveils from a thin slit as it scrolls in, its titles slide in one after another and the New tag pops (Anime.js, skipped with reduced motion).
+
 ### Round 45, batch 2 (v144): best-run ghosts and sculpted fliers in Press Again
 
 - Best-run ghost: your fastest finish of each era is recorded and replays as a translucent Wren beside you the next time you visit, with a toast showing the time to beat. It can be switched off in Settings.

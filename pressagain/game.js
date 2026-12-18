@@ -222,7 +222,7 @@ function introStep(dt){const P=INTRO[Math.max(0,introI)],w=visit.wren;w.root.vis
  if(cutT>(P.shot==='press'?2.6:6))nextPanel();visit.draw(dt,G.T);}
 function titleStep(dt){const t=G.T;cam.position.set(14+Math.sin(t*.12)*2.2,2.6+Math.sin(t*.2)*.3,9.5);cam.lookAt(13.5,1.7,0);const u=visit.moment.userData;u.btnM.emissiveIntensity=2.2+Math.sin(t*3)*.8;u.light.intensity=5+Math.sin(t*3)*2;}
 function hud(){if($('hud').hidden||!visit)return;const c=$('hClock');c.textContent=fmt(G.clock);c.classList.toggle('low',G.clock<30);
- const E=visit.era;if(E.limit){const l=$('hLvl');const tl=visit.timeLeft??E.limit;l.innerHTML=E.id==='moon'?`AIR <b>${Math.ceil(tl)}</b> S`:`SURGE IN <b>${Math.ceil(tl)}</b> S`;l.classList.toggle('low',tl<10);}
+ const E=visit.era;if(E.limit){const l=$('hLvl');const tl=visit.timeLeft??E.limit;l.innerHTML=tl<=0?(E.id==='moon'?'<b>LIFTOFF · GET TO THE BUTTON</b>':'<b>THE SURGE · RUN</b>'):E.id==='moon'?`AIR <b>${Math.ceil(tl)}</b> S`:`SURGE IN <b>${Math.ceil(tl)}</b> S`;l.classList.toggle('low',tl<10);}
  const p=$('prompt');if(visit.near&&G.app==='play'){const v=new THREE.Vector3(visit.moment.position.x,visit.moment.position.y+1.4,visit.moment.position.z).project(cam);p.hidden=false;p.style.left=(v.x*.5+.5)*innerWidth+'px';p.style.top=(-v.y*.5+.5)*innerHeight+'px';$('pk').textContent=(opt.keys.act[0]||'KeyE').replace(/^Key/,'');}else p.hidden=true;}
 function render(){if(post)post.render();else R.render(scene,cam);}
 

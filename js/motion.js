@@ -75,6 +75,15 @@
   }
  }
 
+ /* 5. the 3D world cards: each row unveils from a clipped slit as it scrolls in, image first, then its title, and the
+    "New" tag gives a small elastic pop */
+ if(on){const fc=[...document.querySelectorAll('.fgrid .fc')];
+  once(fc,el=>{const i=fc.indexOf(el)%2,img=el,t=el.querySelectorAll('em,b,span'),tag=el.querySelector('i');
+   animate(img,{clipPath:{from:'inset(48% 0 48% 0 round 14px)',to:'inset(0% 0 0% 0 round 14px)'},delay:i*90,duration:900,ease:'outExpo',
+    onComplete:()=>{img.style.clipPath='';}});
+   if(t.length)animate(t,{x:{from:-18,to:0},opacity:{from:0,to:1},delay:stagger(70,{start:260+i*90}),duration:640,ease:'outQuart',onComplete:a=>t.forEach(e=>{e.style.transform='';e.style.opacity='';})});
+   if(tag)animate(tag,{scale:{from:0,to:1},rotate:{from:-20,to:0},delay:620+i*90,duration:900,ease:'outElastic(1,.5)'});},'0px 0px -8% 0px');}
+
  /* 4. filtering the library: the first screenful of cards cascades in from the centre */
  window.PXMotion={on,cards(els){if(!on||!els.length)return false;
   animate(els,{y:{from:26},scale:{from:.86},opacity:{from:0,duration:320},delay:stagger(18,{from:'first'}),duration:760,ease:'outElastic(1,.7)',
