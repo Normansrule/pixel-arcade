@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voxel Frontier · Pixel Arcade</title>
-<meta name="description" content="Voxel Frontier: an endless block-world survival sandbox in the browser. Mine through biomes, caves and ores, craft tools and armour, survive night creatures and light the beacon before time runs out.">
+<title>Cubeholm · Pixel Arcade</title>
+<meta name="description" content="Cubeholm: an endless block-world survival sandbox in the browser. Mine through biomes, caves and ores, craft tools and armour, survive night creatures and light the beacon before time runs out.">
 <link rel="stylesheet" href="voxel.css">
 </head>
 <body>
@@ -22,14 +22,15 @@
   <div id="bottom"><p id="iname"></p><div id="vitals"><div id="hearts"></div><div id="armor"></div><div id="food"></div></div><div id="bar"></div></div>
   <div id="dead" hidden><p class="k">YOU WERE DEFEATED</p><b id="deadby"></b><span id="deadl"></span></div>
 </div>
+<div id="sleepfade" aria-hidden="true"></div>
 <div id="craft" hidden><div class="box">
   <div class="ch"><h2>INVENTORY <em>&amp;</em> CRAFTING</h2><p class="sub">Click an item to put it in the selected hotbar slot. Click a recipe to craft. <kbd>E</kbd> / <kbd>Esc</kbd> closes.</p></div>
   <div class="cols"><div><p class="lab">BACKPACK</p><div class="inv" id="cinv"></div><p class="lab">HOTBAR</p><div class="inv hb" id="chb"></div><p class="lab" id="stations"></p></div>
-  <div><p class="lab">RECIPES</p><div class="rec" id="crec"></div></div></div></div></div>
+  <div><p class="lab" id="crecl">RECIPES</p><div class="rec" id="crec"></div></div></div></div></div>
 <div id="menu" class="scr">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · VOXEL SURVIVAL</p>
-  <h1>VOXEL<br>FRONTIER<em>.</em></h1>
-  <p class="how">An endless block world of forests, deserts, snowy taiga, peaks and deep glowing caves. Punch trees, craft a workbench, forge tools and armour, survive the creatures of the night and light the <b>BEACON</b> before the clock runs out.</p>
+  <h1>CUBE<br>HOLM<em>.</em></h1>
+  <p class="how">An endless block world of forests, deserts, snowy taiga, peaks and deep glowing caves. Punch trees, craft a workbench, forge tools and armour, tame a wolf, raise a farm, trade with the travelling peddler, survive the creatures of the night and light the <b>BEACON</b> before the clock runs out.</p>
   <div class="opts">
     <label>MODE</label><div class="seg" id="o-mode"><button data-v="survival">SURVIVAL</button><button data-v="creative">CREATIVE</button></div>
     <label>DIFFICULTY</label><div class="seg" id="o-diff"><button data-v="0">EASY</button><button data-v="1">NORMAL</button><button data-v="2">HARD</button></div>
@@ -44,13 +45,13 @@
   <table>
     <tr><td>Move · jump · sprint</td><td><kbd>WASD</kbd> <kbd>Space</kbd> <kbd>Shift</kbd></td></tr>
     <tr><td>Mine / attack (hold)</td><td><kbd>LMB</kbd></td></tr>
-    <tr><td>Place block · eat</td><td><kbd>RMB</kbd></td></tr>
+    <tr><td>Place · eat · use · trade</td><td><kbd>RMB</kbd></td></tr>
     <tr><td>Hotbar</td><td><kbd>1</kbd>–<kbd>9</kbd> <kbd>Wheel</kbd></td></tr>
     <tr><td>Inventory + crafting</td><td><kbd>E</kbd></td></tr>
     <tr><td>Fly · pause · graphics</td><td><kbd>F</kbd> <kbd>Esc</kbd> <kbd>G</kbd></td></tr>
   </table>
   <p class="pad">Gamepad: sticks move / look · <kbd>RT</kbd> mine · <kbd>LT</kbd> place · <kbd>A</kbd> jump · <kbd>Y</kbd> craft · bumpers pick</p>
-  <p>The objective card leads the way: logs → workbench → pickaxes → furnace & iron → survive a night → diamonds and crystal shards deep in the caves → craft the BEACON and place it under open sky to win. Tools are used automatically. Creatures burn in sunlight; torches keep them away.</p>
+  <p>The objective card leads the way: logs → workbench → pickaxes → furnace & iron → survive a night → diamonds and crystal shards deep in the caves → craft the BEACON and place it under open sky to win. Tools are used automatically. Creatures burn in sunlight; torches keep them away. Right click animals: a bone tames a wolf, wheat (from tall grass) makes two animals fall in love, shears give wool, a bucket gives milk. Sleep in a bed to skip the night.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1>TAKE<br>FIVE<em>.</em></h1><p class="how">The world is frozen. Resume to lock the mouse again. Your world autosaves.</p>
   <div class="opts"><label>MOUSE</label><div class="seg" id="o-sens"><button data-v="0.6">LOW</button><button data-v="1">MED</button><button data-v="1.5">HIGH</button><button data-v="2.2">MAX</button></div>

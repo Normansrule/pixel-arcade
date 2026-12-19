@@ -65,8 +65,9 @@ A.lobby=()=>{
  const canvas=A.games.filter(g=>!g.href),NEW=new Set(canvas.slice(-24).map(g=>g.id));
  {const vs=A.games.filter(g=>g.href&&g.v).sort((a,b)=>b.v-a.v).slice(0,4);vs.forEach(g=>NEW.add(g.id));}
  // "updated": what changed in the latest overhaul round, shown as a badge, a card tag and a line in the game panel
- const UPD={round:45,notes:{
-  pressagain:'New: a 2.5D time-travel platformer in full 3D. Six eras from the Late Cretaceous to the Moon, Blender-sculpted tyrannosaur, mammoth and sabre-tooth, any hit rewinds the screen, journal pages, medals, assist mode and rebindable keys. Your fastest run of each era now replays as a ghost beside you, and Blender-sculpted pterosaurs and gulls fly the skies.'}};
+ const UPD={round:46,notes:{
+  voxel3d:'Voxel Frontier is now CUBEHOLM. New creatures: cows, rabbits, wolves you tame with a bone (they follow you and fight the night), bats in the caves, fish in the water and gloops that split in two. A travelling peddler trades by day. Feed animals wheat to raise babies, shear sheep, milk cows, bake bread, grow flowers with bone meal and sleep in a bed to skip the night.',
+  pressagain:'Every era now has a second landing site: the Moment lands somewhere new, with a different climb (and its own ghost). New: a 2.5D time-travel platformer in full 3D. Six eras from the Late Cretaceous to the Moon, Blender-sculpted tyrannosaur, mammoth and sabre-tooth, any hit rewinds the screen, journal pages, medals, assist mode and rebindable keys. Your fastest run of each era now replays as a ghost beside you, and Blender-sculpted pterosaurs and gulls fly the skies.'}};
  A.updates=UPD;
  A.played=id=>{recent=[id].concat(recent.filter(x=>x!==id)).slice(0,12);lsSet('pxd_recent',recent);plays[id]=(plays[id]||0)+1;lsSet('pxd_plays',plays);syncChips();};
 

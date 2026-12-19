@@ -1,4 +1,4 @@
-// VOXEL FRONTIER — look: chunk materials that honour baked sky/torch light, a gradient sky dome with sun, moon and stars,
+// CUBEHOLM — look: chunk materials that honour baked sky/torch light, a gradient sky dome with sun, moon and stars,
 // drifting blocky clouds, and the day/night lighting rig (sun + moon shadows, hemisphere fill, fog).
 import * as THREE from '../vendor/three.module.min.js';
 import {AT,hash,mulberry} from './blocks.js';

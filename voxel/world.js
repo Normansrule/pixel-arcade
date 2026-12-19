@@ -1,4 +1,4 @@
-// VOXEL FRONTIER — infinite chunked world: biomes, caves, ores, trees and plants; flood-fill sky + block light
+// CUBEHOLM — infinite chunked world: biomes, caves, ores, trees and plants; flood-fill sky + block light
 // (smooth per-vertex lighting with ambient occlusion) and chunk meshing into a few draw calls per chunk.
 import * as THREE from '../vendor/three.module.min.js';
 import {SimplexNoise} from '../vendor/jsm/math/SimplexNoise.js';

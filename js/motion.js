@@ -1,6 +1,7 @@
 /* Motion layer for the hub, in the spirit of a modern animation library's own showcase: headings whose letters spring
    up one after another, numbers that count up, cards that cascade in when the shelf is filtered, and "the shelf in
-   pixels", a wall of one dot per cartridge that ripples outward from wherever it is touched.
+   pixels", a wall of one dot per cartridge that ripples outward from wherever it is touched, a section rail down the
+   right edge, and section titles underlined by a stroke that draws itself in step with the scroll.
    Built on the vendored anime.js (vendor/anime.umd.min.js, MIT). Decoration only: with reduced motion, without
    anime.js or without IntersectionObserver the page stays static and every control still works. */
 (function(){
@@ -83,6 +84,36 @@
     onComplete:()=>{img.style.clipPath='';}});
    if(t.length)animate(t,{x:{from:-18,to:0},opacity:{from:0,to:1},delay:stagger(70,{start:260+i*90}),duration:640,ease:'outQuart',onComplete:a=>t.forEach(e=>{e.style.transform='';e.style.opacity='';})});
    if(tag)animate(tag,{scale:{from:0,to:1},rotate:{from:-20,to:0},delay:620+i*90,duration:900,ease:'outElastic(1,.5)'});},'0px 0px -8% 0px');}
+
+ /* 6. the page rail: a dot for every section down the right edge. It lights the section on screen, fills as the page
+    scrolls and jumps there on click. Plain IntersectionObserver, so it works without anime.js too. */
+ const secs=[...document.querySelectorAll('main>.sect[aria-labelledby]')].filter(s=>s.id&&$(s.getAttribute('aria-labelledby')));
+ if(secs.length>2&&window.IntersectionObserver){
+  const nav=document.createElement('nav');nav.className='prail';nav.id='prail';nav.setAttribute('aria-label','Sections');
+  nav.innerHTML='<span class="pbar"><i></i></span>';
+  const name=s=>{const h=$(s.getAttribute('aria-labelledby'));return(h.getAttribute('aria-label')||h.textContent).replace(/[.\s]+$/,'').trim();};
+  const btns=secs.map(s=>{const b=document.createElement('button');b.type='button';b.innerHTML='<span>'+name(s)+'</span>';b.title=name(s);
+   b.addEventListener('click',()=>s.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}));nav.appendChild(b);return b;});
+  document.body.appendChild(nav);
+  const seen=new Map(),intro=$('intro');let introOn=!!intro;
+  const pick=()=>{let best=-1,bv=0;secs.forEach((s,i)=>{const v=seen.get(s)||0;if(v>bv+.02){bv=v;best=i;}});
+   btns.forEach((b,i)=>{b.classList.toggle('on',i===best);b.classList.toggle('done',best>=0&&i<best);if(i===best)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
+   nav.classList.toggle('show',!introOn&&best>=0);};
+  const th=[0,.1,.25,.5,.75,1];
+  const io=new IntersectionObserver(es=>{for(const e of es)seen.set(e.target,e.isIntersecting?e.intersectionRect.height/innerHeight:0);pick();},{threshold:th});secs.forEach(s=>io.observe(s));
+  if(intro)new IntersectionObserver(es=>{introOn=es[0].intersectionRatio>.15;pick();},{threshold:[0,.15,.3]}).observe(intro);
+  // the bar fills from the first section to the end of the page
+  let raf=0;const fill=()=>{raf=0;const a=secs[0].offsetTop,z=document.documentElement.scrollHeight-innerHeight;nav.style.setProperty('--pp',Math.max(0,Math.min(1,(scrollY-a+innerHeight*.3)/Math.max(1,z-a+innerHeight*.3))).toFixed(4));};
+  addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(fill);},{passive:true});addEventListener('resize',fill);fill();
+ }
+
+ /* 7. a hand-drawn stroke under each section title draws itself as the title scrolls up the screen (scroll-synced) */
+ if(on&&AN.onScroll&&AN.svg&&AN.svg.createDrawable){
+  document.querySelectorAll('main>.sect>.sec-head>h2').forEach((h,i)=>{
+   const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg');sv.setAttribute('viewBox','0 0 200 12');sv.setAttribute('preserveAspectRatio','none');sv.setAttribute('aria-hidden','true');sv.setAttribute('class','swash');
+   const p=document.createElementNS(NS,'path');p.setAttribute('d',i%2?'M3 7C38 2 64 11 101 6s63-5 96 2':'M3 8c30-6 58 2 92-2s70-6 102 1');sv.appendChild(p);h.appendChild(sv);
+   animate(AN.svg.createDrawable(p),{draw:['0 0','0 1'],ease:'inOut(2)',autoplay:AN.onScroll({target:h,enter:'bottom-=8% top',leave:'center+=10% bottom',sync:.25})});});
+ }
 
  /* 4. filtering the library: the first screenful of cards cascades in from the centre */
  window.PXMotion={on,cards(els){if(!on||!els.length)return false;

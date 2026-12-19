@@ -1,15 +1,15 @@
-// PRESS AGAIN route check: every era must be solvable from BOTH spawn sides with the real movement code.
+// PRESS AGAIN route check: every landing site of every era must be solvable, and its journal page reachable, from BOTH spawn sides with the real movement code.
 // Hazards are ignored (they are timed); moving platforms are sampled at their ends. A breadth-first search over standing
 // surfaces tries jumps of different lengths, run-ups and air steering, ladder climbs and edge walk-offs.
 //   node tests/pressagain.test.mjs
-import {ERAS} from '../pressagain/levels.js';
+import {ERAS,layouts,siteOf} from '../pressagain/levels.js';
 import {Grid,Body,step,feel,FEEL,PW,PH,COLS} from '../pressagain/physics.js';
 
 const DT=1/60;let fails=0;
 const RIDES={iceage:[7.6,12.4].map(cx=>({x0:cx-1.55,x1:cx+1.55,y0:2,y1:4.4,dx:0,dy:0}))};
-for(const era of ERAS){
+for(const base of ERAS)for(let site=0;site<layouts(base).length;site++){const era=siteOf(base,site);
  const G=new Grid(era.map),f=feel(era.feel?FEEL[era.feel]:null),mov=RIDES[era.id]||[];
- const [bc,br]=G.marks.B[0],goal={x0:bc,x1:bc+1,y0:10-br,y1:11-br};
+ let goal=null;
  const touches=b=>{const a=b.box();return a.x0<goal.x1&&a.x1>goal.x0&&a.y0<goal.y1&&a.y1>goal.y0;};
  const standable=(c,r)=>(G.solidAt(c,r)||G.onewayAt(c,r))&&!G.solidAt(c,r-1);
  const segOf=b=>{if(b.gnd){return 'm'+mov.indexOf(b.gnd)+':'+b.gnd.x0+':'+b.gnd.x1+':'+b.gnd.y1;}
@@ -18,6 +18,7 @@ for(const era of ERAS){
  const xsOf=seg=>{const p=seg.slice(1).split(':').map(Number);let a,z,y;if(seg[0]==='m'){a=p[1];z=p[2];y=p[3];}else{a=p[1];z=p[2]+1;y=11-p[0];}
   const out=[];for(let x=a+.2;x<=z-.2+1e-6;x+=.4)out.push(x);out.push(a+.05,z-.05);return{xs:out,y};};
  const report=[];
+ for(const tgt of['B','*'].filter(t=>G.marks[t])){const [gc,gr]=G.marks[tgt][0];goal={x0:gc,x1:gc+1,y0:10-gr,y1:11-gr};report.push(tgt==='B'?'Moment:':'| page:');
  for(const side of['L','R'].filter(s=>G.marks[s])){
   const [sc,sr]=G.marks[side][0];const b0=new Body(sc+.5,10-sr,f);
   for(let i=0;i<120&&!b0.ground;i++)step(b0,{},DT,G,mov);
@@ -40,7 +41,7 @@ for(const era of ERAS){
      if(ok)break;if(b.dead||!b.ground)continue;
      const s=segOf(b);if(!seen.has(s)){seen.add(s);queue.push(s);}}
     if(ok)break;}}
-  report.push(side+(ok?' ok':' FAIL')+' ('+seen.size+' surfaces)');if(!ok)fails++;}
- console.log(era.id.padEnd(11),report.join('  '));
+  report.push(side+(ok?' ok':' FAIL')+' ('+seen.size+' surfaces)');if(!ok)fails++;}}
+ console.log((era.id+(site?' '+'abc'[site]:'')).padEnd(13),report.join('  '));
 }
-if(fails){console.log(fails+' spawn side(s) cannot reach the Moment');process.exit(1);}else console.log('every era is solvable from both sides');
+if(fails){console.log(fails+' spawn side(s) cannot reach the Moment or the journal page');process.exit(1);}else console.log('every landing site of every era is solvable from both sides');

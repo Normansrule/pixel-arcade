@@ -10,7 +10,7 @@ import {cinematic,bindQualityKey,quality,setQuality} from '../js/fx3d.js';
 import {addRound,bestScore,saveBest} from '../js/kit3d/score.js';
 import {postButton,stored,pickers,toast} from '../js/kit3d/ui.js';
 import {gamepad,deadzone} from '../js/kit3d/input.js';
-import {ERAS,INTRO} from './levels.js';
+import {ERAS,INTRO,layouts,siteOf} from './levels.js';
 import {buildEra,LOOK,makeMoment} from './world.js';
 import {Visit} from './actors.js';
 import {Sound} from './sound.js';
@@ -44,9 +44,11 @@ bindQualityKey(()=>Q,q=>{Q=q;opt.gfx=q;makePost();});
 /* ================= game state ================= */
 const G={app:'title',mode:'story',era:0,clock:STORY_LIMIT,score:0,eraStats:[],T:0,shake:0,fadeA:0};
 let world=null,visit=null,person=null,eraT=0,rewindT=0,rewindFrom=null,cutT=0,introI=0,pressT=0,endT=0;
-function setEra(i,side){if(visit){visit.dispose();visit=null;}
+// site: which landing site of the era (random when not given; the title and intro always use site 0)
+function setEra(i,side,site){if(visit){visit.dispose();visit=null;}
  while(scene.children.length)scene.remove(scene.children[0]);
- const era=ERAS[i];world=buildEra(scene,era);world.era=era;G.era=i;
+ const n=layouts(ERAS[i]).length;if(site==null)site=n>1?Math.floor(Math.random()*n):0;
+ const era=siteOf(ERAS[i],site);world=buildEra(scene,era);world.era=era;G.era=i;
  const got=!!(G.got&&G.got[era.id]);visit=new Visit(era,world,scene,{assist:assist(),side,got});
  makePost();snd.play(era.id);snd.noAir(era.id==='moon');eraT=0;G.rw=0;placeCam(true);
  $('hEra').textContent=era.name;$('hWhen').textContent=era.when;$('hPage').classList.toggle('on',visit.got);$('hLvl').hidden=!era.limit;}
@@ -75,7 +77,7 @@ let padPrev={};function readInput(){const p=gamepad();let pl=0,pr=0,pj=0,pa=0,pd
 function show(id,on=true){$(id).hidden=!on;}
 function body(cls){document.body.className=cls;}
 function title(){G.app='title';body('');['hud','pause','eraCard','over','intro','arrive','ending','page','map','journal','settings'].forEach(i=>show(i,false));show('menu');show('keys');
- setEra(5);visit.wren.root.visible=false;visit.moment.visible=true;visit.moment.position.set(13.5,1,1.2);snd.play('title');
+ setEra(5,undefined,0);visit.wren.root.visible=false;visit.moment.visible=true;visit.moment.position.set(13.5,1,1.2);snd.play('title');
  $('best').textContent=(bestScore(ID)?'BEST RUN '+bestScore(ID).toLocaleString()+' · ':'')+'ERAS REACHED '+Math.min(5,prog.reached+1)+' OF 5';$('cont').hidden=!prog.story;
  titleAnim();}
 function titleAnim(){const h=document.querySelector('#menu h1');if(h.dataset.split)return;h.dataset.split=1;h.querySelectorAll('span').forEach(s=>{const t=s.textContent;s.textContent='';[...t].forEach((c,i)=>{const e=document.createElement('span');e.className='ch';e.textContent=c;e.style.cssText=`opacity:0;transform:translateY(40px) rotate(8deg);transition:transform .7s cubic-bezier(.2,1.4,.4,1) ${i*.06}s,opacity .5s ${i*.06}s`;s.appendChild(e);requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.opacity=1;e.style.transform='none';}));});});}
@@ -90,8 +92,8 @@ function startIntro(){G.app='intro';body('playing');['menu','keys','map','journa
 function nextPanel(){introI++;cutT=0;if(introI>=INTRO.length){endIntro();return;}const P=INTRO[introI];$('cap').textContent=P.t;
  if(P.shot==='press'){snd.fx('press');setTimeout(()=>{flashScreen(1);snd.fx('roar');G.shake=1;},900);}}
 function endIntro(){show('intro',false);if(G.mop){scene.remove(G.mop);G.mop=null;}arrive(0);}
-function arrive(i){G.app='arrive';eraT=0;body('playing');['eraCard','page','intro','pause'].forEach(x=>show(x,false));setEra(i);show('hud');
- const E=ERAS[i];$('aYear').textContent=E.card;$('aName').textContent=E.name;$('aPlace').textContent=E.place+' · '+E.when;$('aHint').textContent=E.hint;show('arrive');
+function arrive(i,site){G.app='arrive';eraT=0;body('playing');['eraCard','page','intro','pause'].forEach(x=>show(x,false));setEra(i,undefined,site);show('hud');
+ const E=ERAS[i];$('aYear').textContent=E.card;$('aName').textContent=E.name;$('aPlace').textContent=E.place+' · '+E.when;$('aHint').textContent=E.hint;const ns=layouts(E).length;$('aSite').textContent=ns>1?'LANDING SITE '+'ABC'[visit.era.site]+' OF '+ns:'';show('arrive');
  splitIn($('aName'));fade(0,.6);snd.fx('whoosh');
  if(G.mode==='story'){prog.story={era:i,clock:G.clock,score:G.score,stats:G.eraStats,got:G.got};saveProg();}}
 function splitIn(el){const t=el.textContent;el.textContent='';[...t].forEach((c,i)=>{const e=document.createElement('span');e.className='ch';e.textContent=c===' '?'\u00a0':c;e.style.cssText=`opacity:0;transform:translateY(.5em) scale(.8);filter:blur(6px);transition:all .6s cubic-bezier(.2,1.3,.4,1) ${i*.035}s`;el.appendChild(e);requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.opacity=1;e.style.transform='none';e.style.filter='none';}));});}
@@ -179,8 +181,10 @@ function frame(now){const real=Math.min(.1,(now-last)/1000);last=now;tick(real);
 /* ================= best-run ghost: your fastest finish of each era replays beside you ================= */
 const GST=['idle','run','jump','fall','land','climb','swing','hide','press'];
 const GH={rec:[],cur:null,i:0,p:null,n:0};
+// site 0 keeps the old key so earlier ghosts still play
+function ghostId(){return visit.era.id+(visit.era.site?'_'+visit.era.site:'');}
 function ghostLoad(id){try{const g=JSON.parse(localStorage.getItem('pa_ghost_'+id)||'null');return g&&g.f&&g.f.length?g:null;}catch(e){return null;}}
-function ghostStart(){GH.rec=[];GH.n=0;GH.i=0;GH.cur=opt.ghost?ghostLoad(visit.era.id):null;
+function ghostStart(){GH.rec=[];GH.n=0;GH.i=0;GH.cur=opt.ghost?ghostLoad(ghostId()):null;
  if(!GH.p){GH.p=makePerson('wren');GH.p.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material=new THREE.MeshBasicMaterial({color:0x38d0ff,transparent:true,opacity:.42,depthWrite:false});}});}
  scene.add(GH.p.root);GH.p.root.visible=false;if(GH.cur)setTimeout(()=>{if(G.app==='play')toast($('toasts'),'GHOST · YOUR BEST '+GH.cur.t.toFixed(1)+' S',1800,1);},900);}
 function ghostRec(){if(GH.n++%3)return;const b=visit.b;if(GH.rec.length<6000)GH.rec.push([+eraT.toFixed(2),+b.x.toFixed(2),+b.y.toFixed(2),Math.max(0,GST.indexOf(visit.pst||'idle')),b.face<0?-1:1]);}
@@ -189,7 +193,7 @@ function ghostStep(dt){const g=GH.cur,P=GH.p;if(!P)return;if(!g||!['play','rewin
  const b=f[Math.min(f.length-1,GH.i+1)],k=b[0]>a[0]?Math.min(1,(eraT-a[0])/(b[0]-a[0])):0;
  P.root.visible=true;P.root.position.set(a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k,-.25);P.face(a[4]);P.pose(GST[a[3]]||'idle',(b[1]-a[1])*20,(b[2]-a[2])*20,dt);}
 function ghostSave(t,prev){if(!GH.rec.length||(prev&&t>=prev))return;GH.rec.push([+t.toFixed(2),+visit.b.x.toFixed(2),+visit.b.y.toFixed(2),8,visit.b.face<0?-1:1]);
- try{localStorage.setItem('pa_ghost_'+visit.era.id,JSON.stringify({t:+t.toFixed(2),f:GH.rec}));}catch(e){}}
+ try{localStorage.setItem('pa_ghost_'+ghostId(),JSON.stringify({t:+t.toFixed(2),f:GH.rec}));}catch(e){}}
 function tick(real){const dt=real*(G.app==='play'||G.app==='rewind'?opt.aspd:1);G.T+=dt;
  if(G.app==='play'){acc+=dt;let n=0;while(acc>=DT&&n<8){acc-=DT;n++;simStep();if(G.app!=='play')break;}}
  else{acc=0;const inp=readInput();
@@ -231,7 +235,7 @@ resize();title();requestAnimationFrame(frame);setTimeout(()=>$('loading').classL
 // test hook
 window.PRESSAGAIN={G,get visit(){return visit;},ERAS,
  step(n=1){for(let i=0;i<n;i++)tick(DT);},render:()=>render(),
- go(i,side){G.mode='story';G.finished=false;G.clock=STORY_LIMIT;G.got=G.got||{};G.eraStats=G.eraStats||[];['menu','keys'].forEach(x=>show(x,false));arrive(i);if(side)visit.reset(side);play();},
+ go(i,side,site){G.mode='story';G.finished=false;G.clock=STORY_LIMIT;G.got=G.got||{};G.eraStats=G.eraStats||[];['menu','keys'].forEach(x=>show(x,false));arrive(i,site);if(side)visit.reset(side);play();},
  story:()=>{G.finished=false;newStory();},skipIntro:()=>endIntro(),
  teleport(x,y){visit.b.x=x;visit.b.y=y;visit.b.vx=visit.b.vy=0;},
  press(){held.add('KeyE');hit.add('KeyE');tick(DT);held.delete('KeyE');},

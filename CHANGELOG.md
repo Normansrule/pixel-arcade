@@ -2,7 +2,16 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branch `round45`)
+## Unreleased (on branches `round45` and `round46`)
+
+### Round 46, batch 1 (v146): Cubeholm, landing sites, a section rail
+
+- Voxel Frontier is now **CUBEHOLM** (same address and saves). New creatures: cows, rabbits, wolves (tame one with a bone: it follows you, guards you and fights the night creatures; right click to make it sit), bats in the caves, fish in rivers and seas, and gloops that split in two when hit hard. A travelling peddler visits by day with six trades that change every day.
+- Farming and animals: tall grass drops wheat; holding wheat makes farm animals follow you, feeding two of a kind makes them fall in love and raise a baby that grows up. Shears give wool, a bucket gives milk. New items: bread, steak, roast rabbit, cooked fish, leather and a leather tunic, bone meal (grows flowers), and a bed that skips the night and sets your respawn point. Fireflies drift over the grass on warm nights. Tame wolves come back with you when you continue a world.
+- Press Again: every era except home now has a second landing site, picked at random on arrival (the arrival card says which), with a different climb to the Moment and the journal page, its own best-run ghost, and tower houses in Pompeii. The route solver now checks the Moment and the page from both sides of every site.
+- Hub: a section rail on the right edge (wide screens) lights the section you are reading, fills as you scroll and jumps on click; section titles get a hand-drawn stroke that draws itself in step with the scroll (Anime.js onScroll, skipped with reduced motion).
+- Blender: a quilted soft shoulder pad (tools/blender/armorkit.py `pad`) replaces the sphere shoulders on the Titans grunts.
+
 
 ### Round 45, batch 3 (v145): Press Again details and animated world cards
 

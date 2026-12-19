@@ -142,7 +142,7 @@ const ERA_BUILD={
    addMesh(root,roundBox(R.w+.2,.2,1.2,.08),STD(0x4a7a2a),R.c+R.w/2,y+.12,api.Z);for(let k=0;k<R.w*2;k++)fernTuft(root,R.c+.25+k*.5,y+.15,api.Z+rr(-.4,.4),rr(.35,.55),leaf,6);}
   // the rock spire under the Moment, behind the playfield so it does not block
   const sp=api.Z-1.6;const spireM=new THREE.MeshStandardMaterial({map:surf(L.rock).map,normalMap:surf(L.rock).normalMap,roughness:.9});
-  addMesh(root,new THREE.CylinderGeometry(1.1,2.2,8.4,9,6),spireM,9.5,4.2,sp);
+  let bx=9.5,by=9;each(rows,'B',(c,r)=>{bx=c+.5;by=cellY(r);});addMesh(root,new THREE.CylinderGeometry(1.1,2.2,by-.6,9,6),spireM,bx,(by-.6)/2,sp);
   // valley floor ferns and cycads, the hollow log
   for(let i=0;i<14;i++)fernTuft(root,rr(3.2,16.8),1,api.Z+rr(-1,.8),rr(.4,.8),i%3?0x4a8a32:0x5a7a28,8);
   each(rows,'H',(c,r)=>{const lg=new THREE.Group();lg.position.set(c+.5,1.42,api.Z);root.add(lg);const g=new THREE.CylinderGeometry(.62,.66,2.4,14,1,true);addMesh(lg,g,STD(0x6a4a2a,{side:THREE.DoubleSide}),0,0,0,{r:[0,0,Math.PI/2]});
@@ -192,6 +192,10 @@ const ERA_BUILD={
   api.roofs=[];each(rows,'^',(c,r)=>{const m=addMesh(root,roundBox(1,.5,api.D+.4,.06),roofM,c+.5,cellY(r)+.75,api.Z);const u=m.geometry;api.cells.set(c+','+r,m);api.roofs.push(m);
    // house wall under the roof
    addMesh(root,roundBox(1,cellY(r)-1+.5,api.D-.6,.04),STD(0xc8a070,{map:surf({a:'#a8784a',b:'#d8b080',c:'#f0d0a0',kind:'rock',sd:33}).map}),c+.5,(cellY(r)+.5+1)/2,api.Z-.6,{});});
+  // a floating block that is not the temple roof is the top floor of a tower house: give it walls down to the street
+  for(const R of rects(rows,'#')){if(R.r>5||(R.r===2&&R.c===7))continue;const top=cellY(R.r+R.h-1),h=top-1;if(h<1)continue;
+   addMesh(root,roundBox(R.w-.2,h,api.D-.7,.04),STD(0xd0a878,{map:surf({a:'#b07e50',b:'#dcb486',c:'#f4d4a4',kind:'brick',sd:34}).map}),R.c+R.w/2,1+h/2,api.Z-.55);
+   for(let k=0;k<R.w-1;k++)addMesh(root,roundBox(.36,.5,.1,.03),STD(0x2a1a12),R.c+1+k,top-1.1,api.Z-.55+(api.D-.7)/2+.04);}
   // awnings and balconies
   for(const R of runs(rows,'=')){addMesh(root,roundBox(R.w+.1,.18,1.4,.05),STD(0x6a4a2a),R.c+R.w/2,cellY(R.r)+.9,api.Z);const cloth=STD(R.r<5?0xb83a2a:0xe8d8b0,{side:THREE.DoubleSide});addMesh(root,new THREE.PlaneGeometry(R.w+.1,1.1),cloth,R.c+R.w/2,cellY(R.r)+1.15,api.Z-.5,{r:[-.9,0,0]});}
   // temple: columns from the podium to the roof, pediment

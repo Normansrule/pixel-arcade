@@ -1,4 +1,4 @@
-// VOXEL FRONTIER — synthesized audio: material-aware digging, steps and placing; pickups, crafting, combat,
+// CUBEHOLM — synthesized audio: material-aware digging, steps and placing; pickups, crafting, combat,
 // creature voices, explosions; day birdsong / night crickets and a slow generative piano-and-pad score.
 import {boot,master,gain,noiseBuf,reverb,bed,panTo,tone,hiss} from '../js/kit3d/audio.js';
 const R=Math.random;
@@ -41,6 +41,13 @@ export class Sound{
   else if(kind==='sheep'){this._o('sawtooth',300*v,280*v,.45,.06*a,0,pan,.05);this._o('sawtooth',306*v,290*v,.45,.04*a,0,pan,.05);}
   else if(kind==='pig'){this._o('sawtooth',160*v,110*v,.18,.08*a,0,pan);this._n(.15,600,300,3,.06*a,'bandpass',0,pan);}
   else if(kind==='hen'){this._o('square',900*v,1300*v,.06,.04*a,0,pan);this._o('square',1000*v,1200*v,.05,.03*a,.08,pan);}
+  else if(kind==='cow'){this._o('sawtooth',120*v,95*v,.6,.08*a,0,pan,.1);this._o('sawtooth',121*v,98*v,.6,.05*a,0,pan,.1);}
+  else if(kind==='wolf'){this._o('sawtooth',520*v,380*v,.08,.06*a,0,pan);this._n(.1,1200,700,3,.06*a,'bandpass',.02,pan);this._o('sawtooth',480*v,360*v,.08,.05*a,.14,pan);}
+  else if(kind==='rabbit'){this._o('sine',1800*v,2400*v,.04,.025*a,0,pan);}
+  else if(kind==='bat'){for(let i=0;i<3;i++)this._o('square',5200+R()*800,4800,.02,.02*a,i*.05,pan);}
+  else if(kind==='fish'){this._n(.06,1800,900,2,.03*a,'bandpass',0,pan);}
+  else if(kind==='gloop'){this._o('sine',140*v,70*v,.18,.12*a,0,pan);this._n(.12,500,200,2,.05*a,'lowpass',0,pan);}
+  else if(kind==='peddler'){this._o('triangle',220*v,260*v,.12,.06*a,0,pan);this._o('triangle',260*v,200*v,.16,.05*a,.13,pan);}
   else if(kind==='hiss')this.fuse(p);else if(kind==='bow'){this._o('triangle',420,180,.14,.1*a,0,pan);this._n(.08,2400,900,2,.08*a,'bandpass',0,pan);}
   else if(kind==='thunk'){this._n(.05,1200,500,2,.1*a,'bandpass',0,pan);}}
  // ambience + music scheduler

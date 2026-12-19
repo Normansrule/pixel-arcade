@@ -1,6 +1,7 @@
 // PRESS AGAIN - the eras: 20 x 11 ASCII screens, feel, palettes, timers, journal pages and fact cards.
 // Legend: # rock/wall  = one-way platform  I ice  C cracking ice  ^ roof that collapses under pumice  | ladder or rigging
 // ~ freezing water  v crater pit  L R spawn sides (one is picked at random each arrival)  B the Moment  * journal page
+// alt: extra landing sites (same hazards and valley, a different climb to wherever the Moment came down)
 // T tyrannosaur  H hollow log  S sabre-toothed cat  M mammoth  X sailor  o rope anchor
 export const ERAS=[
 {id:'cretaceous',name:'LATE CRETACEOUS',place:'WESTERN NORTH AMERICA',when:'ABOUT 67 MILLION YEARS AGO',card:'67,000,000 BC',
@@ -17,6 +18,18 @@ export const ERAS=[
  '###..............###',
  '###....T....H....###',
  '####################'],
+ alt:[[
+ '....................',
+ '..B.................',
+ '.###................',
+ '.....==.........*...',
+ '........==....===...',
+ '...........==.......',
+ '....................',
+ 'L..==..........==..R',
+ '###..............###',
+ '###....T....H....###',
+ '####################']],
  page:'Day one. The Moment works. It also lands wherever it pleases. Note: the large ones are curious, and curiosity has teeth.',
  fact:'Tyrannosaurus rex lived about 68 to 66 million years ago in western North America, in floodplain forests of ferns, cycads and conifers. It was one of the last non-bird dinosaurs before the asteroid impact that ended the Cretaceous.',
  src:'Hell Creek Formation studies; Smithsonian National Museum of Natural History, "Tyrannosaurus rex"',
@@ -35,6 +48,18 @@ export const ERAS=[
  '####.....M......####',
  '####CCIIIIIIIICC####',
  '####~~~~~~~~~~~~####'],
+ alt:[[
+ '....................',
+ '................B...',
+ '...............III..',
+ '..S.......==........',
+ '.###................',
+ '......==......==....',
+ '...*................',
+ 'L..................R',
+ '####.....M......####',
+ '####CCIIIIIIIICC####',
+ '####~~~~~~~~~~~~####']],
  page:'Cold beyond words. The Moment slid off like a curling stone. The cats here watch before they leap. Watch them back.',
  fact:'At the Last Glacial Maximum, about 26,000 to 20,000 years ago, ice sheets covered much of North America. Woolly mammoths grazed the cold steppe, and the sabre-toothed cat Smilodon hunted large animals by ambush.',
  src:'La Brea Tar Pits and Museum; US Geological Survey, "Last Glacial Maximum"',
@@ -53,6 +78,18 @@ export const ERAS=[
  '##.....#####......##',
  '##....#######.....##',
  '####################'],
+ alt:[[
+ '....................',
+ '.........*..........',
+ '.......#####....B...',
+ '................###.',
+ '.==...........==....',
+ '....................',
+ '...^^^^.=..=..^^^...',
+ 'L..................R',
+ '##.....#####......##',
+ '##....#######.....##',
+ '####################']],
  page:'The mountain woke. The roofs cannot hold the stones falling from the sky. Do not stay under them. Do not stay at all.',
  fact:'Vesuvius erupted in 79 CE. Pumice rained on Pompeii for hours and collapsed many roofs before pyroclastic surges reached the town. The date is traditionally 24 August, though a charcoal inscription found in 2018 suggests October.',
  src:'Pliny the Younger, Letters 6.16 and 6.20; Pompeii Archaeological Park',
@@ -71,6 +108,18 @@ export const ERAS=[
  '###..X...|...X...###',
  '####################',
  '####################'],
+ alt:[[
+ '......o......o......',
+ '.B..................',
+ '===.....=|==........',
+ '.........|.......*..',
+ '....==...|..........',
+ '.........|..........',
+ 'L..=====.|.=====...R',
+ '###......|.......###',
+ '###..X...|...X...###',
+ '####################',
+ '####################']],
  page:'The crew thinks the Moment is treasure. I suppose it is. Rope burns are a small price.',
  fact:'In 1718 Woodes Rogers arrived in Nassau as royal governor of the Bahamas, offering a pardon to pirates who surrendered. The same year Edward Teach, known as Blackbeard, was killed off North Carolina.',
  src:'Colin Woodard, The Republic of Pirates (2007); National Museum of the Royal Navy',
@@ -89,6 +138,18 @@ export const ERAS=[
  'L....#...##...#....R',
  '##vv##vvv##vvv##vv##',
  '##vv##vvv##vvv##vv##'],
+ alt:[[
+ '....................',
+ '...............B....',
+ '..............###...',
+ '....................',
+ '.......##...........',
+ '.......##.......*...',
+ '...#...##...##......',
+ '...#...##...##......',
+ 'L..#...##...##.....R',
+ '##vv##vvv##vvv##vv##',
+ '##vv##vvv##vvv##vv##']],
  page:'No air, no sound, a black sky. The Earth fits behind my thumb. The next press is home. I hope.',
  fact:'The Apollo 11 lunar module Eagle landed on 20 July 1969. Its ascent stage lifted off the next day, and Buzz Aldrin saw the flag blown over by the engine exhaust. Moon gravity is about one sixth of Earth\'s.',
  src:'NASA Apollo 11 Mission Report (MSC-00171); Apollo Lunar Surface Journal',
@@ -112,6 +173,10 @@ export const ERAS=[
  src:'International Council of Museums (ICOM)',
  hint:'Walk the halls. Put the Moment back on its shelf.'},
 ];
+/** every map an era can use: the Moment lands wherever it pleases, so each arrival picks one landing site */
+export const layouts=era=>[era.map,...(era.alt||[])];
+/** the era with landing site k swapped in (k is kept as era.site; site 0 is the original screen) */
+export function siteOf(era,k=0){const L=layouts(era);k=Math.max(0,Math.min(L.length-1,k|0));return Object.assign({},era,{map:L[k],site:k});}
 export const INTRO=[
  {t:'The museum at night. Wren, the night-shift intern, mops a hall lined with dinosaur bones.',shot:'hall'},
  {t:'The basement. A crate stencilled VARGA BEQUEST. DO NOT OPEN. It is already open.',shot:'crate'},

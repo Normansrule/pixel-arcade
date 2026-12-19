@@ -84,6 +84,8 @@ body.playing .card,body.over .card,body.panel .card{display:none}
 #arrive .pl{font:700 .72rem var(--mono);letter-spacing:.24em;color:var(--mut)}
 #arrive .hint{font:.8rem/1.5 var(--mono);color:var(--fg);margin-top:18px!important;background:var(--glass);padding:8px 14px;border-radius:999px}
 #arrive .ch{display:inline-block}
+#arrive .site{font:700 .62rem var(--mono);letter-spacing:.3em;color:var(--mag);margin-top:10px!important;opacity:.85}
+#arrive .site:empty{display:none}
 .res{font:400 3.2rem/1 var(--disp);margin:0;color:var(--brass)}.sub2{font:700 .72rem var(--mono);letter-spacing:.12em;color:var(--mut);margin:6px 0 10px}
 .fs{font:400 2.6rem/1 var(--disp);margin:6px 0 10px}
 #stats,#ecStats{width:100%;font:.74rem/1.9 var(--mono);color:var(--mut);margin:8px 0 6px}#stats td:last-child,#ecStats td:last-child{text-align:right;color:var(--fg)}

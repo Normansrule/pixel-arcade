@@ -3,7 +3,7 @@
 # Hardfall), replacing the stacked boxes those suits were made of. Each piece is lofted from rounded-square
 # (superellipse) cross-sections whose half-width and depth change along the piece and around it: a helmet with a brow,
 # visor recess, ear pods, cheek guards and a crest; a cuirass with chest plates, a sternum ridge, collar, segmented
-# abdomen and a spine ridge; layered pauldrons; ribbed bracers; a greave with a knee cop; a thigh plate; an armoured boot.
+# abdomen and a spine ridge; layered pauldrons; a quilted soft shoulder pad for the grunts; ribbed bracers; a greave with a knee cop; a thigh plate; an armoured boot.
 # Panel seams are cut as narrow grooves, the shape is smoothed with a Subdivision Surface modifier (creases kept tight
 # by the dense rings at the grooves), decimated and AO-baked in Cycles like the head, body and limb kits.
 # Units on export (three.js axes, +y up, +z front): built 4x real size for a stable bake; each part stores S = .25, the
@@ -131,6 +131,17 @@ def p_pauldron(t, a):
     k *= groove(t, .45, .01, .02) * groove(t, .72, .01, .02)
     return r * 1.05, r, .012 * t, 0, k
 
+# ---------------- pad: the grunt's soft shoulder pad, quilted fabric over the shoulder joint, 0.17 tall ----------------
+def p_pad(t, a):
+    dome = math.sqrt(max(0, 1 - max(0, (.55 - t) / .55) ** 2))
+    r = .118 * (.08 + .92 * dome)
+    k = 1 - .3 * ga(a, IN, .75) * smooth_(.2, 1, t)               # hugs the arm on the inside
+    k *= 1 + .06 * ga(a, OUT, .6) * g(t, .7, .2)                  # puffs out over the deltoid
+    for i in range(6): k *= 1 - .028 * ga(a, OUT + (i - 2.5) * .42, .045) * smooth_(.15, .3, t)   # quilting stitches down the pad
+    k *= groove(t, .38, .012, .03) * groove(t, .66, .012, .03)    # two stitched seams around
+    k *= 1 + .05 * g(t, .9, .04)                                  # rolled hem
+    return r * 1.08, r * .96, .018 * t, 0, k
+
 # ---------------- bracer: forearm guard hanging from the elbow, 0.24 long ----------------
 def p_bracer(t, a):
     w = .062 - .012 * t
@@ -172,6 +183,7 @@ PARTS = [  # name, profile, top y, height, superellipse n, caps
     ('thighP', p_thigh, 0, .4, 2.6, (.5, .5), (.5,)),
     ('vest', p_vest, .2, .4, 3.4, (.3, .45), (.5, .56, .8)),
     ('boot', p_boot, 0, .12, 3.0, (.3, .25), (.35,)),
+    ('pad', p_pad, .06, .17, 2.4, (.2, .3), (.38, .66)),
 ]
 
 def main():

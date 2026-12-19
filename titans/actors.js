@@ -44,7 +44,7 @@ export class Soldier3D{
    // jump kit: slim pack with twin thrusters
    const pack=this.pack=grp(chest,0,.02,.18);mk(G.box,dark,0,0,0,.3,.34,.1,pack);mk(G.box,armor,0,.06,.05,.24,.14,.05,pack);mk(G.box,lite,0,-.04,.08,.18,.02,.01,pack);this.flames=[];
    for(const sx of[-1,1]){mk(G.cyl,dark,sx*.1,-.2,.02,.045,.1,.045,pack);const fl=new THREE.Mesh(s.flameGeo,new THREE.MeshBasicMaterial({color:glowC.clone().lerp(new THREE.Color(1,1,1),.4).multiplyScalar(2.6),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));fl.position.set(sx*.1,-.25,.02);fl.visible=false;pack.add(fl);this.flames.push(fl);}}
-  for(const sx of[-1,1])if(grunt)mk(G.sph,suit,sx*.29,.16,0,.12,.09,.13,chest);else mk(KA('pauldron',armor),armor,sx*.28,.15,0,.78,.72,.8,chest,0,sx<0?PI:0);
+  for(const sx of[-1,1])if(grunt)mk(KA('pad',suit),suit,sx*.3,.14,0,.7,.66,.72,chest,0,sx<0?PI:0);else mk(KA('pauldron',armor),armor,sx*.28,.15,0,.78,.72,.8,chest,0,sx<0?PI:0);
   const head=this.head=grp(chest,0,.32,0);mk(G.cap(.055,.06),suit,0,-.06,0,1,1,1,head);
   if(grunt){mk(KH(armor),armor,0,-.07,.0,.86,.92,.86,head,0,PI);mk(G.box,visor,0,.06,-.13,.17,.05,.04,head);mk(G.sph,dark,0,.02,-.06,.1,.09,.1,head);}
   else{mk(KA('helmet',armor),armor,0,.1,.01,.94,1,.98,head,0,PI);mk(G.box,dark,0,.03,-.13,.14,.08,.06,head);mk(G.box,lite,0,.1,-.16,.15,.022,.01,head);mk(G.box,dark,0,.2,.02,.05,.06,.22,head);mk(G.box,armor,.13,.12,.0,.03,.08,.1,head);}

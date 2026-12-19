@@ -1,4 +1,4 @@
-// VOXEL FRONTIER — block + item tables, recipes, the procedural 16px texture atlas (padded for mipmaps),
+// CUBEHOLM — block + item tables, recipes, the procedural 16px texture atlas (padded for mipmaps),
 // isometric inventory icons and pixel-extruded item meshes.
 import * as THREE from '../vendor/three.module.min.js';
 
@@ -94,6 +94,8 @@ tile('wool',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j([234,234,22
 tile('beacon',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const e=x<2||y<2||x>13||y>13;const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));p.set(x,y,e?p.j([120,230,240],14):d<3?[240,255,255]:p.j([60,180,210],20));}},true);
 tile('bone_side',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j([226,222,200],8);if(x%5===2)c=dk(c,.86);p.set(x,y,c);}});
 tile('bone_top',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.hypot(x-7.5,y-7.5);p.set(x,y,p.j(d<3?[200,192,166]:d<5?[230,226,206]:[214,210,188],8));}});
+tile('bed_top',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=y<5?p.j([238,234,226],8):p.j([196,48,44],14);if(y>=5&&(x+y)%6===0)c=dk(c,.86);if(x===0||x===15)c=dk(c,.8);if(y===5)c=[160,36,34];if(y<5&&(x<2||x>13))c=[150,104,60];p.set(x,y,c);}});
+tile('bed_side',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c;if(y<4)c=p.j([238,234,226],8);else if(y<9)c=p.j([196,48,44],14);else c=p.j(dk([150,104,60],.9+(x%4===0?-.12:0)),12);if(y>=13&&(x<3||x>12))c=[96,64,36];else if(y>=13)c=null;p.set(x,y,c);}});
 tile('stone_bricks',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const row=y>>3,off=row?4:0;let c=p.j([128,128,132],10);if(y%8===7||(x+off)%8===7)c=[86,86,90];else if(y%8===0||(x+off)%8===0)c=dk(c,1.1);p.set(x,y,c);}});
 export const TILE=TN;
 
@@ -160,6 +162,7 @@ export const B=[null,
  blk('BEACON','beacon',null,null,{hard:1,glow:15,mat:'glass',beacon:1}),                //44
  blk('BONE BLOCK','bone_top','bone_side',null,{hard:1.2,need:1,mat:'stone',rock:1}),   //45
  blk('STONE BRICKS','stone_bricks',null,null,{hard:1.6,need:1,mat:'stone',rock:1}),    //46
+ blk('BED','bed_top','bed_side','planks',{hard:.4,mat:'cloth',bed:1}),                   //47
 ];
 B[35].f=T.furnace_front;
 export const NB=B.length;
@@ -174,9 +177,11 @@ export const ITEMS={
  107:{n:'APPLE',food:4},108:{n:'RAW CHICKEN',food:2},109:{n:'IRON INGOT'},110:{n:'GOLD INGOT'},111:{n:'CRYSTAL SHARD'},112:{n:'BONE'},113:{n:'SILK'},114:{n:'ROAST CHICKEN',food:6},
  120:{n:'WOOD PICKAXE',pick:1,c:'#b48a52'},121:{n:'STONE PICKAXE',pick:2,c:'#8c8c92'},122:{n:'IRON PICKAXE',pick:3,c:'#e8e2dc'},123:{n:'DIAMOND PICKAXE',pick:4,c:'#5ee8e4'},
  130:{n:'WOOD SWORD',sword:4,c:'#b48a52'},131:{n:'STONE SWORD',sword:5,c:'#8c8c92'},132:{n:'IRON SWORD',sword:6.5,c:'#e8e2dc'},133:{n:'DIAMOND SWORD',sword:8,c:'#5ee8e4'},
- 150:{n:'IRON ARMOR',armor:.35,c:'#d8d4d0'},151:{n:'DIAMOND ARMOR',armor:.6,c:'#5ee8e4'}};
+ 150:{n:'IRON ARMOR',armor:.35,c:'#d8d4d0'},151:{n:'DIAMOND ARMOR',armor:.6,c:'#5ee8e4'},152:{n:'LEATHER TUNIC',armor:.2,c:'#9a643a'},
+ 140:{n:'WHEAT',use:1},141:{n:'RAW BEEF',food:3},142:{n:'STEAK',food:8},143:{n:'LEATHER'},144:{n:'RAW RABBIT',food:3},145:{n:'ROAST RABBIT',food:6},146:{n:'RAW FISH',food:2},147:{n:'COOKED FISH',food:6},
+ 148:{n:'SHEARS',use:1,keep:1},149:{n:'BUCKET',use:1,keep:1},153:{n:'MILK BUCKET',food:6,back:149},154:{n:'BREAD',food:5},155:{n:'GLOOP BALL'},156:{n:'BONE MEAL',use:1}};
 export const nameOf=id=>id>=100?(ITEMS[id]?.n||'?'):(B[id]?.n||'?');
-export const isTool=id=>!!(ITEMS[id]&&(ITEMS[id].pick||ITEMS[id].sword||ITEMS[id].armor));
+export const isTool=id=>!!(ITEMS[id]&&(ITEMS[id].pick||ITEMS[id].sword||ITEMS[id].armor||ITEMS[id].keep));
 
 /* ---------------- recipes ---------------- */
 // in: [[id|'LOG'|'FUEL', n]], st: 0 anywhere, 1 workbench nearby, 2 furnace nearby
@@ -188,10 +193,13 @@ export const RECIPES=[
  r(122,1,[[109,3],[100,2]],1),r(132,1,[[109,2],[100,1]],1),r(150,1,[[109,5]],1,'Blocks 35% damage'),
  r(123,1,[[102,3],[100,2]],1),r(133,1,[[102,2],[100,1]],1),r(151,1,[[102,4]],1,'Blocks 60% damage'),
  r(22,1,[[4,4],[101,2]],1),r(15,2,[[111,1],[9,1]],1),r(46,4,[[13,4]],1),r(43,1,[[113,4]]),r(45,1,[[112,3]]),
+ r(154,1,[[140,3]],1,'Food from wild wheat'),r(142,1,[[141,1],['FUEL',1]],2),r(145,1,[[144,1],['FUEL',1]],2),r(147,1,[[146,1],['FUEL',1]],2),
+ r(148,1,[[109,2]],1,'Right click a sheep for wool'),r(149,1,[[109,3]],1,'Right click a cow for milk'),r(152,1,[[143,5]],1,'Blocks 20% damage'),r(47,1,[[43,3],[8,3]],1,'Sleep through the night · sets your respawn'),
+ r(156,3,[[112,1]],0,'Right click a sapling-free patch of grass to grow flowers'),
  r(44,1,[[102,2],[110,3],[9,4],[111,2]],1,'Place under open sky to win'),
 ];
 export const GROUP={LOG:LOGS,FUEL:[101,8]};
-export const CREATIVE=[1,2,3,13,8,6,9,14,46,15,21,22,4,27,23,25,30,7,43,33,32,45,42,35,34,17,18,41,44,37,38,36];
+export const CREATIVE=[1,2,3,13,8,6,9,14,46,15,21,22,4,27,23,25,30,7,43,33,32,45,42,35,34,17,18,41,44,37,38,36,47];
 
 /* ---------------- icons ---------------- */
 const icons={};
@@ -208,9 +216,18 @@ function sprite(id){const c=document.createElement('canvas');c.width=c.height=16
  else if(id===111){px(7,1,2,13,'#d090ff');px(5,4,2,9,'#a050e0');px(9,5,2,8,'#b868f0');px(7,1,1,6,'#fff');}
  else if(id===112){px(3,11,3,3,'#e8e4d0');px(10,2,3,3,'#e8e4d0');for(let i=0;i<7;i++)px(5+i,11-i,2,2,'#f2eee0');}
  else if(id===113){for(let i=0;i<5;i++)px(3+i*2,3+i*2,3,1,'#f2f2f2');px(4,10,8,1,'#ddd');px(8,4,1,8,'#eee');}
+ else if(id===140){for(let i=0;i<4;i++){px(4+i*2,6+i,1,9-i,'#c8a040');px(3+i*2,2+i,3,5,i%2?'#e8c860':'#d8b048');}px(2,13,10,1,'#8a6a2a');}
+ else if(id===141||id===144||id===146){const m=id===141?'#c8403a':id===144?'#e0a0a0':'#7ab8c8';if(id===146){px(3,6,9,5,m);px(11,5,3,7,'#5a98a8');px(4,7,2,1,'#fff');px(4,8,1,1,'#123');}else{px(3,5,10,7,m);px(4,6,5,4,'#fff3');px(3,11,9,1,'#0002');if(id===141){px(5,7,4,2,'#f0e0d0');}}}
+ else if(id===142||id===145||id===147){const m=id===142?'#7a3a22':id===145?'#a8683a':'#c89a5a';if(id===147){px(3,6,9,5,m);px(11,5,3,7,'#a87a3a');px(4,7,2,1,'#fff5');}else{px(3,5,10,7,m);px(4,6,5,3,'#fff2');px(5,8,6,1,'#4a1a0a');px(3,11,9,1,'#0003');}}
+ else if(id===143){px(3,3,10,10,'#9a643a');px(2,5,12,6,'#9a643a');px(4,4,4,2,'#c08a5a');px(3,12,10,1,'#6a4222');}
+ else if(id===148){px(3,9,4,4,'#c83a2a');px(9,9,4,4,'#c83a2a');px(4,10,2,2,'#0000');px(6,3,2,8,'#d8d4d0');px(8,3,2,8,'#b8b4b0');px(6,2,1,2,'#fff');}
+ else if(id===149||id===153){px(3,4,10,2,'#8a8a90');px(4,6,8,8,'#c8c8cc');px(4,6,2,8,'#e8e8ec');px(5,13,6,1,'#7a7a80');px(4,5,8,1,id===153?'#f8f8f2':'#4a4a50');}
+ else if(id===154){px(2,7,12,6,'#c88a3a');px(3,6,10,2,'#d8a050');px(4,7,2,1,'#f0c878');px(8,7,2,1,'#f0c878');px(2,12,12,1,'#8a5a20');}
+ else if(id===155){px(4,4,8,8,'#58c84a');px(3,6,10,4,'#58c84a');px(5,5,3,2,'#b8ff9a');px(4,11,8,1,'#2a6a24');}
+ else if(id===156){px(4,6,8,7,'#f2eee0');px(5,5,6,2,'#ffffff');px(6,8,1,1,'#c8c4b0');px(9,10,1,1,'#c8c4b0');px(4,12,8,1,'#c8c4b0');}
  else if(it?.pick){stick();px(2,2,11,2,it.c);px(1,3,3,3,it.c);px(11,3,3,3,it.c);px(13,5,2,3,it.c);px(1,5,2,3,it.c);px(3,2,8,1,'#fff6');}
  else if(it?.sword){for(let i=0;i<8;i++){px(5+i,9-i,2,2,it.c);}px(12,2,2,1,'#fff8');for(let i=0;i<6;i++)px(7+i,7-i,1,1,'#fff6');px(2,9,6,2,'#4a4a50');px(4,7,2,6,'#4a4a50');px(1,12,3,3,'#6a4a26');}
- else if(it?.armor){px(2,2,4,3,it.c);px(10,2,4,3,it.c);px(3,4,10,10,it.c);px(6,2,4,2,'#0000');px(6,4,4,1,'#0004');px(4,5,2,7,'#fff5');px(3,13,10,1,'#0003');}
+ else if(it?.armor){if(id===152){px(2,2,4,3,'#7a4a28');px(10,2,4,3,'#7a4a28');}px(2,2,4,3,it.c);px(10,2,4,3,it.c);px(3,4,10,10,it.c);px(6,2,4,2,'#0000');px(6,4,4,1,'#0004');px(4,5,2,7,'#fff5');px(3,13,10,1,'#0003');}
  else if(id<100){const t=B[id];const tt=t.s;const col=tt%16,row=tt>>4;x.drawImage(AT.small,col*16,row*16,16,16,0,0,16,16);}
  return c;}
 export function icon(id){if(icons[id])return icons[id];const S=32;const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.imageSmoothingEnabled=false;

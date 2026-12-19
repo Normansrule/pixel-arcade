@@ -13,6 +13,7 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | Game | Inspired by | Category | Since |
 |---|---|---|---|
 | [Summit Rush](https://normansrule.github.io/pixel-arcade/summit/) | SSX | Sports | v71 |
+| [Cubeholm](https://normansrule.github.io/pixel-arcade/voxel/) | Minecraft | Retro 3D | v46 |
 | [Press Again](https://normansrule.github.io/pixel-arcade/pressagain/) | Time-travel platformer | Action | v45 |
 | [Rivertown](https://normansrule.github.io/pixel-arcade/rivertown/) | City builder | Sim | v37 |
 | [Swell Guard](https://normansrule.github.io/pixel-arcade/surf/) | Tony Hawk's Pro Surfer | Sports | v33 |
@@ -50,7 +51,6 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Nightfall](https://normansrule.github.io/pixel-arcade/zombies/) | CoD Zombies | Action | v29 |
 | [Neon Bay](https://normansrule.github.io/pixel-arcade/city/) | GTA | Action | v29 |
 | [Abyss Diver](https://normansrule.github.io/pixel-arcade/abyss/) | Subnautica | Action | v29 |
-| [Voxel Frontier](https://normansrule.github.io/pixel-arcade/voxel/) | Minecraft | Retro 3D | v29 |
 | [Starship Suspects](https://normansrule.github.io/pixel-arcade/suspects/) | Among Us | Party | v29 |
 | [Platform Brawl](https://normansrule.github.io/pixel-arcade/brawl/) | Smash Bros | Versus | v29 |
 | [Frontline Ops](https://normansrule.github.io/pixel-arcade/frontline/) | Call of Duty | Action | v29 |
@@ -479,6 +479,7 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Critter Kart](https://normansrule.github.io/pixel-arcade/kart/) | full 3D | own clock | [kart/game.js](../kart/game.js) |
 | [Crossy 3D](https://normansrule.github.io/pixel-arcade/#crossy3d) | solo | 3 min | [games/finale.js](../games/finale.js) |
 | [Cube Field 3D](https://normansrule.github.io/pixel-arcade/#cubes) | solo | 3 min | [games/threed2.js](../games/threed2.js) |
+| [Cubeholm](https://normansrule.github.io/pixel-arcade/voxel/) | full 3D | own clock | [voxel/game.js](../voxel/game.js) |
 | [Deep Sub 3D](https://normansrule.github.io/pixel-arcade/#sub3d) | solo | 3 min | [games/threed5.js](../games/threed5.js) |
 | [Dirt Rally 3D](https://normansrule.github.io/pixel-arcade/#rally3d) | solo | 3 min | [games/threed5.js](../games/threed5.js) |
 | [Dungeon 3D](https://normansrule.github.io/pixel-arcade/#dungeon) | solo | 3 min | [games/threed.js](../games/threed.js) |
@@ -513,7 +514,6 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Trench Run 3D](https://normansrule.github.io/pixel-arcade/#trench) | solo | 3 min | [games/threed2.js](../games/threed2.js) |
 | [Tunnel Run 3D](https://normansrule.github.io/pixel-arcade/#tunnel) | solo | 3 min | [games/threed2.js](../games/threed2.js) |
 | [Turbo Road 3D](https://normansrule.github.io/pixel-arcade/#road) | solo | 3 min | [games/threed.js](../games/threed.js) |
-| [Voxel Frontier](https://normansrule.github.io/pixel-arcade/voxel/) | full 3D | own clock | [voxel/game.js](../voxel/game.js) |
 | [Water Slide 3D](https://normansrule.github.io/pixel-arcade/#waterslide3d) | solo | 3 min | [games/threed5.js](../games/threed5.js) |
 | [Wave Rider 3D](https://normansrule.github.io/pixel-arcade/#waverider) | solo | 3 min | [games/threed3.js](../games/threed3.js) |
 
