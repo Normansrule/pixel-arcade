@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {roundBox} from '../js/kit3d/rbox.js';
 import {COLS,ROWS} from './physics.js';
-import {makeRex,makeMammoth,makeCat,makeFlyer,beastGeo} from './beasts.js';
+import {makeRex,makeMammoth,makeCat,makeFlyer,makeCrab,beastGeo} from './beasts.js';
 
 const V=THREE.Vector3,C=THREE.Color,TAU=Math.PI*2;
 let seed=1;export const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};const rr=(a,b)=>a+rnd()*(b-a);
@@ -243,6 +243,14 @@ const ERA_BUILD={
   api.props.navy=navy;api.props.muzzles=[-6,-3,0,3,6].map(x=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffc060,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0}));s.position.set(x,1.4,2.3);s.scale.setScalar(4);navy.add(s);return s;});
   const gulls=[];for(let i=0;i<6;i++){const f=makeFlyer('gull');f.root.scale.setScalar(rr(1.6,2.4));f.root.position.set(rr(-10,30),rr(11,17),rr(-30,-8));f.v=rr(2,3.4);root.add(f.root);gulls.push(f);}
   api.tick.push((t,dt)=>{gulls.forEach((f,i)=>{f.root.position.x+=dt*f.v;f.root.position.y+=Math.sin(t*.8+i)*dt*.4;if(f.root.position.x>40)f.root.position.x=-20;f.root.rotation.z=Math.sin(t*.6+i)*.15;f.st.flap+=((Math.sin(t*.7+i*2)>.2?1:0)-f.st.flap)*Math.min(1,dt*3);f.update(dt);});});
+  // shore crabs scuttle sideways along the back of the open decks (Blender beast kit), stopping now and then to wave a claw
+  const crabs=[];for(const R of runs(rows,'#').filter(R=>R.w>=3&&R.r>0).sort((a,b)=>b.w-a.w).slice(0,4)){let lo=R.c+.35,hi=R.c+R.w-.35;
+   for(let c=R.c;c<R.c+R.w;c++)if(rows[R.r-1][c]==='#'){if(c-R.c<(lo+hi)/2-R.c)lo=Math.max(lo,c+1.35);else hi=Math.min(hi,c-.35);}if(hi-lo<1)continue;
+   const k=makeCrab(crabs.length%2?0xc8562e:0xa83a24);k.root.scale.setScalar(rr(1.2,1.55));k.root.rotation.y=-Math.PI/2;k.root.position.set(rr(lo,hi),cellY(R.r)+1,api.Z-api.D/2+.45);k.u={lo,hi,dir:Math.random()<.5?1:-1,pause:rr(0,2),sp:rr(.8,1.4)};root.add(k.root);crabs.push(k);}
+  api.props.crabs=crabs;
+  api.tick.push((t,dt)=>{for(const k of crabs){const u=k.u;if(u.pause>0){u.pause-=dt;k.st.walk+=(0-k.st.walk)*Math.min(1,dt*8);k.st.wave+=(1-k.st.wave)*Math.min(1,dt*3);if(u.pause<=0&&Math.random()<.5)u.dir*=-1;}
+    else{k.st.walk+=(1-k.st.walk)*Math.min(1,dt*8);k.st.wave*=Math.exp(-dt*4);k.root.position.x+=u.dir*u.sp*dt;if(k.root.position.x>u.hi||k.root.position.x<u.lo){k.root.position.x=Math.min(u.hi,Math.max(u.lo,k.root.position.x));u.dir*=-1;}if(Math.random()<dt*.35)u.pause=rr(.8,2.4);}
+    k.update(dt);}});
   // crew and barrels are made by the actors module
  },
  moon(root,rows,api,L){

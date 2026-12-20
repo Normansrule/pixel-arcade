@@ -94,3 +94,6 @@ body.playing .card,body.playing .back{display:none}body.over .card,body.paused .
 /* the peddler's wares reuse the crafting panel */
 #craft.trade .box{border-color:#d8b040;box-shadow:0 0 0 1px #d8b04055,0 30px 80px #000c}
 #craft.trade #crecl{color:#ffd34a}
+#craft.chest .box{border-color:#a8743a;box-shadow:0 0 0 1px #a8743a55,0 30px 80px #000c}
+#craft.chest #crecl{color:#e0a868}
+#craft.chest #crec .inv .it{cursor:pointer}#craft.chest #crec .inv .it:hover{outline:1px solid #e0a868}

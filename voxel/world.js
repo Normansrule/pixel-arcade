@@ -115,7 +115,7 @@ const FACES=[
 const AOL=[.46,.64,.82,1];
 const FT=FACES.map(F=>{const ax=F.d[0]!==0?[1,2]:F.d[1]!==0?[0,2]:[0,1];const o=v=>v[0]+v[2]*W+v[1]*W*W;
  return{dn:o(F.d),dy:F.d[1],sh:F.sh,k:F.k,nx:F.d[0],ny:F.d[1],nz:F.d[2],cs:F.c.map(q=>{const s1=[0,0,0],s2=[0,0,0];s1[ax[0]]=q[ax[0]]?1:-1;s2[ax[1]]=q[ax[1]]?1:-1;return{qx:q[0],qy:q[1],qz:q[2],u:q[3],v:q[4],o1:o(s1),y1:s1[1],o2:o(s2),y2:s2[1],o3:o(s1)+o(s2),y3:s1[1]+s2[1]};})};});
-const TUV=new Float32Array(64*4);for(let t=0;t<64;t++){const r=tileUV(t);TUV.set(r,t*4);}
+const TUV=new Float32Array(128*4);for(let t=0;t<128;t++){const r=tileUV(t);TUV.set(r,t*4);}
 class Buf{constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.l=[];this.s=[];this.i=[];}}
 export function meshChunk(c,mats,scene){buildVol(c);computeLight();
  const Op=new Buf(),Cu=new Buf(),Pl=new Buf(),Wt=new Buf();const bx=c.cx*CS-PAD,bz=c.cz*CS-PAD;const WW=W*W;

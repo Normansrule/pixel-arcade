@@ -233,7 +233,7 @@ function render(){if(post)post.render();else R.render(scene,cam);}
 /* ================= boot ================= */
 resize();title();requestAnimationFrame(frame);setTimeout(()=>$('loading').classList.add('gone'),300);
 // test hook
-window.PRESSAGAIN={G,get visit(){return visit;},ERAS,
+window.PRESSAGAIN={G,get visit(){return visit;},get world(){return world;},cam,ERAS,
  step(n=1){for(let i=0;i<n;i++)tick(DT);},render:()=>render(),
  go(i,side,site){G.mode='story';G.finished=false;G.clock=STORY_LIMIT;G.got=G.got||{};G.eraStats=G.eraStats||[];['menu','keys'].forEach(x=>show(x,false));arrive(i,site);if(side)visit.reset(side);play();},
  story:()=>{G.finished=false;newStory();},skipIntro:()=>endIntro(),

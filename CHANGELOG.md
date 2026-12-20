@@ -4,6 +4,13 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45` and `round46`)
 
+### Round 46, batch 2 (v147): Cubeholm farms, chests and fishing; a crab crew
+
+- Cubeholm farming: craft a wooden hoe, till grass into farmland, plant wheat seeds (from tall grass and ripe wheat) and watch the crop grow through four stages to gold in daylight; bone meal pushes it a stage. Ripe wheat gives wheat and more seeds; hay bales store nine wheat.
+- Cubeholm chests (eight planks) keep their contents in your save; click an item to take it, click your backpack to store it, and breaking a chest spills it. Fishing rod (three sticks and two silk): cast into water, wait for the bob to dip and reel in fish, sometimes leather, bones, gold, silk or a diamond. Bounce pads (four gloop balls and a plank) launch you up to five blocks and cancel fall damage; hold Shift to land softly.
+- Fix: the block texture atlas grew to 128 tiles; the mesher's texture lookup only held 64, so new blocks drew black.
+- Blender: a new shore crab (tools/blender/beastkit.py `crab`: carapace with stalked eyes, a hinged claw, eight jointed legs). Crabs scuttle sideways along the Press Again pirate decks with an alternating eight-leg gait and wave their claws when they stop.
+
 ### Round 46, batch 1 (v146): Cubeholm, landing sites, a section rail
 
 - Voxel Frontier is now **CUBEHOLM** (same address and saves). New creatures: cows, rabbits, wolves (tame one with a bone: it follows you, guards you and fights the night creatures; right click to make it sit), bats in the caves, fish in rivers and seas, and gloops that split in two when hit hard. A travelling peddler visits by day with six trades that change every day.

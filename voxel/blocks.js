@@ -6,7 +6,7 @@ export const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a
 export const hash=(x,y,z,s)=>{let h=(x*374761393+y*668265263+z*1440662683+s*1013904223)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
 
 /* ---------------- texture atlas ---------------- */
-// 16 columns x 4 rows of 16px tiles, each in a 32px cell with 8px wrap padding so mip levels don't bleed.
+// 16 columns x 8 rows of 16px tiles, each in a 32px cell with 8px wrap padding so mip levels don't bleed.
 const TN={};const PAINT=[];
 const tile=(name,fn,glow)=>{TN[name]=PAINT.length;PAINT.push({fn,glow});};
 const cl=v=>v<0?0:v>255?255:v|0;
@@ -96,11 +96,22 @@ tile('bone_side',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j([226,2
 tile('bone_top',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.hypot(x-7.5,y-7.5);p.set(x,y,p.j(d<3?[200,192,166]:d<5?[230,226,206]:[214,210,188],8));}});
 tile('bed_top',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=y<5?p.j([238,234,226],8):p.j([196,48,44],14);if(y>=5&&(x+y)%6===0)c=dk(c,.86);if(x===0||x===15)c=dk(c,.8);if(y===5)c=[160,36,34];if(y<5&&(x<2||x>13))c=[150,104,60];p.set(x,y,c);}});
 tile('bed_side',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c;if(y<4)c=p.j([238,234,226],8);else if(y<9)c=p.j([196,48,44],14);else c=p.j(dk([150,104,60],.9+(x%4===0?-.12:0)),12);if(y>=13&&(x<3||x>12))c=[96,64,36];else if(y>=13)c=null;p.set(x,y,c);}});
+tile('farmland',p=>{const n=vn(p.r,4);for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j(dk([92,62,40],.82+n(x,y)*.3),16);if(y%4===0)c=dk(c,.62);else if(y%4===1)c=dk(c,1.12);if(p.r()<.05)c=[70,46,30];p.set(x,y,c);}});
+const crop=st=>plants(p=>{const H=[4,8,12,15][st];const green=[[90,170,60],[110,178,58],[150,170,60],[208,176,72]][st];
+ for(const x0 of[1,5,9,13]){for(let k=0;k<2;k++){const x=x0+k;const h=H-(p.r()*2|0);for(let y=16-h;y<16;y++)p.set(x,y,p.j(dk(green,.85+((y+x)%3)*.08),12));}if(st===3){for(let y=16-H-1;y<16-H+4;y++)p.set(x0+(y%2),y,p.j([226,196,96],16));p.set(x0,16-H-2,[246,220,130]);}}});
+tile('crop0',crop(0));tile('crop1',crop(1));tile('crop2',crop(2));tile('crop3',crop(3));
+tile('chest_top',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const e=x===0||y===0||x===15||y===15;let c=e?[70,44,20]:p.j([160,110,52],14);if(!e&&(y%5===2))c=dk(c,.8);p.set(x,y,c);}});
+tile('chest_side',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const e=x===0||y===0||x===15||y===15||y===6;let c=e?[70,44,20]:p.j([152,104,48],14);if(!e&&x%5===2)c=dk(c,.86);p.set(x,y,c);}});
+tile('chest_front',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const e=x===0||y===0||x===15||y===15||y===6;let c=e?[70,44,20]:p.j([152,104,48],14);if(!e&&x%5===2)c=dk(c,.86);if(x>=6&&x<=9&&y>=5&&y<=9)c=y===7&&(x===7||x===8)?[40,40,44]:[210,210,216];p.set(x,y,c);}});
+tile('hay_top',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.hypot(x-7.5,y-7.5);let c=p.j(d%3<1.4?[196,160,60]:[222,190,84],14);if(x===0||y===0||x===15||y===15)c=[150,110,40];p.set(x,y,c);}});
+tile('hay_side',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j((x+(y>>2))%3?[222,188,80]:[196,156,56],16);if(y===3||y===12)c=[150,40,30];p.set(x,y,c);}});
+tile('bounce_top',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));let c=d>6.5?[40,110,34]:d>4.5?p.j([88,200,74],12):p.j([140,240,110],10);if(d<1.6)c=[220,255,200];p.set(x,y,c);}},.6);
+tile('bounce_side',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=y<5?p.j([88,200,74],12):p.j([110,92,70],12);if(y===4)c=[40,110,34];if(y>=5&&x%4===1)c=[150,150,156];p.set(x,y,c);}});
 tile('stone_bricks',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const row=y>>3,off=row?4:0;let c=p.j([128,128,132],10);if(y%8===7||(x+off)%8===7)c=[86,86,90];else if(y%8===0||(x+off)%8===0)c=dk(c,1.1);p.set(x,y,c);}});
 export const TILE=TN;
 
-export const AT=(()=>{const W=512,H=128;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const e=document.createElement('canvas');e.width=W;e.height=H;const ex=e.getContext('2d');ex.fillStyle='#000';ex.fillRect(0,0,W,H);
- const small=document.createElement('canvas');small.width=16*16;small.height=16*4;const sx=small.getContext('2d');
+export const AT=(()=>{const W=512,H=256;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const e=document.createElement('canvas');e.width=W;e.height=H;const ex=e.getContext('2d');ex.fillStyle='#000';ex.fillRect(0,0,W,H);
+ const small=document.createElement('canvas');small.width=16*16;small.height=16*8;const sx=small.getContext('2d');
  const R=mulberry(91);const id=x.createImageData(W,H),ed=ex.getImageData(0,0,W,H);
  PAINT.forEach((t,i)=>{const p=P(R);t.fn(p);const col=i%16,row=i>>4;
   for(let py=-8;py<24;py++)for(let qx=-8;qx<24;qx++){const v=p.px[((py+16)%16)*16+((qx+16)%16)];const X=col*32+8+qx,Y=row*32+8+py,o=(Y*W+X)*4;if(!v){id.data[o+3]=0;continue;}
@@ -109,7 +120,7 @@ export const AT=(()=>{const W=512,H=128;const c=document.createElement('canvas')
  x.putImageData(id,0,0);ex.putImageData(ed,0,0);
  const mk=cv=>{const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.colorSpace=THREE.SRGBColorSpace;return t;};
  return{map:mk(c),em:mk(e),canvas:c,small};})();
-export const tileUV=t=>{const col=t%16,row=t>>4;return[(col*32+8)/512,1-(row*32+24)/128,(col*32+24)/512,1-(row*32+8)/128];};
+export const tileUV=t=>{const col=t%16,row=t>>4;return[(col*32+8)/512,1-(row*32+24)/256,(col*32+24)/512,1-(row*32+8)/256];};
 
 /* ---------------- blocks ---------------- */
 // t/s/b = top/side/bottom tile; hard = seconds by hand; need = pickaxe tier; mat = sound family
@@ -163,8 +174,16 @@ export const B=[null,
  blk('BONE BLOCK','bone_top','bone_side',null,{hard:1.2,need:1,mat:'stone',rock:1}),   //45
  blk('STONE BRICKS','stone_bricks',null,null,{hard:1.6,need:1,mat:'stone',rock:1}),    //46
  blk('BED','bed_top','bed_side','planks',{hard:.4,mat:'cloth',bed:1}),                   //47
+ blk('FARMLAND','farmland','dirt','dirt',{hard:.5,mat:'dirt',drop:2}),                   //48
+ blk('YOUNG WHEAT','crop0',null,null,{hard:0,plant:1,mat:'grass',drop:157,crop:0}),      //49
+ blk('GROWING WHEAT','crop1',null,null,{hard:0,plant:1,mat:'grass',drop:157,crop:1}),    //50
+ blk('TALL WHEAT','crop2',null,null,{hard:0,plant:1,mat:'grass',drop:157,crop:2}),       //51
+ blk('RIPE WHEAT','crop3',null,null,{hard:0,plant:1,mat:'grass',drop:140,crop:3}),       //52
+ blk('CHEST','chest_top','chest_side',null,{hard:1,mat:'wood',chest:1,front:'chest_front'}), //53
+ blk('HAY BALE','hay_top','hay_side',null,{hard:.5,mat:'grass'}),                       //54
+ blk('BOUNCE PAD','bounce_top','bounce_side','planks',{hard:.6,mat:'cloth',bounce:1}),   //55
 ];
-B[35].f=T.furnace_front;
+B[35].f=T.furnace_front;B[53].f=T.chest_front;
 export const NB=B.length;
 // fast lookup tables
 export const OPQ=new Uint8Array(256),SOL=new Uint8Array(256),LIQ=new Uint8Array(256),EMIT=new Uint8Array(256),TRN=new Uint8Array(256),PLANT=new Uint8Array(256);
@@ -179,7 +198,7 @@ export const ITEMS={
  130:{n:'WOOD SWORD',sword:4,c:'#b48a52'},131:{n:'STONE SWORD',sword:5,c:'#8c8c92'},132:{n:'IRON SWORD',sword:6.5,c:'#e8e2dc'},133:{n:'DIAMOND SWORD',sword:8,c:'#5ee8e4'},
  150:{n:'IRON ARMOR',armor:.35,c:'#d8d4d0'},151:{n:'DIAMOND ARMOR',armor:.6,c:'#5ee8e4'},152:{n:'LEATHER TUNIC',armor:.2,c:'#9a643a'},
  140:{n:'WHEAT',use:1},141:{n:'RAW BEEF',food:3},142:{n:'STEAK',food:8},143:{n:'LEATHER'},144:{n:'RAW RABBIT',food:3},145:{n:'ROAST RABBIT',food:6},146:{n:'RAW FISH',food:2},147:{n:'COOKED FISH',food:6},
- 148:{n:'SHEARS',use:1,keep:1},149:{n:'BUCKET',use:1,keep:1},153:{n:'MILK BUCKET',food:6,back:149},154:{n:'BREAD',food:5},155:{n:'GLOOP BALL'},156:{n:'BONE MEAL',use:1}};
+ 148:{n:'SHEARS',use:1,keep:1},149:{n:'BUCKET',use:1,keep:1},153:{n:'MILK BUCKET',food:6,back:149},157:{n:'WHEAT SEEDS',use:1},158:{n:'FISHING ROD',use:1,keep:1},135:{n:'WOOD HOE',use:1,keep:1,c:'#b48a52'},154:{n:'BREAD',food:5},155:{n:'GLOOP BALL'},156:{n:'BONE MEAL',use:1}};
 export const nameOf=id=>id>=100?(ITEMS[id]?.n||'?'):(B[id]?.n||'?');
 export const isTool=id=>!!(ITEMS[id]&&(ITEMS[id].pick||ITEMS[id].sword||ITEMS[id].armor||ITEMS[id].keep));
 
@@ -195,11 +214,13 @@ export const RECIPES=[
  r(22,1,[[4,4],[101,2]],1),r(15,2,[[111,1],[9,1]],1),r(46,4,[[13,4]],1),r(43,1,[[113,4]]),r(45,1,[[112,3]]),
  r(154,1,[[140,3]],1,'Food from wild wheat'),r(142,1,[[141,1],['FUEL',1]],2),r(145,1,[[144,1],['FUEL',1]],2),r(147,1,[[146,1],['FUEL',1]],2),
  r(148,1,[[109,2]],1,'Right click a sheep for wool'),r(149,1,[[109,3]],1,'Right click a cow for milk'),r(152,1,[[143,5]],1,'Blocks 20% damage'),r(47,1,[[43,3],[8,3]],1,'Sleep through the night · sets your respawn'),
+r(135,1,[[8,2],[100,2]],1,'Right click grass to till farmland'),r(53,1,[[8,8]],1,'Stores your things'),r(54,1,[[140,9]],0),r(140,9,[[54,1]]),
+ r(158,1,[[100,3],[113,2]],1,'Right click water to fish'),r(55,1,[[155,4],[8,1]],1,'Jump on it'),
  r(156,3,[[112,1]],0,'Right click a sapling-free patch of grass to grow flowers'),
  r(44,1,[[102,2],[110,3],[9,4],[111,2]],1,'Place under open sky to win'),
 ];
 export const GROUP={LOG:LOGS,FUEL:[101,8]};
-export const CREATIVE=[1,2,3,13,8,6,9,14,46,15,21,22,4,27,23,25,30,7,43,33,32,45,42,35,34,17,18,41,44,37,38,36,47];
+export const CREATIVE=[1,2,3,13,8,6,9,14,46,15,21,22,4,27,23,25,30,7,43,33,32,45,42,35,34,17,18,41,44,37,38,36,47,48,53,54,55];
 
 /* ---------------- icons ---------------- */
 const icons={};
@@ -224,6 +245,9 @@ function sprite(id){const c=document.createElement('canvas');c.width=c.height=16
  else if(id===149||id===153){px(3,4,10,2,'#8a8a90');px(4,6,8,8,'#c8c8cc');px(4,6,2,8,'#e8e8ec');px(5,13,6,1,'#7a7a80');px(4,5,8,1,id===153?'#f8f8f2':'#4a4a50');}
  else if(id===154){px(2,7,12,6,'#c88a3a');px(3,6,10,2,'#d8a050');px(4,7,2,1,'#f0c878');px(8,7,2,1,'#f0c878');px(2,12,12,1,'#8a5a20');}
  else if(id===155){px(4,4,8,8,'#58c84a');px(3,6,10,4,'#58c84a');px(5,5,3,2,'#b8ff9a');px(4,11,8,1,'#2a6a24');}
+ else if(id===157){for(const[a,b]of[[4,5],[8,4],[11,7],[6,9],[9,11],[4,11],[12,11]]){px(a,b,2,2,'#c8a858');px(a,b,1,1,'#f0d890');}}
+ else if(id===158){for(let i=0;i<11;i++)px(2+i,13-i,2,2,i%2?'#8a6236':'#6a4a26');px(13,2,1,11,'#e8e8e8');px(12,12,3,2,'#c83a2a');px(12,13,3,1,'#fff');}
+ else if(id===135){for(let i=0;i<10;i++)px(2+i,13-i,2,2,i%2?'#8a6236':'#6a4a26');px(8,2,6,2,'#b48a52');px(8,4,2,2,'#b48a52');}
  else if(id===156){px(4,6,8,7,'#f2eee0');px(5,5,6,2,'#ffffff');px(6,8,1,1,'#c8c4b0');px(9,10,1,1,'#c8c4b0');px(4,12,8,1,'#c8c4b0');}
  else if(it?.pick){stick();px(2,2,11,2,it.c);px(1,3,3,3,it.c);px(11,3,3,3,it.c);px(13,5,2,3,it.c);px(1,5,2,3,it.c);px(3,2,8,1,'#fff6');}
  else if(it?.sword){for(let i=0;i<8;i++){px(5+i,9-i,2,2,it.c);}px(12,2,2,1,'#fff8');for(let i=0;i<6;i++)px(7+i,7-i,1,1,'#fff6');px(2,9,6,2,'#4a4a50');px(4,7,2,6,'#4a4a50');px(1,12,3,3,'#6a4a26');}

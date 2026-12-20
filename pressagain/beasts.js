@@ -97,3 +97,18 @@ export function makeFlyer(kind='ptero'){const P=kind==='ptero',root=new THREE.Gr
   update(dt){st.t+=dt;const f=st.flap,beat=Math.sin(st.t*(P?3.2:7));
    for(const{w,s}of wings)w.rotation.x=-s*(beat*.55*f+(1-f)*.08+.05);
    body.position.y=-beat*.06*f;body.rotation.z=Math.sin(st.t*.7)*.05;}};}
+
+/* ---------------- shore crab: about .5 wide, scuttles sideways with eight legs in an alternating gait and waves its claws ---------------- */
+export function makeCrab(shell=0xb8442a){const root=new THREE.Group(),rig=new THREE.Group();root.add(rig);
+ const mat=skinMat({rim:'.3,.12,.08',r:.5}),under=0xf0d0a0,dark=0x2a1a14;
+ const body=piv(rig,0,.16,0);body.add(part('crabShell',shell,under,mat,{mottle:.18}));
+ const eyeM=new THREE.MeshStandardMaterial({color:0x101010,roughness:.2});for(const s of[1,-1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),eyeM);e.position.set(.17,.115,s*.09);body.add(e);}
+ const legs=[];for(const s of[1,-1])for(let i=0;i<4;i++){const p=piv(body,-.11+i*.07,-.01,s*.19);const m=part('crabLeg',shell,dark,mat,{mottle:.1});m.scale.set(1.25,1.15,s>0?-1.35:1.35);p.add(m);p.rotation.y=(i-1.5)*.32*s;legs.push({p,s,i});}
+ const claws=[];for(const s of[1,-1]){const p=piv(body,.12,.0,s*.12);p.rotation.y=-s*.55;p.rotation.z=.25;const m=part('crabClaw',shell,dark,mat,{mottle:.12});p.add(m);
+  const f=piv(p,.29,.05,0);f.add(part('crabFinger',shell,dark,mat,{mottle:.1}));claws.push({p,f,s});}
+ const st={t:Math.random()*10,walk:0,wave:0};
+ return{root,body,legs,claws,mat,st,
+  update(dt){st.t+=dt;const w=st.walk,ph=st.t*14;
+   for(const{p,s,i}of legs){const a=ph+i*Math.PI*.5+(s>0?0:Math.PI);p.rotation.x=-s*(.02+Math.max(0,Math.sin(a))*.24*w);p.rotation.z=Math.cos(a)*.18*w;}
+   body.position.y=.16+Math.abs(Math.sin(ph))*.012*w;body.rotation.x=Math.sin(ph*.5)*.04*w;
+   for(const{p,f,s}of claws){const k=st.wave*Math.max(0,Math.sin(st.t*5+s));p.rotation.z=.25+k*.6;f.rotation.z=-.15-Math.abs(Math.sin(st.t*(9+s)))*.35*(.3+st.wave);}}};}
