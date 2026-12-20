@@ -2,7 +2,7 @@
 // Neutral spacing, projectile zoning, shield + punish, grab/throw choice, combo chasing, edge-guarding, recovery, DI, teching, hazard dodging.
 import {blankInput} from './sim.js';
 const sgn=v=>v<0?-1:v>0?1:0,rnd=()=>Math.random();
-export function level(L){const q=(Math.max(1,Math.min(9,L))-1)/8;return{q,react:Math.round(32-27*q),shield:.03+.6*q,aggr:.35+.6*q,acc:.35+.65*q,forget:.3*(1-q)*(1-q),edge:q>=.37,di:q>=.25,tech:.75*q,combo:q>=.3,spacing:q>=.5,hop:.25+.5*q};}
+export function level(L){const q=(Math.max(1,Math.min(9,L))-1)/8;return{q,react:Math.round(32-27*q),shield:.03+.6*q,aggr:.35+.6*q,acc:.35+.65*q,forget:.3*(1-q)*(1-q),edge:q>=.37,di:q>=.25,tech:.75*q,combo:q>=.3,spacing:q>=.5,hop:.25+.5*q,parry:q>=.6?.25+(q-.6)*1.4:0,proj:q>=.25?.2+.7*q:0,trap:q>=.5,focus:q>=.6?q:0,showboat:.012-.006*q};}
 
 export function think(f,w){const inp=blankInput();f.inp=inp;const m=f.ai||(f.ai={t:0,next:0,plan:null,tgt:null,tgtT:0,hold:0,def:null,ledgeT:0,charge:0,lastSeen:new Map(),pumN:0,hopAir:null});m.t++;const P=f.lvlP||(f.lvlP=level(f.lvl));
  const S=w.stage.solids[0],st=f.st;
@@ -18,8 +18,10 @@ export function think(f,w){const inp=blankInput();f.inp=inp;const m=f.ai||(f.ai=
  if(st==='ledge'){if(!m.ledgeT)m.ledgeT=10+(rnd()*40*(1-P.q)|0);if(f.t>=m.ledgeT){m.ledgeT=0;const r=rnd();inp.want=r<.4?'lclimb':r<.62?'ljump':r<.82?'lroll':'latk';}return inp;}
  m.ledgeT=0;
  if(st==='hold')return grabAI(f,w,inp,m,P,S);
+ // showboating: bail out of a taunt if someone gets close (the better the CPU, the sooner it notices)
+ if(st==='taunt'){if(P.q>.2&&nearest(f,w)<3+P.q*3)inp.shield=true;return inp;}
  // pick a target
- if(!m.tgt||m.t>m.tgtT||!alive(m.tgt)){let best=null,bd=1e9;for(const o of w.f){if(o===f||!alive(o))continue;const d=Math.hypot(o.x-f.x,o.y-f.y)-(o.human>=0?3:0)+(o.st==='revive'?20:0);if(d<bd){bd=d;best=o;}}m.tgt=best;m.tgtT=m.t+90+rnd()*90;}
+ if(!m.tgt||m.t>m.tgtT||!alive(m.tgt)){let best=null,bd=1e9;for(const o of w.f){if(o===f||!alive(o))continue;const d=Math.hypot(o.x-f.x,o.y-f.y)-(o.human>=0?3:0)+(o.st==='revive'?20:0)-Math.min(6,o.dmg*.045)*P.focus;if(d<bd){bd=d;best=o;}}m.tgt=best;m.tgtT=m.t+90+rnd()*90;}
  const T=m.tgt;
  // recovery has priority
  const off=f.x<S.x0-.1||f.x>S.x1+.1||(!f.ground&&f.y<S.y-.4&&(f.x<S.x0+1||f.x>S.x1-1));
@@ -35,20 +37,32 @@ export function think(f,w){const inp=blankInput();f.inp=inp;const m=f.ai||(f.ai=
   if(!f.ground){inp.x=m.drift||0;}return inp;}
  // keep shielding while a threat is live
  const thr=threat(T,f);
+ // PARRY (levels 6+): read the wind-up, then raise the shield on the last frames before the blow lands
+ if(thr&&P.parry&&f.ground&&ACT(f)){if(m.pId!==thr.id){m.pId=thr.id;m.pGo=rnd()<P.parry&&w.frame-f.pEnd>20;}
+  if(m.pGo){m.def=thr.id;if(thr.ft<=2){m.pGo=false;inp.want='shield';inp.shield=true;m.hold=5;}return inp;}}
+ // incoming projectiles: reflect, parry, shield or hop over them
+ if(P.proj&&(ACT(f)||st==='air')){const pr=projThreat(f,w);if(pr&&m.pdef!==pr.p.id){if(pr.t<=3||rnd()<.5){m.pdef=pr.p.id;if(rnd()<P.proj){const ds=f.mv.dspec&&f.mv.dspec.sp,r=rnd();
+    if(ds&&(ds.kind==='reflect'||ds.kind==='counter')&&r<.45&&pr.t<12){inp.want='dspec';inp.y=-1;return inp;}
+    if(f.ground&&ACT(f)){if(r<.75){inp.want='shield';inp.shield=true;m.hold=Math.min(14,pr.t+3);return inp;}inp.want='jump';return inp;}
+    if(!f.adUsed&&r<.5){inp.want='adodge';inp.y=.4;return inp;}}}}}
  if(st==='shield'||st==='sstun'){if(thr&&m.hold-->0){inp.shield=true;return inp;}
   if(adx<1.9&&Math.abs(dy)<1.2&&rnd()<.4+P.q*.6){inp.want=rnd()<.6?'grab':(rnd()<.5?'uspec':'usmash');inp.x=dir;inp.y=inp.want==='grab'?0:1;inp.shield=true;return inp;}
   return inp;}
  // react to incoming attacks
- if(thr&&m.def!==thr.id){m.def=thr.id;if(rnd()<P.shield){if(f.ground&&ACT(f)){const r=rnd();if(r<.65){inp.want='shield';inp.shield=true;m.hold=6+(rnd()*10|0);return inp;}if(r<.8){inp.want='dodge';return inp;}inp.want='roll';inp.x=-dir;return inp;}
+ if(thr&&m.def!==thr.id){m.def=thr.id;if(rnd()<P.shield&&!(thr.ft<=4&&rnd()>.2+P.q*.6)){if(f.ground&&ACT(f)){const r=rnd(),ds=f.mv.dspec&&f.mv.dspec.sp;if(ds&&ds.kind==='counter'&&thr.ft>=3&&rnd()<.3*P.q){inp.want='dspec';inp.y=-1;return inp;}if(r<.65){inp.want='shield';inp.shield=true;m.hold=6+(rnd()*10|0);return inp;}if(r<.8){inp.want='dodge';return inp;}inp.want='roll';inp.x=-dir;return inp;}
    if(!f.ground&&!f.adUsed&&rnd()<.5){inp.want='adodge';inp.x=-dir*.7;inp.y=.3;return inp;}}}
+ // a quiet moment (rivals far away or respawning): taunt for the power-up
+ if(f.ground&&ACT(f)&&!f.item&&f.power<=0&&m.t>(m.tauntCd||240)&&rnd()<P.showboat&&nearest(f,w)>12-P.q*2){m.tauntCd=m.t+700;inp.want='taunt';return inp;}
  // decision cadence (reaction delay)
  if(m.t<m.next&&m.plan){return follow(f,w,inp,m,P,S,T);}
  m.next=m.t+P.react+(rnd()*P.react*.5|0);m.plan=decide(f,w,m,P,S,T);return follow(f,w,inp,m,P,S,T);}
 
 const alive=o=>o&&o.st!=='dead'&&o.st!=='out';
 const ACT=f=>['idle','walk','run','crouch','land'].includes(f.st)&&(f.st!=='land'||f.t>=f.lag);
-function threat(T,f){if(T.st!=='atk'||!T.move)return null;const m=T.move;for(const h of m.h){if(T.mt>h.e||h.s-T.mt>9)continue;const cx=T.x+T.face*h.x,cy=T.y+h.y;const d=Math.hypot(cx-f.x,cy-(f.y+f.H*.5));if(d<h.r+f.W/2+1.1)return{id:T.id*1000+(T.mname.length*31)+(T.mt-T.t),h};}
+function threat(T,f){if(T.st!=='atk'||!T.move)return null;const m=T.move;for(const h of m.h){if(T.mt>h.e||h.s-T.mt>9)continue;const cx=T.x+T.face*h.x,cy=T.y+h.y;const d=Math.hypot(cx-f.x,cy-(f.y+f.H*.5));if(d<h.r+f.W/2+1.1)return{id:T.id*1000+(T.mname.length*31)+(T.mt-T.t),h,ft:h.s-T.mt};}
  return null;}
+function nearest(f,w){let b=99;for(const o of w.f){if(o===f||!alive(o)||o.st==='revive')continue;b=Math.min(b,Math.hypot(o.x-f.x,o.y-f.y));}return b;}
+function projThreat(f,w){let best=null;for(const p of w.proj){if(p.dead||p.owner===f||p.mine||p.pillar||!p.vx)continue;const dx=f.x-p.x;if(dx*p.vx<=0)continue;const t=Math.abs(dx)/Math.abs(p.vx);if(t>16)continue;const py=p.y+(p.vy||0)*t;if(py<f.y-.4-p.r||py>f.y+f.H+.4+p.r)continue;if(!best||t<best.t)best={p,t};}return best;}
 function hazardDodge(f,w,inp,P,S){const z=w.haz,H=w.stage.hazard;if(!H||!z||!(z.warn||z.on)||P.q<.2)return;if(rnd()>.3+P.q)return;
  if(H.kind==='geyser'&&Math.abs(f.x-z.x)<2.8&&f.ground){inp.x=f.x<z.x?-1:1;if(f.x-S.x0<2.5||S.x1-f.x<2.5)inp.x=-inp.x;if(Math.abs(f.x-z.x)<1.6&&z.warn&&w.haz.t>H.warn-25){inp.want='jump';}}
  if(H.kind==='laser'&&f.ground&&(z.warn&&z.t>H.warn-14||z.on)){if(z.y<S.y+1){inp.want='jump';}else if(z.y<S.y+2.5){inp.y=-1;inp.want=null;}}}
@@ -62,6 +76,10 @@ function decide(f,w,m,P,S,T){const dx=T.x-f.x,dy=T.y-f.y,adx=Math.abs(dx),dir=sg
  if(f.item)return{kind:'toss'};
  // a rival standing on a side platform (raft, ledge) is chased with a leap, not edge-guarded
  if(T.ground&&T.ground!==S&&T.ground!==f.ground&&(T.x<S.x0-.3||T.x>S.x1+.3)&&T.st!=='revive')return{kind:'leap'};
+ // a rival hanging on the ledge: wait just out of reach and punish the get-up
+ if(P.trap&&(T.st==='ledge'||T.st==='lget')&&T.ledge&&f.ground===S)return{kind:'trap'};
+ // deep in the red: give ground and make them come to you
+ if(P.spacing&&f.dmg>110&&adx<3.2&&f.ground&&rnd()<.3&&Math.min(f.x-S.x0,S.x1-f.x)>3)return{kind:'retreat'};
  const Toff=!T.ground&&(T.x<S.x0-.5||T.x>S.x1+.5||T.y<S.y-1);
  if(Toff&&P.edge&&T.st!=='revive')return{kind:'edge'};
  // projectile zoning at range
@@ -120,6 +138,9 @@ function follow(f,w,inp,m,P,S,T){const p=m.plan,dx=T.x-f.x,dy=T.y-f.y,adx=Math.a
   case 'leap':{const P2=T.ground;inp.x=adx>.5?dir:0;if(f.ground){if(f.ground===P2){m.plan=null;break;}const ex=dir<0?S.x0:S.x1;inp.x=dir;if(Math.abs(f.x-ex)<1.5&&act)inp.want='jump';}
    else{if(P2&&f.x>P2.x0+.3&&f.x<P2.x1-.3)inp.x=0;if(f.vy<0&&f.jumpsLeft>0&&f.y<(P2?P2.y:T.y)+.4&&act)inp.want='jump';}
    if(!P2||P2===S||f.st==='helpless')m.plan=null;break;}
+  case 'trap':{if(!(T.st==='ledge'||T.st==='lget')||!T.ledge){m.plan=null;break;}const side=T.ledge.side,ex=T.ledge.ex,tx=ex-side*2.3;
+   if(Math.abs(f.x-tx)>.45)inp.x=sgn(tx-f.x)*.8;else if(f.face!==side)inp.x=side*.25;
+   if(T.st==='lget'&&act){if(T.sub==='atk'){if(T.t>=6){inp.want='shield';inp.shield=true;m.hold=8;m.plan=null;}}else if(T.t>=6&&Math.abs(f.x-tx)<1.2){inp.want=T.sub==='roll'?'dsmash':'fsmash';inp.x=side;m.charge=T.sub==='roll'?0:6;m.plan=null;}}break;}
   case 'retreat':inp.x=-dir;if(f.x<S.x0+2||f.x>S.x1-2){m.plan=null;}break;
   case 'climb':{if(f.ground&&act&&adx<3.5)inp.want='jump';else if(f.ground)inp.x=sgn(dx);else{inp.x=sgn(dx)*(adx>.6?1:0);if(f.vy<.05&&f.y<T.y-.3&&f.jumpsLeft>0&&act)inp.want='jump';}if(!f.ground&&f.y>T.y+.2||m.t-(m.climbT||0)>150){m.plan=null;}break;}
   case 'approach':default:{const goal=stay(T.x-dir*1.4);const gd=Math.abs(goal-f.x);if(gd>(m.near?1.1:.5)){inp.x=sgn(goal-f.x);m.near=false;}else{inp.x=0;m.near=true;}if(f.ground&&T.y<f.y-1.5&&f.ground.soft&&Math.abs(dx)<5){inp.y=f.py<-.5?0:-1;inp.x=0;}

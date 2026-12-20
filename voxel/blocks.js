@@ -108,6 +108,31 @@ tile('hay_side',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j((x+(y>>
 tile('bounce_top',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));let c=d>6.5?[40,110,34]:d>4.5?p.j([88,200,74],12):p.j([140,240,110],10);if(d<1.6)c=[220,255,200];p.set(x,y,c);}},.6);
 tile('bounce_side',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=y<5?p.j([88,200,74],12):p.j([110,92,70],12);if(y===4)c=[40,110,34];if(y>=5&&x%4===1)c=[150,150,156];p.set(x,y,c);}});
 tile('stone_bricks',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const row=y>>3,off=row?4:0;let c=p.j([128,128,132],10);if(y%8===7||(x+off)%8===7)c=[86,86,90];else if(y%8===0||(x+off)%8===0)c=dk(c,1.1);p.set(x,y,c);}});
+// --- batch 3: doors, ladders, fire, bells, spawners, carrots, pumpkins, berry bushes, saplings, hives, dyed wool
+const door=up=>p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j([150,104,56],10);if(x===0||x===15||(up?y===0:y===15))c=[84,56,28];else if(x===7||x===8)c=dk(c,.82);else if((y%8)===(up?7:0))c=[104,70,36];p.set(x,y,c);}
+ if(up){for(let y=3;y<8;y++)for(let x=3;x<13;x++)if(x!==7&&x!==8)p.set(x,y,(x+y)%5===0?[200,226,240]:[120,160,190]);for(let x=2;x<14;x++){p.set(x,2,[84,56,28]);p.set(x,8,[84,56,28]);}}else{p.set(12,2,[226,196,90]);p.set(13,2,[196,160,60]);p.set(12,3,[160,124,40]);}};
+tile('door_low',door(0));tile('door_up',door(1));
+tile('ladder',plants(p=>{for(let y=0;y<16;y++){p.set(2,y,[150,108,58]);p.set(3,y,[118,82,42]);p.set(12,y,[150,108,58]);p.set(13,y,[118,82,42]);}for(const y of[2,6,10,14])for(let x=2;x<14;x++){p.set(x,y,[166,122,68]);p.set(x,y+1,[104,72,36]);}}));
+tile('fire',plants(p=>{for(let x=1;x<15;x++){const h=5+((Math.sin(x*1.9)+1)*4|0)+(p.r()*4|0);for(let y=15;y>15-h;y--){const k=(15-y)/h;p.set(x,y,k<.3?[255,244,170]:k<.62?[255,186,60]:[240,96,26]);}}}),true);
+tile('bell',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j([226,178,56],14);if(x<3)c=dk(c,1.22);else if(x>12)c=dk(c,.72);if(y%6===5)c=dk(c,.8);p.set(x,y,c);}});
+tile('spawner',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const bar=x%5===0||y%5===0;const d=Math.hypot(x-7.5,y-7.5);p.set(x,y,bar?p.j([44,52,66],12):d<3.2?[255,90,60]:d<4.6?[150,30,30]:null);}},.9);
+const carrot=st=>plants(p=>{const H=[3,6,9,11][st];for(const x0 of[2,6,10,13]){const h=H-(p.r()*2|0);for(let y=16-h;y<16;y++){p.set(x0,y,p.j([70,150,50],16));if(y%2&&h>4)p.set(x0+(y%4===1?1:-1),y-1,p.j([96,176,60],14));}if(st===3){p.set(x0,15,[240,130,30]);p.set(x0,14,[250,150,40]);p.set(x0+1,15,[214,104,20]);}}});
+tile('carrot0',carrot(0));tile('carrot1',carrot(1));tile('carrot2',carrot(2));tile('carrot3',carrot(3));
+const pumpk=(face,glow)=>p=>{const base=glow?[196,110,24]:[226,128,30];for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j(dk(base,x%4===0?.78:x%4===1?1.06:.96),10);if(y===0||y===15)c=dk(c,.82);p.set(x,y,c);}
+ if(face){const f=glow?[255,224,96]:[70,36,10];for(const[x,y]of[[3,5],[4,5],[4,4],[11,5],[12,5],[11,4],[7,8],[8,8],[3,10],[4,11],[5,11],[6,10],[7,11],[8,11],[9,10],[10,11],[11,11],[12,10],[5,12],[10,12],[4,6],[11,6]])p.set(x,y,f);}};
+tile('pumpkin_side',pumpk(0));tile('pumpkin_top',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.hypot(x-7.5,y-7.5);let c=p.j(dk([226,128,30],.9+((Math.atan2(y-7.5,x-7.5)*2.6|0)%2?.1:0)),10);if(d<2)c=[80,120,40];p.set(x,y,c);}});
+tile('pumpkin_face',pumpk(1));tile('jack_face',pumpk(1,1),true);
+const bush=ripe=>plants(p=>{for(let y=3;y<16;y++)for(let x=1;x<15;x++){const d=Math.hypot((x-7.5)/7,(y-10)/6.5);if(d>1||p.r()<.14)continue;let c=p.j(dk([52,112,44],.8+p.r()*.4),16);p.set(x,y,c);}if(ripe)for(let k=0;k<9;k++){const x=2+p.r()*12|0,y=5+p.r()*9|0;p.set(x,y,[214,40,70]);p.set(x+1,y,[160,22,50]);}});
+tile('bush',bush(0));tile('bush_ripe',bush(1));
+tile('sapling',plants(p=>{for(let y=9;y<16;y++)p.set(7,y,[110,80,44]);p.set(8,13,[110,80,44]);for(const[x,y]of[[7,5],[6,6],[7,6],[8,6],[5,7],[6,7],[7,7],[8,7],[9,7],[6,8],[7,8],[8,8],[9,9],[10,8],[4,9],[5,8]])p.set(x,y,p.j([70,150,50],26));}));
+const hive=(front,full)=>p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j(dk([214,170,84],y%4===3?.7:y%4===0?1.08:.96),10);p.set(x,y,c);}if(front){for(let y=9;y<13;y++)for(let x=5;x<11;x++)p.set(x,y,[50,32,14]);if(full)for(const[x,y]of[[3,3],[11,4],[4,13],[12,13],[7,2],[8,6],[2,8],[13,8]]){p.set(x,y,[255,196,40]);p.set(x,y+1,[236,150,20]);}}};
+tile('hive_side',hive(0));tile('hive_front',hive(1,1));tile('hive_empty',hive(1,0));
+tile('hive_top',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5));p.set(x,y,p.j(d>6.5?[150,112,48]:[206,162,78],10));}});
+tile('blue_flower',plants(p=>{for(let y=7;y<16;y++)p.set(7,y,[60,120,40]);p.set(8,11,[70,140,46]);p.set(6,13,[70,140,46]);for(const[x,y]of[[7,3],[6,4],[7,4],[8,4],[6,5],[8,5],[9,6],[9,7],[10,7],[5,7],[5,8]])p.set(x,y,(x+y)%3?[90,120,240]:[150,176,255]);}));
+const woolc=col=>p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){let c=p.j(col,12);if((x+y*2)%7===0)c=dk(c,.86);p.set(x,y,c);}};
+tile('wool_red',woolc([196,52,48]));tile('wool_yellow',woolc([236,196,60]));tile('wool_blue',woolc([64,96,210]));
+tile('mossy_bricks',p=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const row=y>>3,off=row?4:0;let c=p.j([122,124,126],12);if(y%8===7||(x+off)%8===7)c=[80,84,84];else if(p.r()<.3&&(x*3+y)%7<4)c=p.j([84,124,58],22);p.set(x,y,c);}for(let i=0;i<6;i++){p.set(3+i,4+(i>>1),[70,72,74]);}});
+if(PAINT.length>128)throw new Error('atlas full');
 export const TILE=TN;
 
 export const AT=(()=>{const W=512,H=256;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const e=document.createElement('canvas');e.width=W;e.height=H;const ex=e.getContext('2d');ex.fillStyle='#000';ex.fillRect(0,0,W,H);
@@ -182,12 +207,39 @@ export const B=[null,
  blk('CHEST','chest_top','chest_side',null,{hard:1,mat:'wood',chest:1,front:'chest_front'}), //53
  blk('HAY BALE','hay_top','hay_side',null,{hard:.5,mat:'grass'}),                       //54
  blk('BOUNCE PAD','bounce_top','bounce_side','planks',{hard:.6,mat:'cloth',bounce:1}),   //55
+ blk('DOOR','door_low',null,null,{hard:.8,mat:'wood',trans:1,model:'door',door:1}),      //56 closed
+ blk('OPEN DOOR','door_low',null,null,{hard:.8,mat:'wood',trans:1,model:'door',door:2,pass:1,drop:56}), //57
+ blk('LADDER','ladder',null,null,{hard:.3,mat:'wood',trans:1,model:'ladder',pass:1,ladder:1}), //58
+ blk('FENCE','planks',null,null,{hard:.8,mat:'wood',trans:1,model:'fence',fence:1}),     //59
+ blk('GATE','planks',null,null,{hard:.8,mat:'wood',trans:1,model:'gate',gate:1,fence:1}), //60 closed
+ blk('OPEN GATE','planks',null,null,{hard:.8,mat:'wood',trans:1,model:'gate',gate:2,pass:1,drop:60}), //61
+ blk('CAMPFIRE','oak_side',null,null,{hard:.6,mat:'wood',trans:1,model:'campfire',glow:13,fire:1}), //62
+ blk('BELL','bell',null,null,{hard:1,mat:'glass',trans:1,model:'bell',bell:1}),         //63
+ blk('SPAWNER','spawner',null,null,{hard:3,need:2,mat:'stone',trans:1,glow:6,drop:0,spawner:1,rock:1}), //64
+ blk('CARROT SPROUTS','carrot0',null,null,{hard:0,plant:1,mat:'grass',drop:161,crop:0}), //65
+ blk('YOUNG CARROTS','carrot1',null,null,{hard:0,plant:1,mat:'grass',drop:161,crop:1}),  //66
+ blk('LEAFY CARROTS','carrot2',null,null,{hard:0,plant:1,mat:'grass',drop:161,crop:2}),  //67
+ blk('RIPE CARROTS','carrot3',null,null,{hard:0,plant:1,mat:'grass',drop:161,crop:3}),   //68
+ blk('PUMPKIN','pumpkin_top','pumpkin_side',null,{hard:.6,mat:'wood',front:1}),         //69
+ blk('JACK LANTERN','pumpkin_top','pumpkin_side',null,{hard:.6,mat:'wood',glow:14,front:1}), //70
+ blk('BERRY BUSH','bush',null,null,{hard:.1,plant:1,mat:'leaf',bush:1}),                //71
+ blk('RIPE BERRY BUSH','bush_ripe',null,null,{hard:.1,plant:1,mat:'leaf',bush:2,drop:71}), //72
+ blk('SAPLING','sapling',null,null,{hard:0,plant:1,mat:'grass',sapling:1}),             //73
+ blk('BEEHIVE','hive_top','hive_side',null,{hard:.8,mat:'wood',hive:2,drop:75}),        //74 full
+ blk('EMPTY BEEHIVE','hive_top','hive_side',null,{hard:.8,mat:'wood',hive:1}),          //75
+ blk('BLUEBELL','blue_flower',null,null,{hard:0,plant:1,mat:'grass'}),                  //76
+ blk('RED WOOL','wool_red',null,null,{hard:.4,mat:'cloth'}),                            //77
+ blk('YELLOW WOOL','wool_yellow',null,null,{hard:.4,mat:'cloth'}),                      //78
+ blk('BLUE WOOL','wool_blue',null,null,{hard:.4,mat:'cloth'}),                          //79
+ blk('MOSSY BRICKS','mossy_bricks',null,null,{hard:1.6,need:1,mat:'stone',rock:1}),    //80
 ];
-B[35].f=T.furnace_front;B[53].f=T.chest_front;
+B[35].f=T.furnace_front;B[53].f=T.chest_front;B[69].f=T.pumpkin_face;B[70].f=T.jack_face;B[74].f=T.hive_front;B[75].f=T.hive_empty;
 export const NB=B.length;
 // fast lookup tables
-export const OPQ=new Uint8Array(256),SOL=new Uint8Array(256),LIQ=new Uint8Array(256),EMIT=new Uint8Array(256),TRN=new Uint8Array(256),PLANT=new Uint8Array(256);
-for(let i=1;i<NB;i++){const b=B[i];LIQ[i]=b.liquid?1:0;PLANT[i]=b.plant||b.torch?1:0;TRN[i]=b.trans?1:0;OPQ[i]=!b.liquid&&!b.trans&&!PLANT[i]?1:0;SOL[i]=!b.liquid&&!PLANT[i]?1:0;EMIT[i]=b.glow||0;}
+export const OPQ=new Uint8Array(256),SOL=new Uint8Array(256),LIQ=new Uint8Array(256),EMIT=new Uint8Array(256),TRN=new Uint8Array(256),PLANT=new Uint8Array(256),MODEL=new Uint8Array(256);
+for(let i=1;i<NB;i++){const b=B[i];LIQ[i]=b.liquid?1:0;PLANT[i]=b.plant||b.torch?1:0;TRN[i]=b.trans?1:0;MODEL[i]=b.model?1:0;OPQ[i]=!b.liquid&&!b.trans&&!PLANT[i]?1:0;SOL[i]=!b.liquid&&!PLANT[i]&&!b.pass?1:0;EMIT[i]=b.glow||0;}
+// things drawn as a flat sprite when held, dropped or shown in a slot
+export const flat=id=>id>=100||!!PLANT[id]||!!B[id]?.model;
 export const LOGS=[6,23,25,30];
 
 /* ---------------- items ---------------- */
@@ -198,7 +250,9 @@ export const ITEMS={
  130:{n:'WOOD SWORD',sword:4,c:'#b48a52'},131:{n:'STONE SWORD',sword:5,c:'#8c8c92'},132:{n:'IRON SWORD',sword:6.5,c:'#e8e2dc'},133:{n:'DIAMOND SWORD',sword:8,c:'#5ee8e4'},
  150:{n:'IRON ARMOR',armor:.35,c:'#d8d4d0'},151:{n:'DIAMOND ARMOR',armor:.6,c:'#5ee8e4'},152:{n:'LEATHER TUNIC',armor:.2,c:'#9a643a'},
  140:{n:'WHEAT',use:1},141:{n:'RAW BEEF',food:3},142:{n:'STEAK',food:8},143:{n:'LEATHER'},144:{n:'RAW RABBIT',food:3},145:{n:'ROAST RABBIT',food:6},146:{n:'RAW FISH',food:2},147:{n:'COOKED FISH',food:6},
- 148:{n:'SHEARS',use:1,keep:1},149:{n:'BUCKET',use:1,keep:1},153:{n:'MILK BUCKET',food:6,back:149},157:{n:'WHEAT SEEDS',use:1},158:{n:'FISHING ROD',use:1,keep:1},135:{n:'WOOD HOE',use:1,keep:1,c:'#b48a52'},154:{n:'BREAD',food:5},155:{n:'GLOOP BALL'},156:{n:'BONE MEAL',use:1}};
+ 148:{n:'SHEARS',use:1,keep:1},149:{n:'BUCKET',use:1,keep:1},153:{n:'MILK BUCKET',food:6,back:149},157:{n:'WHEAT SEEDS',use:1},158:{n:'FISHING ROD',use:1,keep:1},135:{n:'WOOD HOE',use:1,keep:1,c:'#b48a52'},154:{n:'BREAD',food:5},155:{n:'GLOOP BALL'},156:{n:'BONE MEAL',use:1},
+ 160:{n:'COIN'},161:{n:'CARROT',food:3,use:1},162:{n:'BERRIES',food:2},163:{n:'HONEYCOMB',food:5},164:{n:'EGG'},165:{n:'FRIED EGG',food:5},166:{n:'PUMPKIN PIE',food:10},167:{n:'RAW VENISON',food:3},168:{n:'ROAST VENISON',food:8},
+ 169:{n:'SADDLE',use:1},170:{n:'BOAT',use:1},171:{n:'SUMMONING IDOL',use:1},172:{n:'DREAD CROWN',armor:.7,c:'#8a5ad0'},173:{n:'WARDEN HEART'}};
 export const nameOf=id=>id>=100?(ITEMS[id]?.n||'?'):(B[id]?.n||'?');
 export const isTool=id=>!!(ITEMS[id]&&(ITEMS[id].pick||ITEMS[id].sword||ITEMS[id].armor||ITEMS[id].keep));
 
@@ -217,10 +271,16 @@ export const RECIPES=[
 r(135,1,[[8,2],[100,2]],1,'Right click grass to till farmland'),r(53,1,[[8,8]],1,'Stores your things'),r(54,1,[[140,9]],0),r(140,9,[[54,1]]),
  r(158,1,[[100,3],[113,2]],1,'Right click water to fish'),r(55,1,[[155,4],[8,1]],1,'Jump on it'),
  r(156,3,[[112,1]],0,'Right click a sapling-free patch of grass to grow flowers'),
+ r(56,1,[[8,4]],1,'Right click to open and close'),r(58,4,[[100,6]],1,'Climb with W, slide down by letting go'),r(59,4,[[8,2],[100,2]],1,'Too tall to jump: pens animals in'),r(60,1,[[8,2],[100,4]],1,'A fence you can open'),
+ r(62,1,[['LOG',2],[100,3],[101,1]],0,'Right click with raw food to cook · light and warmth'),r(170,1,[[8,5]],1,'Right click water to launch, right click the boat to board'),r(169,1,[[143,4],[109,1]],1,'Right click a tamed horse'),
+ r(70,1,[[69,1],[21,1]],0,'A lantern that never burns out'),r(166,1,[[69,1],[140,2],[164,1]],1,'A feast'),r(165,1,[[164,1],['FUEL',1]],2),r(168,1,[[167,1],['FUEL',1]],2),
+ r(77,1,[[43,1],[37,1]],0,'Wool dyed with a red flower'),r(78,1,[[43,1],[38,1]],0,'Wool dyed with a yellow flower'),r(79,1,[[43,1],[76,1]],0,'Wool dyed with a bluebell'),
+ r(80,2,[[46,2],[36,1]],0),r(63,1,[[110,3],[100,1]],1,'Hang it and ring it: villagers come running'),
+ r(171,1,[[112,6],[111,2],[110,2]],1,'Use it at night to call the DREAD WARDEN'),
  r(44,1,[[102,2],[110,3],[9,4],[111,2]],1,'Place under open sky to win'),
 ];
 export const GROUP={LOG:LOGS,FUEL:[101,8]};
-export const CREATIVE=[1,2,3,13,8,6,9,14,46,15,21,22,4,27,23,25,30,7,43,33,32,45,42,35,34,17,18,41,44,37,38,36,47,48,53,54,55];
+export const CREATIVE=[1,2,3,13,8,6,9,14,46,15,21,22,4,27,23,25,30,7,43,33,32,45,42,35,34,17,18,41,44,37,38,76,36,47,48,53,54,55,56,58,59,60,62,63,69,70,71,73,74,77,78,79,80,64];
 
 /* ---------------- icons ---------------- */
 const icons={};
@@ -249,13 +309,28 @@ function sprite(id){const c=document.createElement('canvas');c.width=c.height=16
  else if(id===158){for(let i=0;i<11;i++)px(2+i,13-i,2,2,i%2?'#8a6236':'#6a4a26');px(13,2,1,11,'#e8e8e8');px(12,12,3,2,'#c83a2a');px(12,13,3,1,'#fff');}
  else if(id===135){for(let i=0;i<10;i++)px(2+i,13-i,2,2,i%2?'#8a6236':'#6a4a26');px(8,2,6,2,'#b48a52');px(8,4,2,2,'#b48a52');}
  else if(id===156){px(4,6,8,7,'#f2eee0');px(5,5,6,2,'#ffffff');px(6,8,1,1,'#c8c4b0');px(9,10,1,1,'#c8c4b0');px(4,12,8,1,'#c8c4b0');}
+ else if(id===160){px(4,3,8,10,'#f2c53a');px(3,5,10,6,'#f2c53a');px(5,4,5,2,'#fff2a0');px(6,6,4,4,'#c8901a');px(7,7,2,2,'#f2c53a');px(4,12,8,1,'#a8701a');}
+ else if(id===161){for(let i=0;i<8;i++)px(3+i,12-i,3,2,i%3?'#f28a22':'#d86a12');px(10,2,2,3,'#4caa3c');px(12,3,2,2,'#5cc04a');px(9,4,2,1,'#3a8a2c');}
+ else if(id===162){px(4,7,4,4,'#d62846');px(8,8,4,4,'#b8203a');px(6,4,4,4,'#e8405a');px(5,8,1,1,'#ff9ab0');px(7,5,1,1,'#ff9ab0');px(8,2,1,3,'#3a8a2c');px(9,2,3,1,'#4caa3c');}
+ else if(id===163){px(3,4,10,9,'#f2b020');for(let j=0;j<3;j++)for(let i=0;i<3;i++)px(4+i*3+(j%2),5+j*3,2,2,'#c87a10');px(3,4,10,1,'#ffe080');px(11,11,3,3,'#ffd040');}
+ else if(id===164||id===165){if(id===164){px(5,3,6,10,'#f2ead8');px(4,6,8,6,'#f2ead8');px(6,4,2,3,'#fff');px(5,12,6,1,'#c8bca0');}else{px(2,5,12,8,'#f8f8f2');px(4,4,8,10,'#f8f8f2');px(6,7,4,4,'#f2b020');px(7,8,1,1,'#ffe080');}}
+ else if(id===166){px(2,8,12,5,'#c88a3a');px(3,6,10,3,'#e87a22');px(4,6,4,1,'#ffb060');px(2,12,12,1,'#8a5a20');px(7,4,2,2,'#f8f8f2');}
+ else if(id===167||id===168){const m=id===167?'#a83a3a':'#6a3420';px(3,5,10,7,m);px(4,6,5,3,'#fff2');px(11,8,3,2,'#f2e8d8');px(3,11,9,1,'#0003');px(6,8,3,1,id===167?'#e8b0a0':'#3a1408');}
+ else if(id===169){px(3,5,10,5,'#9a5a2a');px(2,7,12,3,'#7a421c');px(4,4,6,2,'#b8743a');px(4,10,2,4,'#5a3014');px(3,13,4,2,'#c8c8cc');px(11,6,2,2,'#d8b040');}
+ else if(id===170){px(1,7,14,4,'#9a6a36');px(2,11,12,2,'#7a4e24');px(1,6,2,1,'#b48a52');px(13,6,2,1,'#b48a52');px(3,8,10,2,'#5a3a1c');px(4,13,8,1,'#5a3a1c');}
+ else if(id===171){px(5,2,6,5,'#d8d4c4');px(6,4,1,2,'#7a2ad0');px(9,4,1,2,'#7a2ad0');px(4,1,2,2,'#e8e4d0');px(10,1,2,2,'#e8e4d0');px(6,7,4,6,'#8a8478');px(4,8,8,2,'#a8a294');px(5,13,6,2,'#5a564e');px(7,9,2,2,'#d090ff');}
+ else if(id===172){px(2,6,12,6,'#6a3ab0');px(2,3,2,4,'#8a5ad0');px(7,2,2,5,'#8a5ad0');px(12,3,2,4,'#8a5ad0');px(3,7,10,1,'#b890f0');px(7,8,2,2,'#5ee8e4');px(4,9,1,1,'#f2c53a');px(11,9,1,1,'#f2c53a');px(2,11,12,1,'#3a1a70');}
+ else if(id===173){px(4,4,4,4,'#b83ad0');px(8,4,4,4,'#b83ad0');px(3,6,10,4,'#9a2ab8');px(5,10,6,2,'#7a1a98');px(7,12,2,2,'#5a0a78');px(5,5,2,2,'#f0b0ff');}
+ else if(id===59||id===60||id===61){px(3,2,2,13,'#8a6236');px(11,2,2,13,'#8a6236');px(1,5,14,2,'#b48a52');px(1,10,14,2,'#a47a46');if(id!==59){px(6,4,4,9,'#c89a5a');px(7,7,2,2,'#4a4a50');}}
+ else if(id===62){px(2,12,12,2,'#6a4a26');px(4,10,8,2,'#8a6236');px(6,4,4,6,'#ff9a2a');px(5,7,6,3,'#ff7a1a');px(7,6,2,4,'#ffe080');px(7,2,2,2,'#ffb040');}
+ else if(id===63){px(7,1,2,2,'#8a6a2a');px(5,3,6,7,'#f2c53a');px(4,8,8,3,'#e2b53a');px(3,11,10,2,'#c8901a');px(6,4,2,5,'#fff2a0');px(7,13,2,2,'#8a6a2a');}
  else if(it?.pick){stick();px(2,2,11,2,it.c);px(1,3,3,3,it.c);px(11,3,3,3,it.c);px(13,5,2,3,it.c);px(1,5,2,3,it.c);px(3,2,8,1,'#fff6');}
  else if(it?.sword){for(let i=0;i<8;i++){px(5+i,9-i,2,2,it.c);}px(12,2,2,1,'#fff8');for(let i=0;i<6;i++)px(7+i,7-i,1,1,'#fff6');px(2,9,6,2,'#4a4a50');px(4,7,2,6,'#4a4a50');px(1,12,3,3,'#6a4a26');}
  else if(it?.armor){if(id===152){px(2,2,4,3,'#7a4a28');px(10,2,4,3,'#7a4a28');}px(2,2,4,3,it.c);px(10,2,4,3,it.c);px(3,4,10,10,it.c);px(6,2,4,2,'#0000');px(6,4,4,1,'#0004');px(4,5,2,7,'#fff5');px(3,13,10,1,'#0003');}
  else if(id<100){const t=B[id];const tt=t.s;const col=tt%16,row=tt>>4;x.drawImage(AT.small,col*16,row*16,16,16,0,0,16,16);}
  return c;}
 export function icon(id){if(icons[id])return icons[id];const S=32;const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
- const b=B[id];if(id<100&&b&&!b.plant&&!b.torch&&id!==5&&id!==20){const face=(tt,a,bb,cc,d,e,f,shade)=>{const col=tt%16,row=tt>>4;x.setTransform(a,bb,cc,d,e,f);x.drawImage(AT.small,col*16,row*16,16,16,0,0,16,16);if(shade){x.fillStyle=`rgba(0,0,0,${shade})`;x.fillRect(0,0,16,16);}};
+ const b=B[id];if(id<100&&b&&!b.plant&&!b.torch&&!b.model&&id!==5&&id!==20){const face=(tt,a,bb,cc,d,e,f,shade)=>{const col=tt%16,row=tt>>4;x.setTransform(a,bb,cc,d,e,f);x.drawImage(AT.small,col*16,row*16,16,16,0,0,16,16);if(shade){x.fillStyle=`rgba(0,0,0,${shade})`;x.fillRect(0,0,16,16);}};
   face(b.t,14/16,-7/16,14/16,7/16,2,9,0);face(b.s,14/16,7/16,0,16/16,2,9,.22);face(b.f??b.s,14/16,-7/16,0,16/16,16,16,.4);x.setTransform(1,0,0,1,0,0);}
  else{x.drawImage(sprite(id),0,0,16,16,0,0,S,S);}
  icons[id]=c;return c;}

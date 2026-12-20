@@ -27,7 +27,7 @@ export class AI{
   if(type==='vert'&&this.vertDone&&sk.mode==='ground'&&sk.n.y>.92){this.vertDone=false;this.next();return;}
   // ---------- balance ----------
   const bal=o=>{const s=d.skill;return cl(-(o.bal*2.6+o.dr*.5)*s+(Math.random()-.5)*(1-s)*2.2,-1,1);};
-  if(sk.mode==='grind'){const g=sk.grind;c.x=bal(g);const R=g.rail,seg=R.segs[g.seg],left=g.dir>0?(1-g.t)*seg.len+R.segs.slice(g.seg+1).reduce((a,s)=>a+s.len,0):g.t*seg.len+R.segs.slice(0,g.seg).reduce((a,s)=>a+s.len,0);
+  if(sk.mode==='grind'){const g=sk.grind;c.x=bal(g);if(this.gref!==g){this.gref=g;this.gsw=g.T+.5+Math.random()*1.2;}else if(d.chain>0&&g.T>this.gsw&&Math.random()<d.chain){this.gsw=1e9;c.flip=true;[c.x,c.y]=DXY[pick(DIRS)];return;}const R=g.rail,seg=R.segs[g.seg],left=g.dir>0?(1-g.t)*seg.len+R.segs.slice(g.seg+1).reduce((a,s)=>a+s.len,0):g.t*seg.len+R.segs.slice(0,g.seg).reduce((a,s)=>a+s.len,0);
    if(!R.closed&&left<1.1&&Math.random()<d.chain*.2){c.ollie=true;}else c.ollie=false;if(R.closed&&g.dist>8+Math.random()*4)c.ollie=true;
    if(type==='rail')this.next();return;}
   if(sk.mode==='lip'){c.y=bal(sk.lip);c.grind=sk.lip.T<.8+d.skill;return;}

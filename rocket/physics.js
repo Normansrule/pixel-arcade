@@ -65,7 +65,7 @@ export const mkQ=()=>({d:0,n:new V()});
 const C=mkQ();
 // sphere-trace a ray through the arena: true + out.t/out.n when it meets a surface within maxT
 const RP=new V(),RQ=mkQ();
-export function ray(o,dir,maxT,out){let t=0;for(let i=0;i<24;i++){RP.copy(o).addScaledVector(dir,t);query(RP,RQ);if(RQ.d<.03){out.t=t;out.n.copy(RQ.n);return true;}t+=RQ.d;if(t>maxT)return false;}return false;}
+export function ray(o,dir,maxT,out){let t=0;for(let i=0;i<24;i++){RP.copy(o).addScaledVector(dir,t);query(RP,RQ);if(RQ.d<.03){out.t=t;out.n.copy(RQ.n);out.bump=RQ.bump;return true;}t+=RQ.d;if(t>maxT)return false;}return false;}
 
 /* ================= ball ================= */
 export class Ball{constructor(){this.p=new V(0,RB,0);this.v=new V();this.w=new V();this.q=new Q();this.touch=null;this.touchT=-9;this.prevTouch=null;this.charge=0;this.cteam=-1;}
@@ -91,7 +91,7 @@ const pb=new Ball();
 export function predict(b,dur,dt,out){pb.copy(b);let goal=null,i=0;const n=Math.ceil(dur/dt);for(;i<n;i++){stepBall(pb,dt);const o=out&&(out[i]||(out[i]={x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0}));if(o){o.x=pb.p.x;o.y=pb.p.y;o.z=pb.p.z;o.vx=pb.v.x;o.vy=pb.v.y;o.vz=pb.v.z;o.t=(i+1)*dt;}const s=goalSide(pb.p);if(s){goal={side:s,t:(i+1)*dt};i++;break;}}if(out)out.n=i;return goal;}
 
 /* ================= cars ================= */
-export const blankCtrl=()=>({thr:0,steer:0,jump:false,boost:false,hb:false,roll:0});
+export const blankCtrl=()=>({thr:0,steer:0,jump:false,boost:false,hb:false,roll:0,use:false});
 let CID=0;
 export class Car{constructor(team){this.id=CID++;this.team=team;this.p=new V();this.v=new V();this.q=new Q();this.wl=new V();this.n=new V(0,1,0);this.cn=new V(0,1,0);
   this.ground=true;this.boost=33;this.airT=0;this.jumpT=9;this.dbl=false;this.dodgeT=0;this.dodging=0;this.holdT=0;this.demoT=0;this.hitCD=0;this.ctrl=blankCtrl();this.prevJump=false;
@@ -107,9 +107,9 @@ function alignUp(c,n,rate){c.up(cu);cq.setFromUnitVectors(cu,n);if(rate<1){aq.id
 
 /* ---- wheel rays: where is the surface under the car? ---- */
 const WH=[[1.0,1.22],[-1.0,1.22],[1.0,-1.18],[-1.0,-1.18]],wa=new V(),wd=new V(),WQ={t:0,n:new V()};
-const PROBE={hits:0,n:new V(),t:0};
-function probe(c,maxT){c.up(cu);wd.copy(cu).negate();let h=0,ts=0;PROBE.n.set(0,0,0);
- for(const w of WH){wa.set(w[0],0,w[1]).applyQuaternion(c.q).add(c.p);if(ray(wa,wd,maxT,WQ)){h++;ts+=WQ.t;PROBE.n.add(WQ.n);}}
+const PROBE={hits:0,n:new V(),t:0,bump:0};
+function probe(c,maxT){c.up(cu);wd.copy(cu).negate();let h=0,ts=0;PROBE.n.set(0,0,0);PROBE.bump=0;
+ for(const w of WH){wa.set(w[0],0,w[1]).applyQuaternion(c.q).add(c.p);if(ray(wa,wd,maxT,WQ)){if(WQ.bump>=0){PROBE.bump++;continue;}h++;ts+=WQ.t;PROBE.n.add(WQ.n);}}
  PROBE.hits=h;if(h){PROBE.t=ts/h;PROBE.n.normalize();}return PROBE;}
 
 /* ---- body: 18 points on the box are pushed out of every surface ---- */
@@ -120,12 +120,14 @@ const box=(a,b)=>CAR.mass/12*((2*a)**2+(2*b)**2)*2.4;
 const NB=PTS.length;for(const w of WH)PTS.push(new V(w[0]*1.1,-CAR.ride+.06,w[1]));
 const IINV=new V(1/box(CAR.hy,CAR.hz),1/box(CAR.hx,CAR.hz),1/box(CAR.hx,CAR.hy));
 const pw=new V(),bp=new V(),kn=new V(),rr=new V(),rl=new V(),nl=new V(),kk=new V(),ww=new V(),vp=new V(),vt=new V(),iq0=new Q(),BQ=mkQ();
+const CORE=[-1.4,-.7,0,.7,1.4].map(z=>new V(0,CAR.oy,z)),CR0=.5;
 function collide(c,air){c.body=false;
  for(let it=0;it<4;it++){let worst=-.002,hit=false,wb=-1;
+  for(let i=0;i<5;i++){pw.copy(CORE[i]).applyQuaternion(c.q).add(c.p);query(pw,BQ);if(BQ.d-CR0<worst){worst=BQ.d-CR0;hit=true;kn.copy(BQ.n);bp.copy(pw).addScaledVector(BQ.n,-CR0);wb=BQ.bump;}}
   for(let i=0,n=air?PTS.length:NB;i<n;i++){pw.copy(PTS[i]).applyQuaternion(c.q).add(c.p);query(pw,BQ);if(BQ.d<worst){worst=BQ.d;hit=true;kn.copy(BQ.n);bp.copy(pw);wb=BQ.bump;}}
   if(!hit)break;
   c.p.addScaledVector(kn,-worst);c.body=true;c.cn.copy(kn);
-  if(wb>=0&&!(c.bumpT>0)){const bb=BUMPERS[wb];c.v.addScaledVector(kn,12);c.v.y+=3;c.bumpT=.3;bb.hit=performance.now?performance.now():0;bb.n=(bb.n||0)+1;}
+  if(wb>=0&&!(c.bumpT>0)){const bb=BUMPERS[wb];{const vn=c.v.dot(kn);if(vn<0)c.v.addScaledVector(kn,-vn);}c.v.addScaledVector(kn,20);c.v.y+=5;c.bumpT=.3;c.ground=false;c.jumpT=0;c.airT=.5;bb.hit=performance.now?performance.now():0;bb.n=(bb.n||0)+1;}
   if(!air){const vn=c.v.dot(kn);if(vn<0)c.v.addScaledVector(kn,-vn);continue;}
   rr.subVectors(bp,c.p);ww.copy(c.wl).applyQuaternion(c.q);vp.crossVectors(ww,rr).add(c.v);const vn=vp.dot(kn);if(vn>=0)continue;
   iq0.copy(c.q).invert();rl.copy(rr).applyQuaternion(iq0);nl.copy(kn).applyQuaternion(iq0);
@@ -136,8 +138,9 @@ function collide(c,air){c.body=false;
   const wl=c.wl.length();if(wl>9)c.wl.multiplyScalar(9/wl);}}
 
 /* ---- one fixed step for one car ---- */
+const jp=new V();
 export function stepCar(c,dt,ev){
- if(c.demoT>0)return;if(c.bumpT>0)c.bumpT-=dt;const k=c.ctrl;let press=k.jump&&!c.prevJump;c.prevJump=k.jump;
+ if(c.demoT>0)return;(c.pp||(c.pp=new V())).copy(c.p);if(c.bumpT>0)c.bumpT-=dt;const k=c.ctrl;let press=k.jump&&!c.prevJump;c.prevJump=k.jump;
  c.boosting=!!k.boost&&(c.boost>0||c.inf);c.hitCD-=dt;
  // steering eases in (keyboard taps no longer jerk the car) and springs back quicker
  c.st+=(k.steer-c.st)*Math.min(1,dt*(Math.abs(k.steer)>Math.abs(c.st)?11:18));
@@ -160,7 +163,7 @@ export function stepCar(c,dt,ev){
    cg.set(0,-G*ENV.gm,0);cg.addScaledVector(n,-cg.dot(n));c.v.addScaledVector(cg,dt);
    c.p.addScaledVector(c.v,dt);
    const pr=probe(c,CAR.ride+.8),spd=c.v.length();
-   if(pr.hits<2||(pr.n.y<.3&&spd<8&&pr.n.y>-.5)||(pr.n.y<=-.5&&spd<14)){// drove off an edge, or too slow to hold a wall / the ceiling
+   if(pr.hits<2||pr.bump||(pr.n.y<.3&&spd<8&&pr.n.y>-.5)||(pr.n.y<=-.5&&spd<14)){// drove off an edge, or too slow to hold a wall / the ceiling
     c.ground=false;c.airT=0;c.jumpT=9;c.dbl=false;if(pr.hits&&pr.n.y<.3)c.v.addScaledVector(pr.n,2.5);}
    else{c.up(cu);c.p.addScaledVector(cu,CAR.ride-pr.t);n.lerp(pr.n,Math.min(1,dt*60)).normalize();alignUp(c,n,Math.min(1,dt*40));
     // follow the curve: turn the velocity onto the surface without losing speed (concave ramps), shed it on bumps
@@ -168,6 +171,10 @@ export function stepCar(c,dt,ev){
     // a wall/ceiling grip: a little stick so a car at speed doesn't peel off
     if(n.y<.7)c.v.addScaledVector(n,-1.5*dt);}
    collide(c,false);
+   // wedged (half over a ledge, nose jammed under a post): the wheels say "ground" but the body is held by a surface and
+   // the car is not actually moving. After a third of a second let go of the ground so it drops or slides free.
+   {const moved=jp.subVectors(c.p,c.pp||c.p).length()/dt;c.jamT=c.ground&&c.body&&(pr.hits<4||c.cn.y>.35)&&moved<Math.max(1.2,spd*.35)&&(Math.abs(t)>.3||c.boosting||spd>3)?(c.jamT||0)+dt:Math.max(0,(c.jamT||0)-dt*2);
+    if(c.jamT>.35){c.jamT=0;c.ground=false;c.airT=.5;c.jumpT=0;c.dbl=true;c.v.copy(c.cn).multiplyScalar(6);c.v.y+=4.5;c.wl.set(0,0,0);}}
    c.wl.set(0,yaw,0);
    c.steerVis+=(c.st-c.steerVis)*Math.min(1,dt*10);c.wheelRot+=fv*dt/.45;
   }
@@ -195,7 +202,7 @@ export function stepCar(c,dt,ev){
   c.v.y-=G*ENV.gm*dt;const sp=c.v.length();if(sp>SP.max+4)c.v.multiplyScalar((SP.max+4)/sp);
   c.p.addScaledVector(c.v,dt);
   const pr=probe(c,CAR.ride+.35);c.up(cu);
-  if(pr.hits>=(c.roofT>0?2:3)&&c.jumpT>.12&&cu.dot(pr.n)>.55&&c.v.dot(pr.n)<3&&!(pr.n.y<=-.5&&c.v.length()<14)){// land on the wheels
+  if(!pr.bump&&!(pr.n.y<.3&&pr.n.y>-.5&&c.v.length()<8)&&pr.hits>=(c.roofT>0?2:3)&&c.jumpT>.12&&cu.dot(pr.n)>.55&&c.v.dot(pr.n)<3&&!(pr.n.y<=-.5&&c.v.length()<14)){// land on the wheels
    const vn=c.v.dot(pr.n);c.land=Math.min(1,Math.max(c.land,-vn/25));c.ground=true;c.n.copy(pr.n);c.p.addScaledVector(cu,CAR.ride-pr.t);c.v.addScaledVector(pr.n,-vn);
    alignUp(c,pr.n,.6);c.wl.set(0,0,0);c.dodgeT=0;c.dbl=false;c.holdT=0;c.roofT=0;c.body=false;collide(c,false);ev&&vn<-6&&ev('land',c,-vn);}
   else{collide(c,true);
@@ -247,16 +254,19 @@ export function carCar(a,b,ev){
  const ov=R2-dist;a.p.addScaledVector(dd,-ov/2);b.p.addScaledVector(dd,ov/2);
  const va=a.v.dot(dd),vb=b.v.dot(dd),rel=va-vb;if(rel<=0)return;
  if(a.team!==b.team){
-  if(a.super&&va>18&&a.fwd(cf).dot(dd)>.45){ev&&ev('demo',a,b);return;}
-  if(b.super&&-vb>18&&b.fwd(cf).dot(dd)<-.45){ev&&ev('demo',b,a);return;}}
- const j=1.3*rel/2;a.v.addScaledVector(dd,-j);b.v.addScaledVector(dd,j);
- if(rel>16){const att=va>-vb?a:b,vic=att===a?b:a,sgn=att===a?1:-1;vic.v.addScaledVector(dd,sgn*rel*.35);vic.v.y+=rel*.18;vic.ground=false;vic.jumpT=0;vic.airT=2;ev&&ev('bump',att,vic,rel);}}
+  if(a.super&&va>18&&!(b.armorT>0)&&a.fwd(cf).dot(dd)>.45){ev&&ev('demo',a,b);return;}
+  if(b.super&&-vb>18&&!(a.armorT>0)&&b.fwd(cf).dot(dd)<-.45){ev&&ev('demo',b,a);return;}}
+ const j=1.3*rel/2,wa=a.armorT>0?(b.armorT>0?1:.3):b.armorT>0?1.7:1;a.v.addScaledVector(dd,-j*wa);b.v.addScaledVector(dd,j*(2-wa));
+ if(rel>16){const att=(a.armorT>0)!==(b.armorT>0)?(a.armorT>0?a:b):va>-vb?a:b,vic=att===a?b:a,sgn=att===a?1:-1;vic.v.addScaledVector(dd,sgn*rel*.35);vic.v.y+=rel*.18;vic.ground=false;vic.jumpT=0;vic.airT=2;ev&&ev('bump',att,vic,rel);}}
 
 /* ================= boost pads, kickoff + respawn spots ================= */
-const SMALL=[[0,-4240],[-1792,-4184],[1792,-4184],[-940,-3308],[940,-3308],[0,-2816],[-3584,-2484],[3584,-2484],[-1788,-2300],[1788,-2300],[-2048,-1036],[0,-1024],[2048,-1036],[-1024,0],[1024,0],[-2048,1036],[0,1024],[2048,1036],[-1788,2300],[1788,2300],[-3584,2484],[3584,2484],[0,2816],[-940,3310],[940,3308],[-1792,4184],[1792,4184],[0,4240]];
-const BIG=[[-3072,-4096],[3072,-4096],[-3584,0],[3584,0],[-3072,4096],[3072,4096]];
-const sx=(W-4)/4096,sz=(L-4)/5120;
-export const makePads=()=>[...BIG.map(p=>({x:p[0]*sx,z:p[1]*sz,big:true,t:0})),...SMALL.map(p=>({x:p[0]*(W-6)/4096,z:p[1]*(L-6)/5120,big:false,t:0}))];
+// Pad layout (original to this arena): big pads in the four corner pockets and on the halfway line by each wall; small
+// pads ring the centre circle, arc around each box, guard each goal mouth and run down both wings.
+const BIG=[[-.8,-.82],[.8,-.82],[-.86,0],[.86,0],[-.8,.82],[.8,.82]].map(p=>[p[0]*W,p[1]*L]);
+const SMALL=[];for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3;SMALL.push([Math.sin(a)*15,Math.cos(a)*15]);}
+for(const s of[-1,1]){for(const deg of[-62,-31,0,31,62]){const a=deg*Math.PI/180;SMALL.push([Math.sin(a)*34,s*(L-Math.cos(a)*34)]);}
+ SMALL.push([-9,s*(L-9)],[9,s*(L-9)]);for(const x of[-1,1])SMALL.push([x*W*.66,s*L*.2],[x*W*.66,s*L*.46],[x*W*.42,s*L*.33]);}
+export const makePads=()=>[...BIG.map(p=>({x:p[0],z:p[1],big:true,t:0})),...SMALL.map(p=>({x:p[0],z:p[1],big:false,t:0}))];
 export function padPickup(pads,c,dt,ev){for(const p of pads){if(p.t>0)continue;const dx=c.p.x-p.x,dz=c.p.z-p.z,r=p.big?3.4:2.5;if(dx*dx+dz*dz<r*r&&c.p.y<4.5&&c.boost<100&&c.demoT<=0){c.boost=Math.min(100,c.boost+(p.big?100:12));p.t=p.big?10:4;ev&&ev('pad',c,p);}}}
 // kickoff spots (for the team defending -z); the other team is mirrored through the centre
 export const KICK=[[-W*.5,-L*.5],[W*.5,-L*.5],[-W*.07,-L*.75],[W*.07,-L*.75],[0,-L*.9]];

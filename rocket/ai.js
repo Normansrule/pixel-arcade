@@ -1,6 +1,7 @@
 // ROCKET ARENA — CPU drivers: role rotation (attack / support / keeper), shots lined up at goal, boost runs, dodges, aerials.
 import * as THREE from '../vendor/three.module.min.js';
 import {W,L,GW,GH,RB,G,SP,CAR,query,mkQ,BUMPERS,BR,ENV} from './physics.js';
+import {aiUse} from './powers.js';
 const V=THREE.Vector3;const cl=(v,a,b)=>v<a?a:v>b?b:v;
 export const DIFF=[
  {n:'EASY',react:.38,noise:7,boost:.4,dodge:.15,jump:false,aerial:false,speed:.86,save:.45},
@@ -39,7 +40,9 @@ function orient(c,k,fw,upv){c.fwd(f);c.up(u);lf.crossVectors(u,f);o1.crossVector
  k.thr=cl(ax*4-c.wl.x*.35,-1,1);k.steer=cl(ay*4-c.wl.y*.3,-1,1)*(err<-.2?1:1);k.roll=cl(az*3-c.wl.z*.3,-1,1)*(err>.6?1:.3);k.hb=false;if(err<0&&Math.abs(ay)<.15)k.steer=1;}
 
 /* ---------- main brain ---------- */
-export function think(c,w,dt){const k=c.ctrl;k.jump=false;k.boost=false;k.hb=false;k.roll=0;
+export function think(c,w,dt){c.ctrl.use=false;think0(c,w,dt);if(c.ai)c.ai.lastThr=c.ctrl.thr;if(c.power&&!c.idle&&!w.kickoff&&Math.random()<dt*5&&aiUse(c,w))c.ctrl.use=true;}
+function coreNear(c,w,maxD){if(c.power||!w.cores||!w.cores.length)return null;let best=null,bd=maxD*maxD;for(const k of w.cores){const dd=(c.p.x-k.x)**2+(c.p.z-k.z)**2;if(dd<bd){bd=dd;best=k;}}return best;}
+function think0(c,w,dt){const k=c.ctrl;k.jump=false;k.boost=false;k.hb=false;k.roll=0;
  if(c.idle||c.demoT>0){k.thr=0;k.steer=0;return;}
  const D=w.diff,ai=c.ai||(c.ai={t:0,plan:null,seq:null,seqT:0,stuck:0,aer:null,boostRoll:Math.random()}),ball=w.ball,dir=c.team?-1:1,pred=w.pred;
  // scripted button sequences (dodges, jumps)
@@ -51,7 +54,11 @@ export function think(c,w,dt){const k=c.ctrl;k.jump=false;k.boost=false;k.hb=fal
   query(c.p,Qr);t2.set(c.v.x,0,c.v.z);if(t2.lengthSq()<1)c.fwd(t2).setY(0);t2.normalize();const upv=Qr.d<9?Qr.n:t1.set(0,1,0);if(upv.y<.95){t2.addScaledVector(upv,-t2.dot(upv)).normalize();}
   orient(c,k,t2,upv);if(c.dodgeT>0){k.thr=0;k.steer=0;k.roll=0;}return;}
  // stuck detection
- if(c.v.length()<2.5&&!w.kickoff)ai.stuck+=dt;else ai.stuck=0;if(ai.stuck>1.4){ai.stuck=0;ai.seq=[{t:0,jump:1},{t:.15,jump:0}];ai.seqT=0;}
+ // measured on distance really covered (a car grinding on a bumper or a post still reports wheel speed), and only while
+ // the driver is trying to move, so a keeper parked on its line does not hop. First back out with the wheels turned, then jump.
+ if(!ai.sp)ai.sp=c.p.clone();if(c.p.distanceToSquared(ai.sp)>4){ai.sp.copy(c.p);ai.stuck=0;ai.tries=0;}else if(!w.kickoff&&Math.abs(ai.lastThr||0)>.3)ai.stuck+=dt;
+ if(ai.stuck>.9){ai.stuck=0;ai.sp.copy(c.p);ai.tries=(ai.tries||0)+1;const sd=(ai.tries&2)?1:-1;
+  ai.seq=ai.tries%3===0?[{t:0,jump:1},{t:.15,jump:0}]:[{t:0,thr:-1,steer:sd},{t:.75,thr:1,steer:-sd},{t:1.05,thr:1,steer:0}];ai.seqT=0;}
  // kickoff
  if(w.kickoff&&!c.kick&&w.kickT>.6){// the designated taker is not going (e.g. an idle human): the nearest bot takes it
   const mates=w.cars.filter(o=>o.team===c.team&&o.demoT<=0),tk=mates.find(o=>o.kick);if(tk&&tk.human>=0&&tk.v.length()<8){const bots=mates.filter(o=>o.human<0).sort((a,b)=>a.p.lengthSq()-b.p.lengthSq());if(bots[0]===c){tk.kick=false;c.kick=true;}}}
@@ -86,6 +93,7 @@ function plan(c,w){const D=w.diff,ball=w.ball,dir=c.team?-1:1,pred=w.pred,own=-d
   if(threat&&threat.t<2.2&&Math.random()<D.save&&(role==='keeper'||threat.t<1.2))role='attack';
   else if(role==='keeper'&&ownDist<34)role='attack';}
  if(role==='support'){let x=cl(ball.p.x*.4,-W*.55,W*.55),z=cl(ball.p.z-dir*34,-L+12,L-12);
+  {const k=coreNear(c,w,52);if(k&&!threat)return{type:'spot',x:k.x,z:k.z,cap:99,boost:false,through:true};}
   if(c.boost<35){const pad=w.pads.filter(p=>p.t<=0&&(p.z-ball.p.z)*dir<4).sort((a,b)=>dist2(c,a)*(a.big?.45:1)-dist2(c,b)*(b.big?.45:1))[0];if(pad&&dist2(c,pad)<45*45)return{type:'spot',x:pad.x,z:pad.z,cap:99,boost:false};}
   return{type:'spot',x,z,cap:30+Math.abs(c.p.z-z)*.6,boost:Math.abs(c.p.z-z)>30};}
  if(role==='keeper')return{type:'spot',x:cl(ball.p.x*.3,-GW*.6,GW*.6),z:own+dir*5,cap:24+Math.abs(c.p.z-own)*.7,boost:Math.abs(c.p.z-own)>45};
@@ -96,6 +104,7 @@ function plan(c,w){const D=w.diff,ball=w.ball,dir=c.team?-1:1,pred=w.pred,own=-d
  const maxH=D.aerial&&c.boost>25?28:D.jump?10:4.6;const it=intercept(c,pred,maxH);const p=pred[it.i]||{x:ball.p.x,y:ball.p.y,z:ball.p.z,t:0};
  // low on boost and not urgent: grab a pad that is roughly on the way
  if(c.boost<25&&it.t>1.4&&!threat&&!sideClear){c.fwd(f);const pad=w.pads.filter(q=>q.t<=0&&dist2(c,q)<(q.big?40*40:22*22)&&((q.x-c.p.x)*f.x+(q.z-c.p.z)*f.z)>0).sort((a,b)=>dist2(c,a)*(a.big?.4:1)-dist2(c,b)*(b.big?.4:1))[0];if(pad)return{type:'spot',x:pad.x,z:pad.z,cap:99,boost:false,through:true};}
+ {const k=it.t>1.5&&!threat&&!sideClear&&coreNear(c,w,26);if(k)return{type:'spot',x:k.x,z:k.z,cap:99,boost:false,through:true};}
  // aim: at the opponent goal, or away from our own goal when clearing
  const clearing=(p.z-own)*dir<L*.55;let ax,az;
  if(sideClear){ax=c.p.x>p.x?-1:1;az=dir*.35;}else if(clearing){ax=p.x;az=p.z-(own-dir*25);}

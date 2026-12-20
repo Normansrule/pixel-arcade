@@ -21,6 +21,7 @@ const GRIP=ctex(128,512,(x,w,h)=>{x.fillStyle='#1b1b1e';x.fillRect(0,0,w,h);for(
  // worn patches where the feet sit, and a clean strip down the middle
  for(const y of[h*.2,h*.78]){const g=x.createRadialGradient(w/2,y,4,w/2,y,60);g.addColorStop(0,'rgba(120,110,100,.22)');g.addColorStop(1,'rgba(120,110,100,0)');x.fillStyle=g;x.fillRect(0,y-60,w,120);}
  x.strokeStyle='rgba(255,255,255,.08)';x.lineWidth=2;for(let i=0;i<5;i++){x.beginPath();x.moveTo(Math.random()*w,Math.random()*h);x.lineTo(Math.random()*w,Math.random()*h);x.stroke();}});
+const WHEEL=ctex(64,4,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#8f8a7c';for(let i=0;i<4;i++)x.fillRect(i*16,0,5,h);});
 // ply layers on the deck edge, fabric weaves for the clothes (white so the colour tints them)
 const PLY=ctex(8,64,(x,w,h)=>{const c=['#e8d2a8','#3a2a22','#d9b98a','#b03a2e','#e8d2a8','#2e6fb0','#e2c79a'];for(let i=0;i<7;i++){x.fillStyle=c[i];x.fillRect(0,i*h/7,w,h/7+1);}},{clamp:true});
 const FABRIC=ctex(128,128,(x,w,h)=>{x.fillStyle='#e6e6e6';x.fillRect(0,0,w,h);for(let y=0;y<h;y+=2)for(let i=0;i<w;i+=2){x.fillStyle=`rgba(${(i+y)%4?'255,255,255':'0,0,0'},${.015+Math.random()*.04})`;x.fillRect(i,y,2,2);}for(let i=0;i<14;i++){x.strokeStyle='rgba(0,0,0,.1)';x.lineWidth=1+Math.random()*2;x.beginPath();const y=Math.random()*h;x.moveTo(0,y);x.bezierCurveTo(w*.3,y+10,w*.6,y-10,w,y+Math.random()*8);x.stroke();}});
@@ -61,9 +62,10 @@ export function makeBoard(look){const g=new THREE.Group();
   const bu=new THREE.CylinderGeometry(.014,.014,.012,10);bu.translate(0,.071,z-sg*.012);soft.push(bu);}
  const trucks=new THREE.Mesh(mergeSimple(parts),metal);trucks.castShadow=true;g.add(trucks);
  const wp=[[.009,-.015],[.021,-.0155],[.0255,-.013],[.0272,-.007],[.0275,0],[.0272,.007],[.0255,.013],[.021,.0155],[.009,.015]].map(([r,y])=>new THREE.Vector2(r,y));
- const wg=[...soft];for(const z of[-.25,.25])for(const x of[-.098,.098]){const w=new THREE.LatheGeometry(wp,16);w.rotateZ(Math.PI/2);w.translate(x,.027,z);wg.push(w);}
- const wheels=new THREE.Mesh(mergeSimple(wg),new THREE.MeshStandardMaterial({color:look.wheel||0xf0ead8,roughness:.45}));wheels.castShadow=true;g.add(wheels);
- g.userData.wheels=wheels;return g;}
+ const wm=new THREE.MeshStandardMaterial({color:look.wheel||0xf0ead8,roughness:.45,map:WHEEL});const bush=new THREE.Mesh(mergeSimple(soft),wm);g.add(bush);
+ // four separate wheels so they can spin; the printed wedges on the side make the spin readable
+ const wgeo=new THREE.LatheGeometry(wp,18);wgeo.rotateZ(Math.PI/2);const ws=[];for(const z of[-.25,.25])for(const x of[-.098,.098]){const w=new THREE.Mesh(wgeo,wm);w.position.set(x,.027,z);w.castShadow=true;g.add(w);ws.push(w);}
+ g.userData.wheels=ws;return g;}
 export function mergeSimple(list){let n=0;const gs=list.map(g=>g.index?g.toNonIndexed():g);gs.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
  for(const g of gs){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;}
  const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(pos,3));r.setAttribute('normal',new THREE.BufferAttribute(nor,3));r.setAttribute('uv',new THREE.BufferAttribute(uv,2));return r;}
@@ -93,14 +95,16 @@ export class Rig{
    const brim=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.012,16,1,false,-Math.PI/2,Math.PI),this.mat.cap);brim.position.set(0,.04,.09);brim.scale.set(1,1,.9);brim.rotation.x=.08;head.add(brim);const bt=new THREE.Mesh(new THREE.SphereGeometry(.013,8,6),this.mat.cap);bt.position.y=.146;head.add(bt);}
   else{const hair=new THREE.Mesh(new THREE.SphereGeometry(.122,16,10,0,Math.PI*2,0,Math.PI*.55),this.mat.dark);hair.position.set(0,.01,-.008);head.add(hair);}
   mergeByMat(head);
-  this.hands=[mk(new THREE.SphereGeometry(.046,10,8),this.mat.skin),mk(new THREE.SphereGeometry(.046,10,8),this.mat.skin)];
+  const handG=s=>{const a=new THREE.SphereGeometry(.044,10,8);a.scale(.8,1.25,.62);const th=new THREE.CapsuleGeometry(.014,.03,3,6);th.rotateZ(s*.7);th.translate(s*.036,.012,.012);const f=new THREE.BoxGeometry(.05,.034,.03);f.translate(0,-.05,.002);return mergeSimple([a,th,f]);};
+  this.hands=[mk(handG(1),this.mat.skin),mk(handG(-1),this.mat.skin)];
+  this.socks=[0,1].map(()=>mk(new THREE.CylinderGeometry(.05,.047,.07,10),this.mat.white));this.cuffs=[0,1].map(()=>mk(new THREE.TorusGeometry(.064,.014,6,12),this.mat.pants));
   const SG=shoeGeos();this.shoes=[0,1].map(()=>{const g=new THREE.Group();this.root.add(g);const u=new THREE.Mesh(SG.up,this.mat.shoes),so=new THREE.Mesh(SG.sole,this.mat.sole);u.castShadow=so.castShadow=true;g.add(u,so);return g;});
-  this.hands.forEach(h=>h.scale.set(1,1.3,.85));
+
   this.blob=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:BLOB,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));this.blob.userData.noAO=true;this.blob.renderOrder=2;scene.add(this.blob);
   this.board=makeBoard(look);this.root.add(this.board);
   this.J=[...Array(NJ)].map(()=>new V());this.L=[...Array(NJ)].map(()=>new V());this.shoeQ=[new Q(),new Q()];
   // smoothed pose parameters
-  this.s={c:.15,lean:0,side:0,tw:0,by:0,bz:0,roll:0,pitch:0,yaw:0,tuck:0,armUp:0,grab:0,push:0};this.pushPh=0;this.rag=null;this.bd=null;this.vis=true;
+  this.s={c:.15,lean:0,side:0,tw:0,by:0,bz:0,roll:0,pitch:0,yaw:0,tuck:0,armUp:0,grab:0,push:0,one:0};this.wv=0;this.wa=0;this.landK=0;this.pm='';this.pushPh=0;this.rag=null;this.bd=null;this.vis=true;
   this.rootM=new M4();this.bM=new M4();this.t=0;}
  dispose(){this.scene.remove(this.root);this.scene.remove(this.blob);this.blob.geometry.dispose();this.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
  // compute the animated pose from the skater's state, then place every mesh
@@ -111,16 +115,25 @@ export class Rig{
   // targets
   let c=.18,lean=0,side=0,tw=.15,by=0,bz=0,roll=0,pitch=0,yaw=0,tuck=0,armUp=0,grab=0,push=0;
   if(sk.mode==='ground'){c=.42+sk.crouch*.5+Math.min(.12,sk.speed*.008);if(sk.pushing){push=1;tw=.75;c=.3;}if(sk.revT>0)yaw=Math.PI*(sk.revT/.25)*sk.revDir;}
-  if(sk.mode==='air'){c=.42+sk.crouch*.3;armUp=.7;tw=.25+Math.sin(this.t*2)*.05;}
+  if(sk.mode==='air'){c=.42+sk.crouch*.3;armUp=.7;tw=.25+Math.sin(this.t*2)*.05;
+   // ollie: the tail snaps down, the nose rises, then the board levels out under tucked knees
+   if(sk.air&&sk.air.pop&&!tr){const u=sk.air.t/.36;if(u<1){const w=Math.sin(u*Math.PI);pitch+=(u<.45?.5:.28)*w;c+=.3*w;by+=.07*w;armUp=.95;}}
+   if(sk.v.y<-3&&!tr){c=Math.max(.2,c-.16);armUp=.85;}}
   if(man){const d=man.def;pitch=d.pitch;c=.35;lean=d.pitch>0?-.18:.18;side=man.bal*.25;if(d.special){pitch=1.2;lean=-.2;}}
   if(g){const d=g.def;yaw=d.yaw||0;pitch=d.pitch||0;roll=d.roll||0;bz=d.off||0;by=g.slide?-.088:-.05;c=.45;side=g.bal*.32;tw=g.slide?.05:.3;armUp=.35;}
   if(lip){const d=lip.def;pitch=d.pitch||0;bz=d.off||0;yaw=d.yaw||0;by=-.06;c=.5;lean=-.15;side=lip.bal*.25;armUp=.4;}
   if(tr&&sk.mode==='air'){const d=tr.def,kk=cl(tr.t/tr.dur,0,1);
    if(tr.kind==='flip'){const n=tr.n||1,e=kk<.5?2*kk*kk:1-Math.pow(-2*kk+2,2)/2;roll=d.roll*Math.PI*2*n*e;yaw=d.yaw*Math.PI*2*n*e;pitch=d.pitch*Math.PI*2*n*e;by=Math.sin(kk*Math.PI)*.32;tuck=Math.sin(kk*Math.PI);c=.55;}
    if(tr.kind==='grab'){grab=tr.held?Math.min(1,tr.t/.14):Math.max(0,1-tr.rel/.15);roll=d.roll*grab;pitch=d.pitch*grab;yaw=d.yaw*grab;by=.33*grab;c=.5+.35*grab;if(d.at==='over'){by=1.05*grab;tuck=grab;roll=d.roll*grab;}}}
+  // carve lean, landing compression, sketchy-landing wobble, one-foot manuals
+  if(sk.mode==='ground'&&!man){const k2=Math.min(1,sk.speed/6);side+=-sk.ctl.x*.26*k2;roll+=sk.ctl.x*.1*k2;}
+  if(this.pm==='air'&&sk.mode==='ground')this.landK=1;this.pm=sk.mode;this.landK*=Math.exp(-dt*5.5);c+=this.landK*.42;
+  if(sk.wob>0){const w=sk.wob/.55;side+=Math.sin(this.t*24)*.42*w;armUp=Math.max(armUp,.8*w);roll+=Math.sin(this.t*31)*.12*w;tw+=Math.sin(this.t*17)*.3*w;}
+  const one=man&&man.def.oneFoot?(man.def.pitch>0?1:-1):0;
   // flips and grab tweaks need snappy tracking; the rest eases
   const snap=tr&&sk.mode==='air'&&tr.kind==='flip';
-  for(const[n,v]of Object.entries({c,lean,side,tw,armUp,push}))s[n]+=(v-s[n])*k;
+  for(const[n,v]of Object.entries({c,lean,side,tw,armUp,push,one}))s[n]+=(v-s[n])*k;
+  {const ws=this.board.userData.wheels;if(sk.mode==='ground')this.wv=sk.speed/.027*(sk.fakie?-1:1);else this.wv*=Math.exp(-dt*(sk.mode==='grind'||sk.mode==='lip'?7:.7));this.wa=(this.wa+cl(this.wv,-48,48)*dt)%(Math.PI*2);for(const w of ws)w.rotation.x=this.wa;}
   for(const[n,v]of Object.entries({by,bz,roll,pitch,yaw,tuck,grab}))s[n]=snap||n==='grab'?v:s[n]+(v-s[n])*kf;
   if(!tr||sk.mode!=='air'){if(Math.abs(s.roll)>1)s.roll=0;if(Math.abs(s.yaw)>2&&!(sk.revT>0))s.yaw=0;if(Math.abs(s.pitch)>1.4&&!man)s.pitch=0;}
   this.pose(sk,dt);
@@ -138,6 +151,7 @@ export class Rig{
   const footOn=(lz,lx)=>new V(lx,DECK+.06,lz).applyMatrix4(this.bM);
   let FL=footOn(.2,-.005),FR=footOn(-.25,.005);
   if(s.tuck>.01){const base=s.by+.2;FL.lerp(new V(0,base+.16,.2),s.tuck);FR.lerp(new V(0,base+.12,-.24),s.tuck);}
+  if(Math.abs(s.one)>.02){const a=Math.abs(s.one);if(s.one>0)FL.lerp(new V(-.3,DECK+.4,.46),a);else FR.lerp(new V(-.3,DECK+.4,-.5),a);}
   // pushing: the back foot drops to the road and kicks back
   if(s.push>.02){this.pushPh=(this.pushPh+dt*1.5)%1;const ph=this.pushPh;const g=new V(-.17,.07,0);if(ph<.55){const q=ph/.55;g.z=lerp(.12,-.55,q);}else{const q=(ph-.55)/.45;g.z=lerp(-.55,.12,q);g.y=.07+Math.sin(q*Math.PI)*.16;}
    FR.lerp(g,s.push);FL.lerp(new V(-.01,DECK+.075,.1),s.push*.6);}
@@ -178,6 +192,9 @@ export class Rig{
   if(this.rag){this.head.quaternion.copy(q).multiply(new Q().setFromAxisAngle(new V(0,1,0),Math.PI));}
   else{const lw=this.lookDir.clone().transformDirection(this.rootM);const hy=y.clone();const hx=new V().crossVectors(hy,lw).normalize();const hz=new V().crossVectors(hx,hy);this.head.quaternion.setFromRotationMatrix(new M4().makeBasis(hx,hy,hz));}
   this.hands[0].position.copy(Jw[J.lha]);this.hands[1].position.copy(Jw[J.rha]);
+  for(let i=0;i<2;i++){const e=Jw[i?J.rel:J.lel],h=Jw[i?J.rha:J.lha];t.subVectors(e,h).normalize();this.hands[i].quaternion.setFromUnitVectors(up,t);
+   const kn=Jw[i?J.rkn:J.lkn],f=Jw[i?J.rft:J.lft];t.subVectors(kn,f).normalize();this.socks[i].quaternion.setFromUnitVectors(up,t);this.socks[i].position.copy(f).addScaledVector(t,.075);
+   this.cuffs[i].quaternion.setFromUnitVectors(new V(0,0,1),t);this.cuffs[i].position.copy(f).addScaledVector(t,.125);}
   for(let i=0;i<2;i++){const f=Jw[i?J.rft:J.lft];this.shoes[i].position.copy(f);if(this.rag){const kn=Jw[i?J.rkn:J.lkn];const sh=new V().subVectors(f,kn).normalize();const toe=z.clone().addScaledVector(sh,-z.dot(sh)).normalize();this.shoes[i].quaternion.setFromRotationMatrix(new M4().makeBasis(new V().crossVectors(sh.clone().negate(),toe).normalize(),sh.clone().negate(),toe));}
    else this.shoes[i].quaternion.copy(this.shoeW[i]);this.shoes[i].position.y+=0;}
  }

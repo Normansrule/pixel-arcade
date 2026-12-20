@@ -12,11 +12,11 @@ export function lane(ax,az,bx,bz,opp,end=8){const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*
  for(const o of opp){if(!active(o)||o.stun>0)continue;const t=cl(((o.p.x-ax)*dx+(o.p.z-az)*dz)/l2,0,1),px=ax+dx*t,pz=az+dz*t;const tb=t*len/va;
   const to=.22+Math.max(0,hyp(o.p.x-px,o.p.z-pz)-.75)/7.4;const mg=to-tb;if(mg<m)m=mg;}return m;}
 function nearestOpp(x,z,opp){let m=99,who=null;for(const o of opp){if(!active(o))continue;const d=hyp(o.p.x-x,o.p.z-z);if(d<m){m=d;who=o;}}return[m,who];}
-export function homeSpot(p,T,att,bx,bz){const s=p.slot,dir=T.dir,D=T.diff||{line:.5,compact:.5};let uz=s.z+(att?.15:0)+(bz-.5)*(att?.55:.62);
+export function homeSpot(p,T,att,bx,bz){const s=p.slot,dir=T.dir,D=T.diff||{line:.5,compact:.5},tk=(T.tac??1)-1;let uz=s.z+(att?.15:0)+(bz-.5)*(att?.55:.62)+tk*(att?(p.role==='DF'?(Math.abs(s.x)>.6?.09:.03):.05):(p.role==='FW'?.05:.03));
  // difficulty shapes the block: a high, compact line for the best sides, a deep and stretched one for amateurs
  const hl=(D.line-.5)*.07,cp=D.compact;if(!att){if(p.role==='DF')uz+=hl+(T.trapT>0?.045:0);else uz+=hl*.6-(p.role==='FW'?cp*.04:0)+(p.role==='MF'?cp*.015:0);}
- if(p.role==='DF')uz=cl(uz,.06,att?.58:.44+hl);else if(p.role==='MF')uz=cl(uz,.14,att?.8:.6);else uz=cl(uz,.28,att?.9:.68);
- const wf=att?.92:.66-cp*.14;const wx=-s.x*dir*P.W*wf+bx*(att?.16:.36);return{x:cl(wx,-P.W+1.2,P.W-1.2),z:dir*(-P.L+2*P.L*uz)};}
+ if(p.role==='DF')uz=cl(uz,.06,(att?.58:.44+hl)+tk*.06);else if(p.role==='MF')uz=cl(uz,.14,(att?.8:.6)+tk*.05);else uz=cl(uz,.28+tk*.05,att?.9:.68);
+ const wf=att?.92+tk*.04:.66-cp*.14-(tk<0?.05:0);const wx=-s.x*dir*P.W*wf+bx*(att?.16:.36);return{x:cl(wx,-P.W+1.2,P.W-1.2),z:dir*(-P.L+2*P.L*uz)};}
 export function teamThink(M,t){const T=M.teams[t],O=M.teams[1-t],b=M.ball,dir=T.dir,D=T.diff;
  const mine=T.pl.filter(p=>active(p)&&p.role!=='GK'),opp=O.pl.filter(active);
  const owner=b.owner||b.held,own=owner&&owner.team===t,theirs=owner&&owner.team!==t,loose=!owner;
@@ -30,7 +30,7 @@ export function teamThink(M,t){const T=M.teams[t],O=M.teams[1-t],b=M.ball,dir=T.
  if(loose){chaser=byT[0];if(M.passTo&&M.passTo.team===t&&active(M.passTo)&&M.passTo.ai.ic&&M.passTo.role!=="GK"&&M.passTo.ai.ic.t<chaser.ai.ic.t+.6)chaser=M.passTo;
   if(chaser&&chaser.ctl>=0){/* human chases on his own */}}
  if(theirs){const c=owner;let best=99;for(const p of mine){const d=hyp(p.p.x-c.p.x,p.p.z-c.p.z)/topSpeed(p,D)+(p.role==='FW'&&c.p.z*dir<-P.L*.3?1.5:0);p.ai.pd=d;if(d<best){best=d;presser=p;}}
-  if(T.press2||D.press>.95||(D.press>.7&&c.p.z*dir<-P.L*.4)){let b2=99;for(const p of mine){if(p===presser)continue;if(p.ai.pd<b2){b2=p.ai.pd;presser2=p;}}}}
+  const pk=D.press+((T.tac??1)-1)*.22;if(T.press2||pk>.95||(pk>.7&&c.p.z*dir<-P.L*.4)){let b2=99;for(const p of mine){if(p===presser)continue;if(p.ai.pd<b2){b2=p.ai.pd;presser2=p;}}}}
  // marking assignments (defending)
  const marks=new Map();if(!att){const threats=opp.filter(o=>o.role!=='GK'&&o!==owner).sort((a,c)=>a.p.z*dir-c.p.z*dir);const free=mine.filter(p=>p!==presser&&p!==presser2&&p!==chaser&&p.role!=='FW');
   for(const o of threats){let best=null,bd=17;for(const p of free){if(marks.has(p))continue;const h=homeSpot(p,T,false,b.p.x,bz);const d=hyp(h.x-o.p.x,h.z-o.p.z);if(d<bd){bd=d;best=p;}}if(best)marks.set(best,o);}}
@@ -42,7 +42,7 @@ export function teamThink(M,t){const T=M.teams[t],O=M.teams[1-t],b=M.ball,dir=T.
   else if(p===presser){ai.mode='press';const c=owner,gx=0,gz=-dir*P.L;const dx=gx-c.p.x,dz=gz-c.p.z,dl=hyp(dx,dz)||1;const lead=Math.min(1.2,hyp(c.p.x-p.p.x,c.p.z-p.p.z)/8);
    tx=c.p.x+c.v.x*lead*.5+dx/dl*.9;tz=c.p.z+c.v.z*lead*.5+dz/dl*.9;ai.sprint=hyp(tx-p.p.x,tz-p.p.z)>4*D.press;ai.look=c;
    const dc=hyp(c.p.x-p.p.x,c.p.z-p.p.z);if(p.tackleCD<=0&&p.stun<=0){const f=fwdOf(p),fa=((c.p.x-p.p.x)*f.x+(c.p.z-p.p.z)*f.z)/(dc||1);
-    const cf=fwdOf(c),bh=((p.p.x-c.p.x)*cf.x+(p.p.z-c.p.z)*cf.z)/(dc||1);if(dc<1.7&&fa>.3&&(bh>-.35||rnd()<.15)&&rnd()<D.tackle*.55)M.act.tackle(p);else if(dc>1.8&&dc<3.6&&fa>.75&&bh>-.2&&hyp(c.v.x,c.v.z)>4.5&&rnd()<.035*D.tackle*(c.p.z*dir<-P.L*.2?1.6:1))M.act.slide(p);}}
+    const cf=fwdOf(c),bh=((p.p.x-c.p.x)*cf.x+(p.p.z-c.p.z)*cf.z)/(dc||1);if(dc<1.7&&fa>.3&&(bh>-.35||rnd()<.15)&&rnd()<D.tackle*.9)M.act.tackle(p);else if(dc>1.8&&dc<3.6&&fa>.75&&bh>-.2&&hyp(c.v.x,c.v.z)>4.5&&rnd()<.05*D.tackle*(c.p.z*dir<-P.L*.2?1.6:1))M.act.slide(p);}}
   else if(p===presser2){ai.mode='cover';const c=owner;let mm=null,md=99;for(const o of opp){if(o===c||o.role==='GK')continue;const d=hyp(o.p.x-c.p.x,o.p.z-c.p.z);if(d<md){md=d;mm=o;}}
    if(mm){tx=(c.p.x+mm.p.x)/2;tz=(c.p.z+mm.p.z)/2;}else{tx=c.p.x;tz=c.p.z-dir*3;}ai.sprint=true;ai.look=c;}
   else if(marks.has(p)){const o=marks.get(p);ai.mode='mark';const gz=-dir*P.L,dx=-o.p.x*.15,dz=gz-o.p.z,dl=hyp(dx,dz)||1;const mx=o.p.x+dx/dl*1.8,mz=o.p.z+dz/dl*1.8;
@@ -50,7 +50,7 @@ export function teamThink(M,t){const T=M.teams[t],O=M.teams[1-t],b=M.ball,dir=T.
   else if(att){// attacking shape: runs in behind, support angles, stay onside
    if(own&&carrierMates.includes(p)&&p.role!=='DF'){const c=owner,side=(p.p.x-c.p.x)>=0?1:-1;const sx=c.p.x+side*9,sz=c.p.z+dir*(p.role==='FW'?8:2);let bx=sx,bzz=sz,bo=-1;
     for(const o of[[sx,sz],[sx,sz+dir*6],[c.p.x+side*14,c.p.z-dir*3],[h.x,h.z]]){const[d]=nearestOpp(o[0],o[1],opp);if(d>bo){bo=d;bx=o[0];bzz=o[1];}}tx=bx*.7+h.x*.3;tz=bzz*.7+h.z*.3;ai.mode='support';}
-   if((p.role==='FW'||p.role==='MF'&&Math.abs(p.slot.x)>.6)&&own&&owner.p.z*dir>-P.L*.5&&ai.runT<=0&&p.p.z*dir<=offLine+.3&&rnd()<.06*(p.role==='FW'?1.5:1)*(D.runs||1)){ai.runT=2.4;ai.runX=cl(p.p.x*.6,-P.BW,P.BW);}
+   if((p.role==='FW'||p.role==='MF'&&Math.abs(p.slot.x)>.6)&&own&&owner.p.z*dir>-P.L*.5&&ai.runT<=0&&p.p.z*dir<=offLine+.3&&rnd()<.06*(p.role==='FW'?1.5:1)*(D.runs||1)*(1+((T.tac??1)-1)*.4)){ai.runT=2.4;ai.runX=cl(p.p.x*.6,-P.BW,P.BW);}
    if(ai.runT>0){tx=ai.runX;tz=dir*Math.min(P.L-P.SD,offLine+9);ai.sprint=true;ai.mode='run';}
    else if(M.offsideOn&&tz*dir>offLine-.6)tz=dir*(offLine-.8);}
   tx=cl(tx,-P.W+.6,P.W-.6);tz=cl(tz,-P.L+.6,P.L-.6);ai.tx=tx;ai.tz=tz;}}
@@ -77,7 +77,7 @@ export function carrierThink(M,p,dt){const T=M.teams[p.team],O=M.teams[1-p.team]
  opts.sort((a,c)=>c.v-a.v);const o=opts[0];
  if(o.k==='drib'){if(front<2.4&&p.at.drib>70&&p.skillCD<=0&&rnd()<.3*(p.at.drib/85)){const s=rnd()<.5?-1:1;M.act.skill(p,s);}dribbleMove(p,opp,dir,front);ai.dT=Math.min(ai.dT,(press<2.5?.25:.45)+rnd()*.3);return;}
  if(o.k==='shot'){const gk=O.pl.find(q=>q.role==='GK'&&active(q));const side=gk?(gk.p.x>0?-1:1):(rnd()<.5?-1:1);const far=rnd()<.75?side:-side;
-  M.act.shoot(p,{ax:far*(.55+rnd()*.35),ay:rnd()<.55?.18+rnd()*.3:.55+rnd()*.35,pow:cl(.55+dG/45+rnd()*.15,.5,.95)});return;}
+  M.act.shoot(p,{ax:far*(.35+rnd()*.55),ay:rnd()<.55?.18+rnd()*.3:.55+rnd()*.35,pow:cl(.55+dG/45+rnd()*.15,.5,.95)});return;}
  if(o.k==='cross'){const tg=mates.filter(m=>m.p.z*dir>P.L-P.BD-3&&Math.abs(m.p.x)<P.BW).sort(()=>rnd()-.5)[0];const x=tg?tg.p.x:(rnd()-.5)*P.GW*2,z=tg?tg.p.z+dir*1.5:dir*(P.L-P.SPOT+rnd()*4);M.act.pass(p,{x,z},'cross',tg);return;}
  if(o.k==='clear'){const fw=mates.filter(m=>m.role==='FW');const tg=fw[rnd()*fw.length|0];M.act.pass(p,tg?{x:tg.p.x,z:tg.p.z+dir*3}:{x:p.p.x*.5,z:p.p.z+dir*35},'lob',tg);return;}
  M.act.pass(p,{x:o.x,z:o.z},o.k,o.m);}
@@ -109,8 +109,8 @@ export function gkThink(M,g,dt){const T=M.teams[g.team],O=M.teams[1-g.team],D=T.
  const bx=b.p.x,bz=b.p.z,dx=bx,dz=bz-gl,dl=hyp(dx,dz)||1;const off=cl(dl*.09,.5,P.size===5?1.8:3.6);let tx=dx/dl*off,tz=gl+dz/dl*off;tx=cl(tx,-P.GW+.25,P.GW-.25);
  ai.mode='keep';ai.tx=tx;ai.tz=tz;ai.look=b;g.anim.set=dl<30;}
 function planSave(M,g,c,T,D){const b=M.ball,dir=T.dir,sp=b.v.length();const tg=Math.max(.05,c.t-Math.abs(g.p.z-(-dir*P.L))/Math.max(4,Math.abs(b.v.z)));
- const dx=c.x-g.p.x,h=c.y,ad=Math.abs(dx),gkr=g.at.gk/82;const reach=2.95*gkr;
- const rr=Math.min(1.2,ad/reach);let pS=D.save*(.9+.3*gkr)-Math.max(0,sp-24)*.02-rr*rr*.35-(h>1.9?.1:0)+(tg>.6?.12:0)+(ad<.8&&h<1.8?.2:0);if(Math.abs(c.x)>P.GW-.25&&h>P.GH-.45)pS-=.2;
+ const dx=c.x-g.p.x,h=c.y,ad=Math.abs(dx),gkr=g.at.gk/82;const reach=3.1*gkr;
+ const rr=Math.min(1.2,ad/(reach+Math.max(0,tg-.35)*4));let pS=D.save*(.9+.3*gkr)-Math.max(0,sp-24)*.02-rr*rr*.27-(h>1.9?.1:0)+(tg>.6?.12:0)+(ad<.8&&h<1.8?.2:0);if(Math.abs(c.x)>P.GW-.25&&h>P.GH-.45)pS-=.2;
  if(ad>reach+tg*1.2||h>2.75)pS=.03;const ok=Math.abs(c.x)>P.GW+.15||c.y>P.GH+.15?false:rnd()<cl(pS,.04,.94);
  const catchIt=ok&&sp<23&&ad<1.3&&h<1.9&&rnd()<.75;
  g.ai.save={t:tg,ok,catchIt,x:c.x,y:h,real:!(Math.abs(c.x)>P.GW+.15||c.y>P.GH+.15)};

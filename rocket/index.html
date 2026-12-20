@@ -22,8 +22,8 @@
 </div>
 <div id="menu">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · CAR SOCCER</p>
-  <h1>ROCKET<br>ARENA<em>.</em></h1>
-  <p class="how">Rocket cars, one giant ball: boost, jump, flip and fly it into the net. <b>Overcharge:</b> three touches in a row by your team ignite the ball, and an ignited goal counts double.</p>
+  <h1>ROCKET<br> ARENA<em>.</em></h1>
+  <p class="how">Rocket cars, one giant ball: boost, jump, flip and fly it into the net. <b>Overcharge:</b> three touches in a row by your team ignite the ball, and an ignited goal counts double. <b>Power cores</b> drop onto the pitch: grab one and fire it with <b>F</b>.</p>
   <div class="opts">
     <label>MODE</label><div class="seg" id="o-mode"><button data-v="1">1V1</button><button data-v="2" class="on">2V2</button><button data-v="3">3V3</button><button data-v="0">FREEPLAY</button></div>
     <label>PLAYERS</label><div class="seg" id="o-pl"><button data-v="1" class="on">1P</button><button data-v="2">2P SPLIT</button></div>
@@ -34,6 +34,7 @@
     <label>GRAVITY</label><div class="seg" id="o-gr"><button data-v="0" class="on">NORMAL</button><button data-v="1">MOON</button></div>
     <label>BALL</label><div class="seg" id="o-bl"><button data-v="0" class="on">CLASSIC</button><button data-v="1">HEAVY</button><button data-v="2">BEACH</button></div>
     <label>BOOST</label><div class="seg" id="o-bo"><button data-v="0" class="on">NORMAL</button><button data-v="1">UNLIMITED</button></div>
+    <label>POWER</label><div class="seg" id="o-pw"><button data-v="1" class="on">POWER CORES</button><button data-v="0">OFF</button></div>
     <label>ASSIST</label><div class="seg" id="o-as"><button data-v="1" class="on">LANDING ASSIST</button><button data-v="0">OFF</button></div>
   </div>
   <div class="row"><button id="go" class="go">KICK OFF</button></div>
@@ -47,11 +48,12 @@
     <tr><td>Boost</td><td><kbd>Shift</kbd> <span class="pad">B</span></td></tr>
     <tr><td>Powerslide</td><td><kbd>Ctrl</kbd> <kbd>B</kbd> <span class="pad">X</span></td></tr>
     <tr><td>Air roll left / right</td><td><kbd>Q</kbd> <kbd>E</kbd> <span class="pad">LB RB</span></td></tr>
+    <tr><td>Fire power core</td><td><kbd>F</kbd> <span class="pad">L3 / D-pad up</span></td></tr>
     <tr><td>Ball cam</td><td><kbd>C</kbd> <span class="pad">Y</span></td></tr>
     <tr><td>Reset (freeplay) · pause</td><td><kbd>R</kbd> <kbd>Esc</kbd> <span class="pad">Back Start</span></td></tr>
     <tr><td>Graphics quality</td><td><kbd>G</kbd></td></tr>
   </table>
-  <p>Flip into the ball for a power shot: jump, then jump again with a direction held. Hit an opponent at supersonic speed to demolish them. On your roof? Press jump or wait a second to flip back. Landing assist turns your wheels toward the ground when you let go of the stick.<br>2P split: P2 uses <kbd>Arrows</kbd>, <kbd>Enter</kbd> jump, <kbd>.</kbd> boost, <kbd>,</kbd> slide, <kbd>;</kbd> <kbd>'</kbd> roll, <kbd>\</kbd> ball cam, or gamepad 2.</p>
+  <p>Flip into the ball for a power shot: jump, then jump again with a direction held. Hit an opponent at supersonic speed to demolish them. On your roof? Press jump or wait a second to flip back. Landing assist turns your wheels toward the ground when you let go of the stick. Cores: <b>Pulse</b> blasts the ball and rivals away, <b>Tether</b> reels the ball to your nose, <b>Ignite</b> overcharges it at once, <b>Bulwark</b> makes you demolition-proof with full boost.<br>2P split: P2 uses <kbd>Arrows</kbd>, <kbd>Enter</kbd> jump, <kbd>.</kbd> boost, <kbd>,</kbd> slide, <kbd>;</kbd> <kbd>'</kbd> roll, <kbd>\</kbd> ball cam, <kbd>L</kbd> power, or gamepad 2.</p>
 </div>
 <div id="pause" hidden><p class="eye">PAUSED</p><h1>TIME<br>OUT<em>.</em></h1><p class="how">Press <b>Esc</b> or Start to resume.</p><div class="row"><button id="resume" class="go">RESUME</button><button id="quit" class="ghost">QUIT TO MENU</button></div></div>
 <div id="over" hidden>

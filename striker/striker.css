@@ -97,8 +97,23 @@ table.lg tr.me td{background:rgba(255,77,0,.22)}table.lg tr.top td:first-child{c
 a.back{position:fixed;right:18px;bottom:16px;font:.75rem var(--mono);color:var(--fg);text-decoration:none;border:1px solid #333;border-radius:999px;padding:8px 14px;z-index:5;background:rgba(0,0,0,.4)}
 body.playing a.back{display:none}
 @media (max-width:1180px){.card{display:none}}
-@media (max-height:760px){#menu h1{font-size:4.4rem}#menu .how{display:none}}
+@media (max-height:760px){#menu h1{font-size:3.5rem}#menu .eye{margin-bottom:4px}#menu .how{display:none}}
 @media (max-height:620px){#lgv h1{font-size:2.6rem}#lgv .how{margin:8px 0 10px}table.lg td{padding:3px 8px}.lgwrap{margin:8px 0 2px}#over .res{font-size:3.2rem}#over .fs{margin:6px 0 2px}#over .fs b{font-size:2rem}table.st td{padding:2px 10px}table.st th{padding:2px 10px;font-size:.95rem}#over .scr{margin-bottom:6px}}
 @media (max-width:640px){#radar{display:none}#sb{left:8px;top:8px;transform:scale(.82);transform-origin:left top}#comp{left:8px;top:43px}#bug{display:none}#l3{left:8px;bottom:70px;transform:scale(.85);transform-origin:left bottom}#l3.on{transform:scale(.85)}table.lg td.c{min-width:110px}table.lg th:nth-child(n+7):not(.pt),table.lg td:nth-child(n+7):not(.pt){display:none}}
 
 #cupv h1{font-size:clamp(3rem,7.5vw,6rem)}#lgv h1{font-size:clamp(2.4rem,6vw,4.6rem)}#lgv{justify-content:safe center;padding-top:3vh}#over h1{font-size:clamp(3rem,8vw,7rem)}
+/* added-time board, tactics chips, team sheets */
+#sb #add{display:flex;align-items:center;font:700 .95rem var(--mono);font-style:normal;color:#0b0d12;background:#ffd400;max-width:0;padding:0;overflow:hidden;transition:max-width .4s,padding .4s}#sb #add.on{max-width:60px;padding:0 10px}
+#tac{position:absolute;left:22px;top:84px;display:flex;gap:4px;z-index:2}#tac:empty{display:none}
+#tac i{font:700 .5rem var(--mono);font-style:normal;letter-spacing:.14em;padding:3px 7px;border-radius:3px;background:rgba(8,10,16,.6);color:#8a8f9a}#tac i.on{background:var(--o);color:#000}
+#lineup{position:absolute;left:0;right:0;top:13%;display:flex;justify-content:space-between;padding:0 4vw;opacity:0;transition:opacity .45s;pointer-events:none;z-index:4}#lineup.on{opacity:1}
+#lineup .lu{min-width:270px;background:linear-gradient(180deg,rgba(10,12,20,.92),rgba(10,12,20,.78));border-top:5px solid var(--k);border-radius:0 0 10px 10px;padding:8px 12px 10px;box-shadow:0 14px 30px rgba(0,0,0,.5);transform:translateY(-14px);transition:transform .5s cubic-bezier(.2,.9,.25,1)}#lineup.on .lu{transform:none}
+#lineup h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:400 1.15rem var(--disp);letter-spacing:.04em}#lineup h4 b{font-weight:400;flex:1}#lineup h4 span{font:700 .6rem var(--mono);letter-spacing:.14em;color:#ffcf3f}
+#lineup p{display:flex;align-items:center;gap:8px;margin:0;padding:2.5px 0;font-size:.68rem;letter-spacing:.06em;border-top:1px solid rgba(255,255,255,.06)}
+#lineup p i{font:400 .8rem var(--disp);font-style:normal;min-width:24px;text-align:center;background:var(--k);color:var(--kt);border-radius:2px;padding:1px 0}#lineup p b{flex:1;font-weight:700}#lineup p span{color:var(--mut);font-size:.55rem;letter-spacing:.16em}#lineup p u{text-decoration:none;color:#9cff6a;font-weight:700;min-width:20px;text-align:right}
+@media (max-height:860px){.opts{gap:5px 14px;margin-bottom:12px}.seg button{padding:6px 12px}.pick{padding:3px 8px}.pick canvas{width:34px;height:34px}}
+@media (max-width:900px){#lineup{display:none}#tac{display:none}}
+/* short windows: keep the whole menu (title included) on screen and let the controls card scroll */
+#menu,#over,#pause,#cupv,#lgv{justify-content:safe flex-end}
+.card{max-height:calc(100vh - 32px);overflow:auto}
+@media (max-height:680px){#menu h1{font-size:2.3rem;line-height:.92}#menu .eye{display:none}.opts{gap:3px 12px;margin-bottom:8px}.seg button{padding:4px 10px}.pick{padding:2px 8px}.pick canvas{width:28px;height:28px}#menu{padding-bottom:3vh}}

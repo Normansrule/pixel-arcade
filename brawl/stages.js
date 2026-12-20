@@ -1,5 +1,6 @@
 // PLATFORM BRAWL — stage visuals: sky domes, scenery, main slabs, moving platforms, hazard effects.
 import * as THREE from '../vendor/three.module.min.js';
+import {dress} from './dress.js';
 const V=THREE.Vector3,rnd=(a=1)=>Math.random()*a,TAU=Math.PI*2;
 export function ctex(w,h,draw,o={}){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=o.clamp?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;if(o.srgb!==false)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
 const std=(o)=>new THREE.MeshStandardMaterial({roughness:.7,metalness:.05,...o});
@@ -74,6 +75,7 @@ function softPlat(p,mats,o={}){const g=new THREE.Group();const w=p.x1-p.x0,d=o.d
 export function buildStage(scene,R,S,quality){const id=S.id,grp=new THREE.Group();scene.add(grp);const out={grp,plats:[],upd:[],haz:null,amb:null,water:null};
  const add=o=>{grp.add(o);return o;};
  if(id==='garden')garden(R,S,grp,out,add);else if(id==='foundry')foundry(R,S,grp,out,add);else if(id==='bay')bay(R,S,grp,out,add);else if(id==='spire')spire(R,S,grp,out,add);else zenith(R,S,grp,out,add);
+ dress(id,S,grp,out);
  out.update=(t,dt,w,cam)=>{for(const m of out.plats){const p=m.userData.p;m.position.set((p.x0+p.x1)/2,p.y,0);}for(const f of out.upd)f(t,dt,w,cam);};
  out.dispose=()=>{scene.remove(grp);grp.traverse(o=>{if(o.geometry)o.geometry.dispose();});};
  return out;}

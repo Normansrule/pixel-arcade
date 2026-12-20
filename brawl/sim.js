@@ -2,9 +2,9 @@
 // Percent-based knockback, hitlag, shields, dodges, ledges, grabs/throws, projectiles, items, hazards, blast zones.
 import {moveSet} from './fighters.js';
 
-export const KS=.0039,DECAY=.00714,FPS=60;
+export const KS=.0039,DECAY=.00714,FPS=60,PARRY_F=5,TAUNT_F=74,TAUNT_BUFF=210;
 const cl=(v,a,b)=>v<a?a:v>b?b:v,sgn=v=>v<0?-1:v>0?1:0,app=(v,t,s)=>v<t?Math.min(t,v+s):Math.max(t,v-s);
-export const blankInput=()=>({x:0,y:0,jump:false,jumpP:false,atk:false,atkP:false,spc:false,spcP:false,smash:false,smashP:false,sx:0,sy:0,shield:false,shieldP:false,grabP:false,want:null,mash:false});
+export const blankInput=()=>({x:0,y:0,jump:false,jumpP:false,atk:false,atkP:false,spc:false,spcP:false,smash:false,smashP:false,sx:0,sy:0,shield:false,shieldP:false,grabP:false,tauntP:false,want:null,mash:false});
 // knockback formula (percent after hit p, damage d, weight w, base b, growth g)
 export const kbOf=(p,d,w,b,g)=>((((p/10+p*d/20)*(200/(w+100))*1.4)+18)*(g/100))+b;
 
@@ -14,7 +14,7 @@ export class Fighter{
   this.W=def.W;this.H0=def.Hh;this.stocks=o.stocks??3;this.score=0;this.inp=blankInput();
   this.stats={kos:0,falls:0,sds:0,dealt:0,taken:0,maxCombo:0,big:0,hits:0};this.reset(0,0,1);}
  reset(x,y,face){Object.assign(this,{x,y,vx:0,vy:0,kx:0,ky:0,face,ground:null,st:'air',t:0,move:null,mname:'',mt:0,hits:{},chg:0,dmg:0,hitstun:0,hitlag:0,shield:50,inv:0,jumpsLeft:this.def.jumps,usedUp:false,usedSide:false,adUsed:false,ff:false,
-  ledge:null,ledgeCd:0,ledgeFresh:true,held:null,holder:null,holdT:0,thr:null,dropT:0,lag:0,techT:0,counterOn:0,reflectOn:0,armorOn:0,vanish:false,noGrav:false,item:null,power:0,fuel:999,px:0,py:0,combo:0,comboBy:null,lastHitBy:null,lastHitF:-9999,tap:false,aegis:0,dizzyT:0,flash:0,sub:'',dodgeDir:0,pumT:0,teleDir:null,stunT:0,deadT:0,lastKb:0});}
+  ledge:null,ledgeCd:0,ledgeFresh:true,held:null,holder:null,holdT:0,thr:null,dropT:0,lag:0,techT:0,counterOn:0,reflectOn:0,armorOn:0,vanish:false,noGrav:false,item:null,power:0,fuel:999,px:0,py:0,combo:0,comboBy:null,lastHitBy:null,lastHitF:-9999,tap:false,aegis:0,dizzyT:0,flash:0,sub:'',dodgeDir:0,pumT:0,teleDir:null,stunT:0,deadT:0,lastKb:0,parryT:0,pT:-99,pEnd:-99,hype:0});}
  get H(){return this.st==='crouch'||this.st==='down'?this.H0*.62:this.H0;}
  hittable(){return this.inv<=0&&!['dead','out','revive'].includes(this.st)&&!this.vanish;}
  cx(){return this.x;}cy(){return this.y+this.H*.5;}
@@ -40,7 +40,7 @@ export class World{
    const x0=p.bx0+nx,y=p.by+ny;p.dx=x0-p.x0;p.dy=y-p.y;p.x0=x0;p.x1=p.bx1+nx;p.y=y;}}
 
  /* ---------- per-fighter update: control, physics, moves ---------- */
- update(f){const inp=f.inp,st0=f.st;f.t++;if(f.inv>0)f.inv--;if(f.ledgeCd>0)f.ledgeCd--;if(f.power>0)f.power--;if(f.dropT>0)f.dropT--;if(f.techT>0)f.techT--;if(f.pumT>0)f.pumT--;if(f.flash>0)f.flash--;if(f.aegis>0){f.aegis--;f.inv=Math.max(f.inv,1);}
+ update(f){const inp=f.inp,st0=f.st;f.t++;if(f.inv>0)f.inv--;if(f.ledgeCd>0)f.ledgeCd--;if(f.power>0)f.power--;if(f.dropT>0)f.dropT--;if(f.techT>0)f.techT--;if(f.pumT>0)f.pumT--;if(f.flash>0)f.flash--;if(f.parryT>0)f.parryT--;if(f.aegis>0){f.aegis--;f.inv=Math.max(f.inv,1);}
   if(inp.shieldP)f.techT=20;if(f.st!=='shield')f.shield=Math.min(50,f.shield+.09);
   f.downP=inp.y<-.5&&f.py>=-.5;f.upP=inp.y>.5&&f.py<=.5;f.sideP=Math.abs(inp.x)>.6&&Math.abs(f.px)<=.6;f.py=inp.y;f.px=inp.x;
   f.counterOn=0;f.reflectOn=0;f.armorOn=0;f.noGrav=false;
@@ -69,6 +69,7 @@ export class World{
    case 'hold':this.holdAct(f,inp);break;
    case 'held':return;
    case 'throw':this.throwTick(f);break;
+   case 'taunt':if(f.t>=TAUNT_F){f.st='idle';f.t=0;f.power=Math.max(f.power,TAUNT_BUFF);f.hype++;this.ev('hyped',f);}else if(f.t>24&&(inp.jumpP||inp.shield||inp.atkP||inp.spcP||inp.smashP||Math.abs(inp.x)>.6||inp.want)){f.st='idle';f.t=0;this.groundAct(f,inp);}break;
    case 'dizzy':f.dizzyT--;if(f.dizzyT<=0&&f.ground){f.st='idle';f.t=0;}break;
   }
   if(f.st==='atk')this.tickMove(f,inp);
@@ -87,7 +88,8 @@ export class World{
  doWant(f,w){if(!w)return false;const air=!f.ground;
   if(w==='jump'){if(!air){this.jsq(f,false);f.forceFull=true;return true;}if(f.jumpsLeft>0){this.djump(f);return true;}return false;}
   if(w==='hop'){if(!air){this.jsq(f,false);return true;}return false;}
-  if(w==='shield'){if(!air&&f.shield>5){f.st='shield';f.t=0;return true;}return false;}
+  if(w==='shield'){if(!air&&f.shield>5){this.raise(f);return true;}return false;}
+  if(w==='taunt'){if(!air&&ACTIVE.has(f.st)&&!f.item){f.st='taunt';f.t=0;f.vx=0;this.ev('taunt',f);return true;}return false;}
   if(w==='adodge'){if(air&&!f.adUsed){this.adodge(f,f.inp.x,f.inp.y);return true;}return false;}
   if(w==='roll'){if(!air){this.roll(f,sgn(f.inp.x)||f.face);return true;}return false;}
   if(w==='dodge'){if(!air){f.st='dodge';f.t=0;f.vx=0;return true;}return false;}
@@ -95,6 +97,8 @@ export class World{
   if(/spec$/.test(w))return this.special(f,w);
   const m=f.mv[w];if(!m)return false;if(!!m.air!==air)return false;if(!air&&Math.abs(f.inp.x)>.3&&w!=='dash')f.face=sgn(f.inp.x);return this.start(f,w,w==='dash');}
  jsq(f,tap){f.st='jsq';f.t=0;f.tap=tap;}
+ // PARRY: a shield raised fresh (not re-raised within 18 frames) deflects anything that lands in its first PARRY_F frames
+ raise(f){f.st='shield';f.t=0;f.pT=this.frame-f.pEnd>18?this.frame:-99;}
  djump(f){f.vy=f.def.djump;f.vx=f.inp.x*f.def.air;f.jumpsLeft--;f.ff=false;f.st='air';f.t=0;this.ev('djump',f);}
  adodge(f,x,y){f.st='adodge';f.t=0;f.adUsed=true;const m=Math.hypot(x,y);if(m>.3){f.dodgeDir=1;f.vx=x/m*.36;f.vy=y/m*.36;}else{f.dodgeDir=0;}f.ff=false;this.ev('dodge',f);}
  roll(f,d){f.st='roll';f.t=0;f.dodgeDir=d;this.ev('dodge',f);}
@@ -108,7 +112,8 @@ export class World{
    if(inp.y>.5){this.start(f,'utilt');return;}if(inp.y<-.5){this.start(f,'dtilt');return;}if(Math.abs(inp.x)>.5){f.face=sgn(inp.x);this.start(f,'ftilt');return;}this.start(f,'jab');return;}
   if(inp.grabP){this.start(f,'grab');return;}
   if(inp.jumpP){this.jsq(f,false);return;}if(f.upP&&inp.tapJump!==false){this.jsq(f,true);return;}
-  if(inp.shield&&f.shield>3){f.st='shield';f.t=0;f.vx*=.3;return;}
+  if(inp.tauntP&&f.st==='idle'&&!f.item){f.st='taunt';f.t=0;f.vx=0;this.ev('taunt',f);return;}
+  if(inp.shield&&f.shield>3){this.raise(f);f.vx*=.3;return;}
   if(f.downP&&f.ground&&f.ground.soft){f.ground=null;f.dropT=12;f.y-=.05;f.st='air';f.t=0;return;}
   if(inp.y<-.5){if(f.st!=='crouch'){f.st='crouch';f.t=0;}return;}
   const ax=Math.abs(inp.x);if(ax>.2){if(sgn(inp.x)!==f.face){f.face=sgn(inp.x);}const run=ax>.75;const ns=run?'run':'walk';if(f.st!==ns){f.st=ns;f.t=0;}}else if(f.st!=='idle'){f.st='idle';f.t=0;}}
@@ -128,7 +133,7 @@ export class World{
   if(!f.ground&&m&&(m.air||(m.sp&&!['dash','tele','pound'].includes(m.sp.kind)))){f.vx=app(f.vx,inp.x*f.def.air,f.def.airAcc*(m.air?1:.6));if(m.air&&f.downP&&f.vy<=.02&&!f.ff){f.ff=true;f.vy=-f.def.fall*1.5;}}}
  shieldAct(f,inp){f.shield-=.14;f.vx*=.8;if(f.shield<=0){this.shieldBreak(f);return;}
   if(inp.want&&inp.want!=='shield'&&this.doWant(f,inp.want))return;
-  if(!inp.shield&&inp.want!=='shield'){f.st='sdrop';f.t=0;return;}
+  if(!inp.shield&&inp.want!=='shield'){f.st='sdrop';f.t=0;f.pEnd=this.frame;return;}
   if(inp.jumpP||f.upP){this.jsq(f,f.upP&&!inp.jumpP);return;}
   if(inp.atkP||inp.grabP){this.start(f,'grab');return;}
   if(inp.spcP&&inp.y>.5){this.special(f,'uspec');return;}if(inp.smashP&&(inp.sy||inp.y)>.5){this.start(f,'usmash');return;}
@@ -263,7 +268,11 @@ export class World{
   const srcX=proj?proj.x:cx;
   if(v.counterOn&&!hb.grab&&a!==v&&!(proj&&proj.haz)){this.counter(v,a,d,proj);return'counter';}
   if(v.reflectOn&&proj&&!proj.pillar&&!proj.mine&&!proj.haz){proj.owner=v;proj.vx=-proj.vx*1.25;proj.vy=-proj.vy*.5;proj.d*=1.4;proj.dirX=sgn(proj.vx);proj.t=0;proj.hitSet=new Set();this.ev('reflect',v,proj);return'reflect';}
-  if((v.st==='shield'||v.st==='sstun')&&v.shield>0&&!hb.unblock){v.shield-=d*1.05;v.st='sstun';v.t=0;v.stunT=Math.floor(d*.75+4);const dir=sgn(v.x-srcX)||(a?a.face:1);
+  if(v.st==='shield'&&this.frame-v.pT<=PARRY_F&&!hb.unblock&&!hb.grab&&!(proj&&proj.haz)){const dir=sgn(v.x-srcX)||(a?a.face:1);v.pT=-99;v.st='idle';v.t=0;v.parryT=20;v.inv=Math.max(v.inv,12);v.shield=Math.min(50,v.shield+6);v.hitlag=7;v.stats.parries=(v.stats.parries||0)+1;
+   if(proj){if(!proj.pillar&&!proj.mine&&proj.vx!==undefined&&proj.hitSet){proj.owner=v;proj.vx=-proj.vx*1.3;proj.vy=-(proj.vy||0)*.5;proj.d*=1.3;proj.dirX=sgn(proj.vx)||-dir;proj.t=0;proj.hitSet=new Set();}}
+   else if(a&&a!==v){a.hitlag=20;a.move=null;a.charging=false;a.vanish=false;a.st='stun';a.t=0;a.hitstun=30;a.kx=-dir*.11;a.vx=0;if(!a.ground){a.ky=.08;a.vy=0;}}
+   this.ev('parry',v,a,{x:cx,y:cy,proj:!!proj});return proj?'reflect':'parry';}
+  if((v.st==='shield'||v.st==='sstun')&&v.shield>0&&!hb.unblock){v.pT=-99;v.shield-=d*1.05;v.st='sstun';v.t=0;v.stunT=Math.floor(d*.75+4);const dir=sgn(v.x-srcX)||(a?a.face:1);
    v.kx=dir*Math.min(.32,.04+d*.011);if(a&&!proj&&a.ground)a.kx=-dir*Math.min(.16,d*.006);const hl=Math.min(14,d*.3+3|0);v.hitlag=hl;if(a&&!proj)a.hitlag=hl;this.ev('shieldhit',v,a,{d,x:cx,y:cy});
    if(v.shield<=0)this.shieldBreak(v);return'shield';}
   if(a)a.stats.dealt+=d;v.stats.taken+=d;if(a){a.stats.hits++;}

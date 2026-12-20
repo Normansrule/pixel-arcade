@@ -67,6 +67,9 @@ export class Sound{
   case'jump':tone(ac,D,t,'square',260,520,.12,.05);hiss(ac,N,D,t,.06,1800,900,1,.05,'bandpass');break;
   case'land':hiss(ac,N,D,t,.08,600,200,1,.12*a);break;
   case'step':hiss(ac,N,D,t,.04,this.air?300:900,300,1,.04);break;
+  case'slide':hiss(ac,N,D,t,.22,5200,3000,3,.05,'bandpass');break;
+  case'skid':hiss(ac,N,D,t,.14,1400,500,2,.09,'bandpass');break;
+  case'stomp':tone(ac,D,t,'sine',70,35,.25,.22);hiss(ac,N,D,t,.12,400,150,1,.1);break;
   case'press':{const r=62;MOTIF.forEach((m,i)=>{tone(ac,D,t+i*.11,'triangle',midi(r+m),midi(r+m),.5,.16);tone(ac,D,t+i*.11,'sine',midi(r+m+12),midi(r+m+12),.4,.06);});hiss(ac,N,D,t+.4,1.2,200,8000,.5,.12,'bandpass',.5);break;}
   case'rewind':tone(ac,D,t,'sawtooth',900,120,.42,.08);hiss(ac,N,D,t,.42,4000,300,2,.12,'bandpass');tone(ac,D,t+.05,'square',600,80,.35,.04);break;
   case'roar':tone(ac,D,t,'sawtooth',110,60,1.4,.22,.08);tone(ac,D,t,'square',75,45,1.4,.12,.1);hiss(ac,N,D,t,1.3,500,200,1,.25,'lowpass',.1);break;

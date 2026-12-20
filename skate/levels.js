@@ -1,4 +1,4 @@
-// SKATE CITY — the three original parks: geometry primitives, rails, gaps, letters, secret tape, goals and the CPU line.
+// SKATE CITY — the four original parks: geometry primitives, rails, gaps, letters, secret tape, goals and the CPU line.
 const PI=Math.PI,F={'+z':0,'-z':PI,'+x':PI/2,'-x':-PI/2};
 // helpers (axis-aligned rectangles given by x0,x1,z0,z1)
 const box=(x0,x1,z0,z1,h,o={})=>({t:'box',x:(x0+x1)/2,z:(z0+z1)/2,hw:(x1-x0)/2,hd:(z1-z0)/2,h,...o});
@@ -39,6 +39,7 @@ export const LEVELS=[
   {name:'BENCH PRESS',pts:100,kind:'rail',rail:['bench_n','bench_s'],min:.8},
  ],
  letters:[[-6,2.5,2],[17.1,1.5,2],[-33.5,5.0,0],[8.5,4.0,-15],[5,2.2,14]],tape:[-8,6.7,-20.9],
+ cans:[[33,-22.8,1],[-33.5,22,1],[14,-15,1],[24,2,1],[-21,3,1.2]],
  goals:{score:[10000,30000,75000],combo:4000,gaps:['FUNBOX HOP','LOFT LAUNCH','KINK CRUSHER']},
  line:[['go',8,0],['go',2,-7],['go',-6,-10],['go',-8,-14],['go',-3,-15.2],['kick',5.6,-15],['go',16,-15],['go',24,-15],['go',29,-12],['go',33.5,-5],['go',33.5,13],['go',28,16],['vert',24,20.3],['go',20,15],['go',12,13],['go',4,15.4],['go',-14,15.1],['rail',-21.2,15.1,-27,15.1],
   ['go',-29,12],['go',-24,10],['go',-21,9],['ollie',-21,4.8],['go',-21,-5],['go',-14,-6.5],['go',-9,-10],['vert',-8,-17.5],['go',-6,-8],['go',4,-5]]},
@@ -75,6 +76,7 @@ export const LEVELS=[
   {name:'SHELTER SKIP',pts:300,kind:'air',a:[-44,44,-36,36],b:[26,34,20,22]},
  ],
  letters:[[-3,3.3,-21.5],[0,2.4,5],[40.6,5.0,-6],[-26,3.9,14.3],[-37.2,3.4,4]],tape:[-26,5.6,18],
+ cans:[[-40,-32,1],[40,-33,1],[30,21,1],[-42,10,1],[14,-8,1.2]],
  goals:{score:[15000,45000,100000],combo:6000,gaps:['THE BIG SET','FOUNTAIN LEAP','KIOSK HOP']},
  line:[['go',6,-6],['go',16,-2],['go',28,2],['vert',39.4,0],['go',30,-3],['go',26,-12],['go',26,-22],['go',22,-30],['go',6,-32.5],['go',1.5,-30],['ollie',0,-24.4],['go',-2,-12],['go',-8,-3],['go',-10,4],['go',-22,4],['go',-26,6],['kick',-26,12.3],
   ['go',-26,22],['go',-16,19],['go',-12,16],['rail',-8,15.5,8,15.5],['go',14,18],['go',9,27],['go',2,29],['go',0,27],['ollie',0,23.4],['kick',0,11.2],['go',0,-3]]},
@@ -116,11 +118,55 @@ export const LEVELS=[
   {name:'ROOF PIPE',pts:250,kind:'rail',rail:['pipe'],min:.8},
  ],
  letters:[[5,7.6,-35.5],[26,4.2,-21.5],[-27,2.9,16],[26,6.2,-38.5],[-20,2.0,4.8]],tape:[-41.6,9.7,-35],
+ cans:[[-25,-42,1],[40,-42,1],[-40,36,1],[38,34,1],[-10.5,-30,1.2]],
  goals:{score:[20000,60000,125000],combo:8000,gaps:['ROOF TO ROOF','QUAD SET','SKYLIGHT SKIP']},
  line:[['go',6,14],['go',-2,20],['go',-6,27],['go',-16,27],['go',-24,26],['go',-27,22.5],['ollie',-27,18.4],['go',-27,4],['go',-26,-3],['go',-14,-4],['go',-5,-3],['go',-1,-9],['go',-1,-24],['go',-3,-30],['go',-10,-32],['go',-9,-36],['go',-4,-35.5],['kick',1.6,-35.5],
   ['rail',15,-33,34,-33],['go',36,-35],['vert',39.3,-37],['go',32,-38],['go',22,-42],['go',12,-40],['go',10,-31],['go',10,-20],['go',6,-8],['go',4,0],['go',4,3],['rail',8,4,14,4],['go',20,8],['go',24,16],['go',16,20]]},
+{id:'ditch',name:'MIDNIGHT DITCH',sub:'Storm canal under the overpass, after dark',env:'night',bounds:[-46,46,-34,34],spawn:[0,24,PI],floor:'conc',
+ prims:[
+  box(-46,46,16,34,2.4,{mat:'asphalt',side:'conc',id:'sst'}),wedge(-46,46,10,16,0,2.4,'+z',{mat:'conc',side:'conc',id:'sbank'}),
+  box(-46,46,-34,-16,2.4,{mat:'asphalt',side:'conc',id:'nst'}),wedge(-46,46,-16,-10,0,2.4,'-z',{mat:'conc',side:'conc',id:'nbank'}),
+  qp(-44,0,20,3.2,'+x',2,{id:'wall',deckMat:'conc'}),
+  bowl(30,0,3,4.5,2.5,2.2,{id:'sump'}),
+  box(-4,4,-2,2,.9,{ledge:'ns',mat:'conc',side:'conc',id:'isle'}),wedge(-8,-4,-2,2,0,.9,'+x',{mat:'conc',side:'conc'}),wedge(4,8,-2,2,0,.9,'-x',{mat:'conc',side:'conc'}),
+  wedge(10,13,-7,-4,0,1.1,'+x',{mat:'plate',id:'dkick'}),box(15,18,-7.5,-3.5,1.2,{ledge:true,mat:'conc',side:'conc',id:'drain'}),
+  box(-22,-14,-7.5,-4.5,.18,{ledge:true,mat:'slab',id:'mpad'}),
+  stairs(-34,-28,10,16,0,2.4,'+z',{mat:'conc',steps:8}),
+  box(-24,-6,16.6,17.2,.35,{y0:2.4,ledge:'ns',mat:'conc',id:'curb'}),
+  box(8,9.2,-17.8,-16.6,6,{y0:2.4,mat:'conc',side:'conc'}),box(8,9.2,17,18.2,6,{y0:2.4,mat:'conc',side:'conc'}),
+  box(-30,-10,-34,-27,1.1,{y0:2.4,ledge:'s',mat:'slab',side:'conc',id:'dock'}),stairs(-10,-5,-33,-28,0,1.1,'-x',{y0:2.4,mat:'conc',steps:5}),
+  wedge(-34,-30,-32,-29,0,1.1,'+x',{y0:2.4,mat:'plate',id:'dockkick'}),
+  qp(20,-32,16,2.6,'+z',2,{y0:2.4}),qp(-20,32,16,2.6,'-z',2,{y0:2.4}),
+  box(6,16,24,24.6,.8,{y0:2.4,ledge:'ns',mat:'conc',id:'barrier'}),
+  wedge(21,24.5,21.4,24,0,1.0,'+x',{y0:2.4,mat:'plate',id:'dumpkick'}),box(26,28.4,22,23.4,1.3,{y0:2.4,ledge:'ns',mat:'plate',side:'metal',id:'dump'}),
+  box(30,38,-24,-23.2,.55,{y0:2.4,ledge:'ns',mat:'wood',id:'nbench'}),
+ ],
+ rails:[{id:'crail',pts:[[-30,.5,6],[-16,.5,6]]},{id:'israil',pts:[[-3.4,1.3,0],[3.4,1.3,0]]},{id:'nrail',pts:[[2,2.85,-22],[12,2.85,-22]]},
+  {id:'srail',pts:[[-31,4.05,16.6],[-31,4.05,16],[-31,.85,10],[-31,.85,9.4]]},{id:'drail',pts:[[-10.6,4.35,-30.5],[-10,4.35,-30.5],[-5,3.25,-30.5],[-4.4,3.25,-30.5]]},
+  {id:'kinkS',pts:[[30,2.9,20],[38,2.9,20],[42,2.9,24]]}],
+ gaps:[
+  {name:'BANK DROP',pts:300,kind:'air',a:[-46,46,16,34],b:[-46,46,-10,10]},
+  {name:'NORTH DROP',pts:300,kind:'air',a:[-46,46,-34,-16],b:[-46,46,-10,10]},
+  {name:'DRAIN JUMP',pts:400,kind:'over',a:[15,18,-7.5,-3.5],y:1.7},
+  {name:'EIGHT STAIR',pts:500,kind:'air',a:[-34,-28,16,22],b:[-36,-26,-2,10]},
+  {name:'STAIR RAIL HERO',pts:450,kind:'rail',rail:['srail'],min:.75},
+  {name:'ISLAND HOP',pts:250,kind:'air',a:[-8.5,-4,-2,2],b:[4,8.5,-2,2],both:true},
+  {name:'CANAL LINE',pts:200,kind:'rail',rail:['crail'],min:.85},
+  {name:'SUMP CARVER',pts:350,kind:'rail',rail:['sump_cop'],dist:7},
+  {name:'DOCK HANDRAIL',pts:300,kind:'rail',rail:['drail'],min:.75},
+  {name:'DUMPSTER DIVE',pts:350,kind:'over',a:[26,28.4,22,23.4],y:4.4},
+  {name:'CURB CRAWL',pts:200,kind:'rail',rail:['curb_n','curb_s'],min:.8},
+  {name:'BARRIER SLIDE',pts:250,kind:'rail',rail:['barrier_n','barrier_s'],min:.8},
+  {name:'KINKED',pts:300,kind:'rail',rail:['kinkS'],min:.85},
+  {name:'OVERPASS AIR',pts:400,kind:'over',a:[-45,-41,-10,10],y:6.2},
+ ],
+ letters:[[0,2.7,0],[16.5,3.0,-5.5],[-20,4.9,-27.4],[35.3,1.0,0],[-43.6,5.6,4]],tape:[20,7.7,-31.9],
+ cans:[[-40,-30,1],[42,30,1],[30,0,1],[8.6,13,1.2],[-18,-6,1.3]],
+ goals:{score:[25000,75000,150000],combo:10000,gaps:['BANK DROP','DRAIN JUMP','EIGHT STAIR']},
+ line:[['go',0,14],['go',-4,8],['go',-13,6],['rail',-16,6,-30,6],['go',-35,3],['vert',-41.2,0],['go',-30,-3],['go',-12,-5.5],['go',2,-5.5],['kick',12.7,-5.5],['go',21.5,-8.4],['go',33,-8.7],['go',40.5,-4],['go',40.5,4],['go',33,8.7],['go',25,8.4],['go',21.5,2],['go',21.5,-9],['go',21,-21],['vert',20,-29.5],
+  ['go',16,-23],['rail',12,-22,2,-22],['go',-4,-22],['go',-12,-19],['go',-14,-12],['go',-12,-4],['go',-11,0],['ollie',-4.4,0],['go',9,2],['go',12,8],['go',8,14],['go',2,20],['go',-6,24],['go',-14,26],['vert',-20,29.5],['go',-12,24],['go',-4,21],['go',0,18]]},
 ];
 export const GOAL_NAMES={hs:'High score',pro:'Pro score',sick:'Sick score',skate:'Collect S-K-A-T-E',tape:'Find the secret tape',gaps:'Gap hunter',combo:'Combo'};
 export function goalList(L){const g=L.goals,f=n=>n.toLocaleString('en-US');return[
  {id:'hs',text:`High score · ${f(g.score[0])}`},{id:'pro',text:`Pro score · ${f(g.score[1])}`},{id:'sick',text:`Sick score · ${f(g.score[2])}`},
- {id:'skate',text:'Collect S-K-A-T-E'},{id:'tape',text:'Find the secret tape'},{id:'gaps',text:'Gaps: '+g.gaps.join(', ')},{id:'combo',text:`Land a ${f(g.combo)} point combo`}];}
+ {id:'skate',text:'Collect S-K-A-T-E'},{id:'cans',text:'Grab all 5 spray cans'},{id:'tape',text:'Find the secret tape'},{id:'gaps',text:'Gaps: '+g.gaps.join(', ')},{id:'combo',text:`Land a ${f(g.combo)} point combo`}];}

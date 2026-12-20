@@ -78,7 +78,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:5px;backgr
 .ghost{font:700 .66rem var(--mono);letter-spacing:.16em;padding:12px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.04);color:#eee;cursor:pointer}.ghost:hover{border-color:var(--o)}
 .best{font-size:.62rem;letter-spacing:.2em;color:var(--mut)}
 .mig{color:var(--g);margin:.6rem 0 0}.mig[hidden]{display:none}
-.card{position:fixed;right:20px;bottom:20px;z-index:5;width:360px;background:rgba(8,10,12,.86);border-radius:16px;padding:16px 18px;border:1px solid rgba(255,255,255,.06)}
+.card{position:fixed;right:20px;bottom:20px;z-index:5;width:360px;max-height:calc(100vh - 40px);overflow-y:auto;scrollbar-width:thin;background:rgba(8,10,12,.86);border-radius:16px;padding:16px 18px;border:1px solid rgba(255,255,255,.06)}
 .card h3{margin:0 0 8px;font:400 1.5rem/1 var(--disp)}.card h3 em{color:var(--o);font-style:normal}.card table{width:100%;font-size:.62rem;border-collapse:collapse}.card td{padding:3px 0;color:#ccc}.card td:first-child{padding-right:8px}.card p.pad{color:#ccc}.card td:last-child{text-align:right;white-space:nowrap}.card p{font-size:.6rem;line-height:1.6;color:#aaa;margin:8px 0 0}
 body.playing .card,body.playing .back{display:none}body.over .card,body.paused .card{display:none}
 #craft .inv.hb{flex-wrap:nowrap}#craft .inv.hb .it{width:38px;height:38px}#craft .inv.hb .it canvas{width:28px;height:28px}
@@ -97,3 +97,10 @@ body.playing .card,body.playing .back{display:none}body.over .card,body.paused .
 #craft.chest .box{border-color:#a8743a;box-shadow:0 0 0 1px #a8743a55,0 30px 80px #000c}
 #craft.chest #crecl{color:#e0a868}
 #craft.chest #crec .inv .it{cursor:pointer}#craft.chest #crec .inv .it:hover{outline:1px solid #e0a868}
+
+/* batch 3: discoveries line, village marker, boss bar */
+#finds{margin:8px 0 0;padding-top:7px;border-top:1px solid rgba(255,255,255,.12);font-size:.52rem;letter-spacing:.16em;color:#cfc8c0;line-height:1.5}#finds:empty{display:none}#finds b{color:#fff}
+#finds small{display:block;font-size:.56rem;letter-spacing:.04em;color:#9a948c;text-transform:none}#finds em{display:block;font-style:normal;margin-top:4px;color:var(--o2)}
+#boss{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:min(420px,60vw);text-align:center}#boss[hidden]{display:none}
+#boss b{display:block;font:400 1.1rem/1 var(--disp);letter-spacing:.12em;color:#d8b0ff;text-shadow:0 2px 10px #000}
+#boss div{height:9px;margin-top:6px;border-radius:5px;background:rgba(20,8,30,.7);border:1px solid rgba(200,150,255,.5);overflow:hidden}#boss em{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7a2ad0,#c060ff);transition:width .2s}

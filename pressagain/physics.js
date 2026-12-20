@@ -4,6 +4,7 @@
 // fall gravity, coyote time and jump buffer. Gravity = 2h / t^2, jump speed = 2h / t. Releasing jump early switches to a
 // heavier "cut" gravity so a tap tops out at the tap height. Ice tiles use their own acceleration and stopping time.
 export const COLS=20,ROWS=11,PW=.68,PH=1.42;
+const NUDGE=.3; // how much of a ceiling corner the head may slide round
 
 export const FEEL={
  base:{run:6,acc:.1,stop:.08,jh:3,apex:.33,tap:1.25,fall:1.8,coyote:.1,buffer:.1},
@@ -65,7 +66,7 @@ export function step(b,inp,dt,G,mov=[],o={}){
  else{const d=run/stop;b.vx-=Math.sign(b.vx)*Math.min(Math.abs(b.vx),d*dt);}
  if(Math.abs(b.vx)>run&&b.ground)b.vx-=Math.sign(b.vx)*Math.min(Math.abs(b.vx)-run,run/stop*dt);
  // jump: buffer and coyote time
- if(inp.jumpHit)b.buf=f.buffer;else b.buf=Math.max(0,b.buf-dt);
+ if(inp.jumpHit)b.buf=f.buffer+dt;else b.buf=Math.max(0,b.buf-dt);
  if(b.ground)b.coy=f.coyote;else b.coy=Math.max(0,b.coy-dt);
  if(b.buf>0&&b.coy>0){b.vy=f.v0;b.ground=false;b.coy=0;b.buf=0;b.cut=false;b.iceMomentum=b.surface==='ice';ev.push('jump');
   if(b.gnd&&b.gnd.dx!==undefined){b.vx+=b.gnd.dx/dt*.5;}}
@@ -106,7 +107,11 @@ function moveY(b,dy,G,mov,oldY,inp,ev){
    const cs=[Math.floor(b.x)];b.surface=null;for(const c of cs){const r=Grid.row(land-.5);b.surface=G.friction(c,r);b.under=[c,r];}}
   for(const m of mov){if(bx.x1>m.x0+.05&&bx.x0<m.x1-.05&&oldY>=m.y1-.05-(m.dy>0?m.dy:0)&&b.y<m.y1){b.y=m.y1;b.vy=0;b.ground=true;b.gnd=m;b.surface=m.ice?'ice':null;b.under=null;}}
  }else if(dy>0){
-  for(let c=Math.floor(bx.x0+1e-4);c<=Math.floor(bx.x1-1e-4);c++){const r=Grid.row(bx.y1);if(G.solidAt(c,r)){b.y=(10-r)-PH-1e-4;b.vy=Math.min(0,b.vy);ev.push('bonk');break;}}
+  // corner correction: a head that clips the corner of a block by less than a third of a tile slides round it instead of stopping the jump
+  {const r=Grid.row(bx.y1),c0=Math.floor(bx.x0+1e-4),c1=Math.floor(bx.x1-1e-4),L=G.solidAt(c0,r),Rr=G.solidAt(c1,r);let mid=false;for(let c=c0+1;c<c1;c++)if(G.solidAt(c,r))mid=true;
+   if(L||Rr||mid){let nx=null;if(!mid&&L&&!Rr&&c0+1-bx.x0<=NUDGE)nx=b.x+(c0+1-bx.x0)+2e-3;else if(!mid&&Rr&&!L&&bx.x1-c1<=NUDGE)nx=b.x-(bx.x1-c1)-2e-3;
+    if(nx!==null&&nx>PW/2&&nx<COLS-PW/2&&!overlapsTiles(G,nx-PW/2,b.y,nx+PW/2,b.y+PH)){b.x=nx;}
+    else{b.y=(10-r)-PH-1e-4;b.vy=Math.min(0,b.vy);ev.push('bonk');}}}
   for(const m of mov){if(m.passive)continue;const a=b.box();if(a.x1>m.x0&&a.x0<m.x1&&a.y1>m.y0&&a.y0<m.y0){b.y=m.y0-PH;b.vy=Math.min(0,b.vy);}}
  }
  // still standing? (walked off an edge)

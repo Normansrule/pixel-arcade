@@ -2,8 +2,11 @@
    up one after another, numbers that count up, cards that cascade in when the shelf is filtered, and "the shelf in
    pixels", a wall of one dot per cartridge that ripples outward from wherever it is touched, a section rail down the
    right edge, and section titles underlined by a stroke that draws itself in step with the scroll.
-   Built on the vendored anime.js (vendor/anime.umd.min.js, MIT). Decoration only: with reduced motion, without
-   anime.js or without IntersectionObserver the page stays static and every control still works. */
+   Round 46 adds the intro wordmark and its depth layers (8), the dot field behind the console (9), the genre filter
+   over the 3D world posters (10) and the chip marker with arrow-key browsing (11).
+   Built on the vendored anime.js (vendor/anime.umd.min.js, MIT). The movement is decoration only: with reduced motion,
+   without anime.js or without IntersectionObserver the page stays static, and every control (including the genre
+   filter and the arrow keys) still works. */
 (function(){
  const AN=window.anime,root=document.documentElement;
  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,8 +41,10 @@
 
  /* 2. numbers count up from zero the first time they scroll into view */
  if(on)once([...document.querySelectorAll('[data-stat],.istats b')],el=>{
-  const n=parseInt(el.textContent,10);if(!(n>0))return;const o={v:0};
-  animate(o,{v:n,duration:1400,ease:'out(4)',modifier:Math.round,onUpdate:()=>{el.textContent=o.v;}});},'0px');
+  const n=parseInt(el.textContent,10);if(!(n>0))return;const o={v:0};let to=n,last=el.textContent;
+  // the lobby may write the real count while this is still counting: adopt it instead of overwriting it
+  const put=v=>{if(el.textContent!==last){const m=parseInt(el.textContent,10);if(m>0)to=m;}last=String(Math.round(v*to/n));el.textContent=last;};
+  animate(o,{v:n,duration:1400,ease:'out(4)',onUpdate:()=>put(o.v),onComplete:()=>put(n)});},'0px');
 
  /* 3. the shelf in pixels */
  const wall=$('pxgrid'),cap=$('pxcap');
@@ -85,6 +90,154 @@
    if(t.length)animate(t,{x:{from:-18,to:0},opacity:{from:0,to:1},delay:stagger(70,{start:260+i*90}),duration:640,ease:'outQuart',onComplete:a=>t.forEach(e=>{e.style.transform='';e.style.opacity='';})});
    if(tag)animate(tag,{scale:{from:0,to:1},rotate:{from:-20,to:0},delay:620+i*90,duration:900,ease:'outElastic(1,.5)'});},'0px 0px -8% 0px');}
 
+ /* Sections 8 to 11 sit here, ahead of the rail and the swash, because they only add elements while 6 and 7 measure
+    the page: all the writes first, then the reads, so the browser lays the page out once. */
+ /* 8. the intro: the wordmark's letters spring up one by one once the boot screen lifts, and the title, the stats and
+    the tags shift by different amounts as the pointer moves, so the stage reads as layers in front of the room */
+ const introEl=$('intro'),stage=document.querySelector('.istage'),mark=document.querySelector('.imark');
+ if(on&&mark){
+  const cs=split(mark);
+  if(cs.length){
+   cs.forEach(c=>{c.style.transform='translateY(108%)';c.style.opacity='0';});let gone=false;   // plain writes: nothing is measured here
+   const go=()=>{if(gone)return;gone=true;
+    animate(cs,{y:{from:'108%',to:'0%'},rotate:{from:()=>AN.utils.random(-14,14),to:0},opacity:{from:0,to:1,duration:240},
+     delay:stagger(58,{start:80}),duration:1300,ease:'outElastic(1,.62)',onComplete:()=>cs.forEach(c=>{c.style.transform='';c.style.opacity='';})});};
+   const boot=$('boot');
+   if(boot&&boot.classList.contains('out'))requestAnimationFrame(go);
+   else if(boot&&window.MutationObserver){const mo=new MutationObserver(()=>{if(!boot.isConnected||boot.classList.contains('out')){mo.disconnect();go();}});
+    mo.observe(boot,{attributes:true,attributeFilter:['class']});mo.observe(document.body,{childList:true});setTimeout(go,9000);}
+   else requestAnimationFrame(go);
+  }
+  if(stage&&introEl&&matchMedia('(hover:hover) and (pointer:fine)').matches){
+   let px=0,py=0,pr=0;const put=()=>{pr=0;introEl.style.setProperty('--px',px.toFixed(3));introEl.style.setProperty('--py',py.toFixed(3));};
+   stage.addEventListener('pointermove',e=>{px=e.clientX/innerWidth*2-1;py=e.clientY/innerHeight*2-1;if(!pr)pr=requestAnimationFrame(put);},{passive:true});
+   stage.addEventListener('pointerleave',()=>{px=py=0;if(!pr)pr=requestAnimationFrame(put);});
+  }
+ }
+
+ /* 9. the console stage: a field of dots. The resting dots are a CSS background; this canvas only paints the ones that
+    are lit: those near the pointer, which swell and lean away from it, and a ring that travels out from the console
+    every few seconds. It draws only while something is lit and the stage is on screen. */
+ const hero=document.querySelector('header.hero');
+ if(hero){
+  const cv=document.createElement('canvas');cv.className='hfield';cv.setAttribute('aria-hidden','true');hero.prepend(cv);
+  if(on&&window.ResizeObserver){
+   const g=cv.getContext('2d'),S=26,R=170,TH=64;
+   let W=0,H=0,vis=false,raf=0,mx=0,my=0,tx=0,ty=0,heat=0,hot=false,cl=null,waves=[],skip=false;
+   new ResizeObserver(es=>{const r=es[0].contentRect;W=Math.round(r.width);H=Math.round(r.height);cv.width=W;cv.height=H;}).observe(cv);
+   const kick=()=>{if(!raf&&vis&&!document.hidden)raf=requestAnimationFrame(draw);};
+   const wave=(x,y)=>{if(waves.length<3){waves.push({x,y,t:performance.now()});kick();}};
+   function draw(now){
+    raf=0;if(!vis||document.hidden||!W)return;
+    if(cl){const r=cv.getBoundingClientRect();tx=cl[0]-r.left;ty=cl[1]-r.top;if(cl[2]&&waves.length<3)waves.push({x:tx,y:ty,t:now});cl=null;}
+    // 30 frames a second is plenty for the slow ring; the pointer gets every frame
+    skip=!skip;if(skip&&!hot&&heat<.02){raf=requestAnimationFrame(draw);return;}
+    heat+=((hot?1:0)-heat)*(hot?.2:.07);mx+=(tx-mx)*.22;my+=(ty-my)*.22;
+    g.clearRect(0,0,W,H);
+    if(heat>.02){
+     g.fillStyle='#ff6a26';
+     const c0=Math.max(0,Math.floor((mx-R)/S)),c1=Math.min(Math.ceil(W/S),Math.ceil((mx+R)/S)),r0=Math.max(0,Math.floor((my-R)/S)),r1=Math.min(Math.ceil(H/S),Math.ceil((my+R)/S));
+     for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){
+      const x=c*S+S/2,y=r*S+S/2,dx=x-mx,dy=y-my,d=Math.sqrt(dx*dx+dy*dy);if(d>=R)continue;
+      const k=(1-d/R)*(1-d/R)*heat,sz=1.6+k*5.4,push=k*7/(d||1);
+      g.globalAlpha=Math.min(1,k*1.15);g.fillRect(x+dx*push-sz/2,y+dy*push-sz/2,sz,sz);}
+    }
+    if(waves.length){
+     const far=Math.hypot(W,H)*.62;g.fillStyle='#ffb38a';
+     waves=waves.filter(w=>(now-w.t)*.62<far);
+     for(const w of waves){const rad=(now-w.t)*.62,fade=1-rad/far;
+      const c0=Math.max(0,Math.floor((w.x-rad-TH)/S)),c1=Math.min(Math.ceil(W/S),Math.ceil((w.x+rad+TH)/S)),r0=Math.max(0,Math.floor((w.y-rad-TH)/S)),r1=Math.min(Math.ceil(H/S),Math.ceil((w.y+rad+TH)/S));
+      for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){
+       const x=c*S+S/2,y=r*S+S/2,d=Math.abs(Math.hypot(x-w.x,y-w.y)-rad);if(d>=TH)continue;
+       const k=(1-d/TH)*fade,sz=1.6+k*3.6;g.globalAlpha=k*.8;g.fillRect(x-sz/2,y-sz/2,sz,sz);}}
+    }
+    g.globalAlpha=1;
+    if(heat>.02||hot||waves.length)raf=requestAnimationFrame(draw);
+   }
+   new IntersectionObserver(es=>{vis=es[0].isIntersecting;kick();}).observe(hero);
+   if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+    hero.addEventListener('pointermove',e=>{cl=[e.clientX,e.clientY,cl?cl[2]:0];hot=true;kick();},{passive:true});
+    hero.addEventListener('pointerleave',()=>{hot=false;});
+   }
+   hero.addEventListener('pointerdown',e=>{cl=[e.clientX,e.clientY,1];kick();},{passive:true});
+   // the idle ring starts at the console
+   setInterval(()=>{if(!vis||document.hidden||!W||waves.length)return;
+    if(W>900)wave(W/2+Math.min(W,1280)*.23,H*.5);else wave(W/2,H*.62);},6400);
+  }
+ }
+
+ /* 10. big box worlds: a row of genre filters above the posters. Posters that stay glide to their new places and the
+    ones that join grow in (a FLIP: measure, change, play back the difference). Works without the motion layer too,
+    the posters then simply swap. */
+ const fg=document.querySelector('.flag .fgrid');
+ if(fg){
+  const cards=[...fg.querySelectorAll('.fc')];
+  const GROUPS=[
+   ['Shooters',/\bfps\b|shooter|tactical|deathmatch|battle royale|sniper|squadron|dogfight|tank battles|conquest|extraction|ctf|capture the flag|jetpack|zombies|undead|war frame|looter/],
+   ['Racing',/racing|kart|drift|taxi|car soccer|cars, cops/],
+   ['Sports',/football|basketball|golf|sports|skateboard|surf|fighter|car soccer/],
+   ['Adventure',/open world|open-world|adventure|story|platformer|stealth|horror|souls|heist|western|freerun/],
+   ['Strategy & sim',/strategy|tower defense|city builder|battle arena|auto-battler|sandbox|rocket science|craft|catch|puzzle|editor/],
+   ['Party',/party|hangout|social deduction|turf war|companions|costume|platform fighter/]];
+  const text=c=>[...c.querySelectorAll('em,span')].map(e=>e.textContent).join(' ').toLowerCase();
+  const tags=new Map(cards.map(c=>{const t=text(c);return[c,GROUPS.filter(g=>g[1].test(t)).map(g=>g[0])];}));
+  const nav=document.createElement('nav');nav.className='wfilt';nav.setAttribute('aria-label','Filter 3D worlds by genre');
+  const count=document.createElement('span');count.className='wcount';count.setAttribute('aria-live','polite');
+  let cur='All';
+  const mk=(name,n)=>{const b=document.createElement('button');b.type='button';b.dataset.g=name;b.setAttribute('aria-pressed',String(name===cur));
+   const s=document.createElement('span');s.textContent=name;const m=document.createElement('small');m.textContent=n;b.append(s,m);nav.appendChild(b);return b;};
+  mk('All',cards.length);GROUPS.forEach(g=>{const n=cards.filter(c=>tags.get(c).includes(g[0])).length;if(n)mk(g[0],n);});
+  nav.appendChild(count);fg.before(nav);
+  const shown=()=>cards.filter(c=>c.offsetParent);
+  const pick=name=>{
+   if(name===cur)name='All';cur=name;
+   const fly=on&&typeof fg.animate==='function',before=new Map();
+   if(fly)shown().forEach(c=>{const r=c.getBoundingClientRect();if(r.bottom>-200&&r.top<innerHeight+200)before.set(c,r);});
+   fg.classList.toggle('filt',name!=='All');
+   cards.forEach(c=>c.classList.toggle('off',name!=='All'&&!tags.get(c).includes(name)));
+   nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===name)));
+   const now=shown();count.textContent=name==='All'?'':now.length+(now.length===1?' world':' worlds');
+   if(!fly)return;
+   let k=0;const ease='cubic-bezier(.2,.9,.25,1)';
+   now.forEach(c=>{const r=c.getBoundingClientRect();if(r.bottom<-200||r.top>innerHeight+200)return;const a=before.get(c);
+    // individual translate/scale properties: they do not disturb the hover tilt or the reveal, which own transform and opacity
+    if(a){const dx=a.left-r.left,dy=a.top-r.top;if(Math.abs(dx)+Math.abs(dy)>1)c.animate({translate:[dx+'px '+dy+'px','0px 0px']},{duration:560,easing:ease});}
+    else c.animate({translate:['0px 26px','0px 0px'],scale:[.9,1]},{duration:520,delay:Math.min(k++,10)*34,easing:ease,fill:'backwards'});});
+  };
+  nav.addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b)pick(b.dataset.g);});
+  // arrow keys walk the posters in the direction pressed
+  fg.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+   const t=e.target.closest&&e.target.closest('.fc');if(!t)return;
+   const r=t.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
+   for(const c of shown()){if(c===t)continue;const q=c.getBoundingClientRect(),x=q.left+q.width/2-cx,y=q.top+q.height/2-cy,along=x*d[0]+y*d[1],across=Math.abs(x*d[1])+Math.abs(y*d[0]);
+    if(along<8)continue;const sc=along+across*2.4;if(sc<bs){bs=sc;best=c;}}
+   if(best){e.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});}});
+ }
+
+ /* 11. command bars: a marker slides under the chosen shelf chip, and Left, Right, Home and End walk the chips,
+    the world filters and the section rail (Up and Down there) */
+ const chipsEl=$('chips');
+ if(chipsEl&&window.MutationObserver){
+  const ink=document.createElement('i');ink.className='chipink';ink.setAttribute('aria-hidden','true');let pr=0,first=true;
+  const place=()=>{pr=0;if(!ink.isConnected)chipsEl.prepend(ink);
+   const b=chipsEl.querySelector('button[aria-pressed=true]:not([hidden])');
+   if(!b||!b.offsetWidth){chipsEl.classList.remove('ink');return;}
+   ink.style.setProperty('--x',b.offsetLeft+'px');ink.style.setProperty('--y',b.offsetTop+'px');ink.style.setProperty('--w',b.offsetWidth+'px');ink.style.setProperty('--h',b.offsetHeight+'px');
+   chipsEl.classList.add('ink');if(first){first=false;requestAnimationFrame(()=>chipsEl.classList.add('go'));}};
+  const later=()=>{if(!pr)pr=requestAnimationFrame(place);};
+  new MutationObserver(later).observe(chipsEl,{attributes:true,subtree:true,childList:true,attributeFilter:['aria-pressed','hidden']});
+  if(window.ResizeObserver)new ResizeObserver(later).observe(chipsEl);
+  if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',later);
+  later();
+ }
+ const rove=(box,sel,vertical)=>{if(!box)return;const P=vertical?'ArrowUp':'ArrowLeft',N=vertical?'ArrowDown':'ArrowRight';
+  box.addEventListener('keydown',e=>{const k=e.key;if((k!==P&&k!==N&&k!=='Home'&&k!=='End')||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+   const t=e.target.closest&&e.target.closest(sel);if(!t)return;
+   const bs=[...box.querySelectorAll(sel)].filter(b=>!b.hidden&&b.offsetParent),i=bs.indexOf(t);
+   const n=k==='Home'?bs[0]:k==='End'?bs[bs.length-1]:bs[(i+(k===N?1:-1)+bs.length)%bs.length];
+   if(n&&n!==t){e.preventDefault();n.focus();n.scrollIntoView({block:'nearest',inline:'nearest'});}});};
+ rove(chipsEl,'button');rove(document.querySelector('.wfilt'),'button');
+
  /* 6. the page rail: a dot for every section down the right edge. It lights the section on screen, fills as the page
     scrolls and jumps there on click. Plain IntersectionObserver, so it works without anime.js too. */
  const secs=[...document.querySelectorAll('main>.sect[aria-labelledby]')].filter(s=>s.id&&$(s.getAttribute('aria-labelledby')));
@@ -104,15 +257,18 @@
   if(intro)new IntersectionObserver(es=>{introOn=es[0].intersectionRatio>.15;pick();},{threshold:[0,.15,.3]}).observe(intro);
   // the bar fills from the first section to the end of the page
   let raf=0;const fill=()=>{raf=0;const a=secs[0].offsetTop,z=document.documentElement.scrollHeight-innerHeight;nav.style.setProperty('--pp',Math.max(0,Math.min(1,(scrollY-a+innerHeight*.3)/Math.max(1,z-a+innerHeight*.3))).toFixed(4));};
-  addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(fill);},{passive:true});addEventListener('resize',fill);fill();
+  addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(fill);},{passive:true});addEventListener('resize',fill);raf=requestAnimationFrame(fill);
+  rove(nav,'button',true);
  }
 
  /* 7. a hand-drawn stroke under each section title draws itself as the title scrolls up the screen (scroll-synced) */
  if(on&&AN.onScroll&&AN.svg&&AN.svg.createDrawable){
-  document.querySelectorAll('main>.sect>.sec-head>h2').forEach((h,i)=>{
-   const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg');sv.setAttribute('viewBox','0 0 200 12');sv.setAttribute('preserveAspectRatio','none');sv.setAttribute('aria-hidden','true');sv.setAttribute('class','swash');
-   const p=document.createElementNS(NS,'path');p.setAttribute('d',i%2?'M3 7C38 2 64 11 101 6s63-5 96 2':'M3 8c30-6 58 2 92-2s70-6 102 1');sv.appendChild(p);h.appendChild(sv);
-   animate(AN.svg.createDrawable(p),{draw:['0 0','0 1'],ease:'inOut(2)',autoplay:AN.onScroll({target:h,enter:'bottom-=8% top',leave:'center+=10% bottom',sync:.25})});});
+  const NS='http://www.w3.org/2000/svg';
+  // every stroke goes in first, then the scroll observers (which measure) are started
+  [...document.querySelectorAll('main>.sect>.sec-head>h2')].map((h,i)=>{
+   const sv=document.createElementNS(NS,'svg');sv.setAttribute('viewBox','0 0 200 12');sv.setAttribute('preserveAspectRatio','none');sv.setAttribute('aria-hidden','true');sv.setAttribute('class','swash');
+   const p=document.createElementNS(NS,'path');p.setAttribute('d',i%2?'M3 7C38 2 64 11 101 6s63-5 96 2':'M3 8c30-6 58 2 92-2s70-6 102 1');sv.appendChild(p);h.appendChild(sv);return[h,p];})
+  .forEach(([h,p])=>animate(AN.svg.createDrawable(p),{draw:['0 0','0 1'],ease:'inOut(2)',autoplay:AN.onScroll({target:h,enter:'bottom-=8% top',leave:'center+=10% bottom',sync:.25})}));
  }
 
  /* 4. filtering the library: the first screenful of cards cascades in from the centre */

@@ -111,3 +111,13 @@ body.playing a.back{display:none}
 @media (max-height:780px){h1{font-size:3.4rem}.how{display:none}.info p:nth-of-type(2){display:none}.grid button{width:58px;height:70px}}
 @media (max-width:760px){.opts{grid-template-columns:auto 1fr}.opts .wide{grid-column:auto}.grid button{width:52px;height:64px}}
 @media (max-width:760px){.dc{width:120px;height:70px}.dc .pc{font-size:2rem;left:10px}.dc .por{display:none}.dc .nm{left:10px}.info{grid-template-columns:1fr}.info .bars{grid-row:auto;grid-column:auto}}
+
+/* round 46: damage numbers, overhead percent, danger pulse */
+.tagx b{display:block;font:400 1.05rem var(--disp);letter-spacing:.02em;line-height:1;margin-top:1px;text-shadow:0 0 8px #000,0 2px 0 #000}
+.pop.dm{font-size:1.15rem;animation:popdm .8s forwards;text-shadow:0 2px 0 #000,0 0 8px #000}
+@keyframes popdm{0%{opacity:0;transform:translate(-50%,-20%) scale(.6)}18%{opacity:1;transform:translate(-50%,-70%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-190%) scale(.9)}}
+.dc .pc.bump{animation:pcbump .28s}
+@keyframes pcbump{0%{transform:scale(1.35) rotate(-4deg)}60%{transform:scale(.94)}100%{transform:scale(1)}}
+.dc.danger{box-shadow:0 0 0 1px #ff3a2a88,0 0 22px #ff3a2a55}
+.dc.danger .pc{animation:danger .7s infinite alternate}
+@keyframes danger{from{filter:none}to{filter:drop-shadow(0 0 8px #ff3a2a)}}

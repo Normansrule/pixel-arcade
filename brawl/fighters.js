@@ -34,7 +34,7 @@ const pr=(o)=>Object.assign({grav:.012,life:60,r:.35,d:6,a:361,b:10,g:40,spd:.3,
 export const ROSTER=[
  {id:'bolt',name:'BOLT',type:'ALL-ROUNDER',desc:'Quick hands, a spark shot and a counter for anyone who swings carelessly.',
   w:98,walk:.15,run:.27,air:.15,airAcc:.01,grav:.0133,fall:.245,jump:.38,hop:.25,djump:.38,jumps:1,W:.9,Hh:1.95,P:1,R:1,SP:1,fx:'elec',
-  look:{build:'mid',suit:0x2f6cff,trim:0xffcf1f,skin:0xf2c19c,glow:0xffe04a,glove:0xffffff,boot:0xffcf1f,hair:'spikes',hairC:0xffd21a,visor:true,alt:{suit:0xff3550,trim:0xffffff,glow:0x7ef6ff,glove:0x30d8ff,boot:0xffffff,hairC:0xfff4e0}},
+  look:{build:'mid',suit:0x2f6cff,trim:0xffcf1f,skin:0xf2c19c,glow:0xffe04a,glove:0xffffff,boot:0xffcf1f,hair:'spikes',hairC:0xffd21a,iris:0x2a7cff,visor:true,alt:{suit:0xff3550,trim:0xffffff,glow:0x7ef6ff,glove:0x30d8ff,boot:0xffffff,hairC:0xfff4e0}},
   stats:[3,3,3,3],
   sp:{
    nspec:{f:34,sp:{kind:'shoot',at:12,proj:pr({t:'bolt',spd:.36,grav:0,life:48,r:.38,d:6,a:30,b:14,g:35,fx:'elec',max:2})},p:['castW','cast'],lb:'hR'},
@@ -46,7 +46,7 @@ export const ROSTER=[
 
  {id:'granite',name:'GRANITE',type:'HEAVYWEIGHT',desc:'A walking quarry. Slow, armoured and devastating once a fist lands.',
   w:128,walk:.12,run:.225,air:.13,airAcc:.008,grav:.0152,fall:.27,jump:.37,hop:.24,djump:.35,jumps:1,W:1.35,Hh:2.4,P:1.22,R:1.18,SP:1.0,fx:'rock',
-  look:{build:'heavy',suit:0xa89a86,trim:0x6a5e50,skin:0xbcae98,glow:0xff7a1a,glove:0x8a7c6a,boot:0x6a5e50,hair:'rocks',hairC:0x938672,alt:{suit:0x7fa4ba,trim:0x3e5a6a,glow:0x56d8ff,skin:0xa6bccb,glove:0x5c7a8c,boot:0x3e5a6a,hairC:0x6e8ea2}},
+  look:{build:'heavy',suit:0xa89a86,trim:0x6a5e50,skin:0xbcae98,glow:0xff7a1a,glove:0x8a7c6a,boot:0x6a5e50,hair:'rocks',hairC:0xc0b39c,acc:0x6f9440,dark:0x2a2420,white:0xe8e0cc,rough:.86,alt:{acc:0x9adcf0,dark:0x1a2a36,suit:0x7fa4ba,trim:0x3e5a6a,glow:0x56d8ff,skin:0xa6bccb,glove:0x5c7a8c,boot:0x3e5a6a,hairC:0x6e8ea2}},
   stats:[5,1,2,4],
   sp:{
    nspec:{f:56,sp:{kind:'cpunch',at:10,max:90,cm:1.8},h:[H(15,19,1.4,1.1,.9,11,361,40,96,{fx:'rock'})],m:[[14,.22]],p:['smashW','smash'],lb:'hR'},
@@ -58,7 +58,7 @@ export const ROSTER=[
 
  {id:'vex',name:'VEX',type:'SPEEDSTER',desc:'A shadow with three jumps. Blinks through attacks and never stands still.',
   w:78,walk:.19,run:.34,air:.175,airAcc:.013,grav:.0142,fall:.27,jump:.39,hop:.27,djump:.36,jumps:2,W:.8,Hh:1.75,P:.78,R:.92,SP:.82,fx:'dark',
-  look:{build:'slim',suit:0x6a35c8,trim:0x2a1650,skin:0xe2aa84,glow:0xe07bff,glove:0x2a1650,boot:0x2a1650,hair:'mask',hairC:0x6a35c8,scarf:true,alt:{suit:0xf0f0f6,trim:0x8a2a48,glow:0xff3a6a,glove:0x8a2a48,boot:0x8a2a48}},
+  look:{build:'slim',suit:0x6a35c8,trim:0x38207a,white:0xdcd8f4,dark:0x1a1230,acc:0xe8b84a,skin:0xe2aa84,glow:0xe07bff,glove:0x2a1650,boot:0x2a1650,hair:'mask',hairC:0x6a35c8,scarf:true,alt:{suit:0xf0f0f6,trim:0x8a2a48,glow:0xff3a6a,glove:0x8a2a48,boot:0x8a2a48}},
   stats:[1,5,4,2],
   sp:{
    nspec:{f:22,sp:{kind:'shoot',at:7,proj:pr({t:'star4',spd:.5,grav:0,life:40,r:.3,d:3.5,a:361,b:6,g:22,fx:'dark',max:3})},p:['castW','throwStar'],lb:'hR'},
@@ -70,7 +70,7 @@ export const ROSTER=[
 
  {id:'nova',name:'NOVA',type:'ZONER',desc:'Floats above the fight, charging starlight orbs and bending shots back at you.',
   w:88,walk:.14,run:.24,air:.165,airAcc:.009,grav:.0098,fall:.2,jump:.35,hop:.22,djump:.37,jumps:2,W:.85,Hh:1.85,P:1.03,R:1.08,SP:.96,fx:'arcane',
-  look:{build:'robe',suit:0x3a50e8,trim:0xffcc66,skin:0xf6d6bc,glow:0x4ef0ff,glove:0xffcc66,boot:0xffcc66,hair:'hat',hairC:0x3a50e8,alt:{suit:0xc0308e,trim:0xffe2a8,glow:0xffb84e,glove:0xffe2a8,boot:0xffe2a8,hairC:0xc0308e}},
+  look:{build:'robe',suit:0x3a50e8,trim:0xffcc66,skin:0xf6d6bc,glow:0x4ef0ff,glove:0xffe6c8,boot:0xffcc66,hair:'hat',hairC:0xe9e6ff,iris:0x8a4ae0,browC:0x9a96c0,alt:{suit:0xc0308e,trim:0xffe2a8,glow:0xffb84e,boot:0xffe2a8,hairC:0xfff0c8,iris:0xd0507a,browC:0xc0a070}},
   stats:[2,2,5,3],
   sp:{
    nspec:{f:30,sp:{kind:'cshot',at:8,max:80,proj:pr({t:'orb',spd:.3,grav:0,life:70,r:.3,d:5,a:361,b:18,g:55,fx:'arcane'}),big:{r:.8,d:22,b:40,g:82,spd:.36}},p:['castW','cast'],lb:'hR'},
@@ -82,7 +82,7 @@ export const ROSTER=[
 
  {id:'riptide',name:'RIPTIDE',type:'SPACER',desc:'Trident reach and tidal waves. Keeps you exactly where she wants you.',
   w:96,walk:.14,run:.24,air:.14,airAcc:.009,grav:.0128,fall:.24,jump:.37,hop:.24,djump:.35,jumps:1,W:.95,Hh:2.0,P:1,R:1.35,SP:1.1,fx:'water',
-  look:{build:'mid',suit:0x14c2b8,trim:0x0a5a74,skin:0xaee8de,glow:0x6afff4,glove:0x0a5a74,boot:0x0a5a74,hair:'fin',hairC:0x14c2b8,trident:true,alt:{suit:0xf0a828,trim:0x8a4a10,glow:0xfff07a,skin:0xf2d2a4,glove:0x8a4a10,boot:0x8a4a10,hairC:0xf0a828}},
+  look:{build:'mid',suit:0x14c2b8,trim:0x0a5a74,skin:0xaee8de,glow:0x6afff4,glove:0x0a5a74,boot:0x0a5a74,hair:'fin',hairC:0x2ee0c4,hairGlow:.18,iris:0xff9a3a,acc:0xffd04a,trident:true,alt:{hairC:0xffb838,acc:0xe8e8f0,iris:0x2ac0d0,suit:0xf0a828,trim:0x8a4a10,glow:0xfff07a,skin:0xf2d2a4,glove:0x8a4a10,boot:0x8a4a10,hairC:0xf0a828}},
   stats:[3,3,4,3],
   sp:{
    nspec:{f:36,sp:{kind:'shoot',at:12,proj:pr({t:'wave',spd:.26,grav:0,life:64,r:.55,d:8,a:70,b:36,g:58,ground:1,fx:'water',max:1})},p:['smashW','slam'],lb:'hR'},
@@ -94,7 +94,7 @@ export const ROSTER=[
 
  {id:'ember',name:'EMBER',type:'RUSHDOWN',desc:'Hair of fire, feet of fire. Breathes a flame stream and leaves traps behind.',
   w:88,walk:.16,run:.29,air:.16,airAcc:.011,grav:.0145,fall:.265,jump:.38,hop:.255,djump:.37,jumps:1,W:.88,Hh:1.9,P:.92,R:.95,SP:.94,fx:'fire',
-  look:{build:'mid',suit:0xe8481c,trim:0x3c1c16,skin:0xeaa478,glow:0xff8a1a,glove:0xffc040,boot:0x3c1c16,hair:'flame',hairC:0xff6a12,alt:{suit:0x2a82ea,trim:0x14284a,glow:0x6ad8ff,glove:0x9ae8ff,boot:0x14284a,hairC:0x4aa8ff}},
+  look:{build:'mid',suit:0xe8481c,trim:0x3c1c16,skin:0xeaa478,glow:0xff8a1a,glove:0xf2e2c0,boot:0x3c1c16,hair:'flame',hairC:0xff6a14,hairGlow:1.0,iris:0xffa020,browC:0xc04a10,acc:0xe8b84a,alt:{glove:0xe8f4ff,iris:0x4ac8ff,browC:0x2a70c0,acc:0xd8e0f0,suit:0x2a82ea,trim:0x14284a,glow:0x6ad8ff,glove:0x9ae8ff,boot:0x14284a,hairC:0x4aa8ff}},
   stats:[3,4,2,4],
   sp:{
    nspec:{f:110,sp:{kind:'breath',a:8,max:80,end:14},h:[H(8,88,1.55,1.15,.78,1.2,40,14,8,{rh:6,fx:'fire'})],p:['castW','breath'],lb:'hR'},
@@ -106,7 +106,7 @@ export const ROSTER=[
 
  {id:'kodiak',name:'KODIAK',type:'GRAPPLER',desc:'Bear-hugs through shields, lariats through crowds, belly-flops from orbit.',
   w:118,walk:.13,run:.245,air:.135,airAcc:.009,grav:.0145,fall:.26,jump:.37,hop:.24,djump:.35,jumps:1,W:1.25,Hh:2.25,P:1.15,R:1.08,SP:1.04,fx:'impact',
-  look:{build:'heavy',suit:0xa8642c,trim:0x5e3616,skin:0xa8642c,glow:0xffc02a,glove:0xd84a2a,boot:0x5e3616,hair:'ears',hairC:0x8a4e1e,belt:true,alt:{suit:0xeaeae0,trim:0x8a8a80,glow:0x9cff3a,skin:0xeaeae0,glove:0x3a8a3a,boot:0x8a8a80,hairC:0xcacabe}},
+  look:{build:'heavy',suit:0xa8642c,trim:0x5e3616,skin:0xa8642c,glow:0xffc02a,glove:0xd84a2a,boot:0x5e3616,hair:'ears',hairC:0x8a4e1e,white:0xecd2a8,acc:0xffc832,browC:0x4a2a10,rough:.8,belt:true,alt:{white:0xffffff,browC:0x7a7a70,suit:0xeaeae0,trim:0x8a8a80,glow:0x9cff3a,skin:0xeaeae0,glove:0x3a8a3a,boot:0x8a8a80,hairC:0xcacabe}},
   stats:[4,2,2,5],
   sp:{
    nspec:{f:46,h:[H(8,14,1.0,1.0,.75,0,0,0,0,{grab:1,cmd:1})],sp:{kind:'cmd'},thr:{d:18,a:70,b:74,g:72,f:46,rel:34,p:'slam'},p:['grabW','grab'],lb:'hR',m:[[7,.2]]},
@@ -118,7 +118,7 @@ export const ROSTER=[
 
  {id:'cog',name:'COG',type:'GADGETEER',desc:'A tin trickster: bouncing bombs, homing rockets, drill mines and a jetpack.',
   w:104,walk:.14,run:.25,air:.14,airAcc:.009,grav:.0133,fall:.24,jump:.36,hop:.235,djump:.35,jumps:1,W:1.0,Hh:1.95,P:1,R:1,SP:1.05,fx:'tech',
-  look:{build:'robot',suit:0xdce2ea,trim:0x3c4654,skin:0xdce2ea,glow:0x4dff6a,glove:0x3c4654,boot:0x3c4654,hair:'antenna',hairC:0x3c4654,jetpack:true,alt:{suit:0xf4c63e,trim:0x5a4410,glow:0xff4ad8,skin:0xf4c63e,glove:0x5a4410,boot:0x5a4410}},
+  look:{build:'robot',suit:0xdce2ea,trim:0x3c4654,skin:0xdce2ea,glow:0x4dff6a,glove:0x3c4654,boot:0x3c4654,hair:'antenna',hairC:0x3c4654,acc:0xe0a038,dark:0x20262e,jetpack:true,alt:{acc:0x7a5ae0,dark:0x2a2010,suit:0xf4c63e,trim:0x5a4410,glow:0xff4ad8,skin:0xf4c63e,glove:0x5a4410,boot:0x5a4410}},
   stats:[3,3,5,2],
   sp:{
    nspec:{f:36,sp:{kind:'shoot',at:12,proj:pr({t:'bomb',spd:.27,ang:32,grav:.011,life:100,r:.36,d:11,a:60,b:42,g:74,bounce:2,explode:1.5,fx:'tech',max:2})},p:['castW','throwStar'],lb:'hR'},

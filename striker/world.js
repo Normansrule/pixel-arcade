@@ -61,7 +61,7 @@ class NetCloth{constructor(side,tex){this.s=side;const nu=26,nr=6,nb=10,nv=nr+nb
 /* ---------- the whole venue ---------- */
 export function buildWorld(scene,o){// o: {night, crowd(0..1), kits:[home,away], name}
  const G=new THREE.Group();scene.add(G);const out={group:G,nets:[],time:{value:0},hypeH:{value:0},hypeA:{value:0},hype:{value:0},flags:[],screens:[]};
- const L=P.L,W=P.W,night=o.night;
+ const L=P.L,W=P.W,night=o.night,dusk=!night&&!!o.dusk;
  // ----- sky -----
  if(night){G.add(new THREE.Mesh(new THREE.SphereGeometry(1800,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -75,7 +75,9 @@ export function buildWorld(scene,o){// o: {night, crowd(0..1), kits:[home,away],
   const p=[];for(let i=0;i<1400;i++){const a=rnd(6.283),e=Math.asin(.12+rnd(.88)),r=1700;p.push(Math.cos(a)*Math.cos(e)*r,Math.sin(e)*r,Math.sin(a)*Math.cos(e)*r);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
   G.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xcfd8ff,size:1.4,fog:false,sizeAttenuation:false,transparent:true,opacity:.7})));}
  else{const sky=new Sky();sky.scale.setScalar(3000);const u=sky.material.uniforms;u.turbidity.value=5;u.rayleigh.value=1.4;u.mieCoefficient.value=.004;u.mieDirectionalG.value=.82;
-  out.sun=new V(-.84,.5,.3).normalize();u.sunPosition.value.copy(out.sun);u.turbidity.value=6.5;u.rayleigh.value=1.9;u.mieCoefficient.value=.005;u.mieDirectionalG.value=.86;G.add(sky);}
+  out.sun=new V(-.84,.5,.3).normalize();u.sunPosition.value.copy(out.sun);u.turbidity.value=6.5;u.rayleigh.value=1.9;u.mieCoefficient.value=.005;u.mieDirectionalG.value=.86;
+  // golden hour: the sun drops behind one end, long warm light down the length of the pitch
+  if(dusk){out.sun.set(-.38,.4,.83).normalize();u.sunPosition.value.set(-.38,.085,.83).normalize();u.turbidity.value=11;u.rayleigh.value=3.2;u.mieCoefficient.value=.012;u.mieDirectionalG.value=.9;}G.add(sky);}
 
  // ----- distant city skyline: two layers of procedurally drawn buildings on one open cylinder (MEDIUM+); lit windows at night -----
  if((o.q??2)>=1){const sk=ktex(night?'skyN':'skyD',1024,256,(x,w,h)=>{x.clearRect(0,0,w,h);
@@ -92,13 +94,13 @@ export function buildWorld(scene,o){// o: {night, crowd(0..1), kits:[home,away],
   ring(900,-6,110,.5,1,6,.4);ring(620,-6,62,0,.5,5,1.3);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:sk,alphaTest:.5,side:THREE.DoubleSide,color:night?0xffffff:0xe8eef6}));m.renderOrder=-1;G.add(m);}
  // ----- lights -----
- const hemi=new THREE.HemisphereLight(night?0x9fb0d8:0xc4d8f5,night?0x1c2a1a:0x56603a,night?.55:.52);G.add(hemi);
- const key=new THREE.DirectionalLight(night?0xf2f5ff:0xffe0b8,night?2.5:4.8);
+ const hemi=new THREE.HemisphereLight(night?0x9fb0d8:dusk?0xd9b8c8:0xc4d8f5,night?0x1c2a1a:dusk?0x5a4a30:0x56603a,night?.55:dusk?.78:.52);G.add(hemi);
+ const key=new THREE.DirectionalLight(night?0xf2f5ff:dusk?0xffb26e:0xffe0b8,night?2.5:dusk?4.3:4.8);
  if(night)key.position.set(18,95,24);else key.position.copy(out.sun).multiplyScalar(160);
  key.castShadow=true;const ext=night?Math.max(W,L)+12:Math.max(W,L)+52;Object.assign(key.shadow.camera,{left:-ext,right:ext,top:ext,bottom:-ext,near:10,far:420});key.shadow.bias=-.0004;key.shadow.normalBias=.03;
  G.add(key,key.target);out.key=key;
  if(night){const f=new THREE.DirectionalLight(0xdcdff2,1.05);f.position.set(-10,60,-62);G.add(f);}// one fill bank (opposite the key) keeps every lit shader to two directional lights
- else{const f=new THREE.DirectionalLight(0xbfd4ff,.3);f.position.set(50,40,-30);G.add(f);}// sky fill from the side away from the sun, so the shade under the stand reads cool, not black
+ else{const f=new THREE.DirectionalLight(dusk?0xa8b4ff:0xbfd4ff,dusk?.45:.3);f.position.set(50,40,-30);G.add(f);}// sky fill from the side away from the sun, so the shade under the stand reads cool, not black
  // ----- pitch: mown stripes computed per pixel from world position, blade-level albedo/normal/roughness tiles,
  // macro patchiness + goalmouth wear from one small mask, and a view-dependent sheen (blades bent toward/away from camera) -----
  const a=W+7,b=L+8;// grass extends to the stand fronts
@@ -191,7 +193,7 @@ float gvn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ghs(
  // ----- LED advertising boards -----
  {// two rows of sponsors in one 1024x128 canvas (row 0 on the touchline boards, row 1 behind the goals), scrolling
   const rows=[[['STRIKER 11','#ffffff'],['◆','#ff4d00'],['PIXEL ARCADE','#ffcf3f'],['◆','#2ad1ff'],['VOLTWAVE','#9cff6a'],['◆','#ff4d00'],['ORBITAIR','#9ec0ff']],
-   [['KITECORE','#ff8fd1'],['◆','#2ad1ff'],['MERIDIAN BANK','#ffffff'],['◆','#ffcf3f'],['NOVAPAY','#7dffcf'],['◆','#ff4d00'],['HALO','#ffd27a']]];
+   [['KITECORE','#ff8fd1'],['◆','#2ad1ff'],['QUILLFORD BANK','#ffffff'],['◆','#ffcf3f'],['ZUNTRA PAY','#7dffcf'],['◆','#ff4d00'],['BRELLO','#ffd27a']]];
   const ads=ktex('ads',1024,128,(x,w,h)=>{x.fillStyle='#05060c';x.fillRect(0,0,w,h);
    rows.forEach((br,r)=>{const y0=r*64,g=x.createLinearGradient(0,y0,0,y0+64);g.addColorStop(0,'#101634');g.addColorStop(1,'#04050b');x.fillStyle=g;x.fillRect(0,y0,w,64);
     let fs=44;const tw=()=>{x.font=`${fs}px Anton, Impact, sans-serif`;return br.reduce((s2,[t])=>s2+x.measureText(t).width,0);};while(tw()>w-br.length*18&&fs>20)fs--;const gap=(w-tw())/br.length;

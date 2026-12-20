@@ -18,12 +18,14 @@ export class Skater{
  get ollieV(){return 6.5+.22*this.stats.air;}get maxS(){return 10.4+.45*this.stats.speed;}get spinR(){return 6.6+.5*this.stats.spin;}
  get balK(){return 1.25-.07*this.stats.balance;}get flipT(){return .5-.018*this.stats.flip;}
  reset(x,z,yaw){const W=this.world;this.p.set(x,W.H(x,z),z);this.v.set(0,0,0);W.normal(x,z,this.n);basis(this.q,this.n,new V(Math.sin(yaw),0,Math.cos(yaw)));this.visQ.copy(this.q);
-  this.mode='ground';this.trick=null;this.man=null;this.grind=null;this.lip=null;this.air=null;this.crouch=0;this.hold=0;this.landWin=0;this.cool=0;this.manBuf=null;this.fakie=false;this.bailT=0;this.revT=0;this.pushing=false;this.speed=0;this.steep=false;}
+  this.mode='ground';this.trick=null;this.man=null;this.grind=null;this.lip=null;this.air=null;this.crouch=0;this.hold=0;this.landWin=0;this.cool=0;this.manBuf=null;this.fakie=false;this.bailT=0;this.revT=0;this.pushing=false;this.speed=0;this.steep=false;this.wob=0;this.oT=-9;this.lastRail=null;this.grade='';this.stuckT=0;}
  fwd(o=new V()){return o.set(0,0,1).applyQuaternion(this.q);}
  up(o=new V()){return o.set(0,1,0).applyQuaternion(this.q);}
  step(dt){const c=this.ctl,p=this.prev;this.E={flip:c.flip&&!p.flip,grab:c.grab&&!p.grab,grind:c.grind&&!p.grind,revert:c.revert&&!p.revert,odown:c.ollie&&!p.ollie,oup:!c.ollie&&p.ollie,manual:c.manual?'man':c.nose?'nose':null};
-  this.time+=dt;this.cool=Math.max(0,this.cool-dt);this.revT=Math.max(0,this.revT-dt);
+  this.time+=dt;this.cool=Math.max(0,this.cool-dt);this.revT=Math.max(0,this.revT-dt);this.wob=Math.max(0,this.wob-dt);if(this.E.odown)this.oT=this.time;
   if(this.E.manual&&this.mode==='air')this.manBuf={k:this.E.manual,t:this.time};
+  // never leave the park: the boundary is a hard clamp on top of the wall collision
+  if(this.mode!=='bail'){const b=this.world.b,q=this.p,v=this.v,m=.03;if(q.x<b[0]){q.x=b[0]+m;if(v.x<0)v.x*=-.2;}else if(q.x>b[1]){q.x=b[1]-m;if(v.x>0)v.x*=-.2;}if(q.z<b[2]){q.z=b[2]+m;if(v.z<0)v.z*=-.2;}else if(q.z>b[3]){q.z=b[3]-m;if(v.z>0)v.z*=-.2;}}
   switch(this.mode){case'ground':this.ground(dt);break;case'air':this.airStep(dt);break;case'grind':this.grindStep(dt);break;case'lip':this.lipStep(dt);break;case'bail':this.bailT+=dt;break;}
   if(this.combo.active||this.mode==='bail')this.idleT=0;else{this.idleT=(this.idleT||0)+dt;if(this.idleT>6)this.special=Math.max(0,this.special-dt*.02);}
   this.speed=this.v.length();Object.assign(p,c);c.manual=c.nose=false;
@@ -56,22 +58,26 @@ export class Skater{
   this.steep=n2.y<.5;
   if(W.hazard(p.x,p.z))return this.doBail('splash');
   // manual balance
-  if(man){man.T+=dt;this.balance(man,c.y,dt,.9);if(Math.abs(man.bal)>=1)return this.doBail('manual');this.combo.tick(man.entry,man.def.rate*(1+.03*this.stats.balance)*dt);this.charge(man.def.rate*dt);
+  if(man){man.T+=dt;this.balance(man,c.y,dt,.9*(man.def.hard||1));if(Math.abs(man.bal)>=1)return this.doBail('manual');this.combo.tick(man.entry,man.def.rate*(1+.03*this.stats.balance)*dt);this.charge(man.def.rate*dt);
+   if(!man.def.special&&man.T>.25&&(E.flip||E.grab))this.manSwitch(E.grab);
    if(sp<1.2||E.manual){this.man=null;this.bank();}}
   // landing grace window: manual / revert keep the combo alive, otherwise it banks
   if(this.landWin>0&&!man){if(E.revert&&this.landSteep){this.revert();}else if(E.manual&&sp>1.5){this.startManual(E.manual);}else{this.landWin-=dt;if(this.landWin<=0)this.bank();}}
   else if(E.manual&&!man&&sp>1.5)this.startManual(E.manual);
   // ollie: hold to crouch, release to pop (instant pop out of a manual)
-  if(c.ollie){this.crouch=Math.min(1,this.crouch+dt*6);this.hold+=dt;}else this.crouch=Math.max(0,this.crouch-dt*5);
-  if((E.oup&&this.hold>0)||(man&&E.odown)){this.ollie(n2);this.hold=0;return;}if(!c.ollie)this.hold=0;
+  if(c.ollie){this.crouch=Math.min(1,this.crouch+dt*6);this.hold+=dt;if(c.grab)this.pv='Boneless';else if(c.flip)this.pv='No Comply';}else this.crouch=Math.max(0,this.crouch-dt*5);
+  if((E.oup&&this.hold>0)||(man&&E.odown)){this.ollie(n2);this.hold=0;this.pv=null;return;}if(!c.ollie){this.hold=0;this.pv=null;}
   // grind / lip from the ground (auto-hop onto rails)
   if((E.grind||(c.grind&&this.cool<=0))&&sp>1.2){const r=W.rail(p,1.25,-.25,1.55);if(r){if(r.rail.kind==='coping'&&n2.y<.5&&v.y>0)this.startLip(r);else if(!(r.rail.kind==='coping'&&n2.y<.5)){if(r.y-p.y<.32)this.startGrind(r,true);else{this.grindBuf=.7;this.hold=.25;this.ollie(n2);}}}}}
+ manSwitch(one){const m=this.man,nose=m.def.pitch<0;const def=one?(m.def.oneFoot?MANUALS[nose?'nose':'man']:MANUALS[nose?'nose1':'man1']):MANUALS[nose?(m.def.oneFoot?'man1':'man'):(m.def.oneFoot?'nose1':'nose')];
+  m.def=def;m.T=.05;m.bal*=.5;m.entry=this.combo.add(def.name,def.base,{kind:'manual'});this.charge(def.base);this.ev('trick',this,def.name);}
  balance(o,input,dt,k){o.dr+=((Math.random()-.5)*3-o.dr*.9)*dt;o.bal+=(o.dr*.7+o.bal*this.balK*(1+o.T*.18)*k+input*2.1)*dt;}
  charge(pts){const was=this.special>=1;this.special=Math.min(1,this.special+pts*.0009);if(!was&&this.special>=1)this.ev('specialReady',this);}
  bank(){this.landWin=0;if(!this.combo.active)return;const pts=this.combo.bank();this.ev('bank',this,pts);}
  revert(){this.landSteep=false;_q.setFromAxisAngle(this.n,Math.PI);this.q.premultiply(_q);this.revT=.25;this.revDir=Math.random()<.5?1:-1;const e=this.combo.add('Revert',100,{kind:'revert'});this.charge(100);this.landWin=.45;this.ev('trick',this,'Revert');}
  startManual(k){const sp=this.special>=1&&this.ctl.special;const def=sp?MANUALS.SP:MANUALS[k];this.man={def,bal:(Math.random()-.5)*.25,dr:0,T:0,entry:this.combo.add(def.name,def.base,{kind:'manual'})};this.landWin=0;this.charge(def.base);this.ev('trick',this,def.name,sp);}
- ollie(n){const pop=this.ollieV*(.8+.2*Math.min(1,this.hold/.25)),d=n.y>.7?_c.copy(UP).multiplyScalar(.75).addScaledVector(n,.25).normalize():UP;const wasMan=!!this.man;this.man=null;this.v.addScaledVector(d,pop);this.toAir(n.y<.42,n);this.ev('ollie',this,wasMan);}
+ ollie(n){const variant=this.man||this.grind?null:this.pv||null;const pop=this.ollieV*(.8+.2*Math.min(1,this.hold/.25))*(variant==='Boneless'?1.16:1),d=n.y>.7?_c.copy(UP).multiplyScalar(.75).addScaledVector(n,.25).normalize():UP;const wasMan=!!this.man;this.man=null;this.v.addScaledVector(d,pop);this.toAir(n.y<.42,n);this.air.pop=true;this.ev('ollie',this,wasMan);
+  if(variant&&this.speed>1.5){this.air.variant=variant;this.combo.add(variant,variant==='Boneless'?250:200,{air:this.air.id,kind:'pop'});this.charge(200);this.ev('trick',this,variant);}}
  // ---------------- air ----------------
  toAir(vert,n){const fw=this.fwd(_a),up=this.up(_b);let fh=new V(fw.x,0,fw.z);if(fh.length()<.35){fh.set(up.x,0,up.z).multiplyScalar(fw.y>0?-1:1);}if(fh.lengthSq()<1e-6)fh.set(0,0,1);fh.normalize();
   const vf=n?new V(n.x,0,n.z):new V();if(vf.lengthSq()>1e-6)vf.normalize();
@@ -79,6 +85,7 @@ export class Skater{
   if(this.landWin>0)this.bank();this.mode='air';this.man=null;this.landWin=0;}
  airStep(dt){const W=this.world,c=this.ctl,E=this.E,p=this.p,v=this.v,A=this.air;A.t+=dt;v.y-=G*dt;
   if(A.vert){const s=v.x*A.f.x+v.z*A.f.z,t=.12;v.x+=A.f.x*(t-s);v.z+=A.f.z*(t-s);}
+  else if(Math.abs(c.y)>.5&&!this.trick){const hs=Math.hypot(v.x,v.z);if(hs>1.5){if(A.hs0==null)A.hs0=hs;const t=cl(hs+c.y*3.2*dt,A.hs0*.8,A.hs0*1.08+.4);v.x*=t/hs;v.z*=t/hs;}}
   // spin
   const sT=-c.x*this.spinR;if(Math.abs(c.x)>.3)A.spinV+=(sT-A.spinV)*Math.min(1,dt*14);else A.spinV*=Math.exp(-dt*12);
   // lip transfer: revert at the lip airs out onto the deck instead of back into the ramp
@@ -98,11 +105,12 @@ export class Skater{
   for(const g of W.L.gaps)if(g.kind==='over'&&p.y>=g.y&&inR(g.a,p.x,p.z))A.over.add(g);
   // catch a rail / coping
   this.grindBuf=Math.max(0,(this.grindBuf||0)-dt);
-  if((c.grind||this.grindBuf>0)&&this.cool<=0&&!(this.trick&&this.trick.kind==='flip'&&this.trick.t<this.trick.dur*.7)){const r=W.rail(p,.95,-.85,.45);if(r){const s=r.rail.segs[r.seg];const along=Math.abs(v.x*s.d.x+v.z*s.d.z);
+  if((c.grind||this.grindBuf>0)&&this.cool<=0&&!(this.trick&&this.trick.kind==='flip'&&this.trick.t<this.trick.dur*.7)){const rr=1.05+Math.min(.3,Math.hypot(v.x,v.z)*.02);let r=W.rail(p,rr,-.85,.45);if(!r&&v.y<2){_a.copy(p).addScaledVector(v,.07);r=W.rail(_a,rr*.8,-.8,.5);}if(r){const s=r.rail.segs[r.seg];const along=Math.abs(v.x*s.d.x+v.z*s.d.z);
     if(r.rail.kind==='coping'&&A.vert&&along<2.6){if(r.y-p.y>-.7){this.startLip(r);return;}}else{this.grindBuf=0;this.startGrind(r,false);return;}}}
   // move
   const nx=p.x+v.x*dt,ny=p.y+v.y*dt,nz=p.z+v.z*dt;const h=W.H(nx,nz,O);
-  if(ny<=h){if(h-p.y>.4||O.wall){const bx=W.H(p.x+v.x*dt,p.z)>p.y+.4,bz=W.H(p.x,p.z+v.z*dt)>p.y+.4;if(bx||!bz)v.x*=-.3;if(bz||!bx)v.z*=-.3;p.y=ny;if(p.y<W.H(p.x,p.z))p.y=W.H(p.x,p.z);this.ev('bump',this,4);return;}
+  if(ny<=h){if(h-p.y>.4||O.wall){const bx=W.H(p.x+v.x*dt,p.z)>p.y+.4,bz=W.H(p.x,p.z+v.z*dt)>p.y+.4;const hs=Math.hypot(v.x,v.z),plant=this.time-this.oT<.32&&hs>3&&!A.planted&&p.y-W.H(p.x,p.z)>.25;const k=plant?-.85:-.3;if(bx||!bz)v.x*=k;if(bz||!bx)v.z*=k;p.y=ny;if(p.y<W.H(p.x,p.z))p.y=W.H(p.x,p.z);
+    if(plant){A.planted=true;this.oT=-9;v.y=Math.max(v.y,0)*.4+5.6;A.psi=Math.atan2(v.x,v.z);A.spinV=0;this.trick=null;this.combo.add('Wallplant',300,{air:A.id,kind:'plant'});this.charge(300);this.ev('trick',this,'Wallplant');this.ev('plant',this);}else this.ev('bump',this,4);return;}
    return this.land(nx,h,nz);}
   p.set(nx,ny,nz);}
  land(x,h,z){const W=this.world,v=this.v,A=this.air;this.p.set(x,h,z);const n=W.normal(x,z,this.n);const vn=v.dot(n);_c.copy(v).addScaledVector(n,-vn);
@@ -111,9 +119,14 @@ export class Skater{
   const fw=this.fwd(_b);fw.addScaledVector(n,-fw.dot(n));let td;if(_c.length()>.7)td=_c.clone().normalize();else{td=new V(0,-G,0).addScaledVector(n,G*n.y);if(td.lengthSq()<.01)td.copy(fw);td.normalize();}
   const cs=fw.lengthSq()>1e-6?fw.normalize().dot(td):1,tol=A.vert?.36:.56;if(Math.abs(cs)<tol)bail=bail||'spin';
   if(bail)return this.doBail(bail);
+  const did=this.combo.list.some(e=>e.air===A.id&&!e.gap&&e.kind!=='pop'),ac=Math.abs(cs),late=tr&&tr.kind==='flip'&&tr.t<tr.dur*.9;let grade='';
+  if(ac<tol+.2||late||(!A.vert&&up.dot(n)<.72))grade='sketchy';else if(did&&A.t>.42&&ac>.975&&!tr)grade='perfect';
+  if(grade==='sketchy'){_c.multiplyScalar(.7);this.wob=.55;for(const e of this.combo.list)if(e.air===A.id&&!e.gap)e.base*=.6;}
+  else if(grade==='perfect'){this.combo.bonus++;this.charge(180);_c.multiplyScalar(1.04);}
+  this.grade=grade;
   v.copy(_c);this.fakie=cs<0;basis(this.q,n,td.clone().multiplyScalar(cs<0?-1:1));
   this.mode='ground';this.trick=null;this.finishAir(x,z);
-  this.landSteep=n.y<.85||A.vert;this.landWin=this.combo.active?.32:0;this.ev('land',this,Math.max(0,-vn),A.t);
+  this.landSteep=n.y<.85||A.vert;this.landWin=this.combo.active?(grade==='sketchy'?.22:grade==='perfect'?.42:.32):0;this.ev('land',this,Math.max(0,-vn),A.t);if(grade)this.ev('grade',this,grade);
   if(this.manBuf&&this.time-this.manBuf.t<.45&&this.combo.active){this.startManual(this.manBuf.k);}this.manBuf=null;}
  finishAir(x,z){const A=this.air;if(!A)return;const half=Math.floor((Math.abs(A.spin)+.55)/Math.PI);
   if(half>=1){const lab=(A.spin>0?'BS ':'FS ')+half*180;this.combo.spin(A.id,half,lab);this.charge(60*half);}
@@ -128,8 +141,9 @@ export class Skater{
   const fh=Math.hypot(fw.x,fw.z)||1,al=Math.abs((fw.x*d.x+fw.z*d.z)/fh);const slide=al<.62;const spc=this.ctl.special&&this.special>=1,k=dirOf(this.ctl.x,this.ctl.y);
   const def=spc?GRINDS.SP:slide?SLIDES[k]:GRINDS[k];
   const tx=d.x*dir,tz=d.z*dir;const sign=(fw.x*tx+fw.z*tz)>=0?1:-1,psign=(fw.x*tz-fw.z*tx)>=0?1:-1;
+  const xfer=this.mode==='air'&&this.lastRail&&this.lastRail.rail!==r.rail&&this.time-this.lastRail.t<1.8;
   if(this.mode==='air'){this.finishAir(r.x,r.z);}
-  this.trick=null;this.man=null;this.landWin=0;
+  this.trick=null;this.man=null;this.landWin=0;if(xfer){this.combo.add('RAIL 2 RAIL',250,{gap:true});this.charge(250);this.ev('gap',this,{name:'RAIL 2 RAIL',pts:250,generic:true});}
   this.grind={rail:r.rail,seg:r.seg,t:r.t,dir,s:spd,def,slide:slide||!!def.slide,sign,psign,bal:(Math.random()-.5)*.3,dr:0,T:0,dist:0,entry:this.combo.add(def.name,def.base,{kind:'grind'})};
   this.p.set(r.x,r.y,r.z);this.mode='grind';this.charge(def.base);this.ev('grind',this,def.name,spc,fromGround);}
  grindStep(dt){const g=this.grind,c=this.ctl,E=this.E;let s=g.rail.segs[g.seg];g.T+=dt;
@@ -145,11 +159,12 @@ export class Skater{
   this.balance(g,c.x,dt,1);if(Math.abs(g.bal)>=1)return this.doBail('grind');
   const rate=(g.def.rate||75)*(1+.04*this.stats.balance);this.combo.tick(g.entry,rate*dt);this.charge(rate*dt);
   this.ev('spark',this,g);
+  if((E.flip||E.grab)&&g.T>.3&&!g.def.special){const k=dirOf(c.x,c.y),nd=(g.slide?SLIDES:GRINDS)[k];if(nd&&nd!==g.def){g.def=nd;g.T=.05;g.bal*=.6;g.entry=this.combo.add(nd.name,nd.base,{kind:'grind'});this.charge(nd.base);this.ev('grind',this,nd.name,false,false,true);}}
   if(E.odown){this.leaveRail(this.ollieV*.95,true);this.ev('ollie',this,true);}}
  leaveRail(up,ollie){const g=this.grind,R=g.rail,s=R.segs[g.seg];this.railGap(g);
   this.v.set(s.d.x,s.d.y,s.d.z).multiplyScalar(g.dir*g.s);this.v.y=Math.max(this.v.y,0)+up;const cop=R.kind==='coping'&&s.f;
   if(cop){this.v.x+=s.f[0]*1.1;this.v.z+=s.f[1]*1.1;}
-  this.grind=null;this.cool=.3;this.p.y+=.02;this.toAir(false,null);this.air.psi=Math.atan2(s.d.x*g.dir*g.sign,s.d.z*g.dir*g.sign);if(cop){this.air.vert=true;this.air.f.set(s.f[0],0,s.f[1]);}}
+  this.lastRail={rail:R,t:this.time};this.grind=null;this.cool=.3;this.p.y+=.02;this.toAir(false,null);this.air.psi=Math.atan2(s.d.x*g.dir*g.sign,s.d.z*g.dir*g.sign);if(cop){this.air.vert=true;this.air.f.set(s.f[0],0,s.f[1]);}}
  railGap(g){for(const G of this.world.L.gaps){if(G.kind!=='rail'||!G.rail.some(id=>g.rail.id===id))continue;if(G.dist?g.dist>=G.dist:g.dist>=G.min*g.rail.len)this.gap(G);}}
  // ---------------- lip tricks ----------------
  startLip(r){const s=r.rail.segs[r.seg];const f=s.f?new V(s.f[0],0,s.f[1]):this.up(new V()).setY(0).normalize();const spc=false,def=LIPS[dirOf(this.ctl.x,this.ctl.y)];
@@ -163,7 +178,7 @@ export class Skater{
    const down=new V(0,-1,0).addScaledVector(n,n.y).normalize();this.v.copy(down).multiplyScalar(2.5);basis(this.q,n,down.clone().negate());this.fakie=true;this.lip=null;this.mode='ground';this.landSteep=true;this.landWin=.4;this.ev('land',this,2,0);}}
  // ---------------- bail ----------------
  doBail(why){const lost=this.combo.fail();this.mode='bail';this.bailT=0;this.trick=null;this.man=null;this.grind=null;this.lip=null;this.air=null;this.special=0;this.landWin=0;this.ev('bail',this,why,lost);}
- respawn(x,z){const W=this.world;// slide down off steep ramps to somewhere flat
-  for(let i=0;i<60;i++){W.H(x,z,O);const s=Math.hypot(O.gx,O.gz);if(s<.15&&!W.hazard(x,z))break;if(s>=.15){x-=O.gx/s*.35;z-=O.gz/s*.35;}else{x+=.4;}}
+ respawn(x,z){const W=this.world,b=W.b,cx=v=>cl(v,b[0]+.8,b[1]-.8),cz=v=>cl(v,b[2]+.8,b[3]-.8);if(!isFinite(x)||!isFinite(z)){x=W.L.spawn[0];z=W.L.spawn[1];}x=cx(x);z=cz(z);// slide down off steep ramps to somewhere flat
+  for(let i=0;i<60;i++){W.H(x,z,O);const s=Math.hypot(O.gx,O.gz);if(s<.15&&!W.hazard(x,z))break;if(s>=.15){x-=O.gx/s*.35;z-=O.gz/s*.35;}else{x+=.4;}x=cx(x);z=cz(z);}
   const f=this.fwd(new V());const yaw=Math.atan2(f.x,f.z);this.reset(x,z,isFinite(yaw)?yaw:0);}
 }

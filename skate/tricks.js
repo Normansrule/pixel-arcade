@@ -62,14 +62,15 @@ export const LIPS={
  UL:{name:'Nose Pick',base:250,pitch:-.6,off:-.3,yaw:.3},UR:{name:'Nose Pick',base:250,pitch:-.6,off:-.3,yaw:-.3},
  DL:{name:'Tail Stall',base:200,pitch:.6,off:.3},DR:{name:'Tail Stall',base:200,pitch:.6,off:.3},
 };
-export const MANUALS={man:{name:'Manual',base:100,pitch:.26,rate:60},nose:{name:'Nose Manual',base:150,pitch:-.24,rate:60},SP:{name:'Kickstand Cruise',base:800,pitch:.5,rate:160,special:true}};
+export const MANUALS={man:{name:'Manual',base:100,pitch:.26,rate:60},nose:{name:'Nose Manual',base:150,pitch:-.24,rate:60},
+ man1:{name:'One Foot Manual',base:250,pitch:.3,rate:95,oneFoot:true,hard:1.3},nose1:{name:'One Foot Nose Manual',base:300,pitch:-.28,rate:95,oneFoot:true,hard:1.3},SP:{name:'Kickstand Cruise',base:800,pitch:.5,rate:160,special:true}};
 
 const REP=[1,.75,.5,.3,.15];
 // A combo: a list of tricks; score = (sum of each trick's base) x (number of tricks).
 export class Combo{
- constructor(){this.list=[];this.recent=[];this.air=0;this.best=0;}
+ constructor(){this.list=[];this.recent=[];this.air=0;this.best=0;this.bonus=0;}
  get active(){return this.list.length>0;}
- get mult(){return this.list.length;}
+ get mult(){return this.list.length+this.bonus;}
  get base(){let s=0;for(const e of this.list)s+=e.base;return Math.round(s);}
  get total(){return this.base*this.mult;}
  add(name,base,o={}){let n=0;if(!o.gap){for(const e of this.list)if(e.key===(o.key||name))n++;for(const k of this.recent)if(k===(o.key||name))n+=.5;}
@@ -79,7 +80,7 @@ export class Combo{
  // apply a spin to every trick done in this air; with no air tricks the spin itself scores
  spin(air,half,label){if(half<1)return;const fac=1+.5*half,es=this.list.filter(e=>e.air===air&&!e.gap);
   if(es.length){es.forEach(e=>e.base*=fac);es[0].name=label+' '+es[0].name;}else this.add(label,60*half*fac,{key:label,kind:'spin'});}
- bank(){const t=this.total;for(const e of this.list){this.recent.push(e.key);}while(this.recent.length>10)this.recent.shift();this.best=Math.max(this.best,t);this.list=[];return t;}
- fail(){const t=this.total;this.list=[];return t;}
+ bank(){const t=this.total;for(const e of this.list){this.recent.push(e.key);}while(this.recent.length>10)this.recent.shift();this.best=Math.max(this.best,t);this.list=[];this.bonus=0;return t;}
+ fail(){const t=this.total;this.list=[];this.bonus=0;return t;}
  text(max=6){const l=this.list,s=l.slice(-max).map(e=>e.name);return(l.length>max?'… + ':'')+s.join(' + ');}
 }

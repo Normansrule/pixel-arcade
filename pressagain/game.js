@@ -15,6 +15,7 @@ import {buildEra,LOOK,makeMoment} from './world.js';
 import {Visit} from './actors.js';
 import {Sound} from './sound.js';
 import {makePerson} from './wren.js';
+import {Fx} from './fx.js';
 
 const $=id=>document.getElementById(id);
 const ID='pressagain',DT=1/60,STORY_LIMIT=480,ERA_LIMIT=150;
@@ -37,25 +38,32 @@ function makePost(){const L=LOOK[world?world.era.id:'home']||LOOK.home;post=cine
  resize();}
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;
  // fit the 20 x 11 playfield (plus a margin) whatever the window shape
- const vh=12.6,vw=21.4,t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));cam.userData.dist=Math.max(vh/2/t,vw/2/t/cam.aspect);cam.updateProjectionMatrix();if(post)post.setSize(w,h);}
+ const vh=12.6,vw=21.4,t=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));cam.userData.dist=Math.max(vh/2/t,vw/2/t/cam.aspect);cam.updateProjectionMatrix();if(post)post.setSize(w,h);fxSize();}
+function fxSize(){if(fx)fx.setHeight(R.getDrawingBufferSize(new THREE.Vector2()).y);}
 addEventListener('resize',resize);
 bindQualityKey(()=>Q,q=>{Q=q;opt.gfx=q;makePost();});
 
 /* ================= game state ================= */
 const G={app:'title',mode:'story',era:0,clock:STORY_LIMIT,score:0,eraStats:[],T:0,shake:0,fadeA:0};
-let world=null,visit=null,person=null,eraT=0,rewindT=0,rewindFrom=null,cutT=0,introI=0,pressT=0,endT=0;
+let world=null,visit=null,person=null,fx=null,eraT=0,rewindT=0,rewindFrom=null,cutT=0,introI=0,pressT=0,endT=0;
 // site: which landing site of the era (random when not given; the title and intro always use site 0)
-function setEra(i,side,site){if(visit){visit.dispose();visit=null;}
+function setEra(i,side,site){if(visit){visit.dispose();visit=null;}if(fx){fx.dispose();fx=null;}
  while(scene.children.length)scene.remove(scene.children[0]);
  const n=layouts(ERAS[i]).length;if(site==null)site=n>1?Math.floor(Math.random()*n):0;
- const era=siteOf(ERAS[i],site);world=buildEra(scene,era);world.era=era;G.era=i;
- const got=!!(G.got&&G.got[era.id]);visit=new Visit(era,world,scene,{assist:assist(),side,got});
+ const era=siteOf(ERAS[i],site);world=buildEra(scene,era);world.era=era;G.era=i;fx=new Fx(scene);fxSize();
+ const got=!!(G.got&&G.got[era.id]);visit=new Visit(era,world,scene,{assist:assist(),side,got,fx});G.zoom=0;G.camL=null;
  makePost();snd.play(era.id);snd.noAir(era.id==='moon');eraT=0;G.rw=0;placeCam(true);
  $('hEra').textContent=era.name;$('hWhen').textContent=era.when;$('hPage').classList.toggle('on',visit.got);$('hLvl').hidden=!era.limit;}
 const assist=()=>({speed:opt.aspd,freeze:!!opt.afrz,inv:!!opt.ainv});
-function placeCam(snap){const d=cam.userData.dist||40;const b=visit?visit.b:{x:10,y:5};const sx=(b.x-10)*.04,sy=(b.y-5)*.02;
- const tx=10+sx,ty=5.6+sy;const p=new THREE.Vector3(tx+sx*6,ty+1.2,d);if(snap)cam.position.copy(p);else cam.position.lerp(p,.06);
- const s=G.shake*opt.shake;cam.position.x+=(Math.random()-.5)*s*.25;cam.position.y+=(Math.random()-.5)*s*.25;cam.lookAt(tx,ty,0);}
+// The camera frames the whole 20 x 11 screen and leans a little toward Wren and where she is heading. G.zoom (0..1)
+// pulls it in toward her for the arrival, the press and a rewind; everything is eased, nothing snaps except on a cut.
+const camP=new THREE.Vector3(),camC=new THREE.Vector3(),camLk=new THREE.Vector3();
+function placeCam(snap,dt=1/60){if(G.camFix){const f=G.camFix;cam.position.set(f[0],f[1],f[2]);cam.lookAt(f[3],f[4],f[5]);return;}const d=cam.userData.dist||40;const b=visit?visit.b:{x:10,y:5,vx:0};
+ const sx=(b.x-10)*.045+cl((b.vx||0)*.025,-.18,.18),sy=(b.y-5)*.025,tx=10+sx,ty=5.6+sy,z=G.zoom||0,e=z*z*(3-2*z);
+ camP.set(tx+sx*6,ty+1.2,d);camC.set(cl(b.x,3.5,16.5),cl(b.y+1.15,2.6,9.6),d*.36);camP.lerp(camC,e);camLk.set(tx,ty,0).lerp(camC.set(cl(b.x,3.5,16.5),cl(b.y+.95,2.4,9.4),0),e);
+ if(snap||!G.camL){cam.position.copy(camP);G.camL=(G.camL||new THREE.Vector3()).copy(camLk);}else{const k=1-Math.exp(-dt*(4.2+z*3));cam.position.lerp(camP,k);G.camL.lerp(camLk,1-Math.exp(-dt*7));}
+ cam.lookAt(G.camL);const s=G.shake*opt.shake;cam.position.x+=(Math.random()-.5)*s*.25;cam.position.y+=(Math.random()-.5)*s*.25;}
+function zoomTo(v,dt,rate=5){G.zoom=(G.zoom||0)+(v-(G.zoom||0))*(1-Math.exp(-dt*rate));}
 
 /* ================= input: keyboard (rebindable), gamepad, touch ================= */
 const held=new Set(),hit=new Set();let bindWait=null;
@@ -95,6 +103,9 @@ function endIntro(){show('intro',false);if(G.mop){scene.remove(G.mop);G.mop=null
 function arrive(i,site){G.app='arrive';eraT=0;body('playing');['eraCard','page','intro','pause'].forEach(x=>show(x,false));setEra(i,undefined,site);show('hud');
  const E=ERAS[i];$('aYear').textContent=E.card;$('aName').textContent=E.name;$('aPlace').textContent=E.place+' · '+E.when;$('aHint').textContent=E.hint;const ns=layouts(E).length;$('aSite').textContent=ns>1?'LANDING SITE '+'ABC'[visit.era.site]+' OF '+ns:'';show('arrive');
  splitIn($('aName'));fade(0,.6);snd.fx('whoosh');
+ // Wren drops out of the flash: the camera starts on her and pulls back to the whole screen
+ G.zoom=1;placeCam(true);{const b=visit.b,z=1;for(let k=0;k<3;k++)fx.ring(b.x,b.y+.75,z,{s0:3.2-k*.5,s1:.15,life:.55,delay:k*.12,a:.9,pow:1.2});fx.ring(b.x,b.y+.75,z,{s0:.2,s1:2.6,life:.6,delay:.5,a:.5});
+  fx.burst(26,b.x,b.y+.7,z,{c:0xff7ad2,a:1,g:-.5,life:1,sp:2.4,s:.1,grow:0,add:true,spread:.6,jit:1,delay:0});visit.wren.thud(1);}
  if(G.mode==='story'){prog.story={era:i,clock:G.clock,score:G.score,stats:G.eraStats,got:G.got};saveProg();}}
 function splitIn(el){const t=el.textContent;el.textContent='';[...t].forEach((c,i)=>{const e=document.createElement('span');e.className='ch';e.textContent=c===' '?'\u00a0':c;e.style.cssText=`opacity:0;transform:translateY(.5em) scale(.8);filter:blur(6px);transition:all .6s cubic-bezier(.2,1.3,.4,1) ${i*.035}s`;el.appendChild(e);requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.opacity=1;e.style.transform='none';e.style.filter='none';}));});}
 function play(){G.app='play';show('arrive',false);eraT=0;ghostStart();$('keysline').classList.remove('fade');setTimeout(()=>$('keysline').classList.add('fade'),6000);}
@@ -106,9 +117,11 @@ function onConfirm(e){if(G.app==='intro'){if(cutT>.5)nextPanel();}else if(G.app=
 
 /* ================= a visit: rewinds, presses, results ================= */
 function doRewind(){G.app='rewind';rewindT=0;G.rw++;visit.rewinds=G.rw;$('hRw').textContent=G.rw;snd.fx('rewind');body('playing rewinding');G.shake=Math.max(G.shake,.6);
- rewindFrom=visit.trail.slice();if(post&&post.grade)post.grade.uniforms.sat.value=.15;}
-function endRewind(){body('playing');G.app='play';visit.reset(visit.side);if(post&&post.grade)post.grade.uniforms.sat.value=LOOK[visit.era.id].grade.saturation;}
-function pressed(){G.app='press';pressT=0;snd.fx('press');}
+ rewindFrom=visit.trail.slice();if(post&&post.grade)post.grade.uniforms.sat.value=.15;
+ visit.rewinding=true;const b=visit.b;fx.ring(b.x,b.y+.75,1,{s0:.3,s1:3.4,life:.4,a:1});fx.ring(b.x,b.y+.75,1,{s0:.2,s1:2,life:.3,c:0xffffff,a:.7});fx.burst(22,b.x,b.y+.8,1,{c:0xff5ac8,a:1,g:0,life:.5,sp:5,s:.12,grow:0,add:true,jit:.8});fx.burst(8,b.x,b.y+.8,1,{c:0xffffff,a:1,g:0,life:.3,sp:7,s:.08,grow:0,add:true});afterStart();}
+function endRewind(){body('playing');G.app='play';visit.rewinding=false;afterHide();visit.reset(visit.side);{const b=visit.b;fx.ring(b.x,b.y+.75,1,{s0:2.4,s1:.2,life:.35,a:.8,pow:1.2});fx.burst(10,b.x,b.y+.7,1,{c:0xff7ad2,a:.9,g:-.6,life:.7,sp:1.6,s:.09,grow:0,add:true,jit:1});visit.wren.thud(.5);}if(post&&post.grade)post.grade.uniforms.sat.value=LOOK[visit.era.id].grade.saturation;}
+function pressed(){G.app='press';pressT=0;snd.fx('press');G.shake=Math.max(G.shake,.35);const m=visit.moment.position;
+ for(let k=0;k<4;k++)fx.ring(m.x,m.y+.72,m.z+.6,{s0:.15,s1:3+k*2.2,life:.7+k*.12,delay:.16+k*.13,a:.7-k*.1});fx.burst(34,m.x,m.y+.75,m.z+.4,{c:0xff7ad2,a:1,g:-1,life:1.1,sp:3.2,s:.1,grow:0,add:true,delay:.16});}
 function eraDone(){const E=visit.era,t=eraT,rw=G.rw,page=visit.got,clean=rw===0,speed=t<=E.speed;
  const pts=E.id==='home'?500:1000+Math.round(Math.max(0,E.speed*2-t)*20)+(clean?300:0)+(page?250:0)+(speed?200:0);
  G.score+=pts;const st={id:E.id,name:E.name,t,rw,page,clean,speed,pts};G.eraStats.push(st);G.got[E.id]=page||G.got[E.id];
@@ -175,11 +188,18 @@ $('resume').onclick=resume;$('restart').onclick=()=>{resume();doRewind();};$('qu
 $('again').onclick=()=>{G.finished=false;if(G.mode==='story')newStory();else wingRun(G.era);};$('omenu').onclick=title;$('ecGo').onclick=continueStory;
 canvas.addEventListener('pointerdown',()=>snd.init());
 
+/* ================= rewind afterimages: magenta echoes of Wren strung back along the path she is yanked down ================= */
+const AFT={p:[]};
+function afterStart(){if(!AFT.p.length)for(let i=0;i<4;i++){const P=makePerson('wren'),m=new THREE.MeshBasicMaterial({color:0xff3fbe,transparent:true,opacity:.5-i*.09,depthWrite:false,blending:THREE.AdditiveBlending});P.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material=m;}});AFT.p.push(P);}
+ for(const P of AFT.p){scene.add(P.root);P.root.visible=false;}}
+function afterHide(){for(const P of AFT.p)scene.remove(P.root);}
+function afterStep(k,tr,dt){if(!tr||!tr.length)return;AFT.p.forEach((P,i)=>{const kk=Math.max(0,k-(i+1)*.11),j=Math.floor((1-kk)*(tr.length-1)),q=tr[j];P.root.visible=k>(i+1)*.05&&k<.97;P.root.position.set(q[0],q[1],-.05-i*.04);P.face(visit.b.face);P.pose('rewind',0,0,dt);});}
+
 /* ================= the frame loop ================= */
 let acc=0,last=performance.now();
 function frame(now){const real=Math.min(.1,(now-last)/1000);last=now;tick(real);render(real);requestAnimationFrame(frame);}
 /* ================= best-run ghost: your fastest finish of each era replays beside you ================= */
-const GST=['idle','run','jump','fall','land','climb','swing','hide','press'];
+const GST=['idle','run','jump','fall','land','climb','swing','hide','press','skid','slide'];
 const GH={rec:[],cur:null,i:0,p:null,n:0};
 // site 0 keeps the old key so earlier ghosts still play
 function ghostId(){return visit.era.id+(visit.era.site?'_'+visit.era.site:'');}
@@ -195,23 +215,24 @@ function ghostStep(dt){const g=GH.cur,P=GH.p;if(!P)return;if(!g||!['play','rewin
 function ghostSave(t,prev){if(!GH.rec.length||(prev&&t>=prev))return;GH.rec.push([+t.toFixed(2),+visit.b.x.toFixed(2),+visit.b.y.toFixed(2),8,visit.b.face<0?-1:1]);
  try{localStorage.setItem('pa_ghost_'+ghostId(),JSON.stringify({t:+t.toFixed(2),f:GH.rec}));}catch(e){}}
 function tick(real){const dt=real*(G.app==='play'||G.app==='rewind'?opt.aspd:1);G.T+=dt;
- if(G.app==='play'){acc+=dt;let n=0;while(acc>=DT&&n<8){acc-=DT;n++;simStep();if(G.app!=='play')break;}}
+ if(G.app==='play'){zoomTo(visit.near?.1:0,real,3);acc+=dt;let n=0;while(acc>=DT&&n<8){acc-=DT;n++;simStep();if(G.app!=='play')break;}}
  else{acc=0;const inp=readInput();
-  if(G.app==='arrive'){eraT+=real;if(eraT>2.4||((inp.jumpHit||inp.actHit)&&eraT>.6))play();visit.draw(real,G.T);}
-  else if(G.app==='rewind'){rewindT+=real;const k=Math.min(1,rewindT/.4),tr=rewindFrom;if(tr&&tr.length){const i=Math.floor((1-k)*(tr.length-1));visit.b.x=tr[i][0];visit.b.y=tr[i][1];}visit.draw(real,G.T);if(k>=1)endRewind();G.clock-=G.mode?real*opt.aspd:0;}
-  else if(G.app==='press'){pressT+=real;visit.draw(real,G.T);if(pressT>.45&&pressT-real<=.45){$('fade').classList.remove('black');$('fade').style.transition='opacity .5s';$('fade').style.opacity=opt.flash>.5?1:.6;}
+  if(G.app==='arrive'){eraT+=real;G.zoom=eraT<.5?1:Math.max(0,1-(eraT-.5)/1.6);if(eraT<.35)visit.landK=.2;if(eraT>2.4||((inp.jumpHit||inp.actHit)&&eraT>.6))play();visit.draw(real,G.T);}
+  else if(G.app==='rewind'){rewindT+=real;const k=Math.min(1,rewindT/.4),tr=rewindFrom;if(tr&&tr.length){const e=k*k*(3-2*k),i=Math.floor((1-e)*(tr.length-1));visit.b.x=tr[i][0];visit.b.y=tr[i][1];afterStep(e,tr,real);}zoomTo(.1,real,9);visit.draw(real,G.T);if(k>=1)endRewind();G.clock-=G.mode?real*opt.aspd:0;}
+  else if(G.app==='press'){pressT+=real;zoomTo(.55,real,4);visit.draw(real,G.T);if(pressT>.45&&pressT-real<=.45){$('fade').classList.remove('black');$('fade').style.transition='opacity .5s';$('fade').style.opacity=opt.flash>.5?1:.6;}
    if(pressT>1.1){fade(0,.5);eraDone();}}
   else if(G.app==='intro'){cutT+=real;introStep(real);}
   else if(G.app==='ending'){endingStep(real);visit.draw(real,G.T);}
   else if(G.app==='title'){titleStep(real);}
   else if(G.app==='eraCard'||G.app==='pageshow'){cutT+=real;if(G.app==='pageshow'&&cutT>3.2){show('page',false);G.app='play';}if(visit)visit.draw(real,G.T);}
   else if(visit&&G.app!=='pause')visit.draw(real,G.T);}
- ghostStep(real);
+ ghostStep(real);if(fx)fx.update(real);
  if(world)for(const f of world.tick)f(G.T,real);
  G.shake=Math.max(0,G.shake-real*2.2);
- if(G.app!=='ending'&&G.app!=='intro'&&G.app!=='title')placeCam(false);hud();}
+ if(G.app!=='ending'&&G.app!=='intro'&&G.app!=='title')placeCam(false,real);hud();}
 function simStep(){const inp=readInput();const ev=visit.update(DT,inp);eraT+=DT;G.clock-=DT;ghostRec();
- for(const e of ev){if(e==='jump')snd.fx('jump');else if(e==='land'){snd.fx('land',Math.min(1,Math.abs(visit.b.vy)/10+.4));visit.landK=.12;visit.wren.squash=.6;}
+ for(const e of ev){if(e==='jump'){snd.fx('jump');visit.wren.hop();}else if(e==='land'){const k=visit.impact||0;snd.fx('land',.4+k*.6);visit.landK=.1+k*.14;visit.wren.thud(.25+k*.75);if(k>.75)G.shake=Math.max(G.shake,.12);}
+  else if(e==='step'||e==='slide'||e==='skid'||e==='stomp'){snd.fx(e);if(e==='stomp')G.shake=Math.max(G.shake,.18);}
   else if(e==='hit'){doRewind();return;}else if(e==='press'){pressed();return;}else if(e==='page'){snd.fx('page');$('pageText').textContent=visit.era.page;show('page');G.app='pageshow';cutT=0;$('hPage').classList.add('on');return;}
   else if(e==='roar'){snd.fx('roar');G.shake=1;toast($('toasts'),'THE REX IS AWAKE',1600,2).className='m';}
   else if(['growl','snap','crack','splash','trumpet','thud','creak','roll','cannon','flash','rope','pounce','rumble','liftoff'].includes(e)){snd.fx(e);if(e==='cannon')G.shake=.8;if(e==='thud')G.shake=Math.max(G.shake,.25);if(e==='rumble')G.shake=Math.max(G.shake,.6);}
@@ -224,7 +245,7 @@ function introStep(dt){const P=INTRO[Math.max(0,introI)],w=visit.wren;w.root.vis
  else if(P.shot==='plaque'){w.pose('idle',0,0,dt);cam.position.lerp(new THREE.Vector3(16.3,1.9,2.2),.06);cam.lookAt(16.2,1.45,.2);}
  else{w.root.position.set(15.45,1,0);w.face(1);w.pose(cutT<1.2?'press':'jump',0,0,dt);cam.position.lerp(new THREE.Vector3(15.6,2.4,4.6),.06);cam.lookAt(16,1.7,0);}
  if(cutT>(P.shot==='press'?2.6:6))nextPanel();visit.draw(dt,G.T);}
-function titleStep(dt){const t=G.T;cam.position.set(14+Math.sin(t*.12)*2.2,2.6+Math.sin(t*.2)*.3,9.5);cam.lookAt(13.5,1.7,0);const u=visit.moment.userData;u.btnM.emissiveIntensity=2.2+Math.sin(t*3)*.8;u.light.intensity=5+Math.sin(t*3)*2;}
+function titleStep(dt){const t=G.T;cam.position.set(14+Math.sin(t*.12)*2.2,2.6+Math.sin(t*.2)*.3,9.5);cam.lookAt(13.5,1.7,0);const u=visit.moment.userData;u.btnM.emissiveIntensity=2.2+Math.sin(t*3)*.8;u.light.intensity=5+Math.sin(t*3)*2;u.anim(t,dt,false,false);}
 function hud(){if($('hud').hidden||!visit)return;const c=$('hClock');c.textContent=fmt(G.clock);c.classList.toggle('low',G.clock<30);
  const E=visit.era;if(E.limit){const l=$('hLvl');const tl=visit.timeLeft??E.limit;l.innerHTML=tl<=0?(E.id==='moon'?'<b>LIFTOFF · GET TO THE BUTTON</b>':'<b>THE SURGE · RUN</b>'):E.id==='moon'?`AIR <b>${Math.ceil(tl)}</b> S`:`SURGE IN <b>${Math.ceil(tl)}</b> S`;l.classList.toggle('low',tl<10);}
  const p=$('prompt');if(visit.near&&G.app==='play'){const v=new THREE.Vector3(visit.moment.position.x,visit.moment.position.y+1.4,visit.moment.position.z).project(cam);p.hidden=false;p.style.left=(v.x*.5+.5)*innerWidth+'px';p.style.top=(-v.y*.5+.5)*innerHeight+'px';$('pk').textContent=(opt.keys.act[0]||'KeyE').replace(/^Key/,'');}else p.hidden=true;}
@@ -239,4 +260,6 @@ window.PRESSAGAIN={G,get visit(){return visit;},get world(){return world;},cam,E
  story:()=>{G.finished=false;newStory();},skipIntro:()=>endIntro(),
  teleport(x,y){visit.b.x=x;visit.b.y=y;visit.b.vx=visit.b.vy=0;},
  press(){held.add('KeyE');hit.add('KeyE');tick(DT);held.delete('KeyE');},
- key(code,on){if(on){held.add(code);hit.add(code);}else held.delete(code);}};
+ key(code,on){if(on){held.add(code);hit.add(code);}else held.delete(code);},
+ // shot(x,y,z,lookX,lookY,lookZ) pins the camera for close-up screenshots; shot() releases it
+ shot(...f){G.camFix=f.length===6?f:null;placeCam(true);}};

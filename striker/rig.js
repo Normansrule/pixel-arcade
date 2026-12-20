@@ -124,7 +124,7 @@ export class Squad{
   const L=lamps.length,tm=_m,pm=_m2,rt=this.shorts.instanceMatrix.array;
   for(const[im,m,k]of P){const src=m.instanceMatrix.array,n=this.max*k;let o=0;
    for(let li=0;li<L;li++){const lp=lamps[li],h0=.012+li*.008;
-    for(let i=0;i<this.max;i++){const q=i*16;if(rt[q+15]===0||rt[q]===0&&rt[q+1]===0&&rt[q+2]===0)continue;const dx=rt[q+12]-lp.x,dy=-lp.y,dz=rt[q+14]-lp.z,sx=dx/dy,sz=dz/dy;
+    for(let i=0;i<this.max;i++){const q=i*16;if(rt[q+15]===0||rt[q]===0&&rt[q+1]===0&&rt[q+2]===0)continue;const dx=rt[q+12]-lp.x,dy=-lp.y,dz=rt[q+14]-lp.z;let sx=dx/dy,sz=dz/dy;const sl=Math.hypot(sx,sz);if(sl>1.15){const kk=(1.15+(sl-1.15)*.25)/sl;sx*=kk;sz*=kk;}/* far lamps: keep the streaks short so they read as shadows, not scratches */
      // flatten along (sx,1,sz) onto y=h0: x'=x-sx*(y-h0), z'=z-sz*(y-h0)
      pm.set(1,-sx,0,sx*h0, 0,0,0,h0, 0,-sz,1,sz*h0, 0,0,0,1);
      for(let j=0;j<k;j++){const ii=i*k+j;tm.fromArray(src,ii*16);tm.premultiply(pm);tm.toArray(im.instanceMatrix.array,o*16);o++;}}}
@@ -200,6 +200,10 @@ export function animate(e,dt){const a=e.anim,T=e.tp,Pz=e.pose;const sp=Math.hypo
    case'cele':{const t=a.t;if(a.v===0){T[LSZ]=T[RSZ]=1.5;T[LEL]=T[REL]=.05;T[LSX]=T[RSX]=0;T[ROL]=Math.sin(t*2.2)*.35;T[LEAN]=.2;}
     else if(a.v===1){if(sp<1.5){T[HY]=-.5;T[LHX]=T[RHX]=0;T[LKN]=T[RKN]=1.65;T[LAN]=T[RAN]=.6;T[LEAN]=-.42;T[LSZ]=T[RSZ]=2.4;T[LEL]=T[REL]=.2;T[LSX]=T[RSX]=.4;}}
     else if(a.v===2){const j=Math.abs(Math.sin(t*4.5));T[Y]=j*.4;T[RSX]=2.95;T[REL]=.4;T[LSZ]=.35;T[LKN]=T[RKN]=.4*(1-j);T[LEAN]=.05;}
+    else if(a.v===4){// somersault: run-up, tuck and flip, land with arms out; repeats
+     const c=1.7,n=Math.floor(t/c),ph=t-n*c,k2=Math.min(1,Math.max(0,(ph-.35)/.62)),up=Math.sin(k2*PI);T[Y]=up*1.05;T[PIT]=-2*PI*(n+k2*k2*(3-2*k2));T[LKN]=T[RKN]=1.7*up;T[LHX]=T[RHX]=1.2*up;T[LSX]=T[RSX]=k2>0&&k2<1?2.2:.3;T[LSZ]=T[RSZ]=k2>=1?1.3:.3;T[LEAN]=ph<.35?.25:0;}
+    else if(a.v===5){// terrace shimmy: hips and shoulders swing against each other, fists pumping
+     const w=Math.sin(t*6.5);T[ROL]=w*.14;T[TW]=-w*.45;T[HY]=-.07+Math.abs(w)*.06;T[LSX]=1.5+w*.5;T[RSX]=1.5-w*.5;T[LEL]=T[REL]=1.5;T[LSZ]=T[RSZ]=.35;T[LKN]=.25+w*.2;T[RKN]=.25-w*.2;}
     else{T[LSX]=T[RSX]=2.75;T[LEL]=T[REL]=.15;T[LSZ]=T[RSZ]=.25;T[LEAN]=-.15;}break;}
    case'hug':{T[LSX]=T[RSX]=1.4;T[LSZ]=T[RSZ]=.5;T[LEL]=T[REL]=1.2;T[Y]=Math.abs(Math.sin(a.t*5))*.15;break;}
    case'dejected':{T[LSX]=T[RSX]=2.45;T[LSZ]=T[RSZ]=.75;T[LEL]=T[REL]=2.35;T[LEAN]=.12;T[HD]=0;break;}
@@ -210,6 +214,7 @@ export function animate(e,dt){const a=e.anim,T=e.tp,Pz=e.pose;const sp=Math.hypo
  const R=a.act==='kick'||a.act==='header'?28:15,r=1-Math.exp(-dt*R),V=e.pv||(e.pv=new Float32Array(NP));
  // springs instead of plain easing: the body overshoots and settles, arms and head (softer springs) trail the hips
  for(let i=0;i<NP;i++){if(i===X||i===Z||i===SC||i===VIS){Pz[i]=T[i];continue;}if(i===YAW){let d=T[i]-Pz[i];d=Math.atan2(Math.sin(d),Math.cos(d));Pz[i]+=d*Math.min(1,r*1.6);continue;}
+  if(i===PIT){let d=T[i]-Pz[i];d=Math.atan2(Math.sin(d),Math.cos(d));Pz[i]+=d*r;continue;}
   if(i===Y||i===PIT||i===ROL&&a.act==='dive'){Pz[i]+=(T[i]-Pz[i])*r;continue;}
   const q=spring(Pz[i],V[i],T[i],R*1.2*(SSOFT[i]||1),.6,dt);Pz[i]=q[0];V[i]=q[1];}}
 const SSOFT=[];for(const i of[LSX,RSX,LSZ,RSZ])SSOFT[i]=.72;SSOFT[LEL]=SSOFT[REL]=.6;SSOFT[HD]=.6;SSOFT[TW]=.85;SSOFT[LEAN]=.85;

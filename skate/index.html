@@ -5,7 +5,7 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skate City · Pixel Arcade</title>
-<meta name="description" content="Skate City: arcade 3D skateboarding in the browser. Two-minute runs through three original parks: ollies, flips, grabs, grinds, manuals, lip tricks and big combos. Collect S-K-A-T-E, find the secret tape, unlock parks and level up your skater.">
+<meta name="description" content="Skate City: arcade 3D skateboarding in the browser. Two-minute runs through four original parks: ollies, flips, grabs, grinds, manuals, lip tricks and big combos. Collect S-K-A-T-E, find the secret tape, unlock parks and level up your skater.">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="skate.css">
 </head>
@@ -15,11 +15,13 @@
 <div id="hud" hidden>
   <div id="tl"><span class="lbl">SCORE</span><b id="score">0</b><span id="lvl"></span></div>
   <div id="clockW"><b id="clock">2:00</b><span id="clockS">TIME</span></div>
-  <div id="tr"><div id="letters"><i>S</i><i>K</i><i>A</i><i>T</i><i>E</i><em id="tapeI" title="Secret tape">▣</em></div>
+  <div id="tr"><div id="letters"><i>S</i><i>K</i><i>A</i><i>T</i><i>E</i><em id="tapeI" title="Secret tape">▣</em><span id="cansW" title="Spray cans"><u></u><b id="cansI">0/5</b></span></div>
     <div id="spec"><div id="specF"></div><span>SPECIAL</span></div><div id="rival" hidden></div></div>
   <div id="pops"></div>
   <div id="tname"></div>
-  <div id="combo"><div id="ctricks"></div><div id="cscore"></div></div>
+  <div id="combo"><div id="ctricks"></div><div id="cscore"></div><div id="lwin"><i></i><span>MANUAL · REVERT TO KEEP IT GOING</span></div></div>
+  <div id="mult"></div>
+  <div id="hint"></div>
   <div id="bal"><i></i><b></b></div>
   <div id="intro" hidden><p class="eye" id="iEye"></p><h2 id="iName"></h2><ul id="iGoals"></ul><p class="tap">SPACE / A TO DROP IN</p></div>
   <div id="cd"></div>
@@ -27,7 +29,7 @@
 <div id="menu">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · SKATEBOARDING</p>
   <h1>SKATE<br>CITY<em>.</em></h1>
-  <p class="how">Two-minute runs. Chain ollies, flips, grabs, grinds, manuals and lip tricks into monster combos, clear gaps, grab the S-K-A-T-E letters and hunt the secret tape. Finish goals to unlock new parks and level up your skater.</p>
+  <p class="how">Two-minute runs. Chain ollies, flips, grabs, grinds, manuals and lip tricks into monster combos, clear gaps, grab the S-K-A-T-E letters, the spray cans and the secret tape. Finish goals to unlock new parks and level up your skater.</p>
   <div class="opts">
     <label>MODE</label><div class="seg" id="o-mode"><button data-v="0" class="on">CAREER</button><button data-v="1">VS RIVAL</button></div>
     <label>PARK</label><div class="parks" id="parks"></div>
@@ -46,12 +48,16 @@
     <tr><td>Spin in the air</td><td><kbd>A</kbd> <kbd>D</kbd> <span class="pad">L-stick</span></td></tr>
     <tr><td>Manual · nose manual</td><td><kbd>W</kbd>→<kbd>S</kbd> · <kbd>S</kbd>→<kbd>W</kbd> or <kbd>I</kbd> <span class="pad">RT</span></td></tr>
     <tr><td>Revert on ramp landing · lip transfer</td><td><kbd>Q</kbd> <kbd>E</kbd> <span class="pad">LB RB</span></td></tr>
+    <tr><td>Boneless · no comply</td><td>hold <kbd>K</kbd> / <kbd>J</kbd> + ollie</td></tr>
+    <tr><td>Wallplant</td><td><kbd>Space</kbd> as you hit a wall</td></tr>
+    <tr><td>Switch grind · manual trick</td><td><kbd>J</kbd> <kbd>K</kbd> + direction</td></tr>
     <tr><td>Special trick (meter full)</td><td><kbd>Shift</kbd> + trick <span class="pad">LT</span></td></tr>
     <tr><td>Balance grinds · manuals</td><td>arrows / <kbd>WASD</kbd></td></tr>
     <tr><td>Respawn · camera · music · pause</td><td><kbd>R</kbd> <kbd>C</kbd> <kbd>N</kbd> <kbd>Esc</kbd></td></tr>
+    <tr><td>Tutorial tips on / off</td><td><kbd>H</kbd></td></tr>
     <tr><td>Graphics quality</td><td><kbd>G</kbd></td></tr>
   </table>
-  <p>Land straight or the board wins. Link tricks with manuals and reverts: every trick adds to the multiplier. Tap revert as you launch off a ramp lip to air out onto the deck.</p>
+  <p>Land straight for a PERFECT bonus; land crooked and it gets sketchy or you bail. Link tricks with manuals and reverts: every trick adds to the multiplier.</p>
 </div>
 <div id="goalsCard" class="card2"><h3 id="gcName">GOALS</h3><ul id="gcList"></ul><p id="gcInfo"></p></div>
 <div id="skater" hidden>

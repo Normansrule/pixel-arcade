@@ -1,7 +1,9 @@
 // PRESS AGAIN - the eras: 20 x 11 ASCII screens, feel, palettes, timers, journal pages and fact cards.
 // Legend: # rock/wall  = one-way platform  I ice  C cracking ice  ^ roof that collapses under pumice  | ladder or rigging
 // ~ freezing water  v crater pit  L R spawn sides (one is picked at random each arrival)  B the Moment  * journal page
-// alt: extra landing sites (same hazards and valley, a different climb to wherever the Moment came down)
+// alt: extra landing sites (same hazards and valley, a different route idea to wherever the Moment came down):
+// site C of each era: the low branch over the sleeping rex / a staircase of cracking ice / rooftops that will not hold /
+// the open deck between the barrels and the crew / a leap over the craters into a walled pocket
 // T tyrannosaur  H hollow log  S sabre-toothed cat  M mammoth  X sailor  o rope anchor
 export const ERAS=[
 {id:'cretaceous',name:'LATE CRETACEOUS',place:'WESTERN NORTH AMERICA',when:'ABOUT 67 MILLION YEARS AGO',card:'67,000,000 BC',
@@ -29,6 +31,17 @@ export const ERAS=[
  'L..==..........==..R',
  '###..............###',
  '###....T....H....###',
+ '####################'],[
+ '....................',
+ '....................',
+ '.........*..........',
+ '.........==.........',
+ '.====........====...',
+ '......=......=......',
+ '....................',
+ 'L..==.....B....==..R',
+ '###......====....###',
+ '###..T......H....###',
  '####################']],
  page:'Day one. The Moment works. It also lands wherever it pleases. Note: the large ones are curious, and curiosity has teeth.',
  fact:'Tyrannosaurus rex lived about 68 to 66 million years ago in western North America, in floodplain forests of ferns, cycads and conifers. It was one of the last non-bird dinosaurs before the asteroid impact that ended the Cretaceous.',
@@ -56,6 +69,17 @@ export const ERAS=[
  '.###................',
  '......==......==....',
  '...*................',
+ 'L..................R',
+ '####.....M......####',
+ '####CCIIIIIIIICC####',
+ '####~~~~~~~~~~~~####'],[
+ '....................',
+ '..B.................',
+ '.III................',
+ '.....CC.............',
+ '........CC.......S..',
+ '...........CC...###.',
+ '.........*....CC....',
  'L..................R',
  '####.....M......####',
  '####CCIIIIIIIICC####',
@@ -89,6 +113,17 @@ export const ERAS=[
  'L..................R',
  '##.....#####......##',
  '##....#######.....##',
+ '####################'],[
+ '....................',
+ '.........B..........',
+ '.......#####........',
+ '....................',
+ '....^^.......^^.....',
+ '....................',
+ '..^^............^^..',
+ 'L..................R',
+ '##.....#####......##',
+ '##....#######..*..##',
  '####################']],
  page:'The mountain woke. The roofs cannot hold the stones falling from the sky. Do not stay under them. Do not stay at all.',
  fact:'Vesuvius erupted in 79 CE. Pumice rained on Pompeii for hours and collapsed many roofs before pyroclastic surges reached the town. The date is traditionally 24 August, though a charcoal inscription found in 2018 suggests October.',
@@ -119,6 +154,17 @@ export const ERAS=[
  '###......|.......###',
  '###..X...|...X...###',
  '####################',
+ '####################'],[
+ '......o......o......',
+ '..........*.........',
+ '........=|==........',
+ '.........|..........',
+ '.........|..........',
+ '.........|..........',
+ 'L..=====.|.=====...R',
+ '###......|.......###',
+ '###..X...|..BX...###',
+ '####################',
  '####################']],
  page:'The crew thinks the Moment is treasure. I suppose it is. Rope burns are a small price.',
  fact:'In 1718 Woodes Rogers arrived in Nassau as royal governor of the Bahamas, offering a pardon to pirates who surrendered. The same year Edward Teach, known as Blackbeard, was killed off North Carolina.',
@@ -148,6 +194,17 @@ export const ERAS=[
  '...#...##...##......',
  '...#...##...##......',
  'L..#...##...##.....R',
+ '##vv##vvv##vvv##vv##',
+ '##vv##vvv##vvv##vv##'],[
+ '....................',
+ '.........*..........',
+ '....................',
+ '.....#........#.....',
+ '.....#........#.....',
+ '.....#........#.....',
+ '....##........##....',
+ '....##........##....',
+ 'L...##...B....##...R',
  '##vv##vvv##vvv##vv##',
  '##vv##vvv##vvv##vv##']],
  page:'No air, no sound, a black sky. The Earth fits behind my thumb. The next press is home. I hope.',

@@ -66,7 +66,7 @@ export function flareTex(){if(C.flare)return C.flare;const N=256;
   const hg=q.createRadialGradient(64,64,0,64,64,34);hg.addColorStop(0,'rgba(255,255,255,.18)');hg.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=hg;q.fillRect(0,0,128,128);}
  return C.flare={glow:tex(glow,{clamp:true}),streak:tex(streak,{clamp:true}),ring:tex(ring,{clamp:true})};}
 // ---- shirt sponsors: one word per row, white on transparent ----
-export const SPONSORS=['VOLTWAVE','ORBITAIR','MERIDIAN','KITECORE','NOVAPAY','HALO','BRIGHTLINE','QUASAR','TERRAFIN','ZEPHYR','ARCLIGHT','NIMBUS','PIXELCO','SUMMIT','KESTREL','OCTANE'];
+export const SPONSORS=['VOLTWAVE','ORBITAIR','QUILLFORD','KITECORE','ZUNTRA','BRELLO','LUMAVOX','QUASAR','TERRAFIN','ZEPHYR','ARCLIGHT','NIMBUS','PIXELCO','SUMMIT','KESTREL','OCTANE'];
 export function sponsorAtlas(){if(C.sp)return C.sp;const W=256,H=1024,c=can(W,H),x=c.getContext('2d');
  const draw=()=>{x.clearRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
   SPONSORS.forEach((s,i)=>{let fs=46;const f=()=>x.font=`${fs}px "Anton", Impact, "Arial Black", sans-serif`;f();while(x.measureText(s).width>W-20&&fs>12){fs--;f();}x.fillText(s,W/2,i*64+34);});};

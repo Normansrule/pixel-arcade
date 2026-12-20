@@ -1076,3 +1076,157 @@ body{background:var(--paper)}
 .sec-head h2 .swash{position:absolute;left:-.1em;bottom:-.2em;width:calc(100% + .2em);height:.16em;min-height:6px;overflow:visible;pointer-events:none}
 .sec-head h2 .swash path{fill:none;stroke:var(--signal);stroke-width:3px;stroke-linecap:round;vector-effect:non-scaling-stroke}
 @media print{.prail,.swash{display:none}}
+
+/* ================= Round 46: the hub, dressed up =================
+   One type scale for every section title, bands that really reach the edges of wide screens, cinematic world posters
+   with a pointer-tracked glare and a genre filter, a dot field behind the console stage, a sliding chip marker,
+   scroll-linked depth where the browser can do it on the compositor, and a tidier footer. Layout and colour only
+   live here; the moving parts are js/motion.js sections 8 to 11 and are all optional. */
+:root{--t-h2:clamp(2.5rem,6.4vw,5.2rem);--t-h1:clamp(3.4rem,7.4vw,6.6rem);--t-body:clamp(1rem,1.25vw,1.125rem)}
+/* main clips sideways overflow at its own box, which used to cut the full-bleed bands (intro, marquee, reels) off at
+   1280px on wide screens. Now main spans the page and pads its column to the same edges as the top bar, the
+   library bar and the intro, so every left edge on the page lines up. */
+body:not(.docs) main{padding-bottom:0}
+@media (min-width:1281px){body:not(.docs) main{max-width:none;padding-inline:max(var(--s5),calc(50vw - 640px))}}
+
+/* type: display face for every section title, the pixel face for labels, counts and card names */
+main>.sect>.sec-head>h2,.reel .sec-head h2{font:400 var(--t-h2)/.92 var(--disp);letter-spacing:.005em;text-transform:uppercase}
+main>.sect>.sec-head>h2::after{content:"";display:inline-block;width:.22em;height:.22em;margin-left:.1em;background:var(--signal)}
+main>.sect>.sec-head{gap:var(--s2) var(--s4);margin-bottom:var(--s6)}
+main>.sect>.sec-head>p{margin-top:var(--s4);max-width:62ch;font-size:var(--t-body);line-height:1.5;text-wrap:pretty}
+main>.sect>.sec-head>.cnt{font-size:var(--t-xs);letter-spacing:.12em}
+.mega{font:400 var(--t-h1)/.88 var(--disp);letter-spacing:.005em}
+.lede{font-size:var(--t-body)}
+@media (min-width:981px){.lede{font-size:clamp(1.0625rem,1.4vw,1.25rem)}}
+
+/* focus: one ring everywhere, drawn inside where a scroller would crop it */
+:focus-visible{outline:2px solid var(--cobalt-fill);outline-offset:3px}
+.chips button:focus-visible,.wfilt button:focus-visible,.views button:focus-visible{outline-offset:-2px}
+.chips button[aria-pressed=true]:focus-visible,.wfilt button[aria-pressed=true]:focus-visible{outline-color:var(--cobalt-fill);box-shadow:inset 0 0 0 4px var(--paper)}
+.fc:focus-visible{outline:3px solid var(--cobalt-fill);outline-offset:3px;transform:translateY(-5px);box-shadow:0 26px 44px -22px var(--shade)}
+.sortby:focus-within{box-shadow:inset 0 0 0 2px var(--cobalt-fill)}.sortby select:focus-visible{outline:0}
+.prail button:focus-visible{outline-offset:0}
+
+/* search: the field opens up when you are in it, and the lens leans in */
+.search{transition:max-width 460ms var(--spring)}
+.search:focus-within{max-width:540px}
+.search svg{transition:color var(--base) ease,transform 520ms var(--spring)}
+.search:focus-within svg{color:var(--signal-text);transform:translateY(-50%) rotate(-12deg) scale(1.12)}
+.search input{transition:border-color var(--fast) ease,background-color var(--fast) ease,box-shadow var(--base) ease}
+.search input:focus-visible{outline:0;border-color:var(--cobalt-fill);box-shadow:0 0 0 4px var(--cobalt-soft),0 12px 30px -18px rgba(255,77,0,.6)}
+.qo-art img,.qo-art canvas{transition:transform 420ms var(--ease-out)}
+.qo[aria-selected=true] .qo-art img,.qo[aria-selected=true] .qo-art canvas{transform:scale(1.08)}
+.qo-k{transition:background-color var(--fast) ease,transform var(--base) var(--spring-stiff)}
+.qo[aria-selected=true] .qo-k{transform:translateX(-3px)}
+
+/* chips: a marker slides to the chosen shelf (js/motion.js section 11 adds .ink and the <i>) */
+.chips{position:relative}
+.chipink{position:absolute;left:0;top:0;z-index:0;width:var(--w,0);height:var(--h,36px);border-radius:var(--r-pill);background:var(--ink);pointer-events:none;
+ transform:translate(var(--x,0),var(--y,2px));opacity:0}
+.chips.ink .chipink{opacity:1}
+.chips.ink.go .chipink{transition:transform 460ms var(--spring),width 300ms var(--ease-out),opacity var(--base) ease}
+.chips.ink button{position:relative;z-index:1;transition:background-color var(--fast) ease,color var(--base) ease,transform var(--base) var(--spring-stiff)}
+.chips.ink button[aria-pressed=true]{background:transparent;box-shadow:none}
+.chips button:active,.wfilt button:active{transform:scale(.94)}
+.views button{transition:background-color var(--base) ease,color var(--base) ease,transform var(--base) var(--spring-stiff)}
+.views button:active{transform:scale(.94)}
+
+/* ---- the console stage: a field of dots that leans toward the pointer and carries a slow ripple (section 9).
+   Its top picks up the slate the intro fades to, so the two stages meet without a seam ---- */
+.hero{position:relative;isolation:isolate}
+.hfield{position:absolute;z-index:-1;top:0;left:calc(50% - 50vw);width:100vw;height:100%;pointer-events:none;
+ background:linear-gradient(rgb(20 24 35),rgb(20 24 35 / 0) 300px),radial-gradient(60% 70% at 72% 46%,rgba(255,77,0,.13),transparent 70%),radial-gradient(40% 50% at 12% 88%,rgba(90,110,255,.09),transparent 70%),
+  radial-gradient(circle,rgba(244,242,236,.085) 1px,transparent 1.6px) 13px 13px/26px 26px;
+ -webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}
+.hero .console{box-shadow:0 60px 120px -50px rgba(255,77,0,.28),0 30px 60px -30px rgba(0,0,0,.8)}
+
+/* ---- intro: letters rise one by one and the title, stats and tags sit at different depths (section 8) ---- */
+.mo .imark span{animation:none}
+.mo .imark .mw{display:inline-block}
+.mo .imark .mc{display:inline-block}
+@media (hover:hover) and (pointer:fine){
+ .mo .imark{translate:calc(var(--px,0) * -16px) calc(var(--py,0) * -9px);transition:translate 700ms var(--ease-out)}
+ .mo .istats{translate:calc(var(--px,0) * 12px) calc(var(--py,0) * 7px);transition:translate 700ms var(--ease-out)}
+ .mo .itag{translate:calc(var(--px,0) * 7px) calc(var(--py,0) * 4px);transition:translate 700ms var(--ease-out)}
+ .mo .ictas{translate:calc(var(--px,0) * -6px) 0;transition:translate 700ms var(--ease-out)}}
+.istats div{transition:background-color var(--base) ease,border-color var(--base) ease}
+.btn.ibig svg{transition:transform var(--base) var(--spring)}.btn.ibig:hover svg{transform:translateX(3px) scale(1.15)}
+.btn.iglass{transition:background-color var(--fast) ease,transform var(--base) var(--spring-stiff),box-shadow var(--base) ease}
+.btn.iglass:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px rgba(244,242,236,.5)}
+
+/* ---- big box worlds: rounder cinema posters, a glare that follows the pointer, a genre filter ---- */
+.fgrid{gap:var(--s4);grid-auto-rows:clamp(190px,17vw,268px)}
+.fc{border-radius:14px;padding:var(--s5) var(--s5) var(--s5) calc(var(--s5) + 6px);--gl:0}
+.fc::before{background:radial-gradient(460px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,var(--gl)),transparent 62%),
+  linear-gradient(to top,rgba(5,7,12,.95),rgba(5,7,12,.7) 36%,rgba(5,7,12,0) 72%),
+  linear-gradient(105deg,transparent 42%,rgba(255,255,255,.2) 50%,transparent 58%),var(--img);
+ background-size:100% 100%,100% 100%,260% 100%,cover;background-position:0 0,0 0,130% 0,center;background-repeat:no-repeat;background-color:#11141d}
+.fc i{top:var(--s4);left:calc(var(--s4) + 6px)}
+.fc b::before{top:var(--s4);right:var(--s4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.fc em{font-size:.75rem;letter-spacing:.08em;color:#ffc7a6;text-shadow:0 1px 0 rgba(0,0,0,.75),0 0 14px rgba(0,0,0,.7)}
+.fc b{font-size:clamp(1.05rem,1.55vw,1.4rem)}
+.fc.big b{font-size:clamp(1.3rem,2.2vw,1.9rem)}
+.fc:first-child b{font-size:clamp(1.7rem,3.4vw,3rem)}
+.fc:first-child span{max-width:48ch}
+@media (hover:hover){
+ .fc:hover{--gl:.2}
+ .fc:hover::before{background-position:0 0,0 0,-30% 0,center}
+ .fc:hover::after{width:8px}}
+.fc::after{transition:width var(--base) var(--ease-out)}
+.wfilt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:calc(var(--s2) * -1) 0 var(--s5)}
+.wfilt button{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border:0;border-radius:var(--r-pill);background:var(--paper-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink-2);
+ font:700 .8125rem/1 var(--text);cursor:pointer;white-space:nowrap;transition:background-color var(--fast) ease,color var(--fast) ease,transform var(--base) var(--spring-stiff),box-shadow var(--fast) ease}
+.wfilt button small{font:500 .72rem/1 var(--mono);color:var(--ink-3)}
+.wfilt button:hover{background:var(--paper-3);color:var(--ink)}
+.wfilt button[aria-pressed=true]{background:var(--cobalt-fill);color:var(--on-cobalt);box-shadow:0 10px 26px -14px rgba(255,77,0,.9)}
+.wfilt button[aria-pressed=true] small{color:inherit;opacity:.7}
+.wfilt .wcount{margin-left:auto;font:var(--t-xs)/1 var(--pixel);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.fgrid.filt{grid-auto-flow:dense}
+.flag .fgrid.filt .fc:not(.off){display:flex}
+.flag .fgrid.filt .fc.off{display:none}
+.fgrid.filt~.fmore{display:none}
+.fgrid.filt .fc:first-child{grid-row:auto}
+@media (pointer:coarse){.wfilt button{height:44px}}
+@media (max-width:720px){
+ .wfilt{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:calc(var(--s4) * -1);margin-right:calc(var(--s4) * -1);padding:2px var(--s4)}
+ .wfilt::-webkit-scrollbar{display:none}.wfilt .wcount{display:none}
+ .fgrid{grid-auto-rows:220px;gap:var(--s3)}
+ .fc{padding:var(--s4) var(--s4) var(--s4) calc(var(--s4) + 6px)}
+ .fc:first-child b{font-size:1.6rem}}
+
+/* ---- scroll-linked depth, on the compositor, only where the browser supports view timelines ---- */
+@media (prefers-reduced-motion:no-preference){@supports (animation-timeline:view()){
+ @keyframes r46rise{from{translate:0 56px;scale:.95}to{translate:0 0;scale:1}}
+ @keyframes r46slide{from{translate:3.5% 0}to{translate:-3.5% 0}}
+ @keyframes r46mark{from{translate:-5% 0}to{translate:0 0}}
+ @keyframes r46lift{from{translate:0 38px}to{translate:0 -38px}}
+ .spot-stage,.pxgrid{animation:r46rise linear both;animation-timeline:view();animation-range:entry 0% cover 38%}
+ .marquee{animation:r46slide linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+ .sign .mark{animation:r46mark linear both;animation-timeline:view();animation-range:entry 0% cover 55%}
+ .mkimgs .mk2{animation:r46lift linear both;animation-timeline:view();animation-range:cover 0% cover 100%}}}
+
+/* ---- footer: wordmark, then controls on the left and links on the right, nothing dangling underneath ---- */
+.foot{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s5) var(--s7);margin-top:var(--s8);padding:0 0 var(--s6)}
+.sign{grid-column:1/-1;padding:var(--s7) 0 var(--s5)}
+.sign .credits{font-size:var(--t-xs);letter-spacing:.1em}
+@keyframes freeplay{50%{opacity:.5}}
+.keys{gap:var(--s3) var(--s5);font-size:var(--t-xs);color:var(--ink-2)}
+.keys kbd{margin-right:4px}
+.links{justify-content:flex-end;gap:2px}
+.links a{font-weight:600}
+.links a svg{transition:transform var(--base) var(--spring)}.links a:hover svg{transform:translateY(-2px)}
+.foot .fine{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s5);margin:0;padding-top:var(--s4);border-top:1px solid var(--line);font:var(--t-xs)/1.4 var(--text);color:var(--ink-3)}
+.foot .fine a{display:inline-flex;align-items:center;gap:6px;min-height:36px;color:var(--ink-2);text-decoration:none;font-weight:600}
+.foot .fine a:hover{color:var(--ink)}
+.foot .fine a svg{transition:transform var(--base) var(--spring)}.foot .fine a:hover svg{transform:translateY(-3px)}
+@media (max-width:1180px){.foot{grid-template-columns:1fr}.links{justify-content:flex-start;margin-left:calc(var(--s3) * -1)}}
+@media (max-width:720px){
+ .foot{padding-bottom:110px;gap:var(--s4)}
+ .sign{padding:var(--s6) 0 var(--s4)}
+ .keys{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3) var(--s4)}
+ .links{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--s2);margin-left:calc(var(--s3) * -1)}}
+@media (max-width:720px){:root{--t-h2:clamp(1.7rem,8.4vw,3rem);--t-h1:clamp(3rem,15vw,4.4rem)}main>.sect>.sec-head>p{margin-top:var(--s3)}}
+@media (prefers-reduced-motion:reduce){.fc:focus-visible{transform:none}.search:focus-within svg{transform:translateY(-50%)}}
+@media print{.hfield,.wfilt{display:none}}
+.sign .credits .cr{white-space:nowrap}
+@media (max-width:720px){.sign .credits{display:flex;flex-wrap:wrap;align-items:center;gap:.5em 1.1em}.sign .credits .dot{display:none}.sign .free{margin-right:0}}

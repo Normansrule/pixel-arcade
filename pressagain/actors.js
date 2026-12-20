@@ -6,6 +6,7 @@ import {Grid,Body,step,feel,FEEL,PW,PH,feetCells,overlap} from './physics.js';
 import {makePerson} from './wren.js';
 import {makeMoment,makePage,glowTex,MAGENTA} from './world.js';
 import {flash} from './beasts.js';
+import {DUST} from './fx.js';
 
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,k)=>a+(b-a)*k;
 const box=(x0,y0,x1,y1)=>({x0,y0,x1,y1});
@@ -21,9 +22,15 @@ export class Visit{
   if(this.G.marks['*']){const[pc,pr]=this.G.marks['*'][0];this.pagePos=[pc+.5,10-pr+.5];this.pageBox=box(pc+.1,10-pr+.05,pc+.9,10-pr+.95);this.page=makePage();this.page.position.set(pc+.5,10-pr+.5,W.Z+.25);scene.add(this.page);}
   this.got=!!o.got;if(this.got&&this.page)this.page.visible=false;
   // bubble for the Moon
-  if(era.id==='moon'){this.bubble=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshPhysicalMaterial({color:0xffc8ee,transparent:true,opacity:.16,roughness:0,metalness:0,clearcoat:1,depthWrite:false,emissive:MAGENTA,emissiveIntensity:.12}));scene.add(this.bubble);}
+  if(era.id==='moon'){// a soap-film air bubble: clear in the middle, a bright iridescent rim, a window highlight; it shrinks and blushes red as the air runs out
+   this.bubble=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uA:{value:1},uT:{value:0},uLow:{value:0}},
+    vertexShader:'varying vec3 vN,vV,vP;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);vP=position;gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform float uA,uT,uLow;varying vec3 vN,vV,vP;void main(){float d=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-d,2.6);'+
+     'float h=fract(r*1.7+vP.y*.35+uT*.05);vec3 film=.5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));vec3 c=mix(vec3(1.,.42,.85),film,.55);c=mix(c,vec3(1.,.25,.2),uLow);'+
+     'float sp=pow(max(0.,dot(normalize(vN),normalize(vec3(-.45,.6,.65)))),40.)*1.4+pow(max(0.,dot(normalize(vN),normalize(vec3(.5,-.45,.7)))),90.)*.5;'+
+     'gl_FragColor=vec4(c*(r*1.25+.035)*uA+vec3(sp)*uA,1.);}'}));scene.add(this.bubble);}
   // ice age mammoth ride, crew, barrels, ropes
-  this.mov=[];this.hz=[];this.fx=[];this.t=0;this.rewinds=o.rewinds||0;this.trail=[];
+  this.mov=[];this.hz=[];this.fx=[];this.t=0;this.P=o.fx||null;this.dust=DUST[era.id]||DUST.home;this.stepD=0;this.inDir=0;this.rewinding=false;this.rewinds=o.rewinds||0;this.trail=[];
   this.build();this.reset(this.side);}
  build(){const e=this.era.id,W=this.W,S=this.scene;
   if(e==='cretaceous'){const r=this.W.actors.rex;this.rex={r,home:r.root.position.x,x:r.root.position.x,dir:-1,st:'sleep',t:0,snapT:0,lost:0};}
@@ -43,12 +50,12 @@ export class Visit{
   if(e==='moon'){}
  }
  reset(side){this.side=side;const[sc,sr]=this.G.marks[side][0];this.G.reset();
-  this.b=new Body(sc+.5,10-sr,this.f);this.b.face=side==='R'?-1:1;this.t=0;this.spawnT=0;this.dead=null;this.pressed=false;this.trail.length=0;this.hidden=false;this.lastSafe=[this.b.x,this.b.y];this.airLeft=60;this.lt=0;this.timeLeft=this.era.limit||0;this.creaked=false;
+  this.b=new Body(sc+.5,10-sr,this.f);this.b.face=side==='R'?-1:1;this.t=0;this.spawnT=0;this.dead=null;this.pressed=false;this.trail.length=0;this.hidden=false;this.lastSafe=[this.b.x,this.b.y];this.moved=false;this.stepD=0;this.airLeft=60;this.lt=0;this.timeLeft=this.era.limit||0;this.creaked=false;
   for(const m of this.fx)this.scene.remove(m);this.fx.length=0;
   if(this.rex){const R=this.rex;R.x=R.r.root.position.x=R.home;R.dir=-1;R.st='sleep';R.t=0;R.snapT=0;R.r.st.mode='sleep';R.r.st.open=0;R.r.st.lunge=0;}
   if(this.mam){this.mam.x=10;this.mam.dir=1;this.mam.pause=0;}
   if(this.cat){Object.assign(this.cat,{x:this.cat.home[0],y:this.cat.home[1],st:'watch',t:0,cool:1.5});}
-  if(this.cracks)for(const k of this.cracks){k.t=-1;k.mesh.visible=true;k.mesh.position.y=10-k.r+.5;k.mesh.rotation.set(0,0,0);}
+  if(this.cracks)for(const k of this.cracks){k.t=-1;k.grow=1;k.mesh.scale.setScalar(1);k.mesh.position.x=k.c+.5;k.mesh.visible=true;k.mesh.position.y=10-k.r+.5;k.mesh.rotation.set(0,0,0);}
   if(this.stones){for(const s of this.stones){this.scene.remove(s.m);this.scene.remove(s.mk);}this.stones.length=0;this.roofLoad.clear();for(const p of this.piles)this.scene.remove(p);this.piles.length=0;this.spawnS=.8;
    for(const rc of this.roofCells){rc.mesh.visible=true;rc.mesh.position.y=10-rc.r+.75;rc.mesh.rotation.set(0,0,0);rc.fall=0;}const S=this.W.props.surge;S.visible=false;this.W.props.surgeFront.visible=false;this.surgeX=-8;}
   if(this.crew)for(const c of this.crew){c.x=c.x0;}
@@ -58,13 +65,14 @@ export class Visit{
  hit(why){if(this.dead||this.pressed)return;if(this.o.assist&&this.o.assist.inv){if(why==='water'||why==='pit'||why==='air'){this.b.x=this.lastSafe[0];this.b.y=this.lastSafe[1]+.05;this.b.vx=this.b.vy=0;this.b.dead=null;}return;}
   this.dead=why;this.ev.push('hit');}
  /* one fixed step; inp from the game; returns events */
- update(dt,inp){const ev=this.ev=[];if(this.dead||this.pressed)return ev;this.inpAct=inp.actHit||inp.act;this.inpU=inp.u;this.t+=dt;this.spawnT+=dt;const b=this.b,e=this.era.id;
+ update(dt,inp){const ev=this.ev=[];if(this.dead||this.pressed)return ev;this.inpAct=inp.actHit||inp.act;this.inpU=inp.u;this.inDir=(inp.r?1:0)-(inp.l?1:0);if(this.inDir||inp.jump)this.moved=true;this.t+=dt;this.spawnT+=dt;const b=this.b,e=this.era.id;
   const tf=this.o.assist&&this.o.assist.freeze?0:dt; // timers that can be frozen in assist
   this.levelT=(this.levelT||0);
   // rope: the actor owns the body while it hangs on
   if(this.onRope){this.ropeStep(dt,inp,ev);}
   else{const evs=step(b,inp,dt,this.G,this.mov);for(const x of evs)ev.push(x);}
-  if(b.dead){this.hit(b.dead);b.dead=null;}
+  if(b.dead){if(b.dead==='water')this.splash(b.x,1,1);this.hit(b.dead);b.dead=null;}
+  this.feet(dt,ev);
   if(b.ground&&!b.gnd&&!this.dangerAt(b.x))this.lastSafe=[b.x,b.y];
   this.trail.push([b.x,b.y]);if(this.trail.length>240)this.trail.shift();
   // the page
@@ -75,6 +83,19 @@ export class Visit{
   if(e==='cretaceous')this.rexStep(dt);if(e==='iceage')this.iceStep(dt);if(e==='pompeii')this.pomStep(dt,tf);if(e==='pirates')this.shipStep(dt);if(e==='moon')this.moonStep(dt,tf);
   return ev;}
  dangerAt(x){const r=this.G;return false;}
+ /* ---------------- what the ground throws up ---------------- */
+ puff(n,x,y,o={}){if(!this.P)return;const d=this.dust;this.P.burst(n,x,y,this.W.Z+.9,Object.assign({c:d[0],a:d[1],g:d[2],life:.45*d[3],sp:1.4,s:.24,flat:true,depth:1.2,drag:d[2]<1?.6:2.5},o));
+  if(d[4]&&n>2)this.P.burst(Math.ceil(n/2),x,y,this.W.Z+.9,{c:d[4],a:.9,g:d[2]*2,life:.5*d[3],sp:(o.sp||1.4)*1.5,s:.09,grow:0,add:true,depth:1.2});}
+ splash(x,y,k=1){if(!this.P)return;this.P.burst(26*k,x,y,this.W.Z+1,{c:0xcfeeff,a:.85,g:11,life:.8,sp:4.5,up:3.5,s:.16,grow:.4,drag:.6,depth:1.4});this.P.burst(10*k,x,y,this.W.Z+1,{c:0xffffff,a:.5,g:1,life:.9,sp:1.2,s:.5,grow:2,flat:true});}
+ feet(dt,ev){const b=this.b,P=this.P;if(!P)return;const y=b.y+.04,ice=b.surface==='ice',sp=Math.abs(b.vx);
+  for(const e of ev){if(e==='jump'&&!b.climb)this.puff(4,b.x,y,{sp:1.1,dx:-b.vx*.12});
+   if(e==='land'){const k=Math.min(1,Math.abs(this.lastVy||0)/14);this.puff(5+Math.round(k*9),b.x,y,{sp:1.6+k*2.2,s:.26+k*.14,spread:.5});this.impact=k;}}
+  this.lastVy=b.ground?0:b.vy;
+  if(b.ground&&!b.climb&&sp>1){this.stepD+=sp*dt;
+   const slip=ice&&(this.inDir===0||Math.sign(b.vx)!==this.inDir),skid=!ice&&sp>2.2&&this.inDir&&Math.sign(b.vx)!==this.inDir;
+   if(slip||skid){if(this.stepD>.22){this.stepD=0;this.puff(2,b.x+Math.sign(b.vx)*.3,y,{sp:1.2,dx:b.vx*.35,up:.8,s:slip?.16:.22,flat:false});if(slip)P.burst(2,b.x+Math.sign(b.vx)*.3,y,this.W.Z+.9,{c:0xdff6ff,a:.9,g:6,life:.35,sp:1.8,dx:b.vx*.4,up:1.4,s:.07,grow:0,add:true});
+     if(!this.slideS||this.t-this.slideS>.25){this.slideS=this.t;ev.push(slip?'slide':'skid');}}}
+   else if(this.stepD>1.25){this.stepD=0;this.puff(2,b.x-b.face*.2,y,{sp:.7,dx:-b.vx*.1,s:.17});ev.push('step');}}}
  /* ---------------- Late Cretaceous: the tyrannosaur ---------------- */
  rexStep(dt){const R=this.rex,b=this.b,r=R.r,pb=b.box();R.t+=dt;
   this.hidden=b.ground&&!b.gnd&&b.x>11.25&&b.x<13.75&&b.y<1.3&&Math.abs(b.vx)<.5;
@@ -93,22 +114,26 @@ export class Visit{
    else if(R.st==='snap'){r.st.lunge=1;r.st.open=R.t<.12?1:0;const x0=R.dir>0?R.x+1.4:R.x-4.4,x1=R.dir>0?R.x+4.4:R.x-1.4;if(R.t<.28&&overlap(pb,box(x0,1.4,x1,5.7)))this.hit('rex');if(R.t>.7){R.st='chase';R.t=0;r.st.lunge=0;}}
    // body contact
    if(overlap(pb,box(R.x-2.6,1,R.x+2.6,3.3))||overlap(pb,box(R.dir>0?R.x+1.5:R.x-3,2.6,R.dir>0?R.x+3:R.x-1.5,3.9)))this.hit('rex');}
-  r.root.position.x=R.x;r.root.scale.x=R.dir;const spd=R.st==='chase'?4.4:R.st==='patrol'?1.7:R.st==='lost'?.4:0;r.update(dt,spd);}
+  r.root.position.x=R.x;r.root.scale.x=R.dir;const spd=R.st==='chase'?4.4:R.st==='patrol'?1.7:R.st==='lost'?.4:0;r.update(dt,spd);
+  if(spd>1){R.stepD=(R.stepD||0)+spd*dt;if(R.stepD>1.5){R.stepD=0;this.puff(spd>3?7:3,R.x-R.dir*.3,1.05,{sp:1.6,s:.3});if(spd>3)this.ev.push('stomp');}}}
  /* ---------------- Ice Age: cracking ice, the mammoth, the sabre-tooth ---------------- */
  iceStep(dt){const b=this.b,pb=b.box(),M=this.mam;
   // mammoth walks the shelf, pausing to trumpet at each end; its back is a moving platform
-  const ox=M.x;if(M.pause>0){M.pause-=dt;M.m.update(dt,0);}else{M.x+=M.dir*.95*dt;M.m.update(dt,.95);if(M.x>12.4||M.x<7.6){M.x=cl(M.x,7.6,12.4);M.dir*=-1;M.pause=1.2;this.ev.push('trumpet');}}
+  const ox=M.x;if(M.pause>0){M.pause-=dt;M.m.update(dt,0);}else{M.x+=M.dir*.95*dt;M.m.update(dt,.95);if(M.x>12.4||M.x<7.6){M.x=cl(M.x,7.6,12.4);M.dir*=-1;M.pause=1.2;this.ev.push('trumpet');if(this.P)this.P.burst(7,M.x+M.dir*-2.1,3.6,this.W.Z+.6,{c:0xffffff,a:.5,g:-.6,life:1.1,sp:.8,dx:M.dir*-1.2,s:.3,grow:2.5});}}
   M.solid.dx=M.x-ox;M.solid.x0=M.x-1.45;M.solid.x1=M.x+1.45;M.m.root.position.x=M.x;M.m.root.scale.x=M.dir;
   // cracking ice
   const fc=feetCells(b);for(const k of this.cracks){if(k.t<0&&fc.some(([c,r])=>c===k.c&&r===k.r)){k.t=0;this.ev.push('crack');}
-   if(k.t>=0){k.t+=dt;if(k.t<.6){k.mesh.position.x=k.c+.5+Math.sin(k.t*90)*.03;}else{if(!this.G.broken.has(k.c+','+k.r)){this.G.broken.add(k.c+','+k.r);this.ev.push('splash');}k.mesh.position.y-=dt*3;k.mesh.rotation.z+=dt;if(k.mesh.position.y<-1)k.mesh.visible=false;}}}
+   if(k.t>=0){k.t+=dt;if(k.t<.6){k.mesh.position.x=k.c+.5+Math.sin(k.t*90)*.03;}else{if(!this.G.broken.has(k.c+','+k.r)){this.G.broken.add(k.c+','+k.r);this.ev.push('splash');if(this.P){this.P.burst(12,k.c+.5,10-k.r+.5,this.W.Z+1,{c:0xbfe8ff,a:.9,g:9,life:.8,sp:2.6,s:.14,grow:0,depth:1.6});if(k.r>=9)this.splash(k.c+.5,1,.6);}}k.mesh.position.y-=dt*3;k.mesh.rotation.z+=dt;if(k.mesh.position.y<-1)k.mesh.visible=false;
+     // the gap freezes over again after a while (never under Wren), so a missed step is not a dead end
+     if(k.t>5.5&&!overlap(pb,box(k.c-.1,10-k.r-.1,k.c+1.1,11-k.r+.1))){this.G.broken.delete(k.c+','+k.r);k.t=-1;k.grow=0;k.mesh.visible=true;k.mesh.position.set(k.c+.5,10-k.r+.5,k.mesh.position.z);k.mesh.rotation.set(0,0,0);if(this.P)this.P.burst(8,k.c+.5,10-k.r+.5,this.W.Z+1,{c:0xdff6ff,a:.9,g:0,life:.6,sp:1,s:.1,grow:0,add:true});}}}
+   if(k.grow!==undefined&&k.grow<1){k.grow=Math.min(1,k.grow+dt*3);k.mesh.scale.setScalar(.3+.7*k.grow);}}
   // the cat: watches, crouches for 0.75 s (the warning), pounces at where Wren was, then pads home
   const C=this.cat,c=C.c;C.t+=dt;C.cool-=dt;const dx=b.x-C.x,dy=b.y-C.y;
   if(C.st==='watch'){c.st.crouch=lerp(c.st.crouch,0,dt*6);c.root.scale.x=dx<0?-1:1;c.update(dt,0);
    if(C.cool<=0&&this.spawnT>1.2&&Math.abs(dx)<6.5&&dy>-4.5&&dy<2.5){C.st='crouch';C.t=0;C.tx=b.x;C.ty=b.y;this.ev.push('growl');}}
   else if(C.st==='crouch'){c.st.crouch=Math.min(1,C.t/.3);c.update(dt,0);if(C.t>.75){C.st='pounce';C.t=0;C.x0=C.x;C.y0=C.y;C.tx=cl(b.x,4.5,18.5);C.ty=b.ground?b.y:C.ty;this.ev.push('pounce');}}
   else if(C.st==='pounce'){const k=Math.min(1,C.t/.6);C.x=lerp(C.x0,C.tx,k);C.y=lerp(C.y0,C.ty,k)+Math.sin(k*Math.PI)*2.2;c.st.air=1;c.st.crouch=0;c.update(dt,0);
-   if(k>=1){C.st='prowl';C.t=0;c.st.air=0;}}
+   if(k>=1){C.st='prowl';C.t=0;c.st.air=0;this.puff(9,C.x,C.y+.05,{sp:2.4,s:.3});}}
   else if(C.st==='prowl'){c.update(dt,0);if(C.t>1){C.st='home';C.t=0;C.x0=C.x;C.y0=C.y;}}
   else if(C.st==='home'){const k=Math.min(1,C.t/.8);C.x=lerp(C.x0,C.home[0],k);C.y=lerp(C.y0,C.home[1],k)+Math.sin(k*Math.PI)*2.5;c.st.air=k<1?1:0;c.root.scale.x=C.home[0]>C.x0?1:-1;c.update(dt,0);if(k>=1){C.st='watch';C.cool=2.2;}}
   c.root.position.set(C.x,C.y,c.root.position.z);
@@ -122,7 +147,7 @@ export class Visit{
    this.stones.push({m,mk,x:c+.5,y0:yI+12,yI,c,r,t:0});}
   for(const s of this.stones){s.t+=dt;const k=s.t/.5;s.m.position.set(s.x,lerp(s.y0,s.yI+.2,Math.min(1,k*k)),this.W.Z+.3);s.m.rotation.x+=dt*8;s.mk.scale.setScalar(.2+Math.min(1,k)*.8);s.mk.material.opacity=.25+Math.min(1,k)*.45;
    if(k<1&&overlap(pb,box(s.x-.3,s.m.position.y-.3,s.x+.3,s.m.position.y+.3)))this.hit('pumice');
-   if(k>=1&&!s.done){s.done=true;this.ev.push('thud');if(Math.abs(b.x-s.x)<.6&&b.y<s.yI+1.6&&b.y>s.yI-.5)this.hit('pumice');
+   if(k>=1&&!s.done){s.done=true;this.ev.push('thud');this.puff(6,s.x,s.yI+.05,{sp:2,s:.24});if(this.P)this.P.burst(4,s.x,s.yI+.1,this.W.Z+.6,{c:0xff8a3a,a:1,g:7,life:.5,sp:2.6,up:1.5,s:.07,grow:0,add:true});if(Math.abs(b.x-s.x)<.6&&b.y<s.yI+1.6&&b.y>s.yI-.5)this.hit('pumice');
     if(this.G.ch(s.c,s.r)==='^'){const key=this.roofGroup(s.c,s.r);const n=(this.roofLoad.get(key)||0)+1;this.roofLoad.set(key,n);
      const p=new THREE.Mesh(new THREE.DodecahedronGeometry(.2,0),this.stoneM);p.position.set(s.x+(rnd()-.5)*.6,s.yI+.12,this.W.Z+(rnd()-.5)*1.4);S.add(p);this.piles.push(p);p.userData.roof=key;
      if(n>=5)this.collapseRoof(key);}}}
@@ -135,7 +160,8 @@ export class Visit{
   this.timeLeft=Math.max(0,LIM-this.lt);}
  roofGroup(c,r){let a=c;while(this.G.rows[r][a-1]==='^')a--;return a+','+r;}
  collapseRoof(key){const[a,r]=key.split(',').map(Number);let c=a;while(this.G.rows[r][c]==='^'){this.G.broken.add(c+','+r);const rc=this.roofCells.find(q=>q.c===c&&q.r===r);if(rc)rc.fall=.01;c++;}
-  for(const p of this.piles)if(p.userData.roof===key)p.visible=false;this.ev.push('collapse');}
+  for(const p of this.piles)if(p.userData.roof===key)p.visible=false;this.ev.push('collapse');
+  for(let x=a;x<c;x++)this.puff(10,x+.5,10-r+.6,{sp:2.6,s:.5,life:1.1,a:.75,flat:false});}
  /* ---------------- Pirate ship: ropes, crew, barrels, boom, cannon ---------------- */
  shipStep(dt){const b=this.b,pb=b.box(),Z=this.W.Z;
   // deck pitch every 6 s, with a creak a second before; barrels roll downhill
@@ -155,7 +181,7 @@ export class Visit{
   if(this.cannonT<=0&&!this.shot){this.cannonT=3.2+rnd()*2.2;const tx=cl(rnd()<.5?b.x+(rnd()-.5)*2:2+rnd()*16,1,19);const c=Math.floor(tx);let r=0;while(r<11&&!(this.G.solidAt(c,r)||this.G.onewayAt(c,r)))r++;
    this.shot={x:tx,y:r<11?11-r:2,t:0};mz[(rnd()*mz.length)|0].material.opacity=1;this.ev.push('flash');this.ring.visible=true;this.ring.position.set(tx,this.shot.y+.04,Z+.3);}
   if(this.shot){const s=this.shot;s.t+=dt;const k=Math.min(1,s.t);const N=this.W.props.navy.position;this.ball.visible=k>.05;this.ball.position.set(lerp(N.x,s.x,k),lerp(4,s.y+.3,k)+Math.sin(k*Math.PI)*9,lerp(N.z,Z+.2,k));this.ring.material.opacity=.4+.5*Math.abs(Math.sin(s.t*12));
-   if(k>=1){this.ev.push('cannon');this.ball.visible=false;this.ring.visible=false;if(Math.hypot(b.x-s.x,(b.y+.6)-(s.y+.4))<1.25)this.hit('cannon');this.blast=[s.x,s.y];this.shot=null;}}
+   if(k>=1){this.ev.push('cannon');if(this.P){this.P.burst(18,s.x,s.y+.2,Z+.4,{c:0xffb050,a:1,g:5,life:.5,sp:5,up:2,s:.2,grow:.5,add:true});this.P.burst(14,s.x,s.y+.2,Z+.4,{c:0x4a4038,a:.7,g:-.5,life:1.2,sp:2,s:.5,grow:2});this.P.burst(12,s.x,s.y+.2,Z+.4,{c:0x8a5a34,a:1,g:12,life:.9,sp:5,up:3,s:.1,grow:0});this.P.ring(s.x,s.y+.3,Z+1,{c:0xffc070,s0:.3,s1:2.6,life:.35,a:.8});}this.ball.visible=false;this.ring.visible=false;if(Math.hypot(b.x-s.x,(b.y+.6)-(s.y+.4))<1.25)this.hit('cannon');this.blast=[s.x,s.y];this.shot=null;}}
   // ropes: idle sway, grab with action or up while touching the lower rope
   for(const r of this.ropes){r.cool-=dt;if(this.onRope!==r){r.w+=(-18/r.len*Math.sin(r.a))*dt;r.w*=.995;r.a+=r.w*dt;r.a=cl(r.a,-1.2,1.2);if(Math.abs(r.a)<.02&&Math.abs(r.w)<.05){r.w+=.15;}}
    r.g.rotation.z=r.a;
@@ -170,16 +196,21 @@ export class Visit{
   b.x=cl(b.x,PW/2,20-PW/2);if(this.G.solidAt(Math.floor(b.x),Grid.row(b.y+.7))){this.onRope=null;r.cool=.35;}}
  /* ---------------- the Moon: air and liftoff ---------------- */
  moonStep(dt,tf){this.lt=(this.lt||0)+tf;const LIM=this.era.limit;this.timeLeft=Math.max(0,LIM-this.lt);
-  const P=this.W.props;if(this.lt>=LIM){this.lift+=dt;P.ascent.position.y=2.3+this.lift*this.lift*3;P.flag.rotation.z=Math.min(1.45,this.lift*2.2);if(this.lift<.05)this.ev.push('liftoff');if(this.lift>1.1)this.hit('air');}}
+  const P=this.W.props;if(this.lt>=LIM){this.lift+=dt;P.ascent.position.y=2.3+this.lift*this.lift*3;P.flag.rotation.z=Math.min(1.45,this.lift*2.2);if(this.lift<.05)this.ev.push('liftoff');if(this.P&&this.lift<.8)this.P.burst(3,P.lm.position.x,2.2,P.lm.position.z,{c:0xc8c6c0,a:.7,g:.2,life:2.5,sp:5,s:.5,grow:2,flat:true,depth:3,drag:.4});if(this.lift>1.1)this.hit('air');}}
  /* ---------------- visuals ---------------- */
  draw(dt,T){const b=this.b,w=this.wren;w.root.position.set(b.x,b.y,0);w.face(b.face);
-  let st='idle';if(this.pressed)st='press';else if(this.onRope)st='swing';else if(b.climb)st='climb';else if(this.hidden)st='hide';else if(!b.ground)st=b.vy>0?'jump':'fall';else if(Math.abs(b.vx)>.4)st='run';
-  if(b.ground&&this.landK>0)st=st==='idle'?'land':st;this.landK=Math.max(0,(this.landK||0)-dt);
-  this.pst=st;w.pose(st,b.vx,b.vy,dt);
+  const sp=Math.abs(b.vx),ice=b.surface==='ice';let st='idle';
+  if(this.rewinding)st='rewind';else if(this.pressed)st='press';else if(this.onRope)st='swing';else if(b.climb)st='climb';else if(this.hidden)st='hide';else if(!b.ground)st=b.vy>0?'jump':'fall';
+  else if(ice&&sp>1.2&&(this.inDir===0||Math.sign(b.vx)!==this.inDir))st='slide';else if(sp>2.2&&this.inDir&&Math.sign(b.vx)!==this.inDir)st='skid';else if(sp>.4)st='run';
+  if(b.ground&&this.landK>0&&(st==='idle'||st==='run'&&sp<2))st='land';this.landK=Math.max(0,(this.landK||0)-dt);
+  if(st==='idle'&&this.rewinds>0&&!this.moved&&this.spawnT<.6)st='daze';
+  const mp=this.moment.position,dmx=mp.x-b.x,dmy=mp.y+.6-(b.y+1.2),seeM=this.moment.visible&&Math.hypot(dmx,dmy)<7;
+  this.pst=st;w.pose(st,b.vx,b.vy,dt,{era:this.era.id,rope:this.onRope?this.onRope.a:0,look:seeM?[dmx,dmy]:null});
   // the Moment glows and bobs; its light breathes
-  const u=this.moment.userData;u.btnM.emissiveIntensity=2+Math.sin(T*3)*.6+(this.near?1.5:0);u.light.intensity=4+Math.sin(T*3)*1.2+(this.near?3:0);u.halo.material.opacity=.6+Math.sin(T*3)*.2;u.btn.position.y=.66-(this.pressed?.04:0);
+  const u=this.moment.userData;u.btnM.emissiveIntensity=2+Math.sin(T*3)*.6+(this.near?1.5:0);u.light.intensity=4+Math.sin(T*3)*1.2+(this.near?3:0);u.halo.material.opacity=.6+Math.sin(T*3)*.2;u.btn.position.y=.66-(this.pressed?.04:0);if(u.anim)u.anim(T,dt,this.near,this.pressed);
+  if(this.P&&this.moment.visible&&(this.sparkT=(this.sparkT||0)-dt)<0){this.sparkT=this.near?.05:.16;this.P.burst(1,mp.x,mp.y+.75,mp.z,{c:0xff8ad8,a:.9,g:-1.2,life:1.1,sp:.5,up:.6,s:.07,grow:0,add:true,spread:.5,depth:.5});}
   if(this.page&&!this.got){this.page.position.y=this.pagePos[1]+Math.sin(T*2)*.08;this.page.rotation.y=Math.sin(T*1.3)*.6;}if(this.page)this.page.visible=!this.got;
-  if(this.bubble){const k=Math.max(.05,(this.timeLeft??60)/60);this.bubble.position.set(b.x,b.y+.75,0);this.bubble.scale.setScalar(.95+k*.55);this.bubble.material.opacity=.08+.12*k+(k<.25?Math.abs(Math.sin(T*6))*.1:0);}
+  if(this.bubble){const k=Math.max(.05,(this.timeLeft??60)/60);this.bubble.position.set(b.x,b.y+.75,0);this.bubble.scale.setScalar(.95+k*.55);const u=this.bubble.material.uniforms;u.uT.value=T;u.uA.value=.55+.45*k;u.uLow.value=k<.25?.5+.5*Math.abs(Math.sin(T*6)):0;}
   if(this.rex)flash(this.rex.r,this.rex.st==='windup'?.25+Math.sin(T*40)*.2:0);}
  dispose(){this.scene.remove(this.wren.root);this.scene.remove(this.moment);if(this.page)this.scene.remove(this.page);if(this.bubble)this.scene.remove(this.bubble);
   if(this.crew)for(const c of this.crew)this.scene.remove(c.p.root);if(this.ball)this.scene.remove(this.ball,this.ring);if(this.stones)for(const s of this.stones){this.scene.remove(s.m,s.mk);}if(this.piles)for(const p of this.piles)this.scene.remove(p);}

@@ -18,8 +18,11 @@
     <div class="sc"><b id="s0">0</b><i></i><b id="s1">0</b></div>
     <div class="tm r" id="t1"><b id="n1">AWY</b><canvas id="cr1" width="64" height="64"></canvas></div>
     <div class="clk"><b id="clk">00:00</b><span id="per">1ST</span></div>
+    <em id="add"></em>
   </div>
   <div id="comp"></div>
+  <div id="tac"></div>
+  <div id="lineup"></div>
   <div id="l3"><div class="tag" id="l3t"></div><div class="bd"><canvas id="l3c" width="96" height="96"></canvas><div class="tx"><b id="l3n"></b><span id="l3s"></span></div></div></div>
   <div id="so" hidden></div>
   <div id="bug">STRIKER<em>11</em></div>
@@ -44,10 +47,12 @@
     <label id="r-oppl"><span id="l-opp">OPPONENT</span></label><div id="r-opp"><div class="pick" id="p-opp"><button class="l" aria-label="previous club">◀</button><canvas width="96" height="96"></canvas><div><b></b><span></span></div><button class="r" aria-label="next club">▶</button></div></div>
     <label>SIDE</label><div class="seg" id="o-size"><button data-v="11">11 V 11</button><button data-v="5">5 V 5 QUICK</button></div>
     <label>FORMATION</label><div class="seg" id="o-form"><button data-v="4-4-2">4-4-2</button><button data-v="4-3-3">4-3-3</button><button data-v="3-5-2">3-5-2</button></div>
+    <label>TACTICS</label><div class="seg" id="o-tac"><button data-v="0">DEFENSIVE</button><button data-v="1">BALANCED</button><button data-v="2">ATTACKING</button></div>
     <label>CPU</label><div class="seg" id="o-diff"><button data-v="0">AMATEUR</button><button data-v="1">PRO</button><button data-v="2">WORLD CLASS</button></div>
     <label>HALVES</label><div class="seg" id="o-half"><button data-v="120">2 MIN</button><button data-v="180">3 MIN</button><button data-v="300">5 MIN</button></div>
+    <label>DRAWS</label><div class="seg" id="o-settle"><button data-v="0">STAND</button><button data-v="1">EXTRA TIME</button><button data-v="2">PENALTIES</button></div>
     <label>OFFSIDE</label><div class="seg" id="o-off"><button data-v="1">ON</button><button data-v="0">OFF</button></div>
-    <label>KICK-OFF</label><div class="seg" id="o-night"><button data-v="1">NIGHT</button><button data-v="0">DAY</button></div>
+    <label>KICK-OFF</label><div class="seg" id="o-night"><button data-v="1">NIGHT</button><button data-v="0">DAY</button><button data-v="2">SUNSET</button></div>
     <label>WEATHER</label><div class="seg" id="o-wx"><button data-v="0">CLEAR</button><button data-v="1">RAIN</button></div>
   </div>
   <div class="row"><button id="go" class="go">KICK OFF</button></div>
@@ -61,6 +66,8 @@
     <tr><td>Lob / cross · <i>hold to press</i></td><td><kbd>R</kbd> <span class="pad">X</span></td></tr>
     <tr><td>Through ball · <i>keeper rush</i></td><td><kbd>T</kbd> <span class="pad">Y</span></td></tr>
     <tr><td>Skill move · <i>teammate press</i></td><td><kbd>E</kbd> <span class="pad">RB</span></td></tr>
+    <tr><td>Finesse shot · after-touch</td><td>hold <kbd>E</kbd> on release · steer <kbd>A</kbd><kbd>D</kbd> <span class="pad">RB</span></td></tr>
+    <tr><td>Tactics: defend · balance · attack</td><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> <span class="pad">D-pad</span></td></tr>
     <tr><td>Substitute tired player <i>(stoppages)</i></td><td><kbd>B</kbd> <span class="pad">View</span></td></tr>
     <tr><td>Switch player</td><td><kbd>Q</kbd> <span class="pad">LB</span></td></tr>
     <tr><td>Camera · sound · pause</td><td><kbd>C</kbd> <kbd>M</kbd> <kbd>Esc</kbd> <span class="pad">Start</span></td></tr>

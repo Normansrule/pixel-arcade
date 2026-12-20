@@ -12,9 +12,10 @@
 <canvas id="c"></canvas>
 <div id="hurtov"></div><div id="waterov"></div><div id="lowov"></div>
 <div id="hud" hidden>
-  <div id="quest"><p class="k">OBJECTIVE <b id="qn">1/12</b></p><b id="qt"></b><span id="qh"></span><div class="qb"><em id="qb"></em></div><p id="lives"></p></div>
+  <div id="quest"><p class="k">OBJECTIVE <b id="qn">1/12</b></p><b id="qt"></b><span id="qh"></span><div class="qb"><em id="qb"></em></div><p id="lives"></p><p id="finds"></p></div>
   <div id="top"><div class="dial"><i id="dsun"></i></div><div class="clk"><b id="clock">20:00</b><span id="daylbl">DAY 1 · 07:30</span></div></div>
   <div id="score"><b id="sc">0</b><span id="bio">PLAINS</span></div>
+  <div id="boss" hidden><b>THE DREAD WARDEN</b><div><em id="bossb"></em></div></div>
   <div id="feed"></div>
   <div id="cross"></div><div id="ring"></div><p id="tip"></p>
   <div id="pops"></div>
@@ -30,7 +31,7 @@
 <div id="menu" class="scr">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · VOXEL SURVIVAL</p>
   <h1>CUBE<br>HOLM<em>.</em></h1>
-  <p class="how">An endless block world of forests, deserts, snowy taiga, peaks and deep glowing caves. Punch trees, craft a workbench, forge tools and armour, tame a wolf, raise a farm, trade with the travelling peddler, survive the creatures of the night and light the <b>BEACON</b> before the clock runs out.</p>
+  <p class="how">An endless block world of forests, deserts, snowy taiga, peaks and deep glowing caves. Punch trees, craft a workbench, forge tools and armour, tame a wolf, ride a horse, sail a boat, find villages, ruined towers and buried vaults, raise a farm, trade, weather the storms, survive the creatures of the night and light the <b>BEACON</b> before the clock runs out.</p>
   <div class="opts">
     <label>MODE</label><div class="seg" id="o-mode"><button data-v="survival">SURVIVAL</button><button data-v="creative">CREATIVE</button></div>
     <label>DIFFICULTY</label><div class="seg" id="o-diff"><button data-v="0">EASY</button><button data-v="1">NORMAL</button><button data-v="2">HARD</button></div>
@@ -45,13 +46,14 @@
   <table>
     <tr><td>Move · jump · sprint</td><td><kbd>WASD</kbd> <kbd>Space</kbd> <kbd>Shift</kbd></td></tr>
     <tr><td>Mine / attack (hold)</td><td><kbd>LMB</kbd></td></tr>
-    <tr><td>Place · eat · use · trade</td><td><kbd>RMB</kbd></td></tr>
+    <tr><td>Place · eat · use · open · trade · ride</td><td><kbd>RMB</kbd></td></tr>
     <tr><td>Hotbar</td><td><kbd>1</kbd>–<kbd>9</kbd> <kbd>Wheel</kbd></td></tr>
     <tr><td>Inventory + crafting</td><td><kbd>E</kbd></td></tr>
     <tr><td>Fly · pause · graphics</td><td><kbd>F</kbd> <kbd>Esc</kbd> <kbd>G</kbd></td></tr>
   </table>
-  <p class="pad">Gamepad: sticks move / look · <kbd>RT</kbd> mine · <kbd>LT</kbd> place · <kbd>A</kbd> jump · <kbd>Y</kbd> craft · bumpers pick</p>
+  <p class="pad">Gamepad: sticks move / look · <kbd>RT</kbd> mine · <kbd>LT</kbd> place · <kbd>A</kbd> jump · <kbd>Y</kbd> craft · <kbd>B</kbd> sprint / get off · bumpers pick</p>
   <p>The objective card leads the way: logs → workbench → pickaxes → furnace & iron → survive a night → diamonds and crystal shards deep in the caves → craft the BEACON and place it under open sky to win. Tools are used automatically. Creatures burn in sunlight; torches keep them away. Right click animals: a bone tames a wolf, wheat (from tall grass) makes two animals fall in love, shears give wool, a bucket gives milk. Sleep in a bed to skip the night. Farm: till grass with a hoe, plant wheat seeds and wait for gold (bone meal hurries it). A chest stores what you put in it. Cast a fishing rod into water and right click again when the bob dips. Bounce pads (gloop balls and a plank) launch you skyward.</p>
+  <p>The world is lived in: the house marker on the objective card points to the nearest village. Villagers trade in coins by trade (farmer, smith, shepherd, fisher, elder), keep their doors shut at night and come to the bell. Ruined towers and buried vaults hide treasure chests behind a creature spawner. Doors, gates and ladders work as you expect; a campfire cooks raw food on a right click and calms bees while you take honey. Feed a horse a carrot, apple or wheat, saddle it and ride; launch a boat on water; <kbd>Shift</kbd> gets you off. Carrots, pumpkins, berry bushes and saplings grow; flowers dye wool. Rain feeds crops, storms throw lightning, and a summoning idol used at night calls the DREAD WARDEN.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1>TAKE<br>FIVE<em>.</em></h1><p class="how">The world is frozen. Resume to lock the mouse again. Your world autosaves.</p>
   <div class="opts"><label>MOUSE</label><div class="seg" id="o-sens"><button data-v="0.6">LOW</button><button data-v="1">MED</button><button data-v="1.5">HIGH</button><button data-v="2.2">MAX</button></div>
