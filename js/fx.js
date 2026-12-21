@@ -27,11 +27,21 @@
  document.querySelectorAll('.sec-head h2:not([data-split]),.doc h2').forEach(h=>h.setAttribute('data-decode',''));
  tag('.sec-head,.mkcard,.sign,.spot-copy,.spot-fresh,.doc>*:not(h1):not(.lead)',0);
  tag('.fc',4);
- // posters and the console lean a few degrees toward the pointer, and posters catch a glare where it is
- if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.querySelectorAll('.fc,[data-tilt]').forEach(c=>{
-  c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-   c.style.setProperty('--ry',(x*7).toFixed(2)+'deg');c.style.setProperty('--rx',(-y*6).toFixed(2)+'deg');
-   // where the glare sits on a poster (style.css, round 46)
-   c.style.setProperty('--mx',((x+.5)*100).toFixed(1)+'%');c.style.setProperty('--my',((y+.5)*100).toFixed(1)+'%');});
-  c.addEventListener('pointerleave',()=>{c.style.removeProperty('--rx');c.style.removeProperty('--ry');});});
+ // posters, the console and the rebuilt-world cards lean a few degrees toward the pointer and catch a glare where it
+ // is. The card's box is measured once when the pointer arrives (and again only after a scroll), and the custom
+ // properties are written at most once a frame, so moving the pointer never forces a layout. Delegated, so cards
+ // added later (the rebuilt rail) tilt too.
+ if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+  const SEL='.fc,[data-tilt],.rbc';let cur=null,rect=null,px=0,py=0,raf=0;
+  const paint=()=>{raf=0;if(!cur)return;if(!rect)rect=cur.getBoundingClientRect();
+   const x=Math.max(0,Math.min(1,(px-rect.left)/rect.width))-.5,y=Math.max(0,Math.min(1,(py-rect.top)/rect.height))-.5,deep=cur.classList.contains('rbc');
+   cur.style.setProperty('--ry',(x*(deep?12:7)).toFixed(2)+'deg');cur.style.setProperty('--rx',(-y*(deep?10:6)).toFixed(2)+'deg');
+   cur.style.setProperty('--mx',((x+.5)*100).toFixed(1)+'%');cur.style.setProperty('--my',((y+.5)*100).toFixed(1)+'%');};
+  const leave=c=>{c.classList.remove('tilt');c.style.removeProperty('--rx');c.style.removeProperty('--ry');};
+  document.addEventListener('pointerover',e=>{const c=e.target.closest&&e.target.closest(SEL);if(c===cur)return;
+   if(cur)leave(cur);cur=c;rect=null;if(c)c.classList.add('tilt');},{passive:true});
+  document.addEventListener('pointermove',e=>{if(!cur)return;px=e.clientX;py=e.clientY;if(!raf)raf=requestAnimationFrame(paint);},{passive:true});
+  document.addEventListener('pointerout',e=>{if(cur&&!(e.relatedTarget&&cur.contains(e.relatedTarget))){leave(cur);cur=null;}},{passive:true});
+  addEventListener('scroll',()=>{rect=null;},{passive:true,capture:true});
+ }
 })();

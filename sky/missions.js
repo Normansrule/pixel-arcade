@@ -18,7 +18,7 @@ const LIFELINE={id:'m8',name:'LIFELINE',tag:'SEA RESCUE',tod:'morning',plane:'gu
  brief:'A patrol went down in the strait. Four pilots are adrift on rafts — land on the water beside each one to haul them aboard before the enemy picket boat reaches them.',obj:'Rescue the downed pilots',
  init(G){const c=new V(5400,0,1200);this.rafts=[];for(let k=0;k<200&&this.rafts.length<4;k++){const a=rnd(6.28),r=500+rnd(1500),p=new V(c.x+Math.cos(a)*r,0,c.z+Math.sin(a)*r);
    if(hAt(p.x,p.z)<-20&&height(p.x,p.z)<-20&&this.rafts.every(o=>o.p.distanceTo(p)>700))this.rafts.push(G.addRaft(p));}
-  G.startAt(new V(2600,650,3300),dirTo(new V(2600,0,3300),c));this.boat=G.addShip(new V(c.x+5500,0,c.z-3800),dirTo(new V(c.x+5500,0,c.z-3800),c),5.5,{team:1});this.boat.label='PICKET BOAT';
+  G.startAt(new V(2600,650,3300),dirTo(new V(2600,0,3300),c));this.boat=G.addShip(new V(c.x+5500,0,c.z-3800),dirTo(new V(c.x+5500,0,c.z-3800),c),5.5,{team:1,kind:'patrol'});this.boat.label='PICKET BOAT';
   this.t=0;this.w=0;this.next=25;this.lost=0;G.allies(1,'wren');},
  tick(G,dt){this.t+=dt;if(this.t>this.next&&this.w<6){this.w++;this.next=this.t+42;const a=rnd(6.28),from=new V(G.player.p.x+Math.cos(a)*5200,0,G.player.p.z+Math.sin(a)*5200);
    wave(G,this.w>3?3:2,this.w>4?'stiletto':'wren',from,G.player.p,900,{skill:G.diffSkill(this.w>2?0:-1),speed:180});G.banner('BANDITS','FIGHTERS INBOUND ON THE RESCUE');}

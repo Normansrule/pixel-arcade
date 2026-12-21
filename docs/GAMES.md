@@ -12,8 +12,9 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 
 | Game | Inspired by | Category | Since |
 |---|---|---|---|
-| [Summit Rush](https://normansrule.github.io/pixel-arcade/summit/) | SSX | Sports | v71 |
+| [Summit Rush](https://normansrule.github.io/pixel-arcade/summit/) | SSX | Sports | v47 |
 | [Swell Guard](https://normansrule.github.io/pixel-arcade/surf/) | Tony Hawk's Pro Surfer | Sports | v47 |
+| [Lantern Street](https://normansrule.github.io/pixel-arcade/festival/) | Costume Quest | Action | v47 |
 | [Harbor Pals](https://normansrule.github.io/pixel-arcade/critters/) | Pokemon | Action | v47 |
 | [Silent Contract](https://normansrule.github.io/pixel-arcade/shadow/) | Hitman | Action | v47 |
 | [Dustwater](https://normansrule.github.io/pixel-arcade/west/) | Red Dead Redemption 2 | Action | v47 |
@@ -40,13 +41,13 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Fortress Breach](https://normansrule.github.io/pixel-arcade/siege/) | Rainbow Six Siege | Action | v47 |
 | [Orbit Lab](https://normansrule.github.io/pixel-arcade/orbit/) | Kerbal Space Program | Sim | v47 |
 | [Breach Point](https://normansrule.github.io/pixel-arcade/breach/) | CS:GO | Action | v47 |
+| [Block Beasts](https://normansrule.github.io/pixel-arcade/monsters/) | Pokémon / Pixelmon | Sim | v47 |
 | [Pet Brawl](https://normansrule.github.io/pixel-arcade/pets/) | Super Auto Pets | Board | v47 |
 | [Critter Kart](https://normansrule.github.io/pixel-arcade/kart/) | Diddy Kong Racing | Retro 3D | v47 |
 | [Strike Zone](https://normansrule.github.io/pixel-arcade/strike/) | Krunker | Action | v47 |
 | [Cubeholm](https://normansrule.github.io/pixel-arcade/voxel/) | Minecraft | Retro 3D | v46 |
 | [Press Again](https://normansrule.github.io/pixel-arcade/pressagain/) | Time-travel platformer | Action | v45 |
 | [Rivertown](https://normansrule.github.io/pixel-arcade/rivertown/) | City builder | Sim | v37 |
-| [Lantern Street](https://normansrule.github.io/pixel-arcade/festival/) | Costume Quest | Action | v31 |
 | [Tideway Courier](https://normansrule.github.io/pixel-arcade/courier/) | Mario Kart 8 | Sports | v31 |
 | [Beacon Rescue](https://normansrule.github.io/pixel-arcade/rescue/) | Portal 2 | Puzzle | v31 |
 | [Fairway Legends](https://normansrule.github.io/pixel-arcade/links/) | PGA Tour 2K | Sports | v30 |
@@ -64,7 +65,6 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Starship Suspects](https://normansrule.github.io/pixel-arcade/suspects/) | Among Us | Party | v29 |
 | [Platform Brawl](https://normansrule.github.io/pixel-arcade/brawl/) | Smash Bros | Versus | v29 |
 | [Rocket Arena](https://normansrule.github.io/pixel-arcade/rocket/) | Rocket League | Sports | v28 |
-| [Block Beasts](https://normansrule.github.io/pixel-arcade/monsters/) | Pokémon / Pixelmon | Sim | v28 |
 | [Skate City](https://normansrule.github.io/pixel-arcade/skate/) | Tony Hawk | Sports | v27 |
 | [Striker 11](https://normansrule.github.io/pixel-arcade/striker/) | FIFA | Sports | v27 |
 | [Tumble Royale](https://normansrule.github.io/pixel-arcade/tumble/) | Fall Guys | Party | v27 |

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Lantern Street · Pixel Arcade</title>
-<meta name="description" content="Lantern Street: a festival-night street in full 3D. Meet three neighbours, find three cardboard parts, build a lighthouse costume whose beam opens the loft stairs, and win a timed turn-based battle to relight the street before the parade.">
+<meta name="description" content="Lantern Street: a cosy dusk costume adventure in full 3D. Meet seven neighbours, scavenge cardboard parts for four costumes that turn into hero forms, win timed turn battles against the Puffkins and relight all four districts before the parade bell.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="lantern.css">
@@ -19,15 +19,17 @@
   <div id="clockw" class="panel">
     <div class="ck"><span>PARADE IN</span><b id="clock">8:00</b></div>
     <div class="bar"><i id="clockBar"></i></div>
-    <div class="row2"><span id="lanterns">LANTERNS 0/14</span><span id="partsInv"></span></div>
+    <div class="row2"><span id="lanterns">LANTERNS 0/14</span><span id="treats">🍬 0</span></div>
   </div>
   <div id="prompt" hidden></div>
   <div id="beamw" hidden><span id="beamL">GLOOM KNOT</span><div class="bar"><i id="beamBar"></i></div></div>
+  <div id="suits"></div>
   <div id="toasts"></div>
   <div id="banner"><b></b><span></span></div>
   <div id="touch">
     <div id="stick"><i></i></div>
     <button id="bBeam" class="tb" hidden><b>BEAM</b><kbd>Q</kbd></button>
+    <button id="bSuit" class="tb" hidden><b>SUIT</b><kbd>C</kbd></button>
     <button id="bAct" class="tb act"><b>ACT</b><kbd>E</kbd></button>
   </div>
   <button id="pauseB" class="pill" title="Pause (Esc)">II</button>
@@ -41,24 +43,31 @@
 
 <div id="bhud" hidden>
   <div id="hero" class="panel">
-    <div class="hn"><b>LIGHTHOUSE KNIGHT</b><span id="heroHpT">42/42 HP</span></div>
+    <div class="hn"><b id="heroN">LIGHTHOUSE KNIGHT</b><span id="heroHpT">42/42 HP</span></div>
     <div class="hp"><i id="heroHp"></i></div>
     <div class="gl"><span>GLOW</span><span id="glowPips"></span><b id="glowT">2/6</b></div>
+    <div id="heroSt"></div>
   </div>
   <div id="tags"></div>
-  <div id="moves" class="panel"><p class="cap" id="tgtL">TARGET: PUFFKIN A · ◀ ▶ TO CHANGE</p><div id="mlist"></div></div>
+  <div id="moves" class="panel"><p class="cap" id="tgtL">TARGET: PUFFKIN A · ◀ ▶ TO CHANGE</p><div id="mlist"></div><div id="mextra"></div></div>
   <div id="bmsg"></div>
   <div id="assistTag" hidden>AUTO-TIMING ON</div>
+</div>
+
+<div id="panel" class="card" hidden>
+  <h3 id="pTitle">WORKBENCH</h3><p id="pSub"></p>
+  <div id="pList"></div>
+  <div class="row"><button id="pClose" class="ghost">CLOSE (ESC)</button></div>
 </div>
 
 <div id="menu" class="scr">
   <div class="mtop">
     <p class="eye">[ PIXEL ARCADE ] FULL 3D · FESTIVAL ADVENTURE</p>
     <h1>LANTERN<em> STREET</em></h1>
-    <p class="how">The Puffkins have blown out every lantern on your street, and the parade starts at the bell. Meet the neighbours, find three cardboard parts, build a lighthouse costume whose beam unties the gloom on the loft stairs, then win a timed battle up on the roof to light the street again.</p>
+    <p class="how">The Puffkins have blown out every lantern on your street and the parade starts at the bell. Meet seven neighbours, scavenge cardboard for four costumes, turn into their hero forms for timed battles, relight the gate, the row, the canal and the plaza, then face the Snuffer on the loft roof.</p>
   </div>
   <div class="opts">
-    <label>CLOCK</label><div class="seg" id="o-diff"><button data-v="0">EASY · 9:00</button><button data-v="1">NORMAL · 6:30</button><button data-v="2">HARD · 4:30</button></div>
+    <label>CLOCK</label><div class="seg" id="o-diff"><button data-v="0">EASY · 14:00</button><button data-v="1">NORMAL · 11:00</button><button data-v="2">HARD · 8:00</button></div>
     <label>TIMING</label><div class="seg" id="o-assist"><button data-v="0">I'LL PRESS</button><button data-v="1">AUTO-TIMING</button></div>
     <label>EFFECTS</label><div class="seg" id="o-fx"><button data-v="1">FULL</button><button data-v="0">REDUCED</button></div>
   </div>
@@ -70,11 +79,12 @@
   <table>
     <tr><td>Walk</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows · touch stick · gamepad left stick</td></tr>
     <tr><td>Talk · pick up · use</td><td><kbd>E</kbd> / <kbd>Space</kbd> · ACT button · pad <kbd>A</kbd></td></tr>
-    <tr><td>Lighthouse beam</td><td>hold <kbd>Q</kbd> or <kbd>F</kbd> · hold BEAM · pad <kbd>X</kbd> (after the costume is built)</td></tr>
-    <tr><td>Battle</td><td><kbd>1</kbd>-<kbd>4</kbd> or click a move · <kbd>◀</kbd> <kbd>▶</kbd> / click a foe to target · press <kbd>Space</kbd> / click / tap when the ring closes</td></tr>
+    <tr><td>Costumes</td><td><kbd>1</kbd>-<kbd>4</kbd> wear a built costume · <kbd>C</kbd> cycles · SUIT button · pad <kbd>Y</kbd></td></tr>
+    <tr><td>Costume power</td><td>hold <kbd>Q</kbd> or <kbd>F</kbd> · hold the power button · pad <kbd>X</kbd> (beam, flame, night sight; the robot shoves crates)</td></tr>
+    <tr><td>Battle</td><td><kbd>1</kbd>-<kbd>4</kbd> or click a move · <kbd>5</kbd> <kbd>6</kbd> snacks · <kbd>C</kbd> swap hero form · <kbd>◀</kbd> <kbd>▶</kbd> / click a foe to target · press <kbd>Space</kbd> / click / tap when each ring closes</td></tr>
     <tr><td>Pause · graphics</td><td><kbd>Esc</kbd> / <kbd>P</kbd> · <kbd>G</kbd> cycles quality · <kbd>R</kbd> in the pause menu returns you to the gate</td></tr>
   </table>
-  <p>Progress saves at every milestone. CONTINUE on the menu brings back the same street, parts and conversations. Timing results always show as words (GREAT, GOOD, EARLY, LATE), never only as colour.</p>
+  <p>Progress saves at every milestone. CONTINUE on the menu brings back the same street, parts, treats and conversations. Timing results always show as words (GREAT, GOOD, EARLY, LATE), never only as colour.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED · THE CLOCK IS STOPPED</p><h1>HUSH<em>.</em></h1><div class="row"><button id="resume" class="go">RESUME</button><button id="unstuck" class="ghost">BACK TO THE GATE (R)</button><button id="restart" class="ghost">RESTART NIGHT</button><button id="quit" class="ghost">SAVE &amp; QUIT</button></div></div>
 <div id="lose" class="scr" hidden><p class="eye">THE PUFFKINS SNUFFED YOUR LAMP</p><h1>NOT<em> YET.</em></h1><p class="how">Your progress is safe. Try the fight again at full strength, or step back down the stairs and come back when you're ready. The clock is paused while you decide.</p><div class="row"><button id="retry" class="go">RETRY BATTLE</button><button id="stepback" class="ghost">STEP BACK</button></div></div>

@@ -3,7 +3,7 @@
 import {boot,master,gain,noiseBuf,reverb,bed,tone,hiss} from '../js/kit3d/audio.js';
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 const PENTA=[0,2,4,7,9,12,14,16];
-const PROG={night:[[57,[0,3,7,10]],[53,[0,4,7,11]],[55,[0,4,7,9]],[52,[0,3,7,10]]],fest:[[60,[0,4,7]],[57,[0,3,7]],[62,[0,3,7]],[55,[0,4,7]]],fight:[[57,[0,3,7]],[53,[0,4,7]],[55,[0,4,7]],[52,[0,4,7]]]};
+const PROG={night:[[57,[0,3,7,10]],[53,[0,4,7,11]],[55,[0,4,7,9]],[52,[0,3,7,10]]],fest:[[60,[0,4,7]],[57,[0,3,7]],[62,[0,3,7]],[55,[0,4,7]]],fight:[[57,[0,3,7]],[53,[0,4,7]],[55,[0,4,7]],[52,[0,4,7]]],boss:[[50,[0,3,7]],[46,[0,4,7]],[48,[0,4,7]],[45,[0,3,7]]]};
 export const TRACKS={
  night:{bpm:72,bars:8,swing:.1,gen(s,bar,r){const[root,ch]=PROG.night[(bar>>1)%4],ev=[],b=s%16;
    if(b===0)ev.push(['pad',root-12,4.6,.045],['pad',root-12+ch[1],4.6,.035],['pad',root-12+ch[3],4.6,.03]);
@@ -11,6 +11,9 @@ export const TRACKS={
  fight:{bpm:126,bars:8,swing:0,gen(s,bar,r){const[root,ch]=PROG.fight[(bar>>1)%4],ev=[],b=s%16;
    if(b%4===0)ev.push(['kick',0,.25,.36]);if(b===4||b===12)ev.push(['clap',0,.15,.11]);if(b%2===1)ev.push(['hat',0,.03,.04]);
    if(b%2===0)ev.push(['bass',root-24+(b%8===6?12:0),.18,.11]);if(b%4!==1&&r()<.7)ev.push(['lead',root+12+PENTA[(b+bar*3)%7],.13,.026]);if(b===0)ch.forEach(c=>ev.push(['pad',root+c,3.6,.02]));return ev;}},
+ boss:{bpm:138,bars:8,swing:0,gen(s,bar,r){const[root,ch]=PROG.boss[(bar>>1)%4],ev=[],b=s%16;
+   if(b%4===0||b===14)ev.push(['kick',0,.25,.4]);if(b===4||b===12)ev.push(['clap',0,.15,.13]);if(b%2===1)ev.push(['hat',b===15?1:0,.03,.045]);
+   ev.push(['bass',root-24+(b%4===2?12:0),.12,.1]);if(b%2===0&&r()<.75)ev.push(['lead',root+12+[0,3,7,10,12,15][(b/2+bar)%6],.12,.024]);if(b===0)ch.forEach(c=>ev.push(['pad',root+c-12,3.4,.024]));if(b===8&&bar%2)ev.push(['bell',root+24,1,.03]);return ev;}},
  fest:{bpm:108,bars:8,swing:.12,gen(s,bar,r){const[root,ch]=PROG.fest[(bar>>1)%4],ev=[],b=s%16;
    if(b%8===0)ev.push(['kick',0,.25,.28]);if(b%8===4)ev.push(['clap',0,.15,.08]);if(b%2===1)ev.push(['shk',0,.05,.025]);
    if(b%4===0||b===14)ev.push(['bass',root-24+(b===14?7:0),.25,.1]);if(b%2===0&&r()<.8)ev.push(['bell',root+12+PENTA[(b/2+bar*2)%8],.5,.05]);
@@ -82,5 +85,12 @@ export class Sound{
   case'relight':this._o('sine',1200+a*100,1500+a*100,.25,.025);break;
   case'bell':[[392,2.4],[784,1.6],[1176,1],[1568,.6]].forEach(([f,d],i)=>{const g=tone(this.ac,this.sfx,this.ac.currentTime,'sine',f,f*.998,d,.09/(i+1),.004);try{g.connect(this.rev);}catch(e){}});break;
   case'cheer':this._n(1.2,1200,800,.5,.08,'bandpass');for(let i=0;i<6;i++)this._o('sine',700+Math.random()*900,900+Math.random()*900,.15,.02,Math.random()*.6);break;
+  case'treat':this._o('sine',1046+a*40,1568+a*40,.09,.04);this._o('sine',1568,2093,.08,.025,.06);break;
+  case'knock':[0,.14,.26].forEach(d=>{this._n(.07,900,300,2,.12,'bandpass',d);this._o('sine',140,90,.07,.08,d);});break;
+  case'shove':this._n(.45,500,150,.8,.14,'lowpass');this._o('sawtooth',80,55,.35,.03);break;
+  case'buy':[880,1175].forEach((f,i)=>this._o('square',f,f,.08,.035,i*.07));this._n(.15,6000,9000,.7,.03,'highpass',.12);break;
+  case'power':this._n(.7,300,3000,.7,.08,'bandpass');[392,523,784].forEach((f,i)=>this._o('triangle',f,f*1.02,.25,.04,i*.06));break;
+  case'breath':this._n(1.4,200,900,.5,.08,'bandpass');this._o('sine',110,70,1.2,.04);break;
+  case'reveal':[659,784,988,1319].forEach((f,i)=>this._o('sine',f,f,.35,.035,i*.09));this._n(.6,2500,6000,.6,.03,'highpass');break;
   case'tick':this._o('square',1800,1800,.02,.02);break;
  }}catch(e){}}}

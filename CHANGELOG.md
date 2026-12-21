@@ -4,6 +4,13 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46` and `round47`)
 
+### Round 47, batch 7 (v155): lanterns, voxel beasts, ships and a showcase
+- LANTERN STREET: a cosy dusk overhaul with Blender-built kids, costumes, neighbours and shadow creatures (`tools/blender/lanternkit.py` -> `js/chars3d/lantern.js`). Seven neighbours and five favours, twelve cardboard parts for four costumes with hero forms and field powers, timed multi-ring battles, a treat economy, four districts that relight in a wave, and the Grand Snuffer on the loft roof. New `tests/lanternstreet.test.mjs`.
+- BLOCK BEASTS: rebuilt in chunky voxel style (`beastblockkit.py` -> `blockbeasts.js`) with evolutions, 20 new moves and type immunities, better cubes and potions, gym puzzles, rival Wren, the town of Brambleford and Champion Astra in the Crown Arena. New `tests/blockbeasts.test.mjs`.
+- SKY LANCERS: carrier CV-07 is now a detailed flagship with an angled deck, catapults, arresting wires, deck crew and a radar-topped island, escorted by new destroyers and patrol boats with proper wakes (`shipkit.py` -> `ships.js`).
+- Hub: a "Rebuilt this round" rail shows the worlds rebuilt this round in their new cover art, with depth tilt, dragging, paging and arrow keys. The 3D worlds wall has its genre filters back (a stray comment had hidden them) plus a Rebuilt filter, and the library has a Rebuilt shelf. Summit Rush's version flag corrected.
+- Breach Point card re-rendered with the operators in their true colours. Desktop app 1.7.6.
+
 ### Round 47, batch 6 (v154): five shooters and a freerunner, with Blender casts
 - EXFIL: raider operators and scavengers built in Blender (`tools/blender/raidkit.py` -> `js/chars3d/raiders.js`). Rival raider crews loot the map and extract before you; night raids with night vision and storm raids with rain and lightning; a timed train extract and a culvert opened by a breaker switch; heavy bleeding that needs a tourniquet; gear insurance; five new quests. New `tests/exfil.test.mjs`.
 - STARWARDEN: sculpted guardians in three classes, alien factions and six exotic weapons (`wardenkit.py` -> `wardens.js`). Class abilities, three ammo types with ammo racks and life fonts on every map, the Rift Surge public event with a heroic tier, and a boss that calls an Umbral Tide. New `tests/starwarden.test.mjs`.

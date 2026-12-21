@@ -26,12 +26,13 @@ export class Battle{
  get A(){return this.party[this.me];}get F(){return this.foes[this.fi];}
  mon(side){return side==='me'?this.A:this.F;}
  spd(side){const m=this.mon(side),s=stats(m).spd*stageMul(this.st[side].spd);return m.status==='para'?s*.5:s;}
- aiMove(){const F=this.F,A=this.A;const opts=F.moves.map(k=>{const M=MOVES[k];let sc;if(M.pow){const stab=M.type===SPECIES[F.sp].t?1.5:1;sc=M.pow*stab*eff(M.type,SPECIES[A.sp].t)*M.acc/100;}else if(M.st)sc=A.status||IMMUNE[M.st]===SPECIES[A.sp].t?0:38*M.acc/100;else if(M.self){const k2=Object.keys(M.self)[0];sc=this.st.foe[k2]>=2?0:30;}else sc=this.st.me.spd<=-2?0:22;return{k,sc};});
+ aiMove(){const F=this.F,A=this.A;const opts=F.moves.map(k=>{const M=MOVES[k];let sc;if(M.pow){const stab=M.type===SPECIES[F.sp].t?1.5:1;const e=M.ground&&SPECIES[A.sp].t==='WIND'?0:eff(M.type,SPECIES[A.sp].t);sc=(M.hits?M.pow*3.2:M.hex&&A.status?M.pow*2:M.pow)*stab*e*M.acc/100*(M.recoil?.85:1);}
+   else if(M.heal)sc=F.hp<stats(F).hp*.4?70:F.hp<stats(F).hp*.7?20:0;else if(M.st)sc=A.status||IMMUNE[M.st]===SPECIES[A.sp].t?0:38*M.acc/100;else if(M.self){const k2=Object.keys(M.self)[0];sc=this.st.foe[k2]>=2?0:30;}else sc=this.st.me.spd<=-2?0:22;return{k,sc};});
   if(this.rng()<this.smart){opts.sort((a,b)=>b.sc-a.sc);return opts[0].k;}const dmg=opts.filter(o=>MOVES[o.k].pow);const pool=this.rng()<.7&&dmg.length?dmg:opts;return pool[Math.floor(this.rng()*pool.length)].k;}
  // damage calc (exposed for tests/AI)
  damage(side,k,crit){const M=MOVES[k],att=this.mon(side),def=this.mon(side==='me'?'foe':'me'),os=side==='me'?'foe':'me';const S1=stats(att),S2=stats(def);
-  const A=S1.atk*stageMul(this.st[side].atk),D=S2.def*stageMul(this.st[os].def);const stab=M.type===SPECIES[att.sp].t?1.5:1,ef=eff(M.type,SPECIES[def.sp].t);
-  let d=Math.floor(Math.floor(Math.floor(2*att.lv/5+2)*M.pow*A/D)/50)+2;d=d*stab*ef*(crit?1.5:1)*(.85+this.rng()*.15)*(att.status==='burn'&&M.cat==='p'?.6:1)*(this.kind==='wild'&&side==='foe'?.8:1);return{d:Math.max(1,Math.floor(d)),ef};}
+  const A=S1.atk*stageMul(this.st[side].atk),D=S2.def*stageMul(this.st[os].def);const stab=M.type===SPECIES[att.sp].t?1.5:1,ef=M.ground&&SPECIES[def.sp].t==='WIND'?0:eff(M.type,SPECIES[def.sp].t);const pow=M.hex&&def.status?M.pow*2:M.pow;
+  let d=Math.floor(Math.floor(Math.floor(2*att.lv/5+2)*pow*A/D)/50)+2;d=d*stab*ef*(crit?1.5:1)*(.85+this.rng()*.15)*(att.status==='burn'&&M.cat==='p'?.6:1)*(this.kind==='wild'&&side==='foe'?.8:1);return{d:ef===0?0:Math.max(1,Math.floor(d)),ef};}
  useMove(side,k,ev){const att=this.mon(side),os=side==='me'?'foe':'me',def=this.mon(os),M=MOVES[k];
   // status gates
   if(att.status==='freeze'){if(this.rng()<.25){att.status=null;ev.push({e:'cure',side,st:'freeze',s:nameOf(att)+' THAWED OUT!'});}else{ev.push({e:'cant',side,st:'freeze',s:nameOf(att)+' IS FROZEN SOLID!'});return;}}
@@ -40,12 +41,17 @@ export class Battle{
   ev.push({e:'use',side,move:k,s:(side==='foe'?(this.kind==='wild'?'WILD ':'FOE '):'')+nameOf(att)+' USED '+M.n+'!'});
   const selfOnly=M.cat==='x'&&M.self;
   if(!selfOnly&&this.rng()*100>=M.acc){ev.push({e:'miss',side,s:'BUT IT MISSED!'});return;}
-  if(M.pow){const crit=this.rng()<(M.crit?1/6:1/16);const{d,ef}=this.damage(side,k,crit);const dealt=Math.min(def.hp,d);def.hp-=dealt;
-   ev.push({e:'dmg',side:os,amt:dealt,ef,crit,hp:def.hp,type:M.type});if(crit)ev.push({e:'msg',s:'A CRITICAL HIT!'});if(ef>1)ev.push({e:'msg',s:'IT\'S SUPER EFFECTIVE!'});if(ef<1)ev.push({e:'msg',s:'IT\'S NOT VERY EFFECTIVE...'});
+  if(M.pow){const nh=M.hits?M.hits[0]+Math.floor(this.rng()*(M.hits[1]-M.hits[0]+1)):1;let dealt=0,ef=1,crit=false,got=0;
+   for(let h=0;h<nh&&def.hp>0;h++){crit=this.rng()<(M.crit?1/6:1/16);const r=this.damage(side,k,crit);ef=r.ef;if(ef===0)break;const dd=Math.min(def.hp,r.d);def.hp-=dd;dealt+=dd;got++;
+    ev.push({e:'dmg',side:os,amt:dd,ef,crit,hp:def.hp,type:M.type,hit:h});if(crit)ev.push({e:'msg',s:'A CRITICAL HIT!'});}
+   if(ef===0){ev.push({e:'immune',side:os,s:'IT DOESN\'T AFFECT '+nameOf(def)+'...'});return;}
+   if(nh>1)ev.push({e:'msg',s:'HIT '+got+' TIME'+(got>1?'S':'')+'!'});if(ef>1)ev.push({e:'msg',s:'IT\'S SUPER EFFECTIVE!'});if(ef<1)ev.push({e:'msg',s:'IT\'S NOT VERY EFFECTIVE...'});
+   if(M.recoil&&dealt>0&&att.hp>0){const r=Math.max(1,Math.floor(dealt*M.recoil));att.hp=Math.max(0,att.hp-r);ev.push({e:'statusdmg',side,st:'recoil',amt:r,hp:att.hp,s:nameOf(att)+' IS HIT WITH RECOIL!'});}
    if(M.drain&&att.hp>0){const h=Math.min(stats(att).hp-att.hp,Math.max(1,Math.floor(dealt*M.drain)));if(h>0){att.hp+=h;ev.push({e:'heal',side,amt:h,hp:att.hp,s:nameOf(att)+' DRAINED '+h+' HP!'});}}
    if(def.status==='freeze'&&M.type==='EMBER'&&def.hp>0){def.status=null;ev.push({e:'cure',side:os,st:'freeze',s:nameOf(def)+' THAWED OUT!'});}}
   if(def.hp>0||!M.pow){
    if(M.st&&(M.ch>=1||this.rng()<M.ch)){if(def.hp>0){if(def.status){if(!M.pow)ev.push({e:'msg',s:'BUT IT FAILED!'});}else if(IMMUNE[M.st]===SPECIES[def.sp].t){if(!M.pow)ev.push({e:'msg',s:'IT DOESN\'T AFFECT '+nameOf(def)+'...'});}else{def.status=M.st;if(M.st==='sleep')def.sleepT=1+Math.floor(this.rng()*3);ev.push({e:'status',side:os,st:M.st,s:nameOf(def)+' IS '+STATUS_N[M.st]+'!'});}}}
+   if(M.heal&&!M.pow){const mx=stats(att).hp;if(att.hp>=mx)ev.push({e:'msg',s:'BUT '+nameOf(att)+'\'S HP IS FULL!'});else{const h=Math.min(mx-att.hp,Math.floor(mx*M.heal));att.hp+=h;ev.push({e:'heal',side,amt:h,hp:att.hp,s:nameOf(att)+' RESTORED '+h+' HP!'});}}
    if(M.self)for(const[s,n]of Object.entries(M.self)){const c=this.st[side];if(c[s]>=4){ev.push({e:'msg',s:'NOTHING HAPPENED.'});continue;}c[s]=Math.min(4,c[s]+n);ev.push({e:'stat',side,stat:s,n,s:nameOf(att)+'\'S '+{atk:'ATTACK',def:'DEFENSE',spd:'SPEED'}[s]+(n>1?' ROSE SHARPLY!':' ROSE!')});}
    if(M.foe&&def.hp>0&&(M.ch??1)>=1)for(const[s,n]of Object.entries(M.foe)){const c=this.st[os];if(c[s]<=-4)continue;c[s]=Math.max(-4,c[s]+n);ev.push({e:'stat',side:os,stat:s,n,s:nameOf(def)+'\'S '+{atk:'ATTACK',def:'DEFENSE',spd:'SPEED'}[s]+' FELL!'});}}}
  xpFor(F){return Math.floor(SPECIES[F.sp].xp*F.lv/5*(this.kind==='trainer'?1.5:1)*1.5);}
@@ -64,7 +70,8 @@ export class Battle{
    if(ok){this.over='run';ev.push({e:'run',ok:true,s:'GOT AWAY SAFELY!'});ev.push({e:'end',result:'run'});return ev;}ev.push({e:'run',ok:false,s:'COULDN\'T GET AWAY!'});}
   else if(a.t==='switch'){if(a.i===this.me||!this.party[a.i]||this.party[a.i].hp<=0)return ev;this.doSwitch(a.i,ev);}
   else if(a.t==='item'){const it=ITEMS[a.k];const m=this.party[a.i??this.me];if(!(this.bag[a.k]>0)||!m)return ev;
-   if(it.revive){if(m.hp>0)return ev;m.hp=Math.floor(maxHp(m)/2);ev.push({e:'item',k:a.k,i:a.i,s:nameOf(m)+' WAS REVIVED!'});}
+   if(it.revive){if(m.hp>0)return ev;m.hp=it.revive>1?maxHp(m):Math.floor(maxHp(m)/2);m.status=null;ev.push({e:'item',k:a.k,i:a.i,s:nameOf(m)+' WAS REVIVED!'});}
+   else if(it.boost){const c=this.st.me;for(const[k2,n]of Object.entries(it.boost))c[k2]=Math.min(4,c[k2]+n);ev.push({e:'item',k:a.k,s:'USED '+it.n+'!'});for(const[k2,n]of Object.entries(it.boost))ev.push({e:'stat',side:'me',stat:k2,n,s:nameOf(this.A)+'\'S '+{atk:'ATTACK',def:'DEFENSE',spd:'SPEED'}[k2]+' ROSE SHARPLY!'});}
    else if(it.heal){if(m.hp<=0||m.hp>=maxHp(m))return ev;const h=Math.min(it.heal,maxHp(m)-m.hp);m.hp+=h;ev.push({e:'item',k:a.k,i:a.i,s:'USED '+it.n+'. '+nameOf(m)+' RECOVERED '+h+' HP!'});if(m===this.A)ev.push({e:'heal',side:'me',amt:h,hp:m.hp});}
    else if(it.cure){if(!m.status||m.hp<=0)return ev;m.status=null;ev.push({e:'item',k:a.k,i:a.i,s:'USED REMEDY. '+nameOf(m)+' IS CURED!'});if(m===this.A)ev.push({e:'cure',side:'me',st:'any',s:''});}
    else if(it.ball){if(this.kind!=='wild'){ev.push({e:'msg',s:'YOU CAN\'T CATCH ANOTHER TRAINER\'S BEAST!'});return ev;}this.bag[a.k]--;const p=this.catchChance(a.k),q=Math.pow(p,1/3);let shakes=0;while(shakes<3&&this.rng()<q)shakes++;const ok=shakes===3;

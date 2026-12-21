@@ -26,6 +26,8 @@ export const B=[null,
  {n:'KILN BEACON',t:38,s:38,b:38,glow:1,light:1},{n:'RIME BEACON',t:39,s:39,b:39,glow:1,light:1},{n:'PATH',t:40,s:2,b:2},{n:'TEAL WOOL',t:41,s:41,b:41},
  {n:'ORANGE WOOL',t:42,s:42,b:42},{n:'PLASTER',t:43,s:43,b:43},{n:'MEND CRYSTAL',t:44,s:44,b:44,glow:1,light:1,station:'mend'},{n:'GRAVEL',t:45,s:45,b:45},
  {n:'FERN',cross:46,tint:1},{n:'BLUEBELL',cross:47},{n:'MUSHROOM',cross:48},{n:'POLISHED',t:49,s:50,b:49},{n:'SNOWPINE',t:51,s:51,b:51,trans:1,sway:.4},
+ {n:'SWITCH',t:52,s:52,b:49},{n:'SWITCH ON',t:53,s:53,b:49,glow:1,light:1},{n:'BRAZIER',t:54,s:55,b:54},{n:'SIGN',t:9,s:56,b:9},{n:'GOLD',t:57,s:57,b:57,glow:1},{n:'RED WOOL',t:58,s:58,b:58},
+ {n:'MARBLE',t:59,s:60,b:59},{n:'LILY',cross:61},{n:'REED',cross:62,tint:1},{n:'BOULDER',t:45,s:45,b:45,mine:['stone',1.1]},
 ];
 export const ID={};B.forEach((b,i)=>{if(b)ID[b.n.replace(/ /g,'_')]=i;});
 export const solid=id=>id>0&&!B[id].liquid&&!B[id].cross;
@@ -89,6 +91,18 @@ export function atlas(){const N=8,c=document.createElement('canvas');c.width=c.h
  tile(49,(px,py,r)=>v(170,170,178,(px===0||py===0?.4:px===15||py===15?-.5:0)+r*.15,30));
  tile(50,(px,py,r)=>v(160,160,168,(py<2?.4:py>13?-.5:0)+(px%8===0?-.3:0)+r*.15,30));
  tile(51,(px,py,r)=>r<.08?null:py<5+(H(px,0,51,0)*4|0)?v(240,246,252,r-.5,14):v(54,96,62,r-.5,40));
+ // round 47: puzzle switches, braziers, signs, the Crown Arena's gold, carpet and marble, lily pads and reeds
+ tile(52,(px,py,r)=>{const d=Math.max(Math.abs(px-7.5),Math.abs(py-7.5));return d>6.5?v(70,72,84,0,0):d<3?v(60,70,90,r*.2,20):v(120,124,140,r*.2,20);});
+ tile(53,(px,py,r)=>{const d=Math.max(Math.abs(px-7.5),Math.abs(py-7.5));return d>6.5?v(70,72,84,0,0):d<3?v(255,250,200,0,0):v(120,255,200,r*.2,30);},(px,py,c)=>Math.max(Math.abs(px-7.5),Math.abs(py-7.5))<6.5?c:null);
+ tile(54,(px,py,r)=>{const d=Math.hypot(px-7.5,py-7.5);return d<5?v(40,30,28,r*.2,20):v(80,70,66,r*.3,24);});
+ tile(55,(px,py,r)=>(px<2||px>13)?v(60,52,48,0,0):py<3?v(110,96,88,r*.2,20):v(80,70,66,(py%4===0?-.4:0)+r*.3,24));
+ tile(56,(px,py,r)=>(px<1||px>14||py<2||py>11)?v(120,86,50,r*.3,24):(py>3&&py<10&&px>2&&px<13&&(py%2===0)&&H(px,py,56,0)<.75)?v(70,48,30,0,0):v(206,170,112,r*.2,20));
+ tile(57,(px,py,r)=>v(255,200,60,(px===0||py===0?.5:px===15||py===15?-.6:0)+((px+py)%7===0?.4:0)+r*.2,40),(px,py,c)=>(px+py)%7===0?c:null);
+ tile(58,(px,py,r)=>v(190,40,52,(py%2?-.1:.1)+(px===0||px===15?-.6:0)+r*.25,24));
+ tile(59,(px,py,r)=>{const vein=Math.abs(Math.sin(px*.5+py*.35)*4-(py-8)*.5)<.6;return vein?v(200,200,212,0,0):v(240,238,234,r*.15,16);});
+ tile(60,(px,py,r)=>v(236,232,226,(py<2?.4:py>13?-.6:0)+(px%5===0?-.25:0)+r*.15,20));
+ tile(61,(px,py,r)=>{const d=Math.hypot(px-7.5,py-11);return d<5&&!(px>7&&py<11&&px-7<11-py)?v(70,150,70,r*.3,30):Math.hypot(px-10,py-9)<1.4?v(250,170,210,0,0):null;});
+ tile(62,(px,py,r)=>{for(const b of[3,7,11]){if(Math.abs(px-b-(15-py)*.08)<.8&&15-py<12)return v(120,150,70,r*.4,30);if(Math.abs(px-b)<1.2&&15-py>=10&&15-py<13)return v(110,70,40,0,0);}return null;});
  const mk=cv=>{const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t;};
  return{map:mk(c),em:mk(e),canvas:c};}
 
@@ -99,6 +113,10 @@ export const BIOMES=['meadow','forest','desert','snow','highlands'];
 const CENTERS=[[0,0,0],[-22,44,0],[44,-24,0],[-104,-10,1],[-72,-74,1],[-62,40,1],[112,24,2],[84,84,2],[4,-134,3],[-62,-122,3],[62,-140,3],[104,-82,4],[138,-36,4]];
 export const ZONES=[{x:0,z:0,r:34,f:12,h:SEA+5}];
 for(const t of TOWERS)ZONES.push({x:t.cx,z:t.cz,r:22,f:10,h:null,tower:t});
+export const TOWNS=[{id:'ford',n:'BRAMBLEFORD',x:-58,z:-62}];
+for(const t of TOWNS)ZONES.push({x:t.x,z:t.z,r:17,f:10,h:null,town:t});
+// the Crown Arena sits in a caldera cut into the north-east peaks
+export const ARENA={x:96,z:-84};ZONES.push({x:ARENA.x,z:ARENA.z,r:22,f:12,h:47,arena:1});
 function rawHeight(x,z){
  const qx=x+noise.noise(x*.009,z*.009)*24,qz=z+noise.noise(x*.009+50,z*.009-50)*24;
  const ds=CENTERS.map(c=>Math.hypot(qx-c[0],qz-c[1]));const dmin=Math.min(...ds);const w=[0,0,0,0,0];for(let i=0;i<ds.length;i++)w[CENTERS[i][2]]+=Math.exp(-(ds[i]-dmin)/11);const sw=w.reduce((a,b)=>a+b,0);for(let i=0;i<5;i++)w[i]/=sw;
@@ -176,6 +194,70 @@ function buildTower(t){const Z=ZONES.find(z=>z.tower===t);const cx=t.cx,cz=t.cz,
  put(cx-12,Y0+1,cz+12,ID.MEND_CRYSTAL);put(cx+12,Y0+1,cz+12,ID.WORKBENCH);
  t.Y0=Y0;t.spots=[{x:cx+5.5,z:cz+13.5,y:Y0+1},{x:cx+9.5,z:cz+4.5,y:Y0+5},{x:cx+.5,z:cz+.5,y:Y0+9}];}
 buildVillage();for(const t of TOWERS)buildTower(t);
+// ---- round 47: gym halls and puzzles on every spire, a second town, the Crown Arena, roads with bridges
+export const PUZZLE=[];export const GATES={};
+function towerExtras(t){const cx=t.cx,cz=t.cz,Y0=t.Y0,T1=10,T2=6,th=t.theme;
+ const brick={leaf:ID.VINEBRICK,ember:ID.KILNBRICK,frost:ID.RIMEBRICK}[th],trim={leaf:ID.MOSS,ember:ID.SANDSTONE,frost:ID.SNOWBRICK}[th],bea={leaf:ID.GROVE_BEACON,ember:ID.KILN_BEACON,frost:ID.RIME_BEACON}[th];
+ // the leader's hall: walls round tier 2 with windows and crenels, pillars with beacons, a carpet to the throne
+ for(let x=-T2;x<=T2;x++)for(let z=-T2;z<=T2;z++){if(Math.max(Math.abs(x),Math.abs(z))!==T2)continue;if(x===T2&&Math.abs(z)<=1)continue;
+  for(let y=Y0+9;y<=Y0+11;y++)put(cx+x,y,cz+z,y===Y0+10&&(x+z)%3===0&&Math.abs(x)!==T2||y===Y0+10&&(x+z)%3===0&&Math.abs(z)!==T2?ID.GLASS:y===Y0+11?trim:brick);
+  if((x+z)%2===0)put(cx+x,Y0+12,cz+z,trim);}
+ for(const[a,b]of[[-4,-4],[4,-4],[-4,4],[4,4]]){fill(cx+a,Y0+9,cz+b,cx+a,Y0+10,cz+b,trim);put(cx+a,Y0+11,cz+b,bea);LANTERNS.push(new THREE.Vector3(cx+a+.5,Y0+11.5,cz+b+.5));}
+ for(let x=-1;x<=5;x++)put(cx+x,Y0+8,cz,ID.RED_WOOL);
+ put(cx-4,Y0+9,cz,ID.POLISHED);put(cx-5,Y0+9,cz,ID.POLISHED);put(cx-5,Y0+10,cz,ID.POLISHED);put(cx-5,Y0+11,cz,bea);put(cx-5,Y0+10,cz-1,trim);put(cx-5,Y0+10,cz+1,trim);
+ const gate=[];for(let z=-1;z<=1;z++)for(let y=Y0+9;y<=Y0+11;y++){put(cx+T2,y,cz+z,trim===ID.MOSS?ID.LEAVES:brick);gate.push([cx+T2,y,cz+z]);}GATES[t.id]=gate;
+ // hint sign by the south stairs
+ put(cx+2,Y0+5,cz+8,ID.SIGN);PUZZLE.push({t:t.id,kind:'sign',x:cx+2,y:Y0+5,z:cz+8});
+ const sw=(x,z,i)=>{put(cx+x,Y0+5,cz+z,ID.SWITCH);PUZZLE.push({t:t.id,kind:'switch',x:cx+x,y:Y0+5,z:cz+z,i});};
+ if(th==='leaf'){// hedge maze round the north-west of the ring with three bloom switches in its pockets
+  const hedge=(x0,z0,x1,z1)=>fill(cx+x0,Y0+5,cz+z0,cx+x1,Y0+6,cz+z1,ID.LEAVES);
+  hedge(-9,-3,-7,-3);hedge(-10,3,-8,3);hedge(-3,-9,-3,-7);hedge(3,-10,3,-8);hedge(-7,-7,-7,-5);hedge(-5,-7,-6,-7);
+  sw(-9,0,0);sw(-9,-9,1);sw(0,-9,2);
+  for(const[x,z]of[[-8,8],[8,8],[-8,-6]])put(cx+x,Y0+5,cz+z,ID.POPPY);}
+ else if(th==='ember'){// four braziers; light them from the fewest embers beside them to the most
+  const BR=[[-8,7,3],[-8,-8,1],[0,-8,4],[8,-8,2]];
+  BR.forEach(([x,z,n],i)=>{put(cx+x,Y0+5,cz+z,ID.BRAZIER);PUZZLE.push({t:t.id,kind:'brazier',x:cx+x,y:Y0+5,z:cz+z,i,n});for(let k=0;k<n;k++)put(cx+x-1+k,Y0+4,cz+z+(z>0?1:1),ID.MAGMA);});}
+ else{// an ice rink with a rim wall and two frost switches in the far corners
+  for(let x=-T1+1;x<=T1-1;x++)for(let z=-T1+1;z<=T1-1;z++){const e=Math.max(Math.abs(x),Math.abs(z));if(e>=7&&!(x>=T2+1&&x<=T2+3&&Math.abs(z)<=1))put(cx+x,Y0+4,cz+z,ID.ICE);}
+  for(let x=-T1;x<=T1;x++)for(let z=-T1;z<=T1;z++){if(Math.max(Math.abs(x),Math.abs(z))!==T1)continue;if(z===T1&&Math.abs(x)<=1)continue;if(Math.abs(x)===T1&&Math.abs(z)===T1)continue;fill(cx+x,Y0+5,cz+z,cx+x,Y0+6,cz+z,ID.SNOWBRICK);}
+  for(const[x,z]of[[-8,-3],[-4,-8],[3,-8],[8,-4],[-8,4]])fill(cx+x,Y0+5,cz+z,cx+x,Y0+6,cz+z,ID.SNOWBRICK);
+  sw(-9,-9,0);sw(9,-9,1);}}
+for(const t of TOWERS)towerExtras(t);
+// roads: 3 wide, levelled so each step climbs at most one block (cut into hills, built up on cobble over dips, bridged over water)
+const inner=(T,x,z)=>!!T.zone&&Math.hypot(x-T.zone.x,z-T.zone.z)<T.zone.r-1;
+function road(x0,z0,x1,z1){const n=Math.max(Math.abs(x1-x0),Math.abs(z1-z0));const C=[];for(let i=0;i<=n;i++){const x=Math.round(x0+(x1-x0)*i/n),z=Math.round(z0+(z1-z0)*i/n);const T=terrain(x,z);C.push({x,z,h:Math.max(SEA,T.h),zone:inner(T,x,z)});}
+ // only ever lower the path (cuttings, not viaducts): h[i] <= h[i±1]+1 keeps every step within one block
+ for(let i=1;i<C.length;i++)C[i].h=Math.min(C[i].h,C[i-1].h+1);for(let i=C.length-2;i>=0;i--)C[i].h=Math.min(C[i].h,C[i+1].h+1);
+ const ax=Math.abs(x1-x0)>=Math.abs(z1-z0);
+ C.forEach((c,i)=>{if(c.zone)return;for(let w=-1;w<=1;w++){const X=ax?c.x:c.x+w,Z=ax?c.z+w:c.z;const T=terrain(X,Z);if(inner(T,X,Z))continue;const H=c.h;
+  if(T.h<=SEA&&H<=SEA){put(X,SEA,Z,ID.PLANKS);if(w&&i%4===0)put(X,SEA+1,Z,ID.LOG);continue;}
+  put(X,H,Z,ID.PATH);for(let y=H-1;y>Math.max(T.h,H-14);y--)put(X,y,Z,ID.COBBLE);for(let y=H+1;y<=Math.max(T.h,H)+3;y++)put(X,y,Z,0);
+  if(w&&H>T.h+1&&i%3===0)put(X,H+1,Z,ID.LOG);}});}
+function buildTown(T){const Z=ZONES.find(z=>z.town===T);const tx=T.x,tz=T.z,y=Z.h+1;
+ for(let x=-15;x<=15;x++)for(let z=-15;z<=15;z++){const d=Math.hypot(x,z);if(d<=6.5||Math.abs(x)<=1&&d<15||Math.abs(z)<=1&&d<15)put(tx+x,y-1,tz+z,ID.PATH);}
+ for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){put(tx+x,y-1,tz+z,ID.POLISHED);put(tx+x,y,tz+z,x||z?ID.POLISHED:ID.WATER);}put(tx,y,tz,ID.MOSS);put(tx,y+1,tz,ID.LEAVES);
+ house(tx+2,tz-15,9,8,y,ID.TEAL_WOOL,ID.PLANKS,'s');put(tx+3,y,tz-6,ID.MEND_CRYSTAL);put(tx+9,y,tz-6,ID.TERMINAL);
+ T.healer={x:tx+6.5,z:tz-5.5};
+ for(const[a,b]of[[-13,4],[-4,4],[-13,10],[-4,10]])fill(tx+a,y,tz+b,tx+a,y+3,tz+b,ID.LOG);for(let x=-14;x<=-3;x++)for(let z=3;z<=11;z++)put(tx+x,y+4,tz+z,(x+z)%2?ID.RED_WOOL:ID.PLASTER);
+ fill(tx-11,y,tz+6,tx-6,y,tz+6,ID.PLANKS);T.shop={x:tx-8.5,z:tz+8};
+ house(tx-15,tz-13,7,7,y,ID.ROOF,ID.PLASTER,'e');house(tx+6,tz+5,7,7,y,ID.ORANGE_WOOL,ID.PLANKS,'w');house(tx-6,tz-15,6,6,y,ID.ROOF,ID.PLANKS,'s');
+ for(const[a,b]of[[-5,-5],[5,-5],[-5,5],[5,5],[0,13],[13,0],[0,-13]])lantern(tx+a,y,tz+b);
+ const fl=[ID.POPPY,ID.DAISY,ID.BLUEBELL];for(let i=0;i<30;i++){const a=hash(i,7,2,3)*6.283,r=8+hash(i,2,9,4)*7;const x=Math.round(Math.cos(a)*r),z=Math.round(Math.sin(a)*r);if(Math.abs(x)<=2||Math.abs(z)<=2)continue;put(tx+x,y,tz+z,fl[i%3]);}
+ T.y=y;T.wb={x:tx-1,z:tz+12};put(tx-2,y,tz+12,ID.WORKBENCH);}
+for(const T of TOWNS)buildTown(T);
+function buildArena(){const Z=ZONES.find(z=>z.arena);const ax=ARENA.x,az=ARENA.z,y=Z.h+1;
+ for(let x=-17;x<=17;x++)for(let z=-17;z<=17;z++){const d=Math.hypot(x,z);if(d>16.6)continue;
+  if(d<15)put(ax+x,y-1,az+z,d<4?(Math.abs(x)===Math.abs(z)?ID.GOLD:ID.MARBLE):Math.abs(d-9)<.6?ID.RED_WOOL:ID.MARBLE);
+  if(d>=15){const gateGap=z>0&&Math.abs(x)<=1;for(let h=0;h<7;h++){if(gateGap&&h<4)continue;put(ax+x,y+h,az+z,h===6?((x+z)%2?ID.GOLD:0):h===0?ID.POLISHED:ID.MARBLE);}if(!gateGap&&(Math.round(Math.atan2(z,x)*8)%2===0))fill(ax+x,y+2,az+z,ax+x,y+4,az+z,ID.RED_WOOL);}
+  else if(d>=13){put(ax+x,y,az+z,z>0&&Math.abs(x)<=1?0:ID.POLISHED);if(d>=14&&!(z>0&&Math.abs(x)<=1))put(ax+x,y+1,az+z,ID.POLISHED);}
+  fill(ax+x,y+(d>=15?7:d>=13?2:0),az+z,ax+x,y+12,az+z,0);}
+ for(let x=-2;x<=2;x++)for(let z=-10;z<=-8;z++)put(ax+x,y,az+z,ID.GOLD);
+ for(const[a,b]of[[-6,-6],[6,-6],[-6,6],[6,6]]){fill(ax+a,y,az+b,ax+a,y+3,az+b,ID.MARBLE);put(ax+a,y+4,az+b,ID.LANTERN);LANTERNS.push(new THREE.Vector3(ax+a+.5,y+4.5,az+b+.5));}
+ for(const a of[-3,3])lantern(ax+a,y,az+18);
+ SITES.arena={x:ax+.5,z:az+.5,y,champ:{x:ax+.5,z:az-8.5,y:y+1},gate:{x:ax+.5,z:az+19.5,y}};}
+buildArena();
+road(-44,0,-58,0);road(-58,0,-58,-46);road(44,0,64,-30);road(64,-30,96,-67);road(0,-44,0,-104);road(-58,0,-84,-10);road(44,2,86,20);
+SITES.rival={road:{x:38.5,z:4.5},ford:{x:TOWNS[0].x+.5,z:TOWNS[0].z+18.5},arena:SITES.arena.gate};
 
 /* ================= chunks ================= */
 export let chunks=new Map();export let edits={};

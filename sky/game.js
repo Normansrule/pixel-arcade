@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {cinematic,bindQualityKey,quality} from '../js/fx3d.js';
 import * as W from './world.js';
+import {makeCarrier,makeDestroyer,makePatrol} from './shipmodels.js';
 import {AC,PLAYABLE,LIVERY,buildModel,buildCockpit,Plane,fly,instruct,GRAV,airAt} from './planes.js';
 import {FX,Bullets,Ordnance,bombImpact} from './combat.js';
 import {animateBlender} from './models.js';
@@ -33,7 +34,7 @@ let terrain=W.makeTerrain(scene,DET());
 W.makeTown(scene,PORT.x,PORT.z,620,170,5);W.makeTown(scene,-8250,1100,380,45,6);W.makeTown(scene,1300,-8000,420,50,7);W.makeTown(scene,6350,4400,220,22,8);
 const field=W.makeAirfield(scene);
 let flora=W.makeFlora(scene,[1600,4200,7500][gfx]);
-const carrierMesh=W.makeCarrier();scene.add(carrierMesh);
+const carrierMesh=makeCarrier();scene.add(carrierMesh);
 // parked aircraft: Blender airframes on the carrier deck and the airfield apron
 function parkAt(type,parent,x,y,z,yaw){const m=buildModel(type,LIVERY.blue);const ud=m.userData;m.position.set(x,y+(ud.gearH||1.5),z);m.rotation.set(-(ud.pitch0||0),yaw,0,'YXZ');for(const pr of ud.props)pr.bl.rotation.z=Math.random()*3;for(const f of ud.flames)f.visible=false;for(const g of ud.glows)g.visible=false;if(ud.strobe)ud.strobe.visible=false;parent.add(m);return m;}
 [[11,-128,-2.2],[9,-112,-2.2],[7,-96,-2.2]].forEach(([x,z,r],i)=>parkAt(i===1?'brute':'wren',carrierMesh,x,W.DECK_Y+.6,z,r));
@@ -79,7 +80,7 @@ function addSite(kind,pos,o={}){const mesh=W.makeSite(kind);const y=W.height(pos
  const HP={aa:70,sam:90,radar:100,fuel:120,hangar:160,bunker:200}[kind],R_={aa:11,sam:10,radar:10,fuel:19,hangar:17,bunker:12}[kind];
  const t={kind,p:new V(pos.x,y,pos.z),markP:new V(pos.x,y+12,pos.z),r:R_,hp:HP,max:HP,team:o.team??1,mesh,dead:false,gunT:rnd(2),cd:3+rnd(6),value:{aa:100,sam:130,radar:120,fuel:140,hangar:120,bunker:100}[kind],label:{aa:'AA',sam:'SAM',radar:'RADAR',fuel:'FUEL',hangar:'HANGAR',bunker:'BUNKER'}[kind],big:kind==='fuel'||kind==='hangar'};
  G.sites.push(t);return t;}
-function addShip(pos,dir,speed,o={}){const mesh=W.makeDestroyer(true);scene.add(mesh);const d=dir.clone().normalize();const t={kind:'ship',p:pos.clone().setY(0),markP:new V(),dir:d,speed,r:34,hp:650,max:650,team:o.team??1,mesh,dead:false,gunT:0,cd:2,value:300,label:'DESTROYER',hpBar:true,big:true,ship:true};
+function addShip(pos,dir,speed,o={}){const mesh=o.kind==='patrol'?makePatrol(true):makeDestroyer(true);scene.add(mesh);const d=dir.clone().normalize();const t={kind:'ship',p:pos.clone().setY(0),markP:new V(),dir:d,speed,r:o.kind==='patrol'?16:34,hp:o.kind==='patrol'?380:650,max:o.kind==='patrol'?380:650,team:o.team??1,mesh,dead:false,gunT:0,cd:2,value:300,label:'DESTROYER',hpBar:true,big:true,ship:true};
  G.sites.push(t);return t;}
 const raftGeo={ring:new THREE.TorusGeometry(1.6,.45,8,18).rotateX(Math.PI/2),m:new THREE.MeshStandardMaterial({color:0xff6a1a,roughness:.7})};
 function addRaft(pos){const g=new THREE.Group();const r=new THREE.Mesh(raftGeo.ring,raftGeo.m);r.position.y=.3;g.add(r);const pil=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.7,4,8),new THREE.MeshStandardMaterial({color:0x4f5236,roughness:.8}));pil.position.y=.7;g.add(pil);
@@ -400,8 +401,8 @@ function planeVis(pl,dt){const m=pl.mesh,ud=m.userData;if(!pl.alive){return;}m.p
   if(rate){while(pl.smokeAcc>rate){pl.smokeAcc-=rate;const e=ud.engines[(Math.random()*ud.engines.length)|0];const ep=e?_w.copy(e).applyQuaternion(pl.q).add(pl.p):pl.p;fx.smokePuff(ep,pl.v,pl.fire>0||pl.doomed?.9:hpk<.3?.6:.25,pl.s.rad>15?2:1);if(pl.fire>0||pl.doomed)fx.firePuff(ep,pl.v);}}else pl.smokeAcc=0;
   if(pl.s.kind==='wing')for(const [k,v] of Object.entries(pl.lost))if(k.startsWith('eng')&&v&&Math.random()<.5){const pod=ud.pods[+k.slice(3)];pod.getWorldPosition(_w);fx.smokePuff(_w,pl.v,.9,2.5);fx.firePuff(_w,pl.v);}}}
 function visuals(dt){for(const pl of G.planes)planeVis(pl,dt);fx.update(dt,cam);if(clouds)clouds.update(cam);ocean.update(cam);sky.position.copy(cam.position);W.SKYU.uTime.value=performance.now()/1000%10000;
- carrierMesh.userData.radar.rotation.y+=dt*1.4;
- const ships=[carrier.target?{p:carrier.p,d:carrier.dir,L:300}:null,...G.sites.filter(s=>s.ship&&!s.dead).map(s=>({p:s.p,d:s.dir,L:120}))].filter(Boolean);ocean.U.uShips.value.forEach((v,i)=>{const s=ships[i];if(s){v.set(s.p.x,s.p.z,s.d.x,s.d.z);ocean.U.uShipL.value[i]=s.L;}else ocean.U.uShipL.value[i]=0;});
+ carrierMesh.userData.radar.rotation.y+=dt*1.4;carrierMesh.userData.radar2.rotation.y-=dt*.9;for(const s of G.sites)if(s.ship&&!s.dead&&s.mesh.userData.radar)s.mesh.userData.radar.rotation.y+=dt*2.2;
+ const ships=[carrier.target?{p:carrier.p,d:carrier.dir,L:300}:null,...G.sites.filter(s=>s.ship&&!s.dead).map(s=>({p:s.p,d:s.dir,L:s.mesh.userData.L||120}))].filter(Boolean);ocean.U.uShips.value.forEach((v,i)=>{const s=ships[i];if(s){v.set(s.p.x,s.p.z,s.d.x,s.d.z);ocean.U.uShipL.value[i]=s.L;}else ocean.U.uShipL.value[i]=0;});
  const fc=G.player&&G.player.alive?G.player.p:cam.position;const sd=W.SKYU.uSun.value;sun.position.copy(fc).addScaledVector(sd,800);sun.target.position.copy(fc);}
 
 /* ================= camera ================= */
@@ -460,7 +461,7 @@ function hudUpdate(dt){if(banT>0){banT-=dt;if(banT<=0)$('banner').classList.remo
  // landing guide
  let landing=null;const lmsg=(ok,vm)=>pl.landed?(pl.landed.done?(pl.landed.go?'ROLLING':'W = TAKE OFF'):'BRAKING'):!pl.gear&&!pl.s.float?'SLOW BELOW '+((pl.s.kind==='prop'?120:150)*3.6|0)+' KM/H':ok?'GEAR DOWN · GOOD SPEED':'SLOW BELOW '+(vm*3.6|0)+' KM/H';
  if(alive||pl.landed){if(pl.s.float){if(pl.p.y<500&&W.hAt(pl.p.x,pl.p.z)<-5){const vm=pl.s.stall*1.9,ok=pl.sp<vm;landing={p:_t2.copy(pl.p).addScaledVector(pl.fwd(_f).setY(0).normalize(),260).setY(1).clone(),ok,msg:pl.landed?lmsg(ok,vm):ok?'WATER LANDING OK':'TOO FAST FOR WATER'};}}
-  else if(carrier.target&&pl.p.distanceTo(carrier.p)<4000&&pl.p.y<600){const vm=pl.s.kind==='prop'?95:118,ok=pl.gear&&pl.sp<vm;landing={p:deckWorld(new V(-4,W.DECK_Y+2,40)),ok,msg:lmsg(ok,vm)};}
+  else if(carrier.target&&pl.p.distanceTo(carrier.p)<4000&&pl.p.y<600){const vm=pl.s.kind==='prop'?95:118,ok=pl.gear&&pl.sp<vm;landing={p:deckWorld(new V(-6.5,W.DECK_Y+2,80)),ok,msg:lmsg(ok,vm)};}
   else if(Math.hypot(pl.p.x-W.AIRFIELD.x,pl.p.z-W.AIRFIELD.z)<4500&&pl.p.y<W.AIRFIELD.y+700){const vm=pl.s.kind==='prop'?110:140,ok=pl.gear&&pl.sp<vm;const f=pl.fwd(_f),dd=f.x*W.AIRFIELD.dx+f.z*W.AIRFIELD.dz>0?1:-1;landing={p:new V(W.AIRFIELD.x-W.AIRFIELD.dx*dd*600,W.AIRFIELD.y+2,W.AIRFIELD.z-W.AIRFIELD.dz*dd*600),ok,msg:lmsg(ok,vm),label:'HAVEN FIELD'};}}
  const aimPt=_t2.copy(pl.p).addScaledVector(aimDir(),1500).clone();
  hud.draw({cam,pl,dt,time:G.time,planes:G.planes,sites:G.sites.filter(s=>!s.carrier||G.mission&&!G.ffa),hostile,target:gt,lead,leadIn,seeker:alive&&pl.msl>0?{center:pl.p.clone().addScaledVector(f,1000),r:Math.tan(SEEK)/Math.tan(cam.fov*Math.PI/360)*innerHeight/2}:null,lockTgt,lockT,
@@ -521,5 +522,6 @@ window.SKYLANCERS={get state(){return G.app;},G,opts,step:frame,render,start(o={
  killPlayer(){if(G.player&&G.player.alive){doom(G.player,null);destroy(G.player,null,true);}},win(){endSortie('win');},lose(){endSortie('lose');},
  unlockAll(){MISSIONS.forEach(m=>prog.stars[m.id]=Math.max(1,prog.stars[m.id]||0));renderMenu();},get prog(){return prog;},setQuality:applyQuality,toggleCam,get camMode(){return camMode;},
  scene,R,cam,fx,ord,bullets,W,AC,MISSIONS,damage,supplies,field,orderWingmen,get order(){return world.order;},takeSupply,get glare(){return glareK;},
- landAt(where='field'){const pl=G.player;if(!pl||!pl.alive)return;if(where==='water'){pl.p.y=(pl.mesh.userData.float||2.5)+.2;pl.v.set(0,-1,-30);pl.sp=30;pl.q.setFromEuler(new THREE.Euler(.05,0,0));touchWater(pl);}
+ landAt(where='field'){const pl=G.player;if(!pl||!pl.alive)return;if(where==='carrier'){pl.gear=true;const l=new V(-6.5,W.DECK_Y+(pl.mesh.userData.gearH||1.2)-.3,95),f=carrier.dir;pl.p.copy(deckWorld(l));pl.q.setFromEuler(new THREE.Euler(.04,Math.atan2(-f.x,-f.z)+.125,0,'YXZ'));pl.v.copy(pl.fwd(new V())).multiplyScalar(60).addScaledVector(f,carrier.speed);pl.v.y=-2;pl.sp=60;touchDeck(pl,deckLocal(pl.p));return pl.landed;}
+  if(where==='water'){pl.p.y=(pl.mesh.userData.float||2.5)+.2;pl.v.set(0,-1,-30);pl.sp=30;pl.q.setFromEuler(new THREE.Euler(.05,0,0));touchWater(pl);}
   else{const A=W.AIRFIELD;pl.p.set(A.x-A.dx*500,A.y+(pl.mesh.userData.gearH||1.5)+.2,A.z-A.dz*500);pl.gear=true;const yaw=Math.atan2(-A.dx,-A.dz);pl.q.setFromEuler(new THREE.Euler(.04,yaw,0,'YXZ'));pl.v.set(A.dx,-.05,A.dz).multiplyScalar(60);pl.sp=60;touchField(pl);}return pl.landed;},get lockT(){return lockT;},get ccip(){return ccip;},get lockTgt(){return lockTgt;},deckLocal,deckWorld,eject:()=>eject(G.player),THREE};

@@ -4,7 +4,10 @@ export const TCOL={EMBER:'#ff6a2a',TIDE:'#3d9bff',LEAF:'#58c94a',SPARK:'#ffd23a'
 // attacker -> defenders it hits for x2 / x0.5
 const STRONG={EMBER:['LEAF','FROST','SHADE'],TIDE:['EMBER','STONE'],LEAF:['TIDE','STONE'],SPARK:['TIDE','WIND'],STONE:['EMBER','SPARK','FROST'],FROST:['LEAF','WIND'],WIND:['LEAF','EMBER'],SHADE:['SPARK','WIND']};
 const WEAK={EMBER:['TIDE','STONE','EMBER'],TIDE:['LEAF','TIDE'],LEAF:['EMBER','WIND','LEAF'],SPARK:['STONE','LEAF','SPARK'],STONE:['STONE','WIND'],FROST:['EMBER','TIDE','FROST'],WIND:['STONE','SPARK'],SHADE:['SHADE','EMBER']};
-export function eff(att,def){if(STRONG[att]?.includes(def))return 2;if(WEAK[att]?.includes(def))return .5;return 1;}
+// immunities: a grounded STONE beast shrugs off SPARK, a WIND beast floats over a QUAKE (move flag ground)
+const NONE={SPARK:['STONE']};
+export function eff(att,def){if(NONE[att]?.includes(def))return 0;if(STRONG[att]?.includes(def))return 2;if(WEAK[att]?.includes(def))return .5;return 1;}
+export const CHART={STRONG,WEAK,NONE};
 
 // moves: type, power (0 = status), accuracy, category p(hysical)/s(pecial)/x(status), anim style, effect
 // anim: lunge (contact), shot (projectile), beam, rain (falls from above), bolt (lightning), aura (self), cloud (status on target)
@@ -50,6 +53,27 @@ export const MOVES={
  dusk:mv('DUSK CLAW','SHADE',70,100,'p','lunge',{crit:1}),
  void:mv('VOID PULSE','SHADE',95,85,'s','beam'),
  gloom:mv('GLOOM LULLABY','SHADE',0,70,'x','cloud',{st:'sleep',ch:1}),
+ // round 47 additions: recoil, multi-hit, self-heal, boosts and the big finishers (anim geyser/wave/quake/tornado/orb/lance)
+ mend:mv('BLOCK MEND','BASIC',0,100,'x','aura',{heal:.5}),
+ headbutt:mv('CUBE HEADBUTT','BASIC',95,90,'p','lunge',{recoil:.25}),
+ flurry:mv('FLURRY','BASIC',18,95,'p','multi',{hits:[2,5]}),
+ flare:mv('FLARE DASH','EMBER',100,95,'p','lunge',{recoil:.25,st:'burn',ch:.1}),
+ magma:mv('MAGMA GEYSER','EMBER',110,80,'s','geyser',{st:'burn',ch:.3}),
+ wave:mv('TIDAL WAVE','TIDE',110,80,'s','wave'),
+ whirl:mv('WHIRLPOOL','TIDE',60,95,'s','tornado',{foe:{spd:-1},ch:1}),
+ petal:mv('PETAL STORM','LEAF',100,90,'s','tornado'),
+ bloom:mv('BLOOM','LEAF',0,100,'x','aura',{heal:.5}),
+ volt:mv('VOLT RAM','SPARK',110,90,'p','lunge',{recoil:.3,st:'para',ch:.1}),
+ magnet:mv('MAGNET FIELD','SPARK',0,100,'x','aura',{self:{def:1,spd:1}}),
+ quake:mv('QUAKE','STONE',100,95,'p','quake',{ground:1}),
+ shards:mv('SHARD STORM','STONE',25,90,'s','multi',{hits:[2,5]}),
+ glacier:mv('GLACIER LANCE','FROST',110,80,'p','lance',{st:'freeze',ch:.1}),
+ hail:mv('HAIL FLURRY','FROST',20,95,'s','multi',{hits:[2,5]}),
+ gale:mv('GALE FORCE','WIND',100,90,'s','tornado'),
+ roost:mv('ROOST','WIND',0,100,'x','aura',{heal:.5}),
+ eclipse:mv('ECLIPSE','SHADE',110,80,'s','orb',{foe:{def:-1},ch:.3}),
+ hex:mv('HEX','SHADE',60,100,'s','orb',{hex:1}),
+ fang:mv('NIGHT FANG','SHADE',65,100,'p','lunge',{drain:.5}),
 };
 
 // species: n name, t type, b base [hp,atk,def,spd], cr catch rate (0..1), xp base yield, evo [to,level], ls learnset [[lv,move]],
@@ -81,6 +105,12 @@ export const SPECIES=[null,
  sp('SUNSCUTTLE','EMBER',[62,76,84,48],.35,120,null,[[1,'bonk'],[1,'cinder'],[8,'hunker'],[12,'crag'],[16,'scorch'],[24,'kiln']],['desert','beach'],'bold',.8,'A crab with a sunstone shell. It basks all day and glows warm long after dark.'),
  sp('LUMOTH','SPARK',[60,70,58,94],.18,170,null,[[1,'static'],[1,'breeze'],[10,'buzz'],[14,'arc'],[24,'storm']],['any'],'shy',.9,'A rare moth with lantern wings. Spotting one at night is said to bring good luck.',{night:1,fly:1}),
 ];
+// later moves for every line (signatures for the final forms; pre-evolutions keep their own list)
+const MORE={1:[[13,'headbutt'],[28,'flare']],2:[[30,'magma'],[34,'flare']],3:[[36,'magma']],4:[[12,'flurry'],[28,'whirl']],5:[[30,'wave']],6:[[34,'wave']],
+ 7:[[21,'bloom'],[29,'petal']],8:[[30,'petal']],9:[[34,'quake']],10:[[15,'flurry'],[22,'magnet']],11:[[28,'volt']],12:[[32,'volt'],[36,'gale']],
+ 13:[[12,'shards'],[25,'quake']],14:[[30,'quake']],15:[[34,'mend']],16:[[13,'hail'],[24,'mend']],17:[[28,'glacier'],[32,'hail']],18:[[11,'flurry'],[16,'roost']],
+ 19:[[29,'gale']],20:[[34,'gale']],21:[[12,'fang'],[18,'hex'],[26,'eclipse']],22:[[30,'eclipse'],[24,'fang']],23:[[20,'headbutt'],[30,'quake']],24:[[18,'roost'],[28,'magnet']]};
+for(const[id,l]of Object.entries(MORE))SPECIES[+id].ls.push(...l);
 // flying species hover above ground
 for(const i of [18,19,20,24])SPECIES[i].fly=1;
 SPECIES.forEach((s,i)=>{if(s){s.id=i;s.cr=s.cr;}});
@@ -97,9 +127,15 @@ export const ITEMS={
  super:{n:'SUPER POTION',d:'Restores 80 HP.',price:140,heal:80},
  remedy:{n:'REMEDY',d:'Cures burn, freeze, sleep and paralysis.',price:70,cure:1},
  revive:{n:'REVIVE',d:'Revives a fainted beast to half HP.',price:300,revive:1},
+ prism:{n:'PRISM CUBE',d:'The best cube there is. Needs 2 badges to buy.',price:280,ball:2.6,col:'#ff4dc8',badges:2},
+ mega:{n:'MEGA POTION',d:'Restores all HP.',price:320,heal:999,badges:1},
+ maxrev:{n:'MAX REVIVE',d:'Revives a fainted beast to full HP.',price:700,revive:2,badges:2},
+ xatk:{n:'POWER BLOCK',d:'Battle only: sharply raises your beast\'s ATTACK.',price:90,boost:{atk:2},battle:1},
+ xspd:{n:'SWIFT BLOCK',d:'Battle only: sharply raises your beast\'s SPEED.',price:90,boost:{spd:2},battle:1},
 };
+export const CUBES=['cube','great','prism'];
 export const MATS={wood:'WOOD',stone:'STONE',crystal:'CRYSTAL'};
-export const RECIPES=[{out:'cube',n:3,in:{wood:2,stone:1}},{out:'great',n:1,in:{crystal:1,stone:2}},{out:'remedy',n:1,in:{wood:1,crystal:1}},{out:'potion',n:2,in:{wood:3}}];
+export const RECIPES=[{out:'cube',n:3,in:{wood:2,stone:1}},{out:'great',n:1,in:{crystal:1,stone:2}},{out:'prism',n:1,in:{crystal:3,stone:2}},{out:'remedy',n:1,in:{wood:1,crystal:1}},{out:'potion',n:2,in:{wood:3}},{out:'xatk',n:1,in:{stone:2,wood:1}}];
 
 // stats & experience
 export const statOf=(base,lv)=>Math.floor(base*2*lv/100)+5;
@@ -121,3 +157,19 @@ export const ROAMERS=[
  {id:'r6',n:'SNOW SCOUT ELL',x:-36,z:-96,team:[[16,14],[18,14]]},
  {id:'r7',n:'NIGHT OWL VEX',x:-8,z:-40,team:[[21,12],[24,13]]},
 ];
+
+// the rival: picks the partner strong against yours, then shows up three times (after your first steps, after your first
+// badge, and at the gate of the Crown Arena once you hold all three)
+export const RIVAL={n:'RIVAL WREN',counter:{1:4,4:7,7:1},
+ stages:[{need:0,at:'road',team:r=>[[18,5],[r,6]]},{need:1,at:'ford',team:r=>[[19,15],[13,14],[ev(r,1),17]]},
+  {need:3,at:'arena',team:r=>[[20,27],[14,26],[22,26],[24,25],[ev(r,2),29]]}]};
+function ev(id,n){let s=id;for(let i=0;i<n;i++)if(SPECIES[s].evo)s=SPECIES[s].evo[0];return s;}
+// the champion of the Crown Arena: a full team of six
+export const CHAMPION={n:'CHAMPION ASTRA',team:[[12,30],[17,30],[6,31],[15,31],[20,31],[22,33]]};
+// gym puzzles on each spire's first tier: open the gate to the leader's hall
+export const PUZZLES={verdant:{kind:'blooms',n:3,hint:'Three bloom switches hide in the hedge maze. Wake them all to open the vine gate.'},
+ kiln:{kind:'braziers',n:4,hint:'Light the braziers from the one with the fewest embers beside it to the one with the most.'},
+ rime:{kind:'ice',n:2,hint:'The floor is pure ice. Slide to both frost switches to open the gate.'}};
+// wild encounter tables per biome (species, weight) and the night table
+export const SPAWN={meadow:[[10,4],[18,4],[4,1.5],[7,1]],forest:[[7,4],[18,3],[10,1],[4,.6]],beach:[[4,5],[23,2]],desert:[[1,4],[23,3],[10,.6]],snow:[[16,5],[18,2]],highlands:[[13,5],[10,2],[18,1]]};
+export const NIGHT=[[21,5],[24,1.3]];

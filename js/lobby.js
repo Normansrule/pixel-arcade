@@ -64,6 +64,10 @@ A.lobby=()=>{
  // "new": the newest canvas packs and the highest-numbered 3D world releases
  const canvas=A.games.filter(g=>!g.href),NEW=new Set(canvas.slice(-24).map(g=>g.id));
  {const vs=A.games.filter(g=>g.href&&g.v).sort((a,b)=>b.v-a.v).slice(0,4);vs.forEach(g=>NEW.add(g.id));}
+ // "rebuilt": the 3D worlds of the newest round that rebuilt at least three of them (the same rule as the rail in
+ // js/motion.js); they get a chip, and "rebuilt", "r47" or "round 47" finds them in the search
+ const REB=(()=>{const per=new Map();A.games.forEach(g=>{if(g.href&&g.v)per.set(+g.v,(per.get(+g.v)||0)+1);});
+  const top=[...per].filter(e=>e[1]>=3).reduce((m,e)=>Math.max(m,e[0]),0);return{top,ids:new Set(A.games.filter(g=>g.href&&+g.v===top).map(g=>g.id))};})();
  // "updated": what changed in the latest overhaul round, shown as a badge, a card tag and a line in the game panel
  const UPD={round:46,notes:{
   voxel3d:'CUBEHOLM grows up: villages with villagers who trade for coins, ruined towers and buried vaults with treasure, horses to tame and ride, boats, deer, foxes, owls, bees and turtles, doors, ladders, fences, campfires and bells, carrots, pumpkins, berries and saplings, rain, storms and snow, a summoned night boss, and 18 discoveries to find. Earlier this round: wolves, farming, chests, fishing and bounce pads.',
@@ -91,7 +95,7 @@ A.lobby=()=>{
  function paintBest(el,gm){const b=gm.href||gm.vs?null:bestOf(gm),bs=el.querySelector('.bs');bs.textContent=b===null?'':'Best '+b;bs.hidden=b===null;}
  A.games.forEach(gm=>{
   const el=document.createElement('button');el.type='button';el.className='spine'+(gm.href?' world':'');el.dataset.cat=gm.cat;el.dataset.id=gm.id;el.tabIndex=-1;el.setAttribute('aria-haspopup','dialog');
-  el._tags=((gm.tags||'')+' '+(gm.how||'')).toLowerCase();el._name=tc(gm.name);el._norm=norm(el._name);
+  el._tags=((gm.tags||'')+' '+(gm.how||'')+(REB.ids.has(gm.id)?' rebuilt r'+REB.top+' round '+REB.top:'')).toLowerCase();el._name=tc(gm.name);el._norm=norm(el._name);
   // every cartridge has its own shell colour and label icon (js/carts.js)
   const lk=A.carts?A.carts.look(gm):null;
   el.innerHTML='<span class="art" aria-hidden="true"><span class="qp">Play</span></span><span class="gl" aria-hidden="true"></span><span class="cap"></span><span class="nm"></span><span class="clk"></span><span class="meta"><span class="ct"></span><span class="bs"></span></span>';
@@ -266,7 +270,7 @@ A.lobby=()=>{
  A.shelf.filter=(c)=>setFilter(c);
  A.shelf.chipStep=d=>{const bs=[...chips.querySelectorAll('button')].filter(b=>!b.hidden),i=bs.findIndex(b=>b.dataset.c===filt),n=bs[(i+d+bs.length)%bs.length];if(n)setFilter(n.dataset.c);};
  chip('All','All',A.games.length);const cRec=chip('RECENT','Recent',0),cFav=chip('FAV','Favorites',0);
- chip('WORLDS','3D worlds',A.games.filter(g=>g.href).length);chip('UPD','Updated',Object.keys(UPD.notes).filter(id=>byGid.has(id)).length);
+ chip('WORLDS','3D worlds',A.games.filter(g=>g.href).length);chip('UPD','Updated',Object.keys(UPD.notes).filter(id=>byGid.has(id)).length);if(REB.ids.size)chip('REB','Rebuilt',REB.ids.size);
  cats.forEach(c=>chip(c,tc(c),A.games.filter(g=>g.cat===c).length));
  function syncChips(){cRec.lastChild.textContent=recent.length;cFav.lastChild.textContent=favs.size;cRec.hidden=!recent.length&&filt!=='RECENT';cFav.hidden=!favs.size&&filt!=='FAV';if(filt==='RECENT'||filt==='FAV')show();}
 
@@ -274,7 +278,7 @@ A.lobby=()=>{
  function norm(v){return(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
  const tagHit=(el,s)=>{if(!el._grams){const w=el._tags.split(/[^a-z0-9]+/).filter(Boolean),g=[];for(let i=0;i<w.length;i++)for(let k=1;k<=3&&i+k<=w.length;k++)g.push(w.slice(i,i+k).join(''));el._grams=g;}return el._grams.some(x=>x.startsWith(s));};
  const score=(gm,el,s)=>{if(!s)return 1;const n=el._norm;if(n.startsWith(s))return 5;if(gm.id.startsWith(s))return 4.5;if(n.includes(s)||gm.id.includes(s))return 4;if(tagHit(el,s))return 2;if(norm(gm.cat).startsWith(s))return 1;return 0;};
- const inFilter=gm=>filt==='All'||gm.cat===filt||(filt==='FAV'&&favs.has(gm.id))||(filt==='RECENT'&&recent.includes(gm.id))||(filt==='WORLDS'&&!!gm.href)||(filt==='UPD'&&!!UPD.notes[gm.id]);
+ const inFilter=gm=>filt==='All'||gm.cat===filt||(filt==='FAV'&&favs.has(gm.id))||(filt==='RECENT'&&recent.includes(gm.id))||(filt==='WORLDS'&&!!gm.href)||(filt==='UPD'&&!!UPD.notes[gm.id])||(filt==='REB'&&REB.ids.has(gm.id));
  const SORTS={
   new:(a,b)=>(NEW.has(b.id)-NEW.has(a.id))||(!!UPD.notes[b.id]-!!UPD.notes[a.id])||(idx.get(b.id)-idx.get(a.id)),
   played:(a,b)=>((plays[b.id]||0)-(plays[a.id]||0))||(recent.indexOf(a.id)+1||99)-(recent.indexOf(b.id)+1||99)||idx.get(a.id)-idx.get(b.id),

@@ -125,3 +125,5 @@ body.playing a.back,body.playing .card.keys,body.ended .card.keys{display:none}
 @media (max-width:1100px){.card.keys{display:none}#bmenu{width:46vw}#bmenu button{font-size:1.1rem}}
 @media (max-height:640px){h1{font-size:4.2rem}.how{display:none}#bui .card.me{bottom:150px}#bbar{height:120px}}
 @media (max-width:520px){#mini{width:120px;height:120px}#obj{top:146px;max-width:90vw}}
+/* results: the stats list grew (rival, puzzles), so scale the headline by height too and let short screens scroll */
+#over{overflow-y:auto;padding-top:3vh}#over .res{font-size:clamp(2.4rem,min(7.5vw,10vh),6.2rem)}#over .fs{font-size:clamp(1.6rem,5.4vh,2.4rem)}#stats td{padding:4px 10px}

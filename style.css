@@ -1309,3 +1309,70 @@ main>.sect>.sec-head>.cnt{font-size:var(--t-xs);letter-spacing:.12em}
 .qkeys{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 .7rem/1 var(--text);color:var(--ink-3);cursor:default}
 .qkeys kbd{margin-right:3px;padding:2px 5px;font-size:.66rem}
 @media (pointer:coarse){.qkeys{display:none}.qall{min-height:44px}}
+
+/* ---- round 47: "Rebuilt this round". Every world rebuilt this round on one horizontal rail of tall cards in their new
+   cover art, over a blurred, slowly cross-fading copy of the lead card's cover. Cards lean toward the pointer with
+   real depth (the art, the copy and the round tag sit on separate planes), and the rail scroll-snaps, drags and
+   pages with the arrows. Built by js/motion.js (0); the tilt is js/fx.js. ---- */
+.rebuilt[hidden]{display:none}
+.rebuilt .sec-head h2{font:400 clamp(2.2rem,5.4vw,4.2rem)/.95 var(--disp);letter-spacing:.01em}
+.rebuilt .sec-head .cnt{font:600 .72rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--signal-text)}
+.rb{position:relative;isolation:isolate;overflow:hidden;overflow:clip;border-radius:22px;background:#06070b;color:#f4f2ec;
+ box-shadow:0 0 0 1px rgba(255,255,255,.06),0 40px 80px -40px rgba(0,0,0,.85)}
+.rb-bg{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.rb-bg i{position:absolute;inset:-60px;background:center/cover no-repeat;filter:blur(46px) saturate(1.35) brightness(.55);opacity:0;scale:1.1;transition:opacity 1.1s ease}
+.rb-bg i.on{opacity:1}
+.rb-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 70% at 18% 30%,transparent,rgba(6,7,11,.65)),linear-gradient(0deg,rgba(6,7,11,.85),transparent 45%)}
+.rb-rail{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(232px,22vw,300px);gap:18px;overflow-x:auto;overscroll-behavior-x:contain;
+ padding:clamp(22px,3vw,36px) clamp(22px,3vw,36px) 18px;scroll-padding-inline:clamp(22px,3vw,36px);scroll-snap-type:x mandatory;scrollbar-width:none;cursor:grab;
+ -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent)}
+.rb-rail::-webkit-scrollbar{display:none}
+.rb-rail.dragging{cursor:grabbing;scroll-snap-type:none;user-select:none}
+.rb-rail.dragging .rbc{pointer-events:none}
+.rbc{--rx:0deg;--ry:0deg;position:relative;display:block;aspect-ratio:4/5;border-radius:16px;color:#f4f2ec;text-decoration:none;scroll-snap-align:start;
+ transform-style:preserve-3d;transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+ transition:transform .7s var(--spring),box-shadow .35s ease;box-shadow:0 22px 40px -26px rgba(0,0,0,.9)}
+.rbc.tilt{transition:transform .14s ease-out,box-shadow .35s ease}
+.rbc-art{position:absolute;inset:0;overflow:hidden;border-radius:inherit;background:linear-gradient(160deg,#2a2d38,#101218);transform:translateZ(0)}
+.rbc-art img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.02);transition:transform 1.1s var(--ease-out),filter .5s ease;filter:saturate(.92)}
+.rbc-art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,6,10,.96) 0%,rgba(5,6,10,.7) 34%,rgba(5,6,10,0) 62%),
+ radial-gradient(360px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.2),transparent 60%);opacity:.92;transition:opacity .4s ease}
+.rbc-art.noimg::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 10px,transparent 10px 20px)}
+.rbc-tag,.rbc-no{position:absolute;top:14px;z-index:2;margin:0;padding:5px 8px 4px;border-radius:4px;font:600 .68rem/1 var(--mono);letter-spacing:.12em;font-style:normal;transform:translateZ(46px)}
+.rbc-tag{left:14px;background:var(--signal);color:#0a0a0c}
+.rbc-no{right:14px;background:rgba(10,10,12,.55);color:rgba(244,242,236,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-variant-numeric:tabular-nums}
+.rbc-copy{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-direction:column;gap:6px;padding:18px 18px 18px;transform:translateZ(34px);pointer-events:none}
+.rbc-copy small{font:600 .66rem/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#ffb38a}
+.rbc-copy b{font:400 clamp(1.6rem,2.2vw,2.05rem)/.95 var(--disp);letter-spacing:.01em;text-transform:uppercase;text-wrap:balance;text-shadow:0 6px 24px rgba(0,0,0,.6)}
+.rbc-how{font-size:var(--t-xs);line-height:1.42;min-height:2.84em;color:rgba(244,242,236,.8);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-wrap:pretty}
+.rbc-go{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:4px;padding:7px 12px;border-radius:var(--r-pill);font:700 .78rem/1 var(--text);
+ background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+ opacity:0;translate:0 8px;transition:opacity .3s ease,translate .45s var(--ease-out),background-color .2s ease}
+.rbc-go::after{content:"→";transition:translate .3s var(--ease-out)}
+.rbc:hover,.rbc:focus-visible{box-shadow:0 34px 60px -28px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.16)}
+.rbc:hover .rbc-art img,.rbc:focus-visible .rbc-art img{transform:scale(1.09);filter:saturate(1.08)}
+.rbc:hover .rbc-go,.rbc:focus-visible .rbc-go{opacity:1;translate:none;background:var(--signal);color:#0a0a0c;box-shadow:none}
+.rbc:hover .rbc-go::after{translate:3px 0}
+.rbc:focus-visible{outline:none;box-shadow:0 0 0 3px #06070b,0 0 0 6px var(--cobalt-fill),0 34px 60px -28px rgba(0,0,0,.95)}
+.rbc:active{transition-duration:.12s;transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) scale(.975)}
+.rb-ctl{display:flex;align-items:center;gap:14px;padding:4px clamp(22px,3vw,36px) clamp(18px,2.4vw,28px)}
+.rb-ctl .ico{color:#f4f2ec;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:background-color var(--fast) ease,opacity var(--fast) ease,transform var(--fast) ease}
+.rb-ctl .ico:hover{background:rgba(255,255,255,.2);color:#fff}
+.rb-ctl .ico:disabled{opacity:.35;cursor:default}
+.rb-ctl .ico:focus-visible{outline-color:#fff}
+.rb-prog{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.rb-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--signal),#ffb020);transform-origin:0 50%;transform:scaleX(.08);transition:transform .25s linear}
+.rb-num{order:-1;margin:0;font:600 .78rem/1 var(--mono);letter-spacing:.12em;color:rgba(244,242,236,.6);font-variant-numeric:tabular-nums;min-width:7ch}
+.rb-num b{color:#f4f2ec;font-weight:600}
+/* a "Rebuilt" tag on the 3D world posters, quieter than the orange "New" */
+.fc i.rbt{background:rgba(10,10,12,.62);color:#ffb38a;box-shadow:inset 0 0 0 1px rgba(255,160,110,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@media (max-width:720px){
+ .rb{border-radius:18px;margin:0 calc(var(--s4) * -1);border-radius:0}
+ .rb-rail{grid-auto-columns:min(74vw,290px);gap:12px;padding:20px var(--s4) 14px;scroll-padding-inline:var(--s4);-webkit-mask-image:none;mask-image:none}
+ .rbc-go{opacity:1;translate:none}
+ .rb-ctl{padding:2px var(--s4) 18px}}
+@media (pointer:coarse){.rb-rail{cursor:auto}.rbc-go{opacity:1;translate:none}}
+@media (prefers-reduced-motion:reduce){
+ .rbc,.rbc.tilt,.rbc-art img,.rbc-go,.rb-bg i,.rb-prog i{transition:none}
+ .rbc{transform:none}.rbc:hover .rbc-art img{transform:scale(1.02)}}
+@media print{.rb-ctl,.rb-bg{display:none}.rb-rail{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);overflow:visible}}

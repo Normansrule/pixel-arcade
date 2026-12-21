@@ -134,8 +134,11 @@ export function makeOcean(scene){
    float fn=texture2D(uNoise,uv/22.+vec2(uTime*.02,0.)).r*.6+texture2D(uNoise,uv/9.-uTime*.03).r*.4;
    float shore=(1.-smoothstep(.0,2.6,depth+fn*1.2-.3))*smoothstep(.02,.35,depth+.2)*(1.-dd.g*.5);
    float wake=0.;for(int i=0;i<4;i++){if(uShipL[i]<=0.)continue;vec4 s=uShips[i];vec2 rel=vWP.xz-s.xy;vec2 dir=s.zw;float along=-dot(rel,dir),side=abs(dot(rel,vec2(-dir.y,dir.x)));float L=uShipL[i];
-    float w=(L*.11+along*.07);float t=smoothstep(-L*.5,-L*.35,along)*(1.-smoothstep(L*4.,L*14.,along));wake+=t*smoothstep(w,w*.35,side)*(.55+.45*fn)*(along<0.?1.4:1.);
-    float kel=smoothstep(w*1.6,w*1.2,side)*smoothstep(w*.7,w*1.05,side)*t*.7;wake+=kel*fn;}
+    float ab=along+L*.5,as=along-L*.5,B=L*.075;
+    float hw=B*min(1.,.25+ab/(L*.25))*1.12+2.;float hull=step(-2.,ab)*(1.-step(L,ab))*smoothstep(hw,hw-3.-B*.35,side)*(ab<L*.2?.6:.28);
+    float tw=B*.9+max(as,0.)*.07;float trail=step(0.,as)*exp(-as/(L*1.8))*smoothstep(tw,0.,side)*(.5+.5*fn);
+    float kv=step(L*.1,ab)*exp(-ab/(L*1.6))*smoothstep(B*.12+1.5,0.,abs(side-B*.9-ab*.34));
+    wake+=(hull+trail)*(.45+.55*fn)+kv*smoothstep(.4,.75,fn)*.35;}
    float foam=clamp(shore*smoothstep(.35,.6,fn+shore*.3)+wake*smoothstep(.2,.5,fn),0.,1.)+smoothstep(.9,1.6,vFoamW)*.25*smoothstep(.55,.75,fn);
    c=mix(c,(uSunCol*sunUp+uZen*.5+uHor*.4)*.9,clamp(foam,0.,1.)*(1.-smoothstep(2000.,7000.,dist)));c*=mix(1.,cloudShade(vWP),.85);
    float fa=max(fogAmt(cameraPosition,vWP),smoothstep(11000.,20000.,dist));gl_FragColor=vec4(mix(c,skyCol(-V),fa),1.);}`});
@@ -240,50 +243,8 @@ export class Clouds{constructor(scene,o={}){const R=rng(o.seed||3),n=o.count||60
  dispose(scene){scene.remove(this.mesh);this.mesh.geometry.dispose();this.mat.dispose();if(this.shadowTex){this.shadowTex.dispose();SKYU.uCloudP.value.z=0;}}}
 
 /* ================= ships ================= */
-function hullShape(L,B,bow=.28,stern=.06){const s=new THREE.Shape();s.moveTo(-B/2,L/2);s.lineTo(-B/2,-L/2+L*bow);s.quadraticCurveTo(-B*.42,-L/2+L*.04,0,-L/2);s.quadraticCurveTo(B*.42,-L/2+L*.04,B/2,-L/2+L*bow);s.lineTo(B/2,L/2-L*stern);s.lineTo(B*.4,L/2);s.closePath();return s;}
-const greyM=()=>hazeMat(new THREE.MeshStandardMaterial({color:0x7d858c,roughness:.6,metalness:.35}),'ship');
-function deckTex(){const c=document.createElement('canvas');c.width=256;c.height=1024;const x=c.getContext('2d');x.fillStyle='#3a3d40';x.fillRect(0,0,256,1024);
- for(let i=0;i<5000;i++){x.fillStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()<.5?0:255},.035)`;x.fillRect(Math.random()*256,Math.random()*1024,3,2);}
- for(let i=0;i<60;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.15})`;x.fillRect(80+Math.random()*90,Math.random()*1024,2+Math.random()*4,30+Math.random()*80);}
- x.save();x.translate(150,1000);x.rotate(-.16);x.strokeStyle='#e8e4d0';x.lineWidth=3;x.strokeRect(-46,-760,92,760);x.setLineDash([22,18]);x.beginPath();x.moveTo(0,-760);x.lineTo(0,0);x.stroke();x.setLineDash([]);
- x.strokeStyle='#e0b020';x.lineWidth=4;for(let i=0;i<4;i++){x.beginPath();x.moveTo(-42,-120-i*26);x.lineTo(42,-120-i*26);x.stroke();}x.fillStyle='#e8e4d0';x.font='bold 80px sans-serif';x.textAlign='center';x.fillText('07',0,-20);x.restore();
- x.strokeStyle='#e0b020';x.lineWidth=3;x.beginPath();x.moveTo(190,0);x.lineTo(190,330);x.moveTo(150,0);x.lineTo(150,300);x.stroke();
- x.strokeStyle='#dcdcd0';x.setLineDash([12,10]);x.strokeRect(196,520,50,70);x.strokeRect(196,640,50,70);x.setLineDash([]);
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
-export function makeCarrier(){const g=new THREE.Group(),L=300,B=44;const hull=new THREE.ExtrudeGeometry(hullShape(L,B*.78,.3,.02),{depth:19,bevelEnabled:false});hull.rotateX(Math.PI/2);hull.translate(0,DECK_Y-1.2,0);
- const hm=new THREE.Mesh(hull,hazeMat(new THREE.MeshStandardMaterial({color:0x5f676e,roughness:.6,metalness:.3}),'hull'));hm.castShadow=hm.receiveShadow=true;g.add(hm);
- const boot=new THREE.Mesh(new THREE.ExtrudeGeometry(hullShape(L*.97,B*.76,.3,.02),{depth:3,bevelEnabled:false}).rotateX(Math.PI/2).translate(0,1.2,0),hazeMat(new THREE.MeshStandardMaterial({color:0x5a2222,roughness:.8}),'boot'));g.add(boot);
- // flight deck (slab wider than the hull, overhanging to port for the angled deck)
- const ds=new THREE.Shape();ds.moveTo(-B*.42,150);ds.lineTo(-B*.5,40);ds.lineTo(-B*.7,-20);ds.lineTo(-B*.52,-90);ds.lineTo(-B*.3,-150);ds.lineTo(B*.3,-150);ds.lineTo(B*.42,-60);ds.lineTo(B*.42,150);ds.closePath();
- const dg=new THREE.ExtrudeGeometry(ds,{depth:1.2,bevelEnabled:false});dg.rotateX(Math.PI/2);dg.translate(0,DECK_Y,0);
- {const p=dg.attributes.position,uv=dg.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+B*.75)/(B*1.25),1-(p.getZ(i)+150)/300);}
- const deck=new THREE.Mesh(dg,hazeMat(new THREE.MeshStandardMaterial({map:deckTex(),roughness:.85,metalness:.1}),'deck'));deck.receiveShadow=true;deck.castShadow=true;g.add(deck);
- const gm=greyM(),dark=hazeMat(new THREE.MeshStandardMaterial({color:0x2a2e33,roughness:.5,metalness:.4}),'dk'),win=new THREE.MeshStandardMaterial({color:0x10161c,emissive:0x2a3a44,roughness:.1,metalness:.8});
- const isl=new THREE.Group();isl.position.set(B*.36,DECK_Y,25);g.add(isl);
- [[0,7,0,9,14,34],[0,17,-2,8,8,22],[0,24,-4,6.5,6,12]].forEach(([x,y,z,w,h,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),gm);m.position.set(x,y,z);m.castShadow=true;isl.add(m);});
- const wb=new THREE.Mesh(new THREE.BoxGeometry(8.2,1.6,22.2),win);wb.position.set(0,18.5,-2);isl.add(wb);
- const mast=new THREE.Mesh(new THREE.CylinderGeometry(.5,.8,22,6),dark);mast.position.set(0,38,-4);isl.add(mast);
- const radar=new THREE.Mesh(new THREE.BoxGeometry(9,2.5,.5),dark);radar.position.set(0,44,-4);isl.add(radar);g.userData.radar=radar;
- const dish=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,8,0,Math.PI*2,0,Math.PI/2),gm);dish.position.set(0,31,-12);isl.add(dish);
- // CIWS mounts
- const ciws=[];for(const [x,z] of[[-B*.46,-120],[B*.4,-125],[-B*.55,100],[B*.42,120]]){const t=new THREE.Group();t.position.set(x,DECK_Y-2,z);const b=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.8,2.5,10),gm);const d=new THREE.Mesh(new THREE.SphereGeometry(1.4,12,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xe8e8e8,roughness:.6}));d.position.y=1.2;const br=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,3,6).rotateX(Math.PI/2),dark);br.position.set(0,1.6,-1.6);t.add(b,d,br);g.add(t);ciws.push(t);}
- g.userData.ciws=ciws;
- // parked aircraft silhouettes near the bow
- const pm=hazeMat(new THREE.MeshStandardMaterial({color:0x56606c,roughness:.5,metalness:.4}),'parked');
- for(let i=0;i<5;i++){const pg=merge([[new THREE.CylinderGeometry(.6,.9,13,8).rotateX(Math.PI/2),null],[new THREE.BoxGeometry(5,.3,4),M4(0,0,1.5)],[new THREE.BoxGeometry(3,.25,2),M4(0,0,5.6)],[new THREE.BoxGeometry(.2,2.4,2.4),M4(0,1.2,5.4)]]);
-  const p=new THREE.Mesh(pg,pm);p.position.set(B*.25-i*.6,DECK_Y+1.6,-128+i*15);p.rotation.y=-2.2;p.castShadow=true;g.add(p);}
- // landing light strip
- const lights=new THREE.Mesh(new THREE.BoxGeometry(.6,.3,120),new THREE.MeshBasicMaterial({color:new C(2,1.6,.6)}));lights.position.set(-6,DECK_Y+.65,70);lights.rotation.y=.16;g.add(lights);
- g.userData.L=L;g.userData.B=B;return g;}
+// the carrier, destroyer and patrol boat models live in shipmodels.js (Blender kit); this is the deck landing surface
 export function onDeck(lx,lz){if(lz<-150||lz>150)return false;const w=lz>-20&&lz<40?30:lz<-90?13:22;return lx>-w&&lx<18;}
-export function makeDestroyer(enemy=true){const g=new THREE.Group(),L=120,B=14;const hull=new THREE.ExtrudeGeometry(hullShape(L,B,.34,.04),{depth:9,bevelEnabled:false}).rotateX(Math.PI/2).translate(0,7,0);
- const col=enemy?0x5c5a52:0x6d757c;const hm=new THREE.Mesh(hull,hazeMat(new THREE.MeshStandardMaterial({color:col,roughness:.6,metalness:.3}),'dd'));hm.castShadow=true;g.add(hm);
- const gm=hazeMat(new THREE.MeshStandardMaterial({color:enemy?0x6b6960:0x7e868e,roughness:.55,metalness:.3}),'dd2');
- [[0,10,8,9,6,26],[0,15,4,7,5,12],[0,12,-24,6,4,10]].forEach(([x,y,z,w,h,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),gm);m.position.set(x,y,z);m.castShadow=true;g.add(m);});
- const fun=new THREE.Mesh(new THREE.CylinderGeometry(2,2.4,8,10),gm);fun.position.set(0,17,-6);g.add(fun);
- const mast=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,14,5),gm);mast.position.set(0,24,6);g.add(mast);
- const tur=[];for(const z of[-40,34]){const t=new THREE.Group();t.position.set(0,9,z);const b=new THREE.Mesh(new THREE.CylinderGeometry(2.6,3,2.2,10),gm);const br=new THREE.Mesh(new THREE.CylinderGeometry(.25,.3,7,6).rotateX(Math.PI/2),gm);br.position.set(0,.6,-4);t.add(b,br);g.add(t);tur.push(t);}
- g.userData.turrets=tur;g.userData.L=L;return g;}
 
 /* ================= ground sites ================= */
 const siteM={olive:hazeMat(new THREE.MeshStandardMaterial({color:0x4d5236,roughness:.8,metalness:.15}),'site'),conc:hazeMat(new THREE.MeshStandardMaterial({color:0x8a877e,roughness:.9}),'conc'),

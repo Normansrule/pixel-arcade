@@ -4,7 +4,8 @@
    right edge, and section titles underlined by a stroke that draws itself in step with the scroll.
    Round 46 adds the intro wordmark and its depth layers (8), the dot field behind the console (9), the genre filter
    over the 3D world posters (10) and the chip marker with arrow-key browsing (11).
-   Round 47 adds the "Featured this week" band (12).
+   Round 47 adds the "Featured this week" band (12) and the "Rebuilt this round" rail (0), whose worlds also get a
+   filter of their own over the 3D world posters.
    Built on the vendored anime.js (vendor/anime.umd.min.js, MIT). The movement is decoration only: with reduced motion,
    without anime.js or without IntersectionObserver the page stays static, and every control (including the genre
    filter and the arrow keys) still works. */
@@ -16,6 +17,95 @@
  if(on)root.classList.add('mo');
  const{animate,stagger,createTimeline}=AN||{};
  const once=(els,fn,margin)=>{const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);fn(e.target);}},{rootMargin:margin||'0px 0px -12% 0px'});els.forEach(el=>io.observe(el));};
+
+ /* 0. "Rebuilt this round" (round 47): every 3D world whose registry entry carries the newest round flag (v) gets a
+    tall card on a horizontal rail, in its new cover art. The rail is a native scroll-snap strip, so touch, trackpad,
+    Shift+wheel and keyboard all scroll it; the mouse can also drag it. The arrows page it, a bar shows how far along
+    it is, and the cover nearest the start of the rail is shown large and blurred behind it. Clicking a card plays the
+    launch curtain into the world. Built before anything below runs, so the section gets its heading motion and its
+    dot on the page rail like every other section. */
+ const REB=(()=>{
+  const sec=$('rebuilt'),rail=$('rbrail');if(!sec||!rail||!A||!A.games)return null;
+  // the newest round that rebuilt at least three worlds (a lone odd number on one entry cannot hijack the rail)
+  const worlds=A.games.filter(g=>g.href&&g.v),per=new Map();worlds.forEach(g=>per.set(+g.v,(per.get(+g.v)||0)+1));
+  const top=[...per].filter(e=>e[1]>=3).reduce((m,e)=>Math.max(m,e[0]),0);
+  const list=worlds.filter(g=>+g.v===top);if(list.length<3)return null;
+  const tcs=(A._e&&A._e.tc)||(s=>s.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()));
+  const KEEP=/^(CPU|FPS|RTS|MOBA|PVP|HP|XP|CTF|FFA|TDM|1V1|2V2|3V3|5V5|1P|2P|AI|NPC|3D)$/;
+  const sentence=t=>(t||'').replace(/[A-Z0-9][A-Z0-9:'-]*[A-Z0-9]|[A-Z]/g,w=>KEEP.test(w)?w.replace('V','v'):w.toLowerCase())
+   .replace(/(^|[.!?]\s+)([a-z])/g,(m,p,c)=>p+c.toUpperCase());
+  const short=t=>{const s=sentence(t).split(/(?<=\.)\s+/);let o=s[0]||'';if(s[1]&&o.length+s[1].length<96)o+=' '+s[1];return o;};
+  const frag=document.createDocumentFragment();
+  list.forEach((g,i)=>{
+   const a=document.createElement('a');a.className='rbc';a.href=g.href;a.dataset.i=i;
+   const art=document.createElement('span');art.className='rbc-art';art.setAttribute('aria-hidden','true');
+   const im=new Image();im.alt='';im.decoding='async';im.loading='lazy';im.draggable=false;im.width=480;im.height=600;im.src=g.img||('docs/thumbs/'+g.id+'.jpg');
+   im.addEventListener('error',()=>{art.classList.add('noimg');im.remove();},{once:true});
+   art.appendChild(im);
+   const cp=document.createElement('span');cp.className='rbc-copy';
+   const ey=document.createElement('small');ey.textContent=tcs(g.cat||'3D')+' · 3D world';
+   const nm=document.createElement('b');nm.textContent=tcs(g.name);
+   const ln=document.createElement('span');ln.className='rbc-how';ln.textContent=short(g.how);
+   const go=document.createElement('span');go.className='rbc-go';go.setAttribute('aria-hidden','true');go.textContent='Enter world';
+   cp.append(ey,nm,ln,go);
+   const tag=document.createElement('i');tag.className='rbc-tag';tag.setAttribute('aria-hidden','true');tag.textContent='R'+top;
+   const no=document.createElement('i');no.className='rbc-no';no.setAttribute('aria-hidden','true');no.textContent=String(i+1).padStart(2,'0');
+   a.append(art,tag,no,cp);a.setAttribute('aria-label',tcs(g.name)+', rebuilt in round '+top+'. '+short(g.how));
+   frag.appendChild(a);});
+  rail.appendChild(frag);sec.hidden=false;
+  const cards=[...rail.children],N=cards.length;
+  const cnt=$('rbcount');if(cnt)cnt.textContent=N+' worlds · round '+top;
+  const numB=sec.querySelector('.rb-num b'),numT=sec.querySelector('.rb-num span'),prog=sec.querySelector('.rb-prog i'),
+   bg=[...sec.querySelectorAll('.rb-bg i')],prev=sec.querySelector('.rb-prev'),next=sec.querySelector('.rb-next');
+  numT.textContent=String(N).padStart(2,'0');
+  // the lead card (nearest the rail's start edge) drives the counter and the blurred backdrop; found with an
+  // IntersectionObserver strip along the start edge, so scrolling never measures layout
+  let lead=-1,bgk=0;
+  const setLead=i=>{if(i===lead||i<0)return;lead=i;numB.textContent=String(i+1).padStart(2,'0');
+   cards.forEach((c,k)=>c.classList.toggle('lead',k===i));
+   const src=list[i].img;if(!src)return;bgk^=1;bg[bgk].style.backgroundImage='url("'+src.replace(/["\\]/g,'')+'")';
+   bg[bgk].classList.add('on');bg[bgk^1].classList.remove('on');};
+  if(window.IntersectionObserver){
+   const vis=new Set();
+   const io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting)vis.add(+e.target.dataset.i);else vis.delete(+e.target.dataset.i);}
+    if(vis.size)setLead(Math.min(...vis));},{root:rail,rootMargin:'0px -55% 0px 0px',threshold:.5});
+   cards.forEach(c=>io.observe(c));}
+  setLead(0);
+  // progress bar and arrow state: one read of scrollLeft per frame
+  let raf=0;const upd=()=>{raf=0;const max=rail.scrollWidth-rail.clientWidth,x=rail.scrollLeft,k=max>0?x/max:0;
+   prog.style.transform='scaleX('+(.08+.92*k).toFixed(4)+')';prev.disabled=x<4;next.disabled=x>max-4;};
+  rail.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(upd);},{passive:true});
+  if(window.ResizeObserver)new ResizeObserver(()=>{if(!raf)raf=requestAnimationFrame(upd);}).observe(rail);
+  upd();
+  const page=d=>rail.scrollBy({left:d*Math.max(260,rail.clientWidth*.8),behavior:RM?'auto':'smooth'});
+  prev.addEventListener('click',()=>page(-1));next.addEventListener('click',()=>page(1));
+  // drag to scroll with a mouse (touch and pens already scroll natively); a drag never counts as a click
+  let drag=null;
+  rail.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button)return;drag={x:e.clientX,s:rail.scrollLeft,moved:false,id:e.pointerId};});
+  rail.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;
+   if(!drag.moved&&Math.abs(dx)>6){drag.moved=true;rail.classList.add('dragging');try{rail.setPointerCapture(drag.id);}catch(_){}}
+   if(drag.moved)rail.scrollLeft=drag.s-dx;});
+  const endDrag=()=>{if(!drag)return;const m=drag.moved;drag=null;rail.classList.remove('dragging');
+   if(m){rail.dataset.dragged='1';setTimeout(()=>{delete rail.dataset.dragged;},0);}};
+  rail.addEventListener('pointerup',endDrag);rail.addEventListener('pointercancel',endDrag);
+  rail.addEventListener('dragstart',e=>e.preventDefault());
+  // a click opens the world through the launch curtain (new-tab clicks stay untouched)
+  rail.addEventListener('click',e=>{const a=e.target.closest('a.rbc');if(!a)return;
+   if(rail.dataset.dragged){e.preventDefault();return;}
+   if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+   const g=list[+a.dataset.i];e.preventDefault();if(A.played)A.played(g.id);
+   if(A.hub&&A.hub.warp)A.hub.warp({name:tcs(g.name),img:g.img||'',href:g.href},a);else location.href=g.href;});
+  // Left and Right walk the cards, Home and End jump to the ends
+  rail.addEventListener('keydown',e=>{const k=e.key;if(!/^(ArrowLeft|ArrowRight|Home|End)$/.test(k)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+   const i=cards.indexOf(document.activeElement);if(i<0)return;
+   const n=k==='Home'?0:k==='End'?N-1:Math.max(0,Math.min(N-1,i+(k==='ArrowRight'?1:-1)));
+   if(n!==i){e.preventDefault();cards[n].focus({preventScroll:true});cards[n].scrollIntoView({block:'nearest',inline:'nearest',behavior:RM?'auto':'smooth'});}});
+  // the first screenful of cards deals in from the right when the section arrives
+  if(on&&typeof rail.animate==='function')once([rail],()=>{
+   cards.slice(0,7).forEach((c,i)=>c.animate({translate:['90px 0px','0px 0px'],rotate:['y 14deg','y 0deg'],opacity:[0,1]},
+    {duration:1000,delay:120+i*70,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));},'0px 0px -18% 0px');
+  return{list,top,hrefs:new Set(list.map(g=>g.href))};
+ })();
 
  /* 1. split headings: each letter sits in a clipped slot and springs up into place */
  function split(el){
@@ -187,7 +277,11 @@
   let cur='All';
   const mk=(name,n)=>{const b=document.createElement('button');b.type='button';b.dataset.g=name;b.setAttribute('aria-pressed',String(name===cur));
    const s=document.createElement('span');s.textContent=name;const m=document.createElement('small');m.textContent=n;b.append(s,m);nav.appendChild(b);return b;};
-  mk('All',cards.filter(c=>c.getAttribute('href')!=='builder/').length);   // the editor card is not a worldGROUPS.forEach(g=>{const n=cards.filter(c=>tags.get(c).includes(g[0])).length;if(n)mk(g[0],n);});
+  // the worlds rebuilt this round get their own filter first, and a small tag on the poster
+  if(REB){const RB='Rebuilt in R'+REB.top;cards.forEach(c=>{if(!REB.hrefs.has(c.getAttribute('href')))return;tags.get(c).unshift(RB);
+    if(!c.querySelector('i')){const t=document.createElement('i');t.className='rbt';t.textContent='Rebuilt';c.prepend(t);}});GROUPS.unshift([RB,/$^/]);}
+  mk('All',cards.filter(c=>c.getAttribute('href')!=='builder/').length);   // the editor card is not a world
+  GROUPS.forEach(g=>{const n=cards.filter(c=>tags.get(c).includes(g[0])).length;if(n)mk(g[0],n);});
   nav.appendChild(count);fg.before(nav);
   const shown=()=>cards.filter(c=>c.offsetParent);
   const pick=name=>{

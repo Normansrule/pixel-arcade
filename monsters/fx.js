@@ -49,3 +49,35 @@ export class Ring{
 // a reusable "!" / "?" sprite
 export function iconSprite(ch,col){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(10,10,14,.75)';x.beginPath();x.arc(32,32,26,0,7);x.fill();x.strokeStyle=col;x.lineWidth=4;x.stroke();x.fillStyle=col;x.font='bold 40px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,32,34);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.setScalar(.6);s.renderOrder=999;return s;}
+
+// transient mesh effects for battle moves: shock rings, energy pillars, orbs, beams, ice lances, sweeping waves and a light pulse.
+// All are additive and over-bright so they bloom; each lives a fixed time and animates by its own update.
+const _v=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0);
+const G_RING=new THREE.RingGeometry(.82,1,40,1).rotateX(-Math.PI/2),G_CYL=new THREE.CylinderGeometry(1,1,1,18,1,true).translate(0,.5,0),G_SPH=new THREE.IcosahedronGeometry(1,2),
+ G_CONE=new THREE.ConeGeometry(1,1,6,1).translate(0,.5,0),G_BOX=new THREE.BoxGeometry(1,1,1),G_BEAM=new THREE.CylinderGeometry(1,1,1,12,1,true).rotateX(Math.PI/2).translate(0,0,.5);
+export class FX{
+ constructor(scene){this.scene=scene;this.list=[];this.light=new THREE.PointLight(0xffffff,0,14,1.4);scene.add(this.light);this.lt=0;this.lmax=0;}
+ mat(col,op=1,solid=false){return new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(solid?1:2.2),transparent:true,opacity:op,blending:solid?THREE.NormalBlending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:true});}
+ add(geo,col,life,upd,o={}){const m=new THREE.Mesh(geo,this.mat(col,o.op??1,o.solid));m.frustumCulled=false;m.renderOrder=5;this.scene.add(m);const e={m,t:0,life,upd};this.list.push(e);upd(m,0);return e;}
+ // a flat shock ring expanding on the ground
+ ring(p,col,r0=.3,r1=3,life=.6){return this.add(G_RING,col,life,(m,k)=>{const r=r0+(r1-r0)*(1-Math.pow(1-k,3));m.position.copy(p);m.position.y+=.06;m.scale.set(r,1,r);m.material.opacity=1-k;});}
+ // a column of energy bursting up from the ground (magma geyser, healing light)
+ pillar(p,col,h=3,r=.6,life=.9){return this.add(G_CYL,col,life,(m,k)=>{const up=Math.min(1,k*4);m.position.copy(p);m.scale.set(r*(1-k*.6)*(.6+up*.4),h*up,r*(1-k*.6)*(.6+up*.4));m.material.opacity=k<.7?.9:(1-k)/.3*.9;m.rotation.y=k*4;});}
+ // a glowing orb that grows at a and flies to b (dark eclipse, cinder ball)
+ orb(a,b,col,size=.4,life=.8,grow=.35){return this.add(G_SPH,col,life,(m,k)=>{const g=Math.min(1,k/grow),f=k<grow?0:(k-grow)/(1-grow);m.position.lerpVectors(a,b,f*f);m.position.y+=Math.sin(f*Math.PI)*.4;
+  const s=size*(.3+.7*g)*(1+Math.sin(k*40)*.06);m.scale.setScalar(s);m.material.opacity=f>.95?0:1;});}
+ // a straight beam from a to b that swells then thins
+ beam(a,b,col,w=.18,life=.6){const d=_v.subVectors(b,a);const L=d.length();const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),d.clone().normalize());const A=a.clone();
+  return this.add(G_BEAM,col,life,(m,k)=>{const sw=Math.sin(Math.min(1,k*1.3)*Math.PI);m.position.copy(A);m.quaternion.copy(q);m.scale.set(w*(.3+sw)*(1+Math.sin(k*60)*.15),w*(.3+sw),L*Math.min(1,k*5));m.material.opacity=sw;});}
+ // ice lances stabbing up around the target
+ lance(p,col,n=5,h=1.6,life=.9){for(let i=0;i<n;i++){const a=i/n*6.283+Math.random()*.5,r=i?.5+Math.random()*.4:0,pp=p.clone().add(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r)),hh=h*(i?.5+Math.random()*.5:1),tilt=i?.35:0;
+  this.add(G_CONE,col,life,(m,k)=>{const up=Math.min(1,k*6);m.position.copy(pp);m.rotation.set(Math.sin(a)*tilt,0,-Math.cos(a)*tilt);m.scale.set(.18*(1-k*.3),hh*up,.18*(1-k*.3));m.material.opacity=k<.75?1:(1-k)*4;},{solid:true});}}
+ // a wall of water (or wind) sweeping from a to b
+ wave(a,b,col,life=.8,h=1.6){const d=new THREE.Vector3().subVectors(b,a).setY(0);const yaw=Math.atan2(d.x,d.z);
+  return this.add(G_BOX,col,life,(m,k)=>{m.position.lerpVectors(a,b,Math.min(1,k*1.2));m.position.y=a.y+h*.4*Math.sin(Math.min(1,k*1.2)*Math.PI)-.2;m.rotation.set(-.3,yaw,0);m.scale.set(2.4,h*Math.sin(Math.min(1,k*1.5)*Math.PI)+.05,.4);m.material.opacity=.7*(1-k*.5);},{op:.7});}
+ // a light pulse at p
+ flash(p,col,i=12,t=.35){this.light.position.copy(p);this.light.color.set(col);this.light.intensity=i;this.lmax=i;this.lt=this.ltot=t;}
+ update(dt){for(const e of this.list.slice()){e.t+=dt;const k=Math.min(1,e.t/e.life);e.upd(e.m,k);if(k>=1){this.scene.remove(e.m);e.m.material.dispose();this.list.splice(this.list.indexOf(e),1);}}
+  if(this.lt>0){this.lt-=dt;this.light.intensity=this.lmax*Math.max(0,this.lt/this.ltot);}else this.light.intensity=0;}
+ clear(){for(const e of this.list){this.scene.remove(e.m);e.m.material.dispose();}this.list.length=0;this.light.intensity=0;}
+}
