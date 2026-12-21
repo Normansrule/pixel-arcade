@@ -40,7 +40,7 @@ export class HUD{constructor(cv,radar){this.cv=cv;this.x=cv.getContext('2d');thi
    // incoming missiles
    for(const m of S.incoming){this.proj(cam,m.p,P);let ax=P.x-cx,ay=P.y-cy;if(P.b){ax=-ax;ay=-ay;}if(P.on&&!P.b){x.strokeStyle=RED;x.lineWidth=2;x.beginPath();x.arc(P.x,P.y,10,0,TAU);x.stroke();}else{const a=Math.atan2(ay,ax),R=Math.min(w,h)*.3;x.save();x.translate(cx+Math.cos(a)*R,cy+Math.sin(a)*R);x.rotate(a);x.fillStyle=RED;x.beginPath();x.moveTo(16,0);x.lineTo(-8,-10);x.lineTo(-3,0);x.lineTo(-8,10);x.closePath();x.fill();x.restore();}}
    // landing guide
-   if(S.landing){this.proj(cam,S.landing.p,P);if(P.on){x.strokeStyle=S.landing.ok?GREEN:'#ffd166';x.lineWidth=1.6;x.strokeRect(P.x-26,P.y-10,52,20);x.fillStyle=x.strokeStyle;x.fillText('LAND',P.x,P.y-20);x.fillText(S.landing.msg,P.x,P.y+22);}}
+   if(S.landing){this.proj(cam,S.landing.p,P);if(P.on){x.strokeStyle=S.landing.ok?GREEN:'#ffd166';x.lineWidth=1.6;x.strokeRect(P.x-26,P.y-10,52,20);x.fillStyle=x.strokeStyle;x.fillText(S.landing.label||'LAND',P.x,P.y-20);x.fillText(S.landing.msg,P.x,P.y+22);}}
    // gun cross (where the nose points) + aim reticle (where the mouse points)
    this.proj(cam,S.gunPt,P);if(P.on){x.strokeStyle=WHITE;x.lineWidth=1.8;x.beginPath();x.moveTo(P.x-13,P.y);x.lineTo(P.x-5,P.y);x.moveTo(P.x+5,P.y);x.lineTo(P.x+13,P.y);x.moveTo(P.x,P.y+5);x.lineTo(P.x,P.y+12);x.stroke();x.beginPath();x.arc(P.x,P.y,1.5,0,TAU);x.fillStyle=WHITE;x.fill();
     if(this.hitT>0){const k=this.hitT/.25,s=7+8*(1-k);x.strokeStyle=this.killT>0?RED:'rgba(255,255,255,'+k+')';x.lineWidth=this.killT>0?3:2;x.beginPath();for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){x.moveTo(P.x+a*s,P.y+b*s);x.lineTo(P.x+a*(s+7),P.y+b*(s+7));}x.stroke();}}
@@ -54,7 +54,13 @@ export class HUD{constructor(cv,radar){this.cv=cv;this.x=cv.getContext('2d');thi
   box(cx-TX,'SPD',sp,'KM/H',pl.stall>.2||pl.over,'left');box(cx+TX,'ALT',alt,'M',S.pullUp,'right');
   {const bx=cx-TX-48,by=ty+26;x.fillStyle='rgba(6,8,12,.55)';x.fillRect(bx,by,96,8);x.fillStyle=pl.ab?ORANGE:'rgba(255,255,255,.75)';x.fillRect(bx+1,by+1,94*pl.thr,6);
    x.fillStyle=DIM;x.font='600 9px "JetBrains Mono",monospace';x.textAlign='left';x.fillText(pl.ab?(pl.s.kind==='prop'?'WEP':'AFTERBURNER'):'THR '+Math.round(pl.thr*100)+'%',bx,by+18);
-   x.textAlign='right';const g=pl.g;x.fillStyle=g>9||g<-2?RED:DIM;x.fillText(g.toFixed(1)+' G',cx+TX+48,by+4);x.fillStyle=DIM;x.fillText('VS '+(pl.v.y>=0?'+':'')+Math.round(pl.v.y)+' m/s',cx+TX+48,by+18);x.textAlign='center';}
+   x.textAlign='right';const g=pl.g;x.fillStyle=g>9||g<-2?RED:DIM;x.fillText(g.toFixed(1)+' G',cx+TX+48,by+4);x.fillStyle=DIM;x.fillText('VS '+(pl.v.y>=0?'+':'')+Math.round(pl.v.y)+' m/s',cx+TX+48,by+18);
+   // energy state: specific-energy rate (climbing or bleeding), and the stall margin at this altitude
+   const ed=pl.Ed||0;x.fillStyle=ed<-25?RED:ed>8?GREEN:DIM;x.textAlign='left';x.fillText('ENERGY '+(ed>=0?'▲ +':'▼ ')+Math.round(ed),bx,by+31);
+   if(pl.vs){const m=pl.sp/pl.vs;x.fillStyle=m<1.25?RED:m<1.6?'#ffd166':DIM;x.fillText('STALL '+Math.round(pl.vs*3.6),bx,by+44);}
+   if(S.order){x.textAlign='right';x.fillStyle=BLUE;x.fillText('WING · '+({attack:'ATTACK',cover:'COVER',form:'FORM'}[S.order]),cx+TX+48,by+31);}x.textAlign='center';}
+  // supply drops in view
+  if(pl.alive&&S.supplies)for(const it of S.supplies){const d=it.g.position.distanceTo(pl.p);if(d>3500)continue;this.proj(cam,it.g.position,P);if(!P.on)continue;const col=it.kind==='ammo'?'#ffc640':GREEN;x.strokeStyle=col;x.lineWidth=1.5;x.strokeRect(P.x-6,P.y-6,12,12);x.fillStyle=col;x.font='600 10px "JetBrains Mono",monospace';x.fillText(it.label+' '+(d<1000?Math.round(d)+'m':(d/1000).toFixed(1)+'km'),P.x,P.y-14);}
   // compass strip
   {const hd=(Math.atan2(pl.v.x,-pl.v.z)*180/Math.PI+360)%360,yy=58,ww=Math.min(360,w*.5);x.save();x.beginPath();x.rect(cx-ww/2,yy-14,ww,30);x.clip();x.strokeStyle='rgba(255,255,255,.5)';x.fillStyle=WHITE;x.lineWidth=1;x.font='600 9px "JetBrains Mono",monospace';
    for(let a=Math.floor((hd-60)/5)*5;a<=hd+60;a+=5){const px=cx+(a-hd)*ww/120,an=(a+360)%360;x.beginPath();x.moveTo(px,yy);x.lineTo(px,yy+(an%15===0?7:3));x.stroke();if(an%30===0)x.fillText(an===0?'N':an===90?'E':an===180?'S':an===270?'W':String(an/10),px,yy+14);}
@@ -72,7 +78,8 @@ export class HUD{constructor(cv,radar){this.cv=cv;this.x=cv.getContext('2d');thi
   const dot=(p,col,s,shape,ang)=>{const px=(p.x-pl.p.x)*k,py=(p.z-pl.p.z)*k;const dd=Math.hypot(px,py);let qx=px,qy=py;if(dd>r-4){qx=px/dd*(r-4);qy=py/dd*(r-4);}x.fillStyle=col;
    if(shape==='tri'){x.save();x.translate(qx,qy);x.rotate(ang);x.beginPath();x.moveTo(0,-s-1.5);x.lineTo(s*.8,s);x.lineTo(-s*.8,s);x.closePath();x.fill();x.restore();}else if(shape==='sq'){x.fillRect(qx-s,qy-s,2*s,2*s);}else{x.beginPath();x.arc(qx,qy,s,0,TAU);x.fill();}};
   for(const t of S.sites)if(!t.dead)dot(t.p,t.team===0?GREEN:ORANGE,t.big?5:3,'sq');
-  if(S.carrier){dot(S.carrier.p,GREEN,4,'sq');}
+  if(S.carrier){dot(S.carrier.p,GREEN,4,'sq');}if(S.field){dot(S.field,GREEN,3,'sq');}
+  if(S.supplies)for(const it of S.supplies)dot(it.g.position,it.kind==='ammo'?'#ffc640':GREEN,2.2);
   for(const m of S.missiles)dot(m.p,m.target===pl?RED:'rgba(255,255,255,.8)',1.5);
   for(const o of S.planes){if(o===pl||!o.alive)continue;dot(o.p,S.hostile(pl,o)?(o.ace?'#ffcf3f':RED):BLUE,o.s.rad>15?4.5:3.2,'tri',Math.atan2(o.v.x,-o.v.z));}
   x.restore();x.save();x.translate(cx,cy);x.fillStyle=ORANGE;x.beginPath();x.moveTo(0,-7);x.lineTo(5,5);x.lineTo(0,2);x.lineTo(-5,5);x.closePath();x.fill();

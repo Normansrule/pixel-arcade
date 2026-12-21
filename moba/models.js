@@ -2,6 +2,7 @@
 // Every rig part is merged into one vertex-coloured mesh (plus one glowing mesh), so a champion is ~12 draw calls.
 // Animation is procedural (pose()). No model or image files.
 import * as THREE from '../vendor/three.module.min.js';
+import {makeChamp,structRig,KIT_META} from './rig.js';
 
 const C=new THREE.Color(),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),Vs=new THREE.Vector3(),Vp=new THREE.Vector3();
 export const TEAMC=['#4aa8ff','#ff4a5a'],TEAMC2=['#d8ecff','#ffd8d0'],TEAMDK=['#1d3a6e','#6e1d26'];
@@ -76,7 +77,11 @@ function champSpec(L){
  if(!L.robe&&body!=='golem'){for(const s of[-1,1]){const n=s<0?'legL':'legR';S[n]={parent:'body',at:[s*.18*(width/.62),0,0],solid:[['cap',L.legC||main,[0,-legL*.45,0],[.24,legL*.5,.24]],['box',trim,[0,-legL+.08,.08],[.26,.16,.38]]]};}}
  if(body==='golem'){for(const s of[-1,1]){const n=s<0?'legL':'legR';S[n]={parent:'body',at:[s*.38,0,0],solid:[['dod','#6a6258',[0,-.5,0],[.55,.9,.55]]]};}}
  return S;}
-export function champModel(def){const L={...def.look};if(def.id==='lyra'||def.id==='morrow'||def.id==='elowen'){L.robe=1;}if(def.id==='kaelen')L.cape='#7a1a12';if(def.id==='oriel')L.cape='#1a4a5a';if(def.id==='kiro')L.cape='#2a1640';if(def.id==='nyra'){L.legC='#4a3a2a';L.cape='#3a6a3a';}if(def.id==='dex')L.legC='#3a3a44';
+export function champModel(def){if(KIT_META[def.id]){const r=makeChamp(def.id);r.root.scale.setScalar(r.scale);return r;}
+ return legacyChamp(def);}
+// head height of a champion rig in world units at scale 1 (for portraits and health bars)
+export function headY(r){const M=r.M;if(!M)return 2.05;return (M.mount?M.mount.bodyY+M.mount.seat[1]+M.torsoL+M.headY:M.leg+M.torsoL+M.headY)*r.scale;}
+function legacyChamp(def){const L={...def.look};if(def.id==='lyra'||def.id==='morrow'||def.id==='elowen'){L.robe=1;}if(def.id==='kaelen')L.cape='#7a1a12';if(def.id==='oriel')L.cape='#1a4a5a';if(def.id==='kiro')L.cape='#2a1640';if(def.id==='nyra'){L.legC='#4a3a2a';L.cape='#3a6a3a';}if(def.id==='dex')L.legC='#3a3a44';
  const r=buildRig('c_'+def.id,champSpec(L));r.kind='champ';r.scale=1.3*(def.look.body==='golem'?1.08:def.look.body==='beast'?1.05:1);r.root.scale.setScalar(r.scale);r.robe=!!L.robe;r.body=L.body;r.weapon=L.weapon;return r;}
 
 /* ======================= minions ======================= */
@@ -120,7 +125,8 @@ function monSpec(kind){const S={};const B=(o)=>Object.assign({solid:[],glow:[]},
 export function monsterModel(kind){const r=buildRig('m_'+kind,monSpec(kind));r.kind='mon';r.mk=kind;return r;}
 
 /* ======================= structures ======================= */
-export function structModel(kind,team){const tc=TEAMC[team],gl=glowC(tc,1.25),dk=TEAMDK[team],sp={};
+export function structModel(kind,team){const kr=structRig(kind,team);if(kr)return kr;return legacyStruct(kind,team);}
+function legacyStruct(kind,team){const tc=TEAMC[team],gl=glowC(tc,1.25),dk=TEAMDK[team],sp={};
  if(kind==='tower'){sp.base={solid:[['cyl6','#8a8478',[0,.5,0],[3.2,1,3.2]],['cyl6','#b0aa9c',[0,1.2,0],[2.6,.5,2.6]],['tcyl','#c4bdae',[0,3.1,0],[1.6,3.4,1.6]],['cyl6','#9a9488',[0,4.9,0],[2.3,.4,2.3]],['box','#7a7468',[0,2.4,0],[1.8,.22,1.8]],
    ['box',tc,[0,3.4,.82],[.7,1.6,.04]],['box',tc,[0,3.4,-.82],[.7,1.6,.04]],['box',tc,[.82,3.4,0],[.04,1.6,.7]],['box',tc,[-.82,3.4,0],[.04,1.6,.7]],['cone6',dk,[0,5.6,0],[2.2,1,2.2]]],
    metal:[['cone6','#d8b870',[-1,5.2,-1],[.25,.8,.25]],['cone6','#d8b870',[1,5.2,-1],[.25,.8,.25]],['cone6','#d8b870',[-1,5.2,1],[.25,.8,.25]],['cone6','#d8b870',[1,5.2,1],[.25,.8,.25]],['tor','#d8b870',[0,1.45,0],[2.7,2.7,2.7],[Math.PI/2,0,0]]],
@@ -151,7 +157,7 @@ export function crystalGeo(){return merge([['oct','#7ac8ff',[0,.6,0],[.5,1.4,.5]
 
 /* ======================= animation ======================= */
 // st: {mv (0..1 move blend), t (time), atk (0..1 swing), cast (0..1), air (0..1), dead (0..1), size}
-export function pose(r,st){const P=r.P,t=st.t;
+export function pose(r,st){if(r.kind==='bchamp'){r.update(st.dt||1/60,st);return;}const P=r.P,t=st.t;
  if(r.kind==='champ'){const w=st.mv,ph=t*9.5,s=Math.sin(ph),c=Math.cos(ph);const b=P.body;b.position.y=(r.body==='golem'?1:1)+Math.abs(c)*.08*w+Math.sin(t*2)*.02*(1-w);b.rotation.x=.08*w;
   if(P.legL){P.legL.rotation.x=s*.75*w;P.legR.rotation.x=-s*.75*w;}
   if(P.torso)P.torso.rotation.y=s*.08*w;

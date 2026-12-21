@@ -5,7 +5,7 @@
 kbd{font:.64rem var(--mono);border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:1px 5px;color:var(--fg);background:rgba(255,255,255,.08);white-space:nowrap}
 .back{position:fixed;left:14px;bottom:12px;z-index:30;color:var(--fg);text-decoration:none;font:700 .7rem var(--mono);letter-spacing:.14em;background:var(--glass);padding:8px 12px;border-radius:999px}
 body.racing .back{display:none}
-#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.45)}
 .tl{position:absolute;left:18px;top:12px}.tr{position:absolute;right:18px;top:12px;text-align:right}
 #hud p{margin:0}
 #place{font:400 4.4rem/1 var(--disp);color:#fff}#place i{font:400 1.5rem var(--disp);font-style:normal;vertical-align:top;margin-left:2px}#place small{font:400 1.3rem var(--disp);color:var(--mut);margin-left:4px}
@@ -48,3 +48,32 @@ body.racing .card,body.over .card{display:none}
 #loading b{font:400 3rem var(--disp);letter-spacing:.06em}#loading span{font:700 .7rem var(--mono);letter-spacing:.2em;color:var(--mut)}
 #loading.gone{opacity:0;pointer-events:none}
 @media (max-width:700px){.scr{left:4vw;right:4vw;max-width:none;padding:20px}h1{font-size:3.2rem}.card{display:none}#keysline{display:none}#place{font-size:3rem}.big{font-size:2.2rem}}
+/* career menu, combo, boost, balance */
+.scr{max-height:92vh;overflow:auto}
+#events{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+.ev{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 9px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:var(--fg);cursor:pointer;font:700 .64rem var(--mono);letter-spacing:.08em}
+.ev b{font:400 1.1rem var(--disp);color:var(--o);width:14px}.ev span{flex:1;line-height:1.25}.ev small{display:block;font:600 .54rem var(--mono);color:var(--mut);letter-spacing:.08em}
+.ev em{font-style:normal;font:700 .55rem var(--mono);color:var(--mut)}.ev em.mG{color:#ffd04a}.ev em.mS{color:#dfe6f0}.ev em.mB{color:#e0a070}
+.ev.on{background:rgba(255,208,74,.16);border-color:var(--y)}.ev.lock{opacity:.45}
+.blurb{font:.7rem/1.5 var(--mono);color:var(--fg);margin:0 0 14px;min-height:2.1em}
+.crew{display:flex;align-items:center;gap:10px}.crew b{font:400 1.3rem var(--disp);letter-spacing:.06em;min-width:80px;text-align:center}.sm{padding:6px 12px}
+.res.mG{color:#ffd04a}.res.mS{color:#e6ecf4}.res.mB{color:#f0a868}
+.evn{color:var(--o)!important}
+#boostw{margin:8px 0 0 auto;width:150px;height:9px;border-radius:9px;background:rgba(255,255,255,.18);position:relative}
+#boostw span{position:absolute;right:0;top:-15px;font:700 .55rem var(--mono);letter-spacing:.16em;color:var(--mut)}
+#boost{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#7ac8ff,#c8f0ff);display:block}
+#boostw.full #boost{background:linear-gradient(90deg,#ffd04a,#fff);box-shadow:0 0 12px #ffd04a}
+#combo{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);text-align:center;min-width:300px}
+#cnames{font:700 .78rem var(--mono);letter-spacing:.08em;color:#fff}#cpts{font:400 2rem/1.1 var(--disp);color:var(--y)}
+#combo i{display:block;margin:4px auto 0;width:220px;height:4px;border-radius:4px;background:rgba(255,255,255,.2);position:relative}#ctime{position:absolute;left:0;top:0;bottom:0;background:var(--y);border-radius:4px}
+#bal{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:240px;height:10px;border-radius:9px;background:linear-gradient(90deg,#ff6a5a,#ffd04a 30%,#6aff9a 45%,#6aff9a 55%,#ffd04a 70%,#ff6a5a)}
+#bal span{position:absolute;left:0;right:0;top:-16px;text-align:center;font:700 .58rem var(--mono);letter-spacing:.2em}
+#balk{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 6px #000}
+#toasts div.big{font-size:2.8rem;color:var(--y)}
+#aval{margin-top:6px!important}
+@media (max-width:700px){#events{grid-template-columns:1fr}#combo{bottom:110px}}
+h1.one{font-size:3.7rem;line-height:1;margin-bottom:8px}
+#menu .how{margin-bottom:12px;font-size:.74rem}
+#menu{top:4vh;transform:none;padding:22px 26px}
+.card{bottom:4vh;padding:14px 18px}.card table{line-height:1.7}
+#boostw span{right:auto;left:-52px;top:-2px}

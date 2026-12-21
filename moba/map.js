@@ -13,6 +13,8 @@ export const LANES={
 export const LANE_IDS=['top','mid','bot'];
 export const LEN={};for(const k of LANE_IDS)LEN[k]=polyLen(LANES[k]);
 export const CORE=[[-84,84],[84,-84]],FOUNTAIN=[[-90,90],[90,-90]],BASE_R=28;
+// healing pickups (river flasks heal more; jungle herb bundles less) — mirrored
+export const PICKUPS=[[-18,-18,'med'],[18,18,'med'],[-30,-8,'bandage'],[-8,-30,'bandage'],[8,30,'bandage'],[30,8,'bandage']];
 export const PITS={warden:[-36,-36],drake:[36,36]};
 // Dawn-side jungle camps (Dusk's are mirrored)
 const CAMPS0=[

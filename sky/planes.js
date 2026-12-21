@@ -1,6 +1,7 @@
 // SKY LANCERS — aircraft: specs, procedural models, arcade flight model, mouse-aim instructor.
 import * as THREE from '../vendor/three.module.min.js';
 import {hazeMat,merge,M4} from './world.js';
+import {buildBlender,BLENDER_TYPES,META} from './models.js';
 const V=THREE.Vector3,Q=THREE.Quaternion,C=THREE.Color,cl=(v,a,b)=>v<a?a:v>b?b:v,PI=Math.PI;
 export const GRAV=9.81;
 
@@ -10,16 +11,22 @@ export const AC={
  wren:{id:'wren',name:'WREN P-7',role:'NIMBLE PROP FIGHTER',kind:'prop',vmax:178,thrust:15.5,wep:1.25,stall:40,vne:250,pitch:1.3,roll:4.4,yaw:.6,gmax:11.5,hp:100,rad:7.5,
   gun:{n:'4 × 12.7 MM MG',rof:34,dmg:3.4,ammo:1800,spd:880,spread:.0045,heat:.0105,cool:.38,tr:[1.6,1.1,.35]},msl:2,flares:16,bombs:2,unlock:0,
   stats:{SPEED:.45,AGILITY:1,FIREPOWER:.4,ARMOR:.35},blurb:'Tight-turning prop fighter. Out-turns everything, loses every drag race.'},
+ gull:{id:'gull',name:'GULL SP-3',role:'FLOAT SEAPLANE',kind:'prop',vmax:152,thrust:12.5,wep:1.2,stall:33,vne:225,pitch:1.15,roll:3.4,yaw:.6,gmax:8,hp:130,rad:8,float:true,
+  gun:{n:'2 × 7.7 MM MG',rof:30,dmg:2.8,ammo:2200,spd:820,spread:.005,heat:.009,cool:.4,tr:[1.5,1.2,.5]},msl:2,flares:20,bombs:4,unlock:2,
+  stats:{SPEED:.3,AGILITY:.7,FIREPOWER:.3,ARMOR:.45},blurb:'Lands on open water anywhere to repair, rearm and pick up downed pilots.'},
+ brute:{id:'brute',name:'BRUTE F-11',role:'TWIN-ENGINE HEAVY FIGHTER',kind:'prop',twin:true,vmax:192,thrust:15,wep:1.22,stall:47,vne:265,pitch:1.0,roll:2.9,yaw:.45,gmax:9,hp:210,rad:10,turrets:true,
+  gun:{n:'4 × 20 MM NOSE CANNON',rof:26,dmg:6.6,ammo:1000,spd:900,spread:.0035,heat:.0095,cool:.4,tr:[1.9,1,.3]},msl:4,flares:24,bombs:4,unlock:3,
+  stats:{SPEED:.5,AGILITY:.5,FIREPOWER:.85,ARMOR:.8},blurb:'Nose cannon battery, a rear gunner who covers your six, and two engines to limp home on.'},
  stiletto:{id:'stiletto',name:'STILETTO J-22',role:'MULTIROLE JET',kind:'jet',vmax:300,thrust:24,wep:1.6,stall:56,vne:430,pitch:1,roll:5,yaw:.45,gmax:13,hp:140,rad:9,
-  gun:{n:'20 MM ROTARY',rof:24,dmg:8.5,ammo:650,spd:1050,spread:.0032,heat:.0125,cool:.42,tr:[1.8,.9,.25]},msl:6,flares:40,bombs:2,unlock:2,
+  gun:{n:'20 MM ROTARY',rof:24,dmg:8.5,ammo:650,spd:1050,spread:.0032,heat:.0125,cool:.42,tr:[1.8,.9,.25]},msl:6,flares:40,bombs:2,unlock:4,
   stats:{SPEED:.85,AGILITY:.75,FIREPOWER:.7,ARMOR:.55},blurb:'Fast, agile all-rounder. Six heat-seekers and an afterburner.'},
  anvil:{id:'anvil',name:'ANVIL S-9',role:'HEAVY STRIKE JET',kind:'jet2',vmax:285,thrust:21,wep:1.55,stall:60,vne:400,pitch:.78,roll:3.3,yaw:.38,gmax:11,hp:240,rad:11,
-  gun:{n:'30 MM CANNON',rof:12,dmg:21,ammo:380,spd:1000,spread:.003,heat:.021,cool:.36,tr:[2,.7,.2]},msl:4,agm:true,flares:60,bombs:8,unlock:4,
+  gun:{n:'30 MM CANNON',rof:12,dmg:21,ammo:380,spd:1000,spread:.003,heat:.021,cool:.36,tr:[2,.7,.2]},msl:4,agm:true,flares:60,bombs:8,unlock:6,
   stats:{SPEED:.78,AGILITY:.45,FIREPOWER:1,ARMOR:1},blurb:'Armoured bruiser. Missiles lock ground targets, eight bombs, a 30 mm hammer.'},
  bomber:{id:'bomber',name:'GRIZZLY B-4',role:'HEAVY BOMBER',kind:'prop4',vmax:128,thrust:8.5,wep:1,stall:36,vne:210,pitch:.32,roll:1.1,yaw:.2,gmax:3.5,hp:420,rad:19,gun:null,msl:0,flares:0,bombs:0,turrets:true},
  transport:{id:'transport',name:'PELICAN C-3',role:'TRANSPORT',kind:'prop4',vmax:120,thrust:8,wep:1,stall:34,vne:200,pitch:.3,roll:1,yaw:.2,gmax:3,hp:380,rad:19,gun:null,msl:0,flares:6,bombs:0},
  fortress:{id:'fortress',name:'THUNDERHEAD',role:'SKY FORTRESS',kind:'wing',vmax:105,thrust:6,wep:1,stall:25,vne:200,pitch:.12,roll:.35,yaw:.1,gmax:2,hp:6000,rad:48,gun:null,msl:0,flares:0,bombs:0,turrets:true}};
-export const PLAYABLE=['wren','stiletto','anvil'];
+export const PLAYABLE=['wren','gull','brute','stiletto','anvil'];
 
 /* ================= liveries ================= */
 const sRGB=h=>new C(h);
@@ -73,7 +80,14 @@ function gear(g,ud,pts,h){const M=mats(),grp=new THREE.Group();for(const [x,z] o
 function nav(g,ud,x,y,z){const M=mats();for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.09,6,4),s<0?M.navR:M.navG);l.position.set(s*x,y,z);g.add(l);}}
 
 /* ================= models ================= */
-export function buildModel(type,liv){const M=mats(),paint=paintMat(),g=new THREE.Group(),ud=g.userData;Object.assign(ud,{props:[],flames:[],glows:[],msl:[],bombs:[],parts:{},surf:{},tips:[],turrets:[],engines:[],hit:[]});
+export function buildModel(type,liv){if(BLENDER_TYPES[type])return dressBlender(type,liv);return buildProcedural(type,liv);}
+// Blender airframe + stores (missiles and bombs on the hardpoints)
+function dressBlender(type,liv){const g=buildBlender(type,liv),ud=g.userData,s=AC[type],m=META[BLENDER_TYPES[type]];
+ (m.msl||[]).slice(0,Math.min(s.msl||0,6)).forEach(p=>{const ms=missileMesh();ms.position.set(p[0],p[1],p[2]);if(s.kind==='prop')ms.scale.setScalar(.8);g.add(ms);ud.msl.push(ms);});
+ (m.bombs||[]).slice(0,s.bombs||0).forEach(p=>{const b=bombMesh();b.position.set(p[0],p[1],p[2]);g.add(b);ud.bombs.push(b);});
+ if(type==='transport'){for(const t of ud.turrets)t.removeFromParent();ud.turrets.length=0;}
+ return g;}
+function buildProcedural(type,liv){const M=mats(),paint=paintMat(),g=new THREE.Group(),ud=g.userData;Object.assign(ud,{props:[],flames:[],glows:[],msl:[],bombs:[],parts:{},surf:{},tips:[],turrets:[],engines:[],hit:[]});
  const part=(name,geos,mat=paint)=>{const geo=merge(geos);const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;g.add(m);ud.parts[name]=m;return m;};
  const S=(geo,acc)=>[shade(prep(geo),liv,acc),null];
  if(type==='wren'){
@@ -164,18 +178,21 @@ export class Plane{constructor(type,team,o={}){this.id=uid++;this.type=type;this
  reset(){const s=this.s;this.hp=s.hp;this.parts={body:{hp:s.hp*.9},engine:{hp:s.hp*.55},wingL:{hp:s.hp*.5},wingR:{hp:s.hp*.5},tail:{hp:s.hp*.45}};
   if(s.kind==='prop4'||s.kind==='wing'){const n=s.kind==='wing'?6:4;for(let i=0;i<n;i++)this.parts['eng'+i]={hp:s.kind==='wing'?520:s.hp*.3};}
   this.alive=true;this.doomed=0;this.fire=0;this.smoke=0;this.lost={};this.ammo=s.gun?s.gun.ammo:0;this.heat=0;this.over=0;this.msl=s.msl;this.flares=s.flares;this.bombs=s.bombs;this.gunT=0;this.mslT=0;this.flareT=0;this.bombT=0;
-  this.lastHit=null;this.lastHitT=-99;this.dmgBy=new Map();this.stall=0;this.landed=null;this.gear=false;this.engOut=0;this.spin=0;this.wingRoll=0;this.blackout=0;}
+  this.lastHit=null;this.lastHitT=-99;this.dmgBy=new Map();this.stall=0;this.landed=null;this.gear=false;this.engOut=0;this.spin=0;this.wingRoll=0;this.blackout=0;this.E=undefined;this.Ed=0;}
  place(p,dir,speed){this.p.copy(p);const d=dir.clone().normalize();this.q.setFromUnitVectors(FWD,d);// keep wings level
   const r=new V(1,0,0).applyQuaternion(this.q);const ang=Math.atan2(r.y,new V(0,1,0).applyQuaternion(this.q).y);_q.setFromAxisAngle(d,ang);this.q.premultiply(_q);
   this.sp=speed;this.v.copy(d).multiplyScalar(speed);this.w.set(0,0,0);this.thr=this.ctrl.thr=.85;}
  fwd(o=new V()){return o.copy(FWD).applyQuaternion(this.q);}up(o=new V()){return o.copy(UP).applyQuaternion(this.q);}right(o=new V()){return o.copy(RIGHT).applyQuaternion(this.q);}
  engineFactor(){const s=this.s;if(s.kind==='prop4'||s.kind==='wing'){const n=s.kind==='wing'?6:4;let k=0;for(let i=0;i<n;i++)if(!this.lost['eng'+i])k++;return k/n;}return this.lost.engine?0:this.parts.engine.hp<this.s.hp*.2?.6:1;}}
 // one fixed step of the arcade flight model
-export function fly(pl,dt){const s=pl.s,c=pl.ctrl;let sp=pl.sp;const fw=pl.fwd(_f),up=pl.up(_u),rt=pl.right(_r);
+// air density falls with altitude: true stall speed rises, drag falls, piston engines lose power above their rated altitude
+export function airAt(alt,s){const rho=Math.exp(-Math.max(0,alt)/9000),crit=s.kind==='jet'||s.kind==='jet2'?0:s.kind==='wing'?5000:3600;
+ const pw=s.kind==='jet'||s.kind==='jet2'?Math.pow(rho,.45):alt<crit?1:Math.exp(-(alt-crit)/5200);return{rho,pw,vs:s.stall/Math.sqrt(rho)};}
+export function fly(pl,dt){const s=pl.s,c=pl.ctrl;let sp=pl.sp;const fw=pl.fwd(_f),up=pl.up(_u),rt=pl.right(_r);const air=airAt(pl.p.y,s),VS=air.vs;
  // throttle + afterburner
  pl.thr+=(cl(c.thr,0,1)-pl.thr)*Math.min(1,dt*(c.thr>pl.thr?.9:1.6));pl.ab=!!c.ab&&pl.thr>.6&&s.wep>1;
  // control authority: mushy when slow, stiff when overspeed
- const lowA=cl((sp-s.stall*.5)/(s.stall*.85),.14,1),hiA=sp>s.vne?cl(1-(sp-s.vne)/(s.vne*.3),.3,1):1,auth=lowA*hiA,G=GRAV;
+ const lowA=cl((sp-VS*.5)/(VS*.85),.14,1),hiA=sp>s.vne?cl(1-(sp-s.vne)/(s.vne*.3),.3,1):1,auth=lowA*hiA,G=GRAV;
  const pmax=Math.min(s.pitch,s.gmax*G/Math.max(sp,20))*auth*(1-pl.blackout*.35);
  let tp=cl(c.pitch,-.55,1)*pmax,ty=-cl(c.yaw,-1,1)*s.yaw*auth,tr=-cl(c.roll,-1,1)*s.roll*Math.min(1,auth*1.25);
  if(pl.lost.tail){tp=tp*.15+Math.sin(pl.doomed*3.1)*.5;ty=Math.sin(pl.doomed*2.3)*.5;}
@@ -183,29 +200,34 @@ export function fly(pl,dt){const s=pl.s,c=pl.ctrl;let sp=pl.sp;const fw=pl.fwd(_
  const k=1-Math.exp(-dt*(s.kind==='prop4'||s.kind==='wing'?2.5:7));pl.w.x+=(tp-pl.w.x)*k;pl.w.y+=(ty-pl.w.y)*k;pl.w.z+=(tr-pl.w.z)*k;
  // stall: the nose falls through towards the ground
  const vd=_t.copy(pl.v).divideScalar(Math.max(sp,.01));
- pl.stall=cl((s.stall*1.05-sp)/(s.stall*.35),0,1);
- if(pl.stall>0){_a.crossVectors(fw,new V(0,-1,0));_iq.copy(pl.q).invert();_a.applyQuaternion(_iq);pl.w.addScaledVector(_a,pl.stall*1.6*dt*4);}
+ pl.stall=cl((VS*1.05-sp)/(VS*.35),0,1);
+ if(pl.stall>0){_a.crossVectors(fw,new V(0,-1,0));_iq.copy(pl.q).invert();_a.applyQuaternion(_iq);pl.w.addScaledVector(_a,pl.stall*1.6*dt*4);
+  // a deep stall with rudder or aileron pulled departs into a spin; neutral stick + nose down recovers
+  const pro=Math.abs(c.yaw||0)+Math.abs(c.roll||0)*.5;if(pl.stall>.55&&pro>.4&&(c.pitch||0)>.2)pl.spin=Math.min(1,(pl.spin||0)+dt*.8);}
+ if(pl.spin>0){pl.spin=Math.max(0,pl.spin-dt*(pl.stall>.3&&(c.pitch||0)>0?.05:.6));const dir=pl.spinDir||(pl.spinDir=(c.yaw||c.roll||1)>0?1:-1);pl.w.y-=dir*pl.spin*2.4*dt*4;pl.w.z-=dir*pl.spin*1.2*dt*4;}else pl.spinDir=0;
  // weathervane: nose drifts back to the flight path (sideslip only)
  {_iq.copy(pl.q).invert();const lv=vd.clone().applyQuaternion(_iq);pl.w.y+=-lv.x*1.6*dt*4*Math.min(1,sp/s.stall);}
  const ang=pl.w.length()*dt;if(ang>1e-7){_a.copy(pl.w).normalize();_q.setFromAxisAngle(_a,ang);pl.q.multiply(_q).normalize();}
  // thrust / drag / induced drag / gravity along the path
- const alt=pl.p.y,ceil=cl(1-(alt-8500)/3000,0,1);const T=s.thrust*pl.thr*(pl.ab?s.wep:1)*pl.engineFactor()*ceil;const kd=s.thrust/(s.vmax*s.vmax);
+ const alt=pl.p.y,ceil=cl(1-(alt-8500)/3000,0,1);const T=s.thrust*pl.thr*(pl.ab?s.wep:1)*pl.engineFactor()*ceil*air.pw;const kd=s.thrust/(s.vmax*s.vmax)*(.35+.65*air.rho);
  const dInd=.55*Math.pow(Math.max(0,pl.g-1),1.55)*(s.kind==='prop'?.85:1)+(c.brake?18:0)+(pl.gear?3:0);
  sp+=(T-kd*sp*sp*(sp>s.vne?1.6:1)-dInd-G*vd.y)*dt;if(sp<0){sp=-sp;vd.multiplyScalar(-1);}sp=Math.max(1.5,sp);
  // the flight path follows the nose (lift); gravity bends it down when lift runs out
  fw.copy(FWD).applyQuaternion(pl.q);const cosA=cl(vd.dot(fw),-1,1),aoa=Math.acos(cosA);pl.aoa=aoa;
- const lift=Math.min(1,(sp/s.stall)**2),kA=4.2*Math.min(1.5,sp/(s.stall*2.2))*lift*(pl.lost.wingL||pl.lost.wingR?.4:1);
+ const lift=Math.min(1,(sp/VS)**2),kA=4.2*Math.min(1.5,sp/(VS*2.2))*lift*(pl.lost.wingL||pl.lost.wingR?.4:1);
  const prev=vd.clone();
  if(aoa>1e-5){_a.crossVectors(vd,fw);const l=_a.length();if(l>1e-6){_a.divideScalar(l);_q.setFromAxisAngle(_a,Math.min(aoa,aoa*kA*dt));vd.applyQuaternion(_q);}}
  // lift deficit (slow, or banked/inverted a little)
- const cosG=Math.sqrt(Math.max(0,1-vd.y*vd.y)),deficit=cl(1-lift*1.05,0,1)+(1-cl(up.y,0,1))*.22*Math.min(1,s.stall*2/sp)+(pl.lost.wingL||pl.lost.wingR?.6:0);
+ const cosG=Math.sqrt(Math.max(0,1-vd.y*vd.y)),deficit=cl(1-lift*1.05,0,1)+(1-cl(up.y,0,1))*.22*Math.min(1,VS*2/sp)+(pl.lost.wingL||pl.lost.wingR?.6:0);
  if(deficit>0&&cosG>.01){_a.set(0,-1,0).addScaledVector(vd,vd.y).normalize();vd.addScaledVector(_a,G*cosG*deficit/Math.max(sp,9)*dt).normalize();}
  // G load from the path's turn rate + gravity
  _a.subVectors(vd,prev).divideScalar(dt).multiplyScalar(sp);const gl=_a.dot(up)/G+up.y;pl.g+=(gl-pl.g)*Math.min(1,dt*8);pl.gs+=(pl.g-pl.gs)*Math.min(1,dt*2);
  pl.sp=sp;pl.v.copy(vd).multiplyScalar(sp);pl.p.addScaledVector(pl.v,dt);
  // pilot G tolerance (blackout / redout)
  const gx=pl.gs>9?(pl.gs-9)*.13:pl.gs<-2.5?(-2.5-pl.gs)*.3:-.45;pl.blackout=cl(pl.blackout+gx*dt,0,1);
- pl.over=sp>s.vne?1:0;}
+ pl.over=sp>s.vne?1:0;
+ // specific energy (altitude + speed head) and its rate: the number that wins dogfights
+ const E=pl.p.y+sp*sp/(2*G);pl.Ed=(pl.Ed||0)+(((E-(pl.E??E))/dt)-(pl.Ed||0))*Math.min(1,dt*2);pl.E=E;pl.vs=VS;}
 
 /* ================= instructor: turn an aim direction into stick inputs ================= */
 const _lt=new V(),_ri=new V(),_up2=new V();

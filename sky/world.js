@@ -23,7 +23,11 @@ export const ISLANDS=[
  {x:8900,z:-800,r:1250,h:330,rot:-.7,sq:1.2},
  {x:-1700,z:-5000,r:650,h:170},{x:-7700,z:7600,r:1150,h:300},{x:3000,z:8800,r:950,h:240},{x:-10200,z:-7400,r:1200,h:420},{x:9600,z:8600,r:1000,h:260}];
 for(const I of ISLANDS){I.c=Math.cos(I.rot||0);I.s=Math.sin(I.rot||0);I.sq=I.sq||1;I.seed=R0()*100;}
-export function height(x,z){let best=-9,bi=null;const wx=n2(x*.00045,z*.00045);
+// flattened pads (the airfield runway on HAVEN): [cx,cz,dirX,dirZ,halfLen,halfWidth,y,blend]
+export const AIRFIELD={x:-1500,z:2300,dx:Math.sin(1.04),dz:Math.cos(1.04),len:1500,w:46,y:34};
+const FLATS=[[AIRFIELD.x,AIRFIELD.z,AIRFIELD.dx,AIRFIELD.dz,AIRFIELD.len/2+90,150,AIRFIELD.y,260]];
+export function height(x,z){let h=height0(x,z);for(const F of FLATS){const rx=x-F[0],rz=z-F[1],t=Math.abs(rx*F[2]+rz*F[3])-F[4],s=Math.abs(rx*F[3]-rz*F[2])-F[5],d=Math.max(t,s,0);if(d<F[7]){const k=sm(F[7],0,d);h=h+(F[6]-h)*k;}}return h;}
+function height0(x,z){let best=-9,bi=null;const wx=n2(x*.00045,z*.00045);
  for(const I of ISLANDS){const dx=x-I.x,dz=z-I.z,lim=I.r*1.9;if(dx>lim||dx<-lim||dz>lim||dz<-lim)continue;
   const u=(dx*I.c-dz*I.s)/I.r,v=(dx*I.s+dz*I.c)/I.r*I.sq,d=Math.hypot(u,v)+wx*.2+fbm(x*.0013+I.seed,z*.0013,3)*.13,s=1-d;if(s>best){best=s;bi=I;}}
  if(best<=0)return -2-70*sm(0,.45,-best);
@@ -52,8 +56,10 @@ const WN=tileNoise(256,5,23,8);
 const waveNormals=dataTex(WN,256,(a,i)=>{const n=256,x=i%n,y=i/n|0,s=5.5,hx=(a[y*n+(x+1)%n]-a[y*n+(x+n-1)%n])*s,hy=(a[((y+1)%n)*n+x]-a[((y+n-1)%n)*n+x])*s,l=Math.hypot(hx,hy,1);return[(-hx/l*.5+.5)*255|0,(-hy/l*.5+.5)*255|0,(1/l*.5+.5)*255|0,255];});
 
 /* ================= sky + haze (shared by every material) ================= */
-export const SKYU={uSun:{value:new V(.3,.6,.4).normalize()},uZen:{value:new C()},uHor:{value:new C()},uSunCol:{value:new C()},uGround:{value:new C()},uFogD:{value:1/9000},uTime:{value:0},uNoise:{value:noiseTex},uCirrus:{value:.5}};
-export const SKY_GLSL=`uniform vec3 uSun,uZen,uHor,uSunCol,uGround;uniform float uFogD;
+export const SKYU={uSun:{value:new V(.3,.6,.4).normalize()},uZen:{value:new C()},uHor:{value:new C()},uSunCol:{value:new C()},uGround:{value:new C()},uFogD:{value:1/9000},uTime:{value:0},uNoise:{value:noiseTex},uCirrus:{value:.5},uCloudMap:{value:null},uCloudP:{value:new THREE.Vector4(0,0,1,1500)}};
+export const SKY_GLSL=`uniform vec3 uSun,uZen,uHor,uSunCol,uGround;uniform float uFogD;uniform sampler2D uCloudMap;uniform vec4 uCloudP;
+float cloudShade(vec3 wp){if(uCloudP.z<=0.)return 1.;float below=smoothstep(uCloudP.w+150.,uCloudP.w-120.,wp.y);if(below<=0.)return 1.;vec2 q=wp.xz+uSun.xz/max(uSun.y,.15)*max(0.,uCloudP.w-wp.y);
+ float c=texture2D(uCloudMap,(q-uCloudP.xy)*uCloudP.z).r;return 1.-c*.5*below*smoothstep(.02,.2,uSun.y);}
 vec3 skyCol(vec3 d){float h=d.y,t=pow(clamp(h,0.,1.),.42);vec3 c=mix(uHor,uZen,t);c=mix(c,uHor*.82+uGround*.18,smoothstep(0.,-.3,h));
  float sd=max(dot(d,uSun),0.);c+=uSunCol*(pow(sd,5.)*.16+pow(sd,40.)*.3)*(1.-t*.6);c+=uSunCol*pow(sd,3.)*pow(1.-abs(h),10.)*.22;return c;}
 float fogAmt(vec3 cp,vec3 wp){float dist=length(wp-cp);float H=1700.,h0=max(cp.y,-20.),h1=max(wp.y,-20.),dh=h1-h0;
@@ -73,7 +79,7 @@ export function hazeMat(m,key='h',extra){m.onBeforeCompile=sh=>{Object.assign(sh
   #else
   vWP=(modelMatrix*vec4(transformed,1.)).xyz;
   #endif`);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform sampler2D uNoise;\n'+SKY_GLSL).replace('#include <fog_fragment>','gl_FragColor.rgb=haze(gl_FragColor.rgb,vWP);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform sampler2D uNoise;\n'+SKY_GLSL).replace('#include <fog_fragment>','gl_FragColor.rgb*=cloudShade(vWP);gl_FragColor.rgb=haze(gl_FragColor.rgb,vWP);');
   if(extra)extra(sh);};m.customProgramCacheKey=()=>'haze-'+key;return m;}
 
 export function makeSky(scene){const g=new THREE.SphereGeometry(60000,48,24);
@@ -131,7 +137,7 @@ export function makeOcean(scene){
     float w=(L*.11+along*.07);float t=smoothstep(-L*.5,-L*.35,along)*(1.-smoothstep(L*4.,L*14.,along));wake+=t*smoothstep(w,w*.35,side)*(.55+.45*fn)*(along<0.?1.4:1.);
     float kel=smoothstep(w*1.6,w*1.2,side)*smoothstep(w*.7,w*1.05,side)*t*.7;wake+=kel*fn;}
    float foam=clamp(shore*smoothstep(.35,.6,fn+shore*.3)+wake*smoothstep(.2,.5,fn),0.,1.)+smoothstep(.9,1.6,vFoamW)*.25*smoothstep(.55,.75,fn);
-   c=mix(c,(uSunCol*sunUp+uZen*.5+uHor*.4)*.9,clamp(foam,0.,1.)*(1.-smoothstep(2000.,7000.,dist)));
+   c=mix(c,(uSunCol*sunUp+uZen*.5+uHor*.4)*.9,clamp(foam,0.,1.)*(1.-smoothstep(2000.,7000.,dist)));c*=mix(1.,cloudShade(vWP),.85);
    float fa=max(fogAmt(cameraPosition,vWP),smoothstep(11000.,20000.,dist));gl_FragColor=vec4(mix(c,skyCol(-V),fa),1.);}`});
  const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=-5;scene.add(mesh);
  return{mesh,U,update(cam){U.uCam.value.set(Math.round(cam.position.x/4)*4,cam.position.y,Math.round(cam.position.z/4)*4);}};}
@@ -207,7 +213,7 @@ function puffAtlas(){const s=128,c=document.createElement('canvas');c.width=c.he
 export class Clouds{constructor(scene,o={}){const R=rng(o.seed||3),n=o.count||60,list=this.list=[],puffs=[];
   for(let i=0;i<n;i++){let x,z;do{x=(R()*2-1)*WORLD*1.5;z=(R()*2-1)*WORLD*1.5;}while(Math.abs(x)<1800&&Math.abs(z-2000)<1800&&R()<.7);
    const base=(o.base||1500)+R()*(o.spread||900),w=350+R()*R()*900*(o.size||1),hgt=w*(.45+R()*.3),cl={x,y:base+hgt*.3,z,rx:w,ry:hgt*.62,rz:w*(.7+R()*.5)};list.push(cl);
-   const np=Math.round(10+w/38);for(let k=0;k<np;k++){const a=R()*6.283,d=Math.sqrt(R()),px=x+Math.cos(a)*d*w*.85,pz=z+Math.sin(a)*d*cl.rz*.85,top=1-d;const py=base+R()*hgt*(.25+top*.85);
+   const np=Math.round(13+w/32);for(let k=0;k<np;k++){const a=R()*6.283,d=Math.sqrt(R()),px=x+Math.cos(a)*d*w*.85,pz=z+Math.sin(a)*d*cl.rz*.85,top=1-d;const py=base+R()*hgt*(.25+top*.85);
     const size=(w*.38+R()*w*.35)*(.55+top*.6);puffs.push([px,py,pz,size,R()*4|0,Math.min(1,(py-base)/hgt),0]);}}
   this.n=puffs.length;this.puffs=puffs;const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
   this.aP=new THREE.InstancedBufferAttribute(new Float32Array(this.n*4),4).setUsage(THREE.DynamicDrawUsage);this.aD=new THREE.InstancedBufferAttribute(new Float32Array(this.n*4),4).setUsage(THREE.DynamicDrawUsage);
@@ -217,17 +223,21 @@ export class Clouds{constructor(scene,o={}){const R=rng(o.seed||3),n=o.count||60
     void main(){vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);float ang=iD.x*1.7;vec2 q=vec2(cos(ang)*position.x-sin(ang)*position.y,sin(ang)*position.x+cos(ang)*position.y);
      vec3 wp=iP.xyz+(r*q.x+u*q.y)*iP.w;vWP=wp;float d=length(iP.xyz-cameraPosition);vFade=smoothstep(iP.w*.35,iP.w*1.1,d);
      vUv=(position.xy*.5+.5)*.5+vec2(mod(iD.x,2.),floor(iD.x/2.))*.5;vD=iD;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-   fragmentShader:`uniform sampler2D uTex;uniform float uDark;varying vec2 vUv;varying vec4 vD;varying vec3 vWP;varying float vFade;${SKY_GLSL}
-    void main(){float a=texture2D(uTex,vUv).a;a=smoothstep(.02,.75,a);if(a<.01)discard;vec3 V=normalize(vWP-cameraPosition);
+   fragmentShader:`uniform sampler2D uTex,uNoise;uniform float uDark,uTime;varying vec2 vUv;varying vec4 vD;varying vec3 vWP;varying float vFade;${SKY_GLSL}
+    void main(){float a=texture2D(uTex,vUv).a;float er=texture2D(uNoise,vWP.xz*.0021+vWP.y*.0013+vec2(uTime*.004,0.)).r;a=smoothstep(.02,.75,a)*smoothstep(.12,.55,a+er*.55-.18);if(a<.01)discard;vec3 V=normalize(vWP-cameraPosition);
      float lit=clamp(vD.y*.75+vD.z*.35+.12,0.,1.);float fw=pow(max(dot(V,uSun),0.),6.)*(1.-a)*1.6;
      vec3 amb=uZen*.45+uHor*.55,sh=mix(amb*.85,uHor*.6+uGround*.3,.3)*(1.-uDark*.45),li=uSunCol*(1.15-uDark*.5)+amb*.45;
-     vec3 c=mix(sh,li,lit*lit)+uSunCol*fw;gl_FragColor=vec4(haze(c,vWP),a*vFade*.92);}`});
-  this.mesh=new THREE.Mesh(g,this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=6;scene.add(this.mesh);this.order=[...Array(this.n).keys()];this.dep=new Float32Array(this.n);this.fr=0;this.sunFacing();this.fill();}
+     float pw=1.-exp(-a*3.);vec3 c=mix(sh,li,lit*lit*(.55+.45*pw))+uSunCol*fw+uSunCol*pow(max(dot(V,uSun),0.),24.)*.35*(1.-lit);gl_FragColor=vec4(haze(c,vWP),a*vFade*.92);}`});
+  this.mesh=new THREE.Mesh(g,this.mat);this.mesh.frustumCulled=false;this.mesh.renderOrder=6;scene.add(this.mesh);this.order=[...Array(this.n).keys()];this.dep=new Float32Array(this.n);this.fr=0;this.sunFacing();this.fill();this.shadowMap(o);}
+ // top-down coverage map: the terrain, sea, towns and aircraft below the cloud base darken under it (projected along the sun)
+ shadowMap(o){if(typeof document==='undefined')return;const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),S=WORLD*3.2,k=N/S;x.fillStyle='#000';x.fillRect(0,0,N,N);
+  for(const cl of this.list){const r=Math.max(cl.rx,cl.rz)*k;const g=x.createRadialGradient((cl.x+S/2)*k,(cl.z+S/2)*k,r*.1,(cl.x+S/2)*k,(cl.z+S/2)*k,r);const a=Math.min(.95,.55+(o.dark||0)*.4);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.6,`rgba(255,255,255,${a*.6})`);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.arc((cl.x+S/2)*k,(cl.z+S/2)*k,r,0,7);x.fill();}
+  const t=new THREE.CanvasTexture(c);t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;this.shadowTex=t;SKYU.uCloudMap.value=t;SKYU.uCloudP.value.set(-S/2,-S/2,1/S,(o.base||1500)+120);}
  sunFacing(){const s=SKYU.uSun.value;for(const p of this.puffs){const cl=this.list.find(c=>Math.abs(c.x-p[0])<c.rx*1.1&&Math.abs(c.z-p[2])<c.rz*1.1)||{x:p[0],y:p[1],z:p[2],rx:1};const dx=(p[0]-cl.x)/cl.rx,dy=(p[1]-cl.y)/(cl.ry||1),dz=(p[2]-cl.z)/(cl.rz||1);p[6]=Math.max(0,(dx*s.x+dy*s.y+dz*s.z)*.8);}}
  fill(){const P=this.aP.array,D=this.aD.array;this.order.forEach((k,i)=>{const p=this.puffs[k];P[i*4]=p[0];P[i*4+1]=p[1];P[i*4+2]=p[2];P[i*4+3]=p[3];D[i*4]=p[4];D[i*4+1]=p[5];D[i*4+2]=p[6];});this.aP.needsUpdate=this.aD.needsUpdate=true;}
  update(cam){if(this.fr++%3)return;const c=cam.position,dep=this.dep;for(let i=0;i<this.n;i++){const p=this.puffs[i];dep[i]=(p[0]-c.x)**2+(p[1]-c.y)**2+(p[2]-c.z)**2;}this.order.sort((a,b)=>dep[b]-dep[a]);this.fill();}
  density(p){let m=0;for(const c of this.list){const dx=(p.x-c.x)/c.rx,dy=(p.y-c.y)/c.ry,dz=(p.z-c.z)/c.rz,d=dx*dx+dy*dy+dz*dz;if(d<1)m=Math.max(m,1-d);}return m;}
- dispose(scene){scene.remove(this.mesh);this.mesh.geometry.dispose();this.mat.dispose();}}
+ dispose(scene){scene.remove(this.mesh);this.mesh.geometry.dispose();this.mat.dispose();if(this.shadowTex){this.shadowTex.dispose();SKYU.uCloudP.value.z=0;}}}
 
 /* ================= ships ================= */
 function hullShape(L,B,bow=.28,stern=.06){const s=new THREE.Shape();s.moveTo(-B/2,L/2);s.lineTo(-B/2,-L/2+L*bow);s.quadraticCurveTo(-B*.42,-L/2+L*.04,0,-L/2);s.quadraticCurveTo(B*.42,-L/2+L*.04,B/2,-L/2+L*bow);s.lineTo(B/2,L/2-L*stern);s.lineTo(B*.4,L/2);s.closePath();return s;}
@@ -294,3 +304,32 @@ export function makeSite(kind){const g=new THREE.Group();const add=(geo,m,x=0,y=
  else if(kind==='hangar'){const h=new THREE.CylinderGeometry(10,10,26,14,1,false,0,Math.PI).rotateZ(Math.PI/2).rotateY(Math.PI/2);add(h,siteM.metal,0,.6,0).scale.set(1,.85,1);add(new THREE.BoxGeometry(16,8,.5),siteM.olive,0,4,-13);}
  else if(kind==='bunker'){add(new THREE.BoxGeometry(14,5,10),siteM.conc,0,2.5,0);add(new THREE.BoxGeometry(6,1.2,.3),new THREE.MeshBasicMaterial({color:0x050505}),0,3,-5.1);}
  return g;}
+
+/* ================= friendly airfield on HAVEN: runway, taxiway, apron, hangars, tower, fuel farm, windsock, lights ================= */
+function runwayTex(){const c=document.createElement('canvas');c.width=128;c.height=2048;const x=c.getContext('2d');x.fillStyle='#3b3d40';x.fillRect(0,0,128,2048);
+ for(let i=0;i<9000;i++){const v=Math.random()<.5?0:255;x.fillStyle=`rgba(${v},${v},${v},.04)`;x.fillRect(Math.random()*128,Math.random()*2048,2,2);}
+ for(let i=0;i<70;i++){x.fillStyle=`rgba(0,0,0,${.05+Math.random()*.12})`;x.fillRect(46+Math.random()*30,Math.random()*2048,3+Math.random()*7,40+Math.random()*140);}
+ x.fillStyle='#e8e6dc';for(let y=180;y<1870;y+=60)x.fillRect(62,y,4,32);x.fillRect(4,0,3,2048);x.fillRect(121,0,3,2048);
+ for(const e of[0,1]){const y0=e?2048-70:12;for(let i=0;i<8;i++)x.fillRect(10+i*14+(i>3?8:0),y0,8,58);x.save();x.translate(64,e?1950:110);if(e)x.rotate(Math.PI);x.font='bold 44px sans-serif';x.textAlign='center';x.fillText(e?'24':'06',0,0);x.restore();
+  for(let i=0;i<2;i++)x.fillRect(30,e?1760-i*30:260+i*30,16,18),x.fillRect(82,e?1760-i*30:260+i*30,16,18);}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+export function makeAirfield(scene){const A=AIRFIELD,g=new THREE.Group(),yaw=Math.atan2(A.dx,A.dz);g.position.set(A.x,A.y,A.z);g.rotation.y=yaw;scene.add(g);keepClear(A.x,A.z,A.len*.62);
+ const conc=hazeMat(new THREE.MeshStandardMaterial({color:0x8c8a82,roughness:.92}),'apron'),grass=hazeMat(new THREE.MeshStandardMaterial({color:0x5a6e34,roughness:1}),'fgrass');
+ const strip=new THREE.Mesh(new THREE.PlaneGeometry(A.w+70,A.len+200).rotateX(-Math.PI/2),grass);strip.position.y=.05;strip.receiveShadow=true;g.add(strip);
+ const rw=new THREE.Mesh(new THREE.PlaneGeometry(A.w,A.len).rotateX(-Math.PI/2),hazeMat(new THREE.MeshStandardMaterial({map:runwayTex(),roughness:.85}),'runway'));rw.position.y=.18;rw.receiveShadow=true;g.add(rw);
+ const tw=new THREE.Mesh(new THREE.PlaneGeometry(18,A.len*.8).rotateX(-Math.PI/2),conc);tw.position.set(-80,.12,0);tw.receiveShadow=true;g.add(tw);
+ for(const z of[-A.len*.38,0,A.len*.38]){const l=new THREE.Mesh(new THREE.PlaneGeometry(58,16).rotateX(-Math.PI/2),conc);l.position.set(-48,.11,z);g.add(l);}
+ const ap=new THREE.Mesh(new THREE.PlaneGeometry(130,420).rotateX(-Math.PI/2),conc);ap.position.set(-160,.1,0);ap.receiveShadow=true;g.add(ap);
+ const metal=hazeMat(new THREE.MeshStandardMaterial({color:0x6e7378,roughness:.5,metalness:.55}),'fmetal'),wall=hazeMat(new THREE.MeshStandardMaterial({color:0xcfc8b6,roughness:.8}),'fwall'),dark=hazeMat(new THREE.MeshStandardMaterial({color:0x22262a,roughness:.6}),'fdark');
+ const add=(geo,m,x,y,z,ry=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=o.receiveShadow=true;g.add(o);return o;};
+ for(let i=0;i<3;i++){const z=-140+i*140;add(new THREE.CylinderGeometry(19,19,44,16,1,false,0,Math.PI).rotateZ(Math.PI/2).rotateY(Math.PI/2).scale(1,.75,1),metal,-205,0,z,Math.PI/2);add(new THREE.BoxGeometry(1,13,30),dark,-186,6.5,z);}
+ add(new THREE.BoxGeometry(12,16,12),wall,-140,8,230);add(new THREE.BoxGeometry(9,4,9),new THREE.MeshStandardMaterial({color:0x10202a,emissive:0x203038,roughness:.1,metalness:.8}),-140,18,230);add(new THREE.BoxGeometry(11,.8,11),dark,-140,20.4,230);
+ for(let i=0;i<3;i++)add(new THREE.CylinderGeometry(6,6,9,16),wall,-215,4.5,250+i*15);
+ const pole=add(new THREE.CylinderGeometry(.15,.2,9,6),metal,-40,4.5,-A.len*.45);const sock=add(new THREE.ConeGeometry(1.1,5,10,1,true).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:0xff6a1a,roughness:.7,side:THREE.DoubleSide}),-40,8.6,-A.len*.45+2.6);g.userData.sock=sock;
+ // edge lights (glow at dusk) + approach lights
+ const lm=new THREE.MeshBasicMaterial({color:new C(1.3,1.1,.7)}),lg=new THREE.SphereGeometry(.35,6,4),n=Math.floor(A.len/60)+1,im=new THREE.InstancedMesh(lg,lm,n*2+12),dm=new THREE.Object3D();let k=0;
+ for(let i=0;i<n;i++)for(const s of[-1,1]){dm.position.set(s*(A.w/2+2),.6,-A.len/2+i*60);dm.updateMatrix();im.setMatrixAt(k++,dm.matrix);}
+ for(let i=0;i<6;i++)for(const s of[-1,1]){dm.position.set(s*6,.8,A.len/2+40+i*30);dm.updateMatrix();im.setMatrixAt(k++,dm.matrix);}
+ im.count=k;g.add(im);return{group:g,yaw,...A};}
+// is a world point over the runway? returns local (along, across) or null
+export function onRunway(x,z){const A=AIRFIELD,rx=x-A.x,rz=z-A.z,t=rx*A.dx+rz*A.dz,s=rx*A.dz-rz*A.dx;return Math.abs(t)<A.len/2&&Math.abs(s)<A.w/2+6?{t,s}:null;}

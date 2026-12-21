@@ -10,6 +10,11 @@
 #gfx{background:radial-gradient(ellipse at center,transparent 18%,rgba(0,0,0,.92) 62%,#000 85%)}#gfx.red{background:radial-gradient(ellipse at center,rgba(120,0,0,.25) 10%,rgba(150,0,0,.9) 65%)}
 #dmg{background:radial-gradient(ellipse at center,transparent 45%,rgba(255,30,10,.55) 100%)}
 /* ---------- HUD ---------- */
+#glare{position:fixed;inset:0;pointer-events:none;overflow:hidden;mix-blend-mode:screen;display:none}
+#glare b{position:absolute;left:0;top:0;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;background:radial-gradient(circle,rgba(255,250,235,.95) 0,rgba(255,236,200,.38) 4%,rgba(255,220,170,.1) 16%,rgba(255,210,160,.05) 34%,transparent 62%)}
+#glare b::after{content:'';position:absolute;left:0;top:50%;width:100%;height:3px;margin-top:-1.5px;background:linear-gradient(90deg,transparent,rgba(255,240,215,.35) 35%,rgba(255,250,235,.8) 50%,rgba(255,240,215,.35) 65%,transparent)}
+#glare i{position:absolute;left:0;top:0;border-radius:50%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);background:radial-gradient(circle,var(--c) 0,transparent 70%)}
+#glare u{position:fixed;inset:0;background:rgba(255,244,220,1)}
 #hud{position:fixed;inset:0;pointer-events:none}
 #hudc{position:absolute;inset:0;width:100%;height:100%}
 #top{position:absolute;left:50%;top:10px;transform:translateX(-50%);text-align:center}
@@ -56,13 +61,13 @@ h1{font:400 clamp(3.2rem,7.5vw,6.2rem)/.84 var(--disp);margin:0;letter-spacing:.
 .seg button{font:700 .7rem var(--mono);letter-spacing:.06em;background:rgba(255,255,255,.06);color:var(--fg);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:8px 14px;cursor:pointer}
 .seg button.on{background:var(--o);border-color:var(--o);color:#000}.seg button:hover:not(.on){border-color:var(--o)}
 .seg.big button{font-size:.8rem;padding:11px 22px}
-#missions{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}
+#missions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}#missions button{padding:8px 8px;min-width:0;overflow:hidden}#missions b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#missions small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #missions button,#planes button{text-align:left;font-family:var(--mono);color:var(--fg);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:9px 10px;cursor:pointer;transition:border-color .15s,background .15s}
 #missions button:hover:not(.locked),#planes button:hover:not(.locked){border-color:rgba(255,77,0,.7)}
 #missions button.on,#planes button.on{border-color:var(--o);background:rgba(255,77,0,.14);box-shadow:inset 0 0 0 1px var(--o)}
 #missions button.locked,#planes button.locked{opacity:.38;cursor:not-allowed}
 #missions small,#planes small{display:block;font-size:.5rem;letter-spacing:.14em;color:var(--mut)}
-#missions b{display:block;font:400 1.02rem/1.1 var(--disp);letter-spacing:.03em;margin:4px 0 3px}
+#missions b{display:block;font:400 .92rem/1.1 var(--disp);letter-spacing:.03em;margin:4px 0 3px}
 #missions span{font-size:.6rem;letter-spacing:.1em;color:var(--mut)}
 .stars i,#missions i{font-style:normal;color:rgba(255,255,255,.2)}.stars i.on,#missions i.on{color:#ffcf3f}
 #m-brief,.note{font-size:.72rem;line-height:1.6;color:#c4c6cc;margin:10px 0 0;max-width:60ch}#m-brief em{display:block;color:var(--o);font-style:normal;margin-top:4px;font-size:.64rem;letter-spacing:.08em}#m-brief b{color:var(--fg)}

@@ -26,6 +26,8 @@ export function icon(g,col='#f0c45a',size=96){const key=g+col+size;if(cache.has(
   case'frenzy':star(34,14,8);x.fillStyle=shade(col,.4);circ(0,0,10);break;
   case'star':star(34,13,5);break;
   case'well':x.lineWidth=5;for(let i=0;i<3;i++){x.beginPath();x.arc(0,0,12+i*10,i,i+4.4);x.stroke();}circ(0,0,6);break;
+  case'flask':x.beginPath();x.arc(0,10,20,0,Math.PI*2);x.fill();P([[-7,-28],[7,-28],[7,-8],[-7,-8]]);x.fillStyle='rgba(255,255,255,.85)';P([[-10,-34],[10,-34],[10,-27],[-10,-27]]);x.fillStyle='rgba(255,255,255,.45)';circ(-8,4,6);x.fillStyle='rgba(0,0,0,.22)';x.beginPath();x.arc(0,10,20,.2,Math.PI-.2);x.fill();break;
+  case'sun':circ(0,0,15);x.lineWidth=6;for(let i=0;i<8;i++){const a=i*Math.PI/4;x.beginPath();x.moveTo(Math.cos(a)*22,Math.sin(a)*22);x.lineTo(Math.cos(a)*34,Math.sin(a)*34);x.stroke();}break;
   case'nova':star(36,8,12);circ(0,0,12);break;
   case'snow':x.lineWidth=6;for(let i=0;i<3;i++){x.save();x.rotate(i*Math.PI/3);x.beginPath();x.moveTo(0,-32);x.lineTo(0,32);x.moveTo(-8,-22);x.lineTo(0,-14);x.lineTo(8,-22);x.moveTo(-8,22);x.lineTo(0,14);x.lineTo(8,22);x.stroke();x.restore();}break;
   case'shard':x.save();x.rotate(.6);P([[0,-36],[10,-6],[0,30],[-10,-6]]);x.restore();break;

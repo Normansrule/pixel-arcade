@@ -11,6 +11,7 @@ import {CH} from './champs.js';
 import * as MAP from './map.js';
 import {cl,polyProj} from './util.js';
 
+export const POT={c:50,max:5,heal:150,dur:10};
 export const V=100; // vision grid: 2-unit cells
 const vblock=new Uint8Array(V*V);for(let j=0;j<V;j++)for(let i=0;i<V;i++)vblock[j*V+i]=MAP.field(i*2-99,j*2-99)>1.6?1:0;
 export const vcell=(x,z)=>{const i=(x+100)>>1,j=(z+100)>>1;return i<0||j<0||i>=V||j>=V?-1:j*V+i;};
@@ -28,14 +29,14 @@ export class Sim{
  constructor(o){
   this.o=o;this.uid=0;this.t=0;this.len=o.minutes*60;this.T=cl(25/o.minutes,1,2.1);this.units=[];this.champs=[];this.projs=[];this.zones=[];this.ev=[];this.over=null;
   this.vis=[new Uint8Array(V*V),new Uint8Array(V*V)];this.visT=0;this.kills=[0,0];this.towersK=[0,0];this.inhibK=[0,0];this.drakes=[0,0];this.wardens=[0,0];this.goldT=[0,0];this.firstBlood=false;
-  this.aeon=[0,0];this.wave=0;this.nextWave=20;this.camps=MAP.CAMPS.map(c=>({...c,units:[],at:22,name:c.kind}));
+  this.aeon=[0,0];this.wave=0;this.nextWave=20;this.pickups=MAP.PICKUPS.map(([x,z,kind])=>({x,z,kind,t:0,max:kind==='med'?40:22}));this.camps=MAP.CAMPS.map(c=>({...c,units:[],at:22,name:c.kind}));
   this.bosses={drake:{at:150/this.T,u:null,x:MAP.PITS.drake[0],z:MAP.PITS.drake[1]},warden:{at:600/this.T,u:null,x:MAP.PITS.warden[0],z:MAP.PITS.warden[1]}};
   for(const s of MAP.structures()){const u=this.add(new Unit(this,s.kind,s.team,s.x,s.z));u.lane=s.lane;u.tier=s.tier;u.r=s.kind==='core'?2.8:s.kind==='inhib'?1.7:1.3;
    const hp=(s.kind==='core'?5500:s.kind==='inhib'?3600:TOWER.hp[s.tier])*(.45+.4/this.T);u.b={hp,ad:TOWER.ad,ar:s.kind==='tower'?TOWER.ar:20,mr:s.kind==='tower'?TOWER.mr:20,as:TOWER.as,ms:0,rng:TOWER.rng};u.st={...u.b};u.hp=hp;u.struct=1;}
   for(const team of[0,1]){const f=this.add(new Unit(this,'fountain',team,MAP.FOUNTAIN[team][0],MAP.FOUNTAIN[team][1]));f.r=2;f.st={hp:1,ad:0,ar:0,mr:0,rng:13};f.hp=1;f.untarget=1;f.struct=1;}
   // champions: o.teams = [[{id,role,bot,spells:[a,b],name}],[...]]
   o.teams.forEach((list,team)=>list.forEach((c,i)=>{const u=this.add(new Unit(this,'champ',team,0,0));u.def=CH[c.id];u.role=c.role;u.bot=c.bot;u.name=c.name||u.def.name;u.r=.8;
-   u.lvl=1;u.xp=0;u.gold=500;u.items=[];u.ab=[0,0,0,0];u.sp=1;u.cd=[0,0,0,0];u.spells=c.spells.map(id=>({id,cd:0,ch:2}));u.k=u.d=u.a=u.cs=0;u.streak=0;u.dstreak=0;u.dmgDealt=0;u.goldEarned=0;u.wards=2;u.wardT=0;
+   u.lvl=1;u.xp=0;u.gold=500;u.items=[];u.ab=[0,0,0,0];u.sp=1;u.cd=[0,0,0,0];u.spells=c.spells.map(id=>({id,cd:0,ch:2}));u.k=u.d=u.a=u.cs=0;u.streak=0;u.dstreak=0;u.dmgDealt=0;u.goldEarned=0;u.wards=2;u.wardT=0;u.pots=1;u.potsUsed=0;
    u.dmgBy=new Map();u.helpBy=new Map();u.respawn=0;u.recall=0;u.ord=null;u.pc=0;u.na=null;u.slot=i;u.idx=this.champs.length;u.proj=u.def.proj;u.ranged=!!u.def.ranged;u.multi=[];
    this.place(u);this.calc(u);u.hp=u.st.hp;u.mp=u.st.mp;this.champs.push(u);if(!c.bot)this.player=u;}));
   this.player=this.player||this.champs[0];
@@ -189,6 +190,13 @@ export class Sim{
  cancelRecall(u){if(u.recall){u.recall=0;this.fx('recallx',{u});}}
  ward(u,x,z){if(!u.alive||u.wards<=0)return false;const dx=x-u.x,dz=z-u.z,l=Math.hypot(dx,dz);if(l>7){x=u.x+dx/l*7;z=u.z+dz/l*7;}if(!MAP.walk(x,z))[x,z]=MAP.nearestOpen(x,z);
   u.wards--;const w=this.add(new Unit(this,'ward',u.team,x,z));w.hp=3;w.st={hp:3,ar:0,mr:0};w.r=.4;w.until=this.t+90;w.owner=u;this.fx('ward',{u:w});return true;}
+ // Crimson Flasks: bought at the fountain shop (max 5); a flask heals ONLY the champion who drinks it, over 10 s.
+ buyPot(u){if(!u||!this.canShop(u)||u.pots>=POT.max||u.gold<POT.c)return false;u.gold-=POT.c;u.pots++;this.fx('buy',{u,id:'potion'});return true;}
+ drink(u){if(!u||!u.alive||u.pots<=0||u.has('potion')||u.hp>=u.st.hp)return false;u.pots--;u.potsUsed++;this.buff(u,{id:'potion',dur:POT.dur,hot:POT.heal/POT.dur,fx:'potion'});this.fx('potion',{u});return true;}
+ // river flasks and jungle herbs: walked over by a hurt champion, they heal that champion only, then regrow
+ pickupStep(dt){for(const p of this.pickups){if(p.t>0){p.t-=dt;continue;}
+   for(const c of this.champs){if(!c.alive||c.hp>=c.st.hp*.9||(c.x-p.x)**2+(c.z-p.z)**2>1.9*1.9)continue;
+    const k=p.kind==='med'?.22:.11;this.heal(c,c,c.st.hp*k);c.mp=Math.min(c.st.mp,c.mp+c.st.mp*k*.6);p.t=p.max/Math.sqrt(this.T);this.fx('pickup',{u:c,kind:p.kind,x:p.x,z:p.z});break;}}}
  atFountain(u){const f=MAP.FOUNTAIN[u.team];return Math.hypot(u.x-f[0],u.z-f[1])<16;}
  canShop(u){return !u.alive||this.atFountain(u);}
  buy(u,id){const it=ITEMS[id];if(!it||!this.canShop(u))return false;const{c,used}=priceOf(id,u.items);if(u.gold<c)return false;
@@ -207,6 +215,7 @@ export class Sim{
   for(const cp of this.camps){if(!cp.units.length&&cp.at!==null&&this.t>=cp.at){this.spawnCamp(cp);}
    if(cp.units.length&&cp.units.every(u=>!u.alive)){cp.units=[];cp.at=this.t+(cp.kind==='azure'||cp.kind==='crimson'?150:90)/T;}}
   for(const k in this.bosses){const b=this.bosses[k];if(!b.u&&b.at!==null&&this.t>=b.at){this.spawnBoss(k);}if(b.u&&!b.u.alive){b.u=null;b.at=this.t+(k==='drake'?240:300)/T;}}
+  this.pickupStep(dt);
   // inhibitors respawn
   for(const u of this.units)if(u.kind==='inhib'&&!u.alive&&u.respawnAt&&this.t>=u.respawnAt){u.alive=true;u.hp=u.st.hp*.5;u.respawnAt=0;this.fx('inhibup',{u});}
   if(this.t-this.lastEmp>.5||!this.lastEmp){this.lastEmp=this.t;for(const m of this.units)if(m.kind==='minion'&&m.alive){m.emp=this.aeon[m.team]>this.t&&this.champs.some(c=>c.team===m.team&&c.alive&&c.has('aeon')&&(c.x-m.x)**2+(c.z-m.z)**2<100);}}

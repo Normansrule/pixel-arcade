@@ -5,11 +5,12 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sky Lancers · Pixel Arcade</title>
-<meta name="description" content="Sky Lancers: full 3D arcade air combat in the browser. Mouse-aim dogfights over a procedural archipelago — guns, heat-seekers, flares, bombs, carrier landings, a seven-mission campaign and free-for-all dogfights.">
+<meta name="description" content="Sky Lancers: full 3D arcade air combat in the browser. Mouse-aim dogfights over a procedural archipelago — guns, heat-seekers, flares, bombs, carrier and airfield landings, a nine-mission campaign and free-for-all dogfights.">
 <link rel="stylesheet" href="sky.css">
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="glare"><u></u><b></b><i style="--s:70px;--c:rgba(140,200,255,.32)"></i><i style="--s:150px;--c:rgba(255,190,120,.18)"></i><i style="--s:38px;--c:rgba(170,255,190,.3)"></i><i style="--s:230px;--c:rgba(150,170,255,.1)"></i></div>
 <div id="cloudfx"></div>
 <div id="gfx"></div>
 <div id="dmg"></div>
@@ -42,7 +43,7 @@
   <div class="col">
     <p class="eye">[ PIXEL ARCADE ] FULL 3D · AIR COMBAT</p>
     <h1>SKY<br>LANCERS<em>.</em></h1>
-    <p class="how">Mouse-aim air combat over a sunlit archipelago. Out-turn, out-climb and out-think the enemy — then bring her home on the carrier deck.</p>
+    <p class="how">Mouse-aim air combat over a sunlit archipelago. Manage your energy, out-turn and out-climb enemy aces, escort the bombers, rescue the downed — then bring her home on the deck.</p>
     <div class="seg big" id="o-mode"><button data-v="campaign">CAMPAIGN</button><button data-v="ffa">DOGFIGHT</button></div>
     <div id="campaign"><div id="missions"></div><p id="m-brief"></p></div>
     <div id="dogfight" hidden><div class="opts"><label>OPPONENTS</label><div class="seg" id="o-cpus"><button data-v="3">3 CPU</button><button data-v="5">5 CPU</button><button data-v="7">7 CPU</button></div></div><p class="note">Free-for-all over the islands. Every pilot is your enemy; most kills when the clock hits zero wins. Unlimited respawns.</p></div>
@@ -67,9 +68,10 @@
     <tr><td>Flares · bomb</td><td><kbd>F</kbd> · <kbd>Space</kbd> <span class="pad">B X</span></td></tr>
     <tr><td>Free look · cockpit view</td><td><kbd>C</kbd> hold · <kbd>V</kbd></td></tr>
     <tr><td>Eject · gear · pause</td><td><kbd>J</kbd> · <kbd>L</kbd> · <kbd>Esc</kbd> <span class="pad">Back Start</span></td></tr>
+    <tr><td>Wingmen: attack · cover · form · free</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td></tr>
     <tr><td>Scoreboard · graphics</td><td><kbd>Tab</kbd> · <kbd>G</kbd></td></tr>
   </table>
-  <p>Keep your speed up — hard turns bleed energy, climbs cost it, dives give it back. Hold the nose on a target to lock a missile (steady tone), flare when the warning screams. Slow down near the carrier: the gear drops automatically, touch down on the deck to rearm, repair and score a landing bonus. <kbd>W</kbd> to the stop to catapult off.</p>
+  <p>Keep your speed up — hard turns bleed energy, climbs cost it, dives give it back. Hold the nose on a target to lock a missile (steady tone), flare when the warning screams. Slow down near the carrier or Haven Field: the gear drops automatically, touch down to rearm and repair, then <kbd>W</kbd> to full throttle to launch. The Gull lands on open water. Fly through yellow (ammo) and green (repair) supply drops.</p>
 </div>
 
 <div id="brief" hidden>

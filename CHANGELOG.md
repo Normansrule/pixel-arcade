@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46` and `round47`)
 
+### Round 47, batch 5 (v153): strategy, skies, pets and snow, with Blender casts
+- AEONFALL: six new champions join the Vale and all 16 are re-sculpted in Blender (`tools/blender/champkit.py` -> `js/chars3d/champs.js`) with keyframed run, attack and ability clips (`moba/rig.js`). Crimson Flasks in the shop (key 1), healing flasks and herbs in the river and jungle, a lusher map. New `tests/moba.test.mjs`.
+- SKY LANCERS: six hand-built aircraft (`planekit.py` -> `planes.js`) with moving flaps, gear and pilots; clouds you fly through, an energy flight model with stalls and spins, bail-outs. Land on the carrier, Haven Field or the sea to rearm; parachuted ammo and repair crates; new LIFELINE rescue and BIG FRIENDS escort missions, enemy aces and wingman orders.
+- SHARDWAR: three original factions (Compact colonists, Lattice crystal psionics, Blight swarm) with new units and buildings (`rtskit.py` -> `rts.js`); shields, spreading creep, stim, blink and burrow, heal stations, and a CPU that plays each faction differently. New `tests/shardwar.test.mjs`.
+- PET BRAWL: 66 new pets plus tokens and foods (`petkit.py` -> `pets.js`) that bounce, lunge, cast and level up (`pets/rig.js`) on a lantern-lit picnic table. Win-streak gold, a refund on losses and a crowned boss team every fifth turn. New `tests/pets.test.mjs`.
+- SUMMIT RUSH: a snowboard career of eight events with four new riders (`summitkit.py` -> `summit.js`) posed with leg and arm IK; ollies, spins, flips, six grabs, rails and boxes, combos feeding a boost meter, shortcut gullies, cornices, checkpoints, a chairlift, storm and avalanche events and twelve hidden crystals.
+- Cards re-rendered for all five; registry how-text updated for Sky Lancers, Shardwar and Summit Rush. Desktop app 1.7.4.
+
 ### Round 47, batch 4 (v152): five shooters and a creature adventure, with Blender casts
 
 - Nova Arena: new armoured soldiers and two alien species built in Blender (tools/blender/novakit.py), shields that recharge over your health, sticky shards and ion bolts with trails, Capture the Flag and drivable Skiff buggies with twin guns. A new ring-world map, Halcyon Arc, adds man cannons, med packs and power weapons on timers, and CPU players fight in fireteams that get sharper with difficulty.

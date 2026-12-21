@@ -5,8 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {cinematic,bindQualityKey,quality} from '../js/fx3d.js';
 import {ID,PETS,TOKENS,FOODS,PERKS,TRIG,petById,foodById,tierFor,fmtTx} from './data.js';
 import * as S from './sim.js';
-import {Diorama,makeFood,TEAM_X,TEAM_Z,SHOP_Y,SHOP_Z,shopX,BAT_X,BAT_Z} from './scene.js';
-import {makePet} from './models.js';
+import {Diorama,petRig,foodRig,TEAM_X,TEAM_Z,SHOP_Y,SHOP_Z,shopX,BAT_X,BAT_Z} from './scene.js';
 import {Sound} from './sound.js';
 import {addRound,bestScore,saveBest} from '../js/kit3d/score.js';
 import {postButton} from '../js/kit3d/ui.js';
@@ -45,7 +44,7 @@ function updateBadges(){const seen=new Set();
   else if(v.food){a=null;const f=foodById(v.id);tagH=(v.ref.frozen?'❄ ':'')+f.n.toUpperCase();}
   else{const p=v.ref.pet||v.ref;a=p.a+(p.tmpA||0);h=p.h+(p.tmpH||0);tmp=!!(p.tmpA||p.tmpH);perk=p.perk;if(v.key[0]==='t')lvH=pips(p.lv,p.xp);else{small=true;tagH=(v.ref.frozen?'❄ ':'')+'TIER '+petById(p.id).t;}}
   const sig=[a,h,tmp,lvH,tagH,perk,small,v.ref&&v.ref.frozen].join('|');
-  if(b.last.sig!==sig){b.last.sig=sig;b.el.style.display=a==null?'none':'';b.el.classList.toggle('small',small);if(a!=null){b.el.children[0].textContent=a;b.el.children[1].textContent=h;b.el.children[1].classList.toggle('tmp',tmp);b.el.children[0].classList.toggle('tmp',tmp);}
+  if(b.last.sig!==sig){b.last.sig=sig;b.el.style.display=a==null?'none':'';if(a!=null&&b.last.a!=null&&(a!==b.last.a||h!==b.last.h)){const k=[a!==b.last.a,h!==b.last.h];[0,1].forEach(i=>{if(k[i]&&b.el.children[i].animate)b.el.children[i].animate([{transform:'scale(1.55) rotate(-8deg)'},{transform:'scale(1)'}],{duration:320,easing:'cubic-bezier(.3,1.6,.5,1)'});});}b.last.a=a;b.last.h=h;b.el.classList.toggle('small',small);if(a!=null){b.el.children[0].textContent=a;b.el.children[1].textContent=h;b.el.children[1].classList.toggle('tmp',tmp);b.el.children[0].classList.toggle('tmp',tmp);}
    b.lv.innerHTML=lvH+(perk?`<span class="pk" title="${PERKS[perk].n}">${PERKS[perk].ic}</span>`:'');b.lv.style.display=lvH||perk?'':'none';b.tag.textContent=tagH;b.tag.style.display=tagH?'':'none';b.tag.classList.toggle('frz',!!(v.ref&&v.ref.frozen));}
   const vis=v.faint>0||v.spawn<.3?0:1;b.el.style.opacity=vis;b.lv.style.opacity=vis;
   b.el.style.left=s.x+'px';b.el.style.top=s.y+'px';b.lv.style.left=top.x+'px';b.lv.style.top=top.y+'px';b.tag.style.left=s.x+'px';b.tag.style.top=(s.y+(a==null?0:30))+'px';}
@@ -68,10 +67,10 @@ function viewOfShop(k){const s=G.shop[k];return s?D.views.get('s'+s.sid):null;}
 /* ================= log → effects ================= */
 function viewByUid(uid){return D.views.get('t'+uid)||[...D.views.values()].find(v=>v.petUid===uid);}
 function consumeLog(){if(!G)return;for(const e of G.log){const v=viewByUid(e.uid);
-  if(e.e==='ability'){callout(v,e.trig,e.n);snd.play('ability');}
-  else if(e.e==='buff'){if(v){floatText(v,(e.a?(e.a>0?'+':'')+e.a:'')+(e.a&&e.h?'/':'')+(e.h?(e.h>0?'+':'')+e.h:''),e.a<0?'neg':'buff');v.pop=1;}snd.play('buff');}
+  if(e.e==='ability'){callout(v,e.trig,e.n);snd.play('ability');if(v){D.anim(v,'cast');D.aura(v.g.position);}}
+  else if(e.e==='buff'){if(v){floatText(v,(e.a?(e.a>0?'+':'')+e.a:'')+(e.a&&e.h?'/':'')+(e.h?(e.h>0?'+':'')+e.h:''),e.a<0?'neg':'buff');v.pop=1;if(e.a>=0&&e.h>=0)D.anim(v,'happy',.6);}snd.play('buff');}
   else if(e.e==='perk'){if(v){floatText(v,e.perk?PERKS[e.perk].ic+' '+PERKS[e.perk].n:'PERK LOST','buff');v.pop=1;}snd.play('eat');}
-  else if(e.e==='level'){if(v){floatText(v,'LEVEL '+e.lv+'!','lvl',2.2);D.sparkle(v.g.position,'#ffd23a',30);v.bounce=1;}snd.play('level');}
+  else if(e.e==='level'){if(v){floatText(v,'LEVEL '+e.lv+'!','lvl',2.2);D.sparkle(v.g.position,'#ffd23a',30);D.pillar(v.g.position);D.anim(v,'level');}snd.play('level');}
   else if(e.e==='gold'){floatGold('+'+e.n);}
   else if(e.e==='shopbuff'){for(const s of G.shop)if(s.kind==='pet'){const sv=D.views.get('s'+s.sid);if(sv){sv.pop=1;floatText(sv,'+1/+1','buff');}}}}
  G.log=[];}
@@ -87,10 +86,11 @@ function describe(item){// item: {pet} | {food} | unit view
  return{eye:`TIER ${b.t}${item.pet?' · 3 GOLD':''}${p.lv?' · LEVEL '+p.lv:''}${item.frozen?' · FROZEN':''}`,name:`${b.n} <b class="a">${p.a+(p.tmpA||0)}</b>/<b class="h">${p.h+(p.tmpH||0)}</b>`,body:trig+fmtTx(b.tx,L)+(p.perk?`<br>${PERKS[p.perk].ic} <b>${PERKS[p.perk].n}</b> — ${PERKS[p.perk].d}`:'')};}
 function msg(t){banner(t,'','',1.1);snd.play('bad');}
 function doBuy(si,slot){const s=G.shop[si];if(!s)return;const r=S.buy(G,si,slot);if(!r.ok){msg(r.msg);return;}
- snd.play(s.kind==='food'?'eat':r.merged?'level':'buy');if(r.merged){const v=viewOfTeam(slot);const sv=D.views.get('s'+s.sid);if(sv){D.removeView(sv.key,false);dropBadge(sv.key);}if(v){D.sparkle(v.g.position,'#ffffff',20);v.pop=1;floatText(v,'+1/+1','buff');}}
- if(s.kind==='food'){const sv=D.views.get('s'+s.sid);if(sv){D.removeView(sv.key,false);dropBadge(sv.key);}const v=r.pet?D.views.get('t'+r.pet.uid):null;if(v){D.sparkle(v.g.position,r.food.col,16);v.bounce=1;}}
+ snd.play(s.kind==='food'?'eat':r.merged?'level':'buy');if(r.merged){const v=viewOfTeam(slot);const sv=D.views.get('s'+s.sid);if(sv){D.removeView(sv.key,false);dropBadge(sv.key);}if(v){D.sparkle(v.g.position,'#ffffff',20);v.pop=1;floatText(v,'+1/+1','buff');D.anim(v,'happy');}}
+ else if(s.kind==='pet'){const v=r.pet?D.views.get('t'+r.pet.uid):null;if(v)D.anim(v,'happy',.8);}
+ if(s.kind==='food'){const sv=D.views.get('s'+s.sid);if(sv){D.removeView(sv.key,false);dropBadge(sv.key);}const v=r.pet?D.views.get('t'+r.pet.uid):null;if(v){D.sparkle(v.g.position,r.food.col,16);D.anim(v,'eat');}else for(const tv of D.views.values())if(tv.key[0]==='t'){D.sparkle(tv.g.position,r.food.col,10);D.anim(tv,'happy',.7);}}
  sel=null;syncShop();consumeLog();}
-function doMove(a,b){const r=S.move(G,a,b);if(!r.ok)return;if(r.merged){snd.play('level');const v=viewOfTeam(b);if(v){D.sparkle(v.g.position,'#ffffff',20);v.pop=1;}}else snd.play('buy');sel=null;syncShop();consumeLog();}
+function doMove(a,b){const r=S.move(G,a,b);if(!r.ok)return;if(r.merged){snd.play('level');const v=viewOfTeam(b);if(v){D.sparkle(v.g.position,'#ffffff',20);v.pop=1;D.anim(v,'happy');}}else snd.play('buy');sel=null;syncShop();consumeLog();}
 function doSell(slot){const p=G.team[slot];if(!p)return;const v=viewOfTeam(slot);if(v)D.poof(v.g.position,['#ffd23a','#ffffff'],24);const r=S.sell(G,slot);if(r.ok){snd.play('sell');floatGold('+'+r.gold);}sel=null;consumeLog();syncShop();}
 function doRoll(){if(!S.roll(G)){msg('Not enough gold.');return;}snd.play('roll');for(const[k,v]of D.views)if(k[0]==='s'&&!(v.ref&&v.ref.frozen)){}syncShop();}
 function doFreeze(si){if(si==null||!G.shop[si]){msg('Select a shop item to freeze.');return;}S.freeze(G,si);snd.play('freeze');sel=null;syncShop();info(null);}
@@ -141,7 +141,7 @@ function newRun(o={}){snd.init();D.clearViews();for(const k of [...BD.keys()])dr
  banner('TURN 1','Buy pets · 60 seconds on the clock','',1.8);}
 function endTurn(force){if(app!=='shop')return;if(!G.team.some(Boolean)){if(force){const k=G.shop.findIndex(s=>s.kind==='pet');if(k>=0&&G.gold>=3)S.buy(G,k,0);syncShop();}if(!G.team.some(Boolean)){msg('You need at least one pet.');return;}}
  sel=null;drag=null;hideTip();updateSel();const{gh,B:res}=S.playTurn(G);consumeLog();app='prebattle';pendingBattle={gh,res,t:.75};$('shopbar').hidden=true;snd.play('start');}
-function startBattle(gh,res){app='battle';D.setMode('battle');$('battlebar').hidden=false;$('foe').textContent=gh.name.toUpperCase()+' · '+gh.arch.toUpperCase();
+function startBattle(gh,res){app='battle';D.setMode('battle');$('battlebar').hidden=false;$('foe').textContent=gh.name.toUpperCase()+' · '+gh.arch.toUpperCase();$('vs').classList.toggle('boss',!!gh.boss);
  for(const[k,v]of [...D.views])if(k[0]==='s'){D.removeView(k,true);dropBadge(k);}
  B={ev:res.ev,i:0,wait:0,order:[[],[]],res,gh,done:false,endT:0};banner('BATTLE!','TURN '+G.turn+' · VS '+gh.name.toUpperCase(),'',1.3);}
 function bview(uid){return D.views.get('b'+uid);}
@@ -150,17 +150,18 @@ function proc(e,instant){let w=0;
  switch(e.e){
   case'init':{B.order=e.order;for(const u of e.units){const key='b'+u.uid;let v;const tv=u.side===0?D.views.get('t'+u.src):null;
     if(tv){D.views.delete(tv.key);dropBadge(tv.key);tv.key=key;D.views.set(key,tv);v=tv;v.ref=null;}else{v=D.petView(key,u.id,{x:u.side?16:-16,y:.3,z:BAT_Z});}
-    v.stat={a:u.a,h:u.h,lv:u.lv,perk:u.perk,id:u.id};v.side=u.side;v.face=u.side?-Math.PI/2:Math.PI/2;}
+    v.stat={a:u.a,h:u.h,lv:u.lv,perk:u.perk,id:u.id};v.side=u.side;v.face=u.side?-Math.PI/2:Math.PI/2;if(u.boss){D.crown(v);v.ks*=1.15;}}
    for(const[k]of [...D.views])if(k[0]==='t'){D.removeView(k,true);dropBadge(k);}relayout();w=1.4;break;}
   case'phase':if(!instant)banner('START OF BATTLE','','',.8);w=.5;break;
-  case'ability':{const v=bview(e.uid);if(!instant){callout(v,e.trig,e.n);snd.play('ability');}if(v){v.pop=1;if(!instant)D.aura(v.g.position);}w=.55;break;}
-  case'buff':{const v=bview(e.uid);if(v){v.stat.a=e.na;v.stat.h=e.nh;if(!instant){floatText(v,(e.a?(e.a>0?'+':'')+e.a:'')+(e.a&&e.h?'/':'')+(e.h?(e.h>0?'+':'')+e.h:''),e.a<0?'neg':'buff');v.pop=1;}}w=.3;break;}
-  case'dmg':{const v=bview(e.uid);if(v){v.stat.h=e.h;if(!instant){floatText(v,'-'+e.n,'dmg',1.3);v.hurt=1;D.hit(v.g.position,e.atk?'#ff7a3a':'#ffb03a');if(!e.atk){const sv=bview(e.src);if(sv)D.sparkle(v.g.position,'#ffb03a',10);snd.play('hit');}}}w=e.atk?.12:.38;break;}
-  case'attack':{const a=bview(e.a),b=bview(e.b);if(a)a.lunge=1;if(b)b.lunge=1;if(!instant){D.shake=.5;snd.play('hit');if(a&&b)setTimeout(()=>D.impact(new THREE.Vector3(0,.3,BAT_Z)),130/speed);}w=.5;break;}
+  case'ability':{const v=bview(e.uid);if(!instant){callout(v,e.trig,e.n);snd.play('ability');}if(v){v.pop=1;if(!instant){D.aura(v.g.position,v.side?'#ff8a6a':'#ffd23a');D.anim(v,'cast');}}w=.55;break;}
+  case'buff':{const v=bview(e.uid);if(v){v.stat.a=e.na;v.stat.h=e.nh;if(!instant){floatText(v,(e.a?(e.a>0?'+':'')+e.a:'')+(e.a&&e.h?'/':'')+(e.h?(e.h>0?'+':'')+e.h:''),e.a<0?'neg':'buff');v.pop=1;if(e.a<0)D.sparkle(v.g.position,'#c070ff',12);else D.sparkle(v.g.position,'#7aff9a',10);}}w=.3;break;}
+  case'dmg':{const v=bview(e.uid);if(v){v.stat.h=e.h;if(!instant){const show=()=>{if(!v.g.parent)return;floatText(v,'-'+e.n,'dmg',1.3);v.hurt=1;D.anim(v,'hit');D.hit(v.g.position,e.atk?'#ff7a3a':'#ffb03a');};
+   const sv=!e.atk&&e.src?bview(e.src):null;if(sv&&sv!==v){D.bolt(sv.g.position,v.g.position,sv.side?'#ff7a5a':'#ffd060',.3/Math.min(speed,2.5),()=>{show();snd.play('hit');});}else{show();if(!e.atk)snd.play('hit');}}}w=e.atk?.12:.42;break;}
+  case'attack':{const a=bview(e.a),b=bview(e.b);if(a){a.lunge=1;if(!instant)D.anim(a,'attack');}if(b){b.lunge=1;if(!instant)D.anim(b,'attack');}if(!instant){D.shake=.5;snd.play('hit');if(a&&b)setTimeout(()=>D.impact(new THREE.Vector3(0,.3,BAT_Z)),130/speed);}w=.5;break;}
   case'block':{const v=bview(e.uid);if(!instant)floatText(v,'BLOCKED','blk');w=.28;break;}
   case'perk':{const v=bview(e.uid);if(v){v.stat.perk=e.perk;if(!instant){if(e.pop){D.poof(v.g.position,['#9af0ff','#ffffff'],20);floatText(v,'POP!','blk');}else floatText(v,e.perk?PERKS[e.perk].ic+' '+PERKS[e.perk].n:'PERK LOST',e.perk?'buff':'neg');}}w=.3;break;}
   case'faint':{const v=bview(e.uid);if(v){v.faint=.001;v.removeAt=time+(instant?0:.7);if(!instant){D.poof(v.g.position,['#ffffff','#d8d8e8','#ffd0e0'],22);D.soul(v.g.position);}}B.order=e.order;relayout();if(!instant)snd.play('faint');w=.5;break;}
-  case'summon':{const u=e.unit;B.order=e.order;const i=B.order[u.side].indexOf(u.uid);const v=D.petView('b'+u.uid,u.id,{x:BAT_X(u.side,i),y:.3,z:BAT_Z});v.spawn=0;v.stat={a:u.a,h:u.h,lv:u.lv,perk:u.perk,id:u.id};v.face=u.side?-Math.PI/2:Math.PI/2;v.side=u.side;relayout();if(!instant){D.sparkle(v.g.position,'#b8f0ff',22);snd.play('summon');}w=.45;break;}
+  case'summon':{const u=e.unit;B.order=e.order;const i=B.order[u.side].indexOf(u.uid);const v=D.petView('b'+u.uid,u.id,{x:BAT_X(u.side,i),y:.3,z:BAT_Z});v.spawn=0;v.stat={a:u.a,h:u.h,lv:u.lv,perk:u.perk,id:u.id};v.face=u.side?-Math.PI/2:Math.PI/2;v.side=u.side;relayout();if(!instant){D.portal(v.want,'#b8f0ff');snd.play('summon');}w=.45;break;}
   case'end':{B.done=true;w=0;break;}}
  return w;}
 function battleStep(dt){if(!B)return;for(const v of [...D.views.values()])if(v.removeAt&&time>=v.removeAt){D.removeView(v.key,false);dropBadge(v.key);}
@@ -168,19 +169,19 @@ function battleStep(dt){if(!B)return;for(const v of [...D.views.values()])if(v.r
  B.wait-=dt*speed;let guard=0;while(B.wait<=0&&B.i<B.ev.length&&guard++<50){B.wait+=proc(B.ev[B.i++],false);}}
 function skipBattle(){if(!B||B.done)return;while(B.i<B.ev.length)proc(B.ev[B.i++],true);for(const v of [...D.views.values()])if(v.removeAt){D.removeView(v.key,false);dropBadge(v.key);}}
 let lostLives=0;
-function showOutcome(){const r=B.res.res;lostLives=S.applyResult(G,r,B.res.dealt);updateHud();
- if(r==='win'){banner('VICTORY!','+1 TROPHY · '+G.wins+' / 10','win',2);snd.play('win');for(const v of D.views.values())if(v.side===0)v.bounce=1;}
- else if(r==='lose'){banner('DEFEAT','-'+lostLives+' '+(lostLives>1?'LIVES':'LIFE')+' · '+G.lives+' LEFT','lose',2);snd.play('lose');}else{banner('DRAW','NO TROPHY, NO DAMAGE','',2);snd.play('draw');}}
+function showOutcome(){const r=B.res.res;lostLives=S.applyResult(G,r,B.res.dealt,!!B.gh.boss);updateHud();
+ if(r==='win'){banner(B.gh.boss?'BOSS BEATEN!':'VICTORY!','+1 TROPHY · '+G.wins+' / 10'+(G.streak>=2?' · '+G.streak+' WIN STREAK':''),'win',2);snd.play('win');for(const v of D.views.values())if(v.side===0&&!v.faint){D.anim(v,'happy',1.6);D.sparkle(v.g.position,'#ffd23a',12);}}
+ else if(r==='lose'){banner('DEFEAT','-'+lostLives+' '+(lostLives>1?'LIVES':'LIFE')+' · '+G.lives+' LEFT','lose',2);snd.play('lose');for(const v of D.views.values())if(v.side===1&&!v.faint)D.anim(v,'happy',1.6);}else{banner('DRAW','NO TROPHY, NO DAMAGE','',2);snd.play('draw');}}
 function finishBattle(){for(const[k]of [...D.views])if(k[0]==='b'){D.removeView(k,false);dropBadge(k);}B=null;$('battlebar').hidden=true;
  if(G.over){showOver();return;}S.startTurn(G);app='shop';shopT=SHOP_TIME;D.setMode('shop');$('shopbar').hidden=false;syncShop();consumeLog();info(null);
- const t=tierFor(G.turn);banner('TURN '+G.turn,(G.turn%2===1&&G.turn>1&&t<=6?'TIER '+t+' UNLOCKED · ':'')+'10 GOLD','',1.5);}
+ const t=tierFor(G.turn);banner('TURN '+G.turn,(G.turn%2===1&&G.turn>1&&t<=6?'TIER '+t+' UNLOCKED · ':'')+(10+(G.lastBonus||0))+' GOLD'+(G.lastBonus?' (+'+G.lastBonus+' BONUS)':'')+(S.isBoss(G.turn)?' · BOSS GHOSTS NEXT':''),'',1.8);}
 
 /* ================= run over ================= */
 const PORT=new Map();let pr=null;
 function portrait(id,food){const k=(food?'f:':'p:')+id;if(PORT.has(k))return PORT.get(k);if(!pr){pr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});pr.setSize(240,180,false);pr.setClearColor(0,0);pr.toneMapping=THREE.ACESFilmicToneMapping;pr.outputColorSpace=THREE.SRGBColorSpace;}
  const s=new THREE.Scene();s.add(new THREE.HemisphereLight(0xffffff,0x667755,1.6));const l=new THREE.DirectionalLight(0xffffff,2.6);l.position.set(3,5,4);s.add(l);
- const g=food?makeFood(id):makePet(petById(id).m);g.rotation.y=food?.3:.65;s.add(g);const box=new THREE.Box3().setFromObject(g),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()).length();
- const cam=new THREE.PerspectiveCamera(30,4/3,.01,50);cam.position.set(c.x+sz*.55,c.y+sz*.45,c.z+sz*1.55);cam.lookAt(c);pr.render(s,cam);const url=pr.domElement.toDataURL();PORT.set(k,url);g.traverse(o=>{if(o.geometry)o.geometry.dispose();});return url;}
+ const rig=food?foodRig(id,{still:true}):petRig(id,{still:true});const g=rig.root;g.rotation.y=food?.3:.55;s.add(g);g.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(g),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()).length();
+ const cam=new THREE.PerspectiveCamera(30,4/3,.01,50);cam.position.set(c.x+sz*.45,c.y+sz*.38,c.z+sz*1.45);cam.lookAt(c);pr.render(s,cam);const url=pr.domElement.toDataURL();PORT.set(k,url);rig.dispose();return url;}
 function score(){return S.score(G);}
 function award(){const pts=score(),won=G.over==='win';const team=G.team.filter(Boolean);const mvp=team.slice().sort((a,b)=>b.dmg-a.dmg)[0];
  lastAward={pts,won,wins:G.wins,lives:G.lives,turns:G.turn,record:`${G.wins}-${G.losses}-${G.draws}`,diff:['casual','normal','tough'][G.diff],mvp:mvp?petById(mvp.id).n:''};
@@ -188,16 +189,16 @@ function award(){const pts=score(),won=G.over==='win';const team=G.team.filter(B
   try{localStorage.setItem('petbrawl_best',Math.max(+(localStorage.getItem('petbrawl_best')||0),G.wins));}catch(e){}return tok;}
 function best(){return bestScore(ID);}
 function showOver(){app='over';const tok=award();const won=G.over==='win';$('oeye').textContent=won?'RUN COMPLETE · 10 TROPHIES':'RUN OVER · OUT OF LIVES';$('ores').textContent=won?'CHAMPIONS!':'KNOCKED OUT';$('ores').style.color=won?'#ffd23a':'#ff5a5a';
- const st=[['TROPHIES',G.wins+'/10'],['LIVES LEFT',G.lives],['TURNS',G.turn],['RECORD',`${G.wins}-${G.losses}-${G.draws}`],['SCORE',lastAward.pts]];$('ostats').innerHTML=st.map(([a,b])=>`<div><i>${a}</i><b>${b}</b></div>`).join('');
+ const st=[['TROPHIES',G.wins+'/10'],['LIVES LEFT',G.lives],['TURNS',G.turn],['RECORD',`${G.wins}-${G.losses}-${G.draws}`],['BOSSES',G.bosses||0],['SCORE',lastAward.pts]];$('ostats').innerHTML=st.map(([a,b])=>`<div><i>${a}</i><b>${b}</b></div>`).join('');
  const team=G.team.filter(Boolean),mvp=team.slice().sort((a,b)=>b.dmg-a.dmg)[0];
  $('oteam').innerHTML=team.map(p=>`<div class="${p===mvp?'mvp':''}"><img src="${portrait(p.id)}" alt=""><b>${petById(p.id).n}</b>${p.a}/${p.h} · LV${p.lv}${p===mvp?'<br>★ MVP · '+p.dmg+' DMG':''}</div>`).join('');
  $('otok').textContent=`+${tok} TOKENS · BEST ${best()} PTS · ${['CASUAL','NORMAL','TOUGH'][G.diff]} GHOSTS`;
  $('hud').hidden=true;$('over').hidden=false;document.body.classList.remove('playing');D.setMode('menu');for(const[k]of [...D.views])if(k[0]!=='m'){D.removeView(k,false);dropBadge(k);}
- team.forEach((p,i)=>{const v=D.petView('m'+i,p.id,{x:1.4+i*1.95,y:.3,z:-.6+(i%2)*1.1});v.face=-.3;v.bounce=won?1:0;});}
+ team.forEach((p,i)=>{const v=D.petView('m'+i,p.id,{x:1.4+i*1.95,y:.3,z:-.6+(i%2)*1.1});v.face=-.3;if(won)D.anim(v,'happy',3);else D.anim(v,'sleep',1e9);});}
 
 /* ================= menu / index ================= */
 function toMenu(){app='menu';G=null;B=null;D.clearViews();for(const k of [...BD.keys()])dropBadge(k);$('menu').hidden=false;$('over').hidden=true;$('hud').hidden=true;$('keys').hidden=false;document.body.classList.remove('playing');D.setMode('menu');
- const ids=['kraken','dragon','fox','sheep','frog'];ids.forEach((id,i)=>{const v=D.petView('m'+i,id,{x:1.4+i*1.95,y:.3,z:-.6+(i%2)*1.1});v.face=-.35+i*.05;});
+ const ids=['dragon','redpanda','axolotl','capybara','hedgehog'];ids.forEach((id,i)=>{const v=D.petView('m'+i,id,{x:1.4+i*1.95,y:.3,z:-.6+(i%2)*1.1});v.face=-.35+i*.05;});
  const b=best();$('m-best').textContent=b?'BEST SCORE '+b+' PTS':'';}
 const segDiff=$('o-diff');function setDiff(v){diff=v;segDiff.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===v));try{localStorage.setItem('pxd_petbrawl_diff',v);}catch(e){}}
 segDiff.querySelectorAll('button').forEach(b=>b.onclick=()=>setDiff(+b.dataset.v));setDiff(diff);

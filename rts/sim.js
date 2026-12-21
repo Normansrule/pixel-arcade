@@ -1,8 +1,10 @@
 // SHARDWAR — the simulation: entities (units, buildings, resource nodes), orders with shift-queues, flow-field
 // pathfinding on the cell grid, separation, combat with projectiles/splash/chain bolts, economy (two resources, supply),
-// construction (Compact riggers stay on site, Lattice structures grow alone), production queues, research,
-// per-team fog of war with explored memory, scoring and victory. No rendering here: events go to S.ev for the views.
-import {U,B,UP,FACTIONS,CS,ORE_TRIP,AE_TRIP,ORE_T,AE_T,MAX_SUP,DIFF,value} from './data.js';
+// construction (Compact riggers stay on site, Lattice and Blight structures grow alone), production queues, research,
+// faction mechanics (Lattice psionic shields, Blight creep that spreads from its structures, burrowing, Compact stim,
+// Glint blink, healing and repair stations), per-team fog of war with explored memory, scoring and victory.
+// No rendering here: events go to S.ev for the views.
+import {U,B,UP,FACTIONS,CS,ORE_TRIP,AE_TRIP,ORE_T,AE_T,MAX_SUP,DIFF,STIM,value} from './data.js';
 import {makeMap} from './map.js';
 import {cl,dist} from './util.js';
 
@@ -21,6 +23,7 @@ export class Sim{
    st:{built:0,lost:0,killed:0,bBuilt:0,bLost:0,bKilled:0,ore:0,ae:0,spent:0,acts:0,vKilled:0,vBuilt:0,armyMax:0}}));
   this.teams=[...new Set(this.players.map(p=>p.team))].sort();
   const NN=this.N*this.N;this.vis={};this.exp={};for(const t of this.teams){this.vis[t]=new Uint8Array(NN);this.exp[t]=new Uint8Array(NN);}
+  this.creep=new Float32Array(NN);this.creepTgt=new Uint8Array(NN);this.creepT=0;this.creepV=0;this.hasCreep=this.players.some(p=>p.F.creep);
   this.visT=0;this.chkT=0;this.hashN=Math.ceil(M.size/6);this.hash=Array.from({length:this.hashN*this.hashN},()=>[]);this.hashUsed=[];
   // resources
   for(const b of M.bases){for(const[x,z,a]of b.ore)this.addRes('ore',x,z,a);for(const[x,z,a]of b.vents)this.addRes('vent',x,z,a);}
@@ -28,7 +31,7 @@ export class Sim{
   for(const p of this.players){const base=M.mains[p.start];const hq=this.addBld(p,p.F.hq,base.x,base.z,true);
    for(let k=0;k<6;k++){const a=Math.atan2(base.back[0],base.back[1])+(k-2.5)*.45;const w=this.addUnit(p,p.F.worker,base.x+Math.sin(a)*5.6,base.z+Math.cos(a)*5.6);const n=this.nearestRes(w.x,w.z,'ore',20);if(n)w.q.push({k:'gather',t:n,ph:'go'});}
    p.hq0=hq;}
-  this.calcSupply();this.vision();}
+  if(this.hasCreep)this.creepUpdate(1,true);this.calcSupply();this.vision();}
  /* ---------------- grid helpers ---------------- */
  cell(x,z){const N=this.N;const i=cl(Math.floor((x+this.half)/CS),0,N-1),j=cl(Math.floor((z+this.half)/CS),0,N-1);return j*N+i;}
  cx(c){return-this.half+(c%this.N+.5)*CS;}cz(c){return-this.half+((c/this.N|0)+.5)*CS;}
@@ -43,10 +46,11 @@ export class Sim{
   const h=rk==='vent'?1:0;for(let j=-h;j<=h-(h?1:0);j++)for(let i=-h;i<=h-(h?1:0);i++){const c=this.cell(x+i*CS+(h?CS/2:0),z+j*CS+(h?CS/2:0));e.cells.push(c);}
   if(rk==='ore')for(const c of e.cells)this.occ[c]=3;this.ents.push(e);this.res.push(e);return e;}
  addUnit(p,type,x,z){const d=U[type];const u={id:this.nid++,cls:'u',type,d,owner:p.i,P:p,team:p.team,x,z,r:d.r,hp:d.hp,mhp:d.hp,alive:true,yaw:Math.atan2(-x,-z),q:[],tgt:null,cdT:0,acqT:Math.random()*.3,
-   vx:0,vz:0,moving:false,air:!!d.air,carry:null,gT:0,atkAnim:0,hitT:0,losT:0,los:false,novaCd:0,born:this.t,lastHit:-99,stuckT:0,lastD:1e9,inside:false};
-  if(p.up.hard&&(type==='carapace'||type==='lobber')){u.mhp+=60;u.hp+=60;}
+   vx:0,vz:0,moving:false,air:!!d.air,carry:null,gT:0,atkAnim:0,hitT:0,losT:0,los:false,novaCd:0,born:this.t,lastHit:-99,stuckT:0,lastD:1e9,inside:false,
+   sh:d.sh||0,msh:d.sh||0,stimT:0,bur:0,burK:0,blinkCd:0};
+  if(p.up.l_hard&&(type==='carapace'||type==='lobber')){u.mhp+=60;u.hp+=60;u.msh+=30;u.sh+=30;}if(p.up.b_bile&&type==='mortar'){u.mhp+=40;u.hp+=40;}
   this.ents.push(u);return u;}
- addBld(p,type,x,z,done=false){const d=B[type];const b={id:this.nid++,cls:'b',type,d,owner:p.i,P:p,team:p.team,x,z,r:d.size*CS/2,hp:done?d.hp:d.hp*.1,mhp:d.hp,alive:true,done,prog:done?1:0,queue:[],rally:null,cdT:0,tgt:null,acqT:0,cells:[],seen:{},yaw:0,lastHit:-99,born:this.t,atkAnim:0};
+ addBld(p,type,x,z,done=false){const d=B[type];const b={id:this.nid++,cls:'b',type,d,owner:p.i,P:p,team:p.team,x,z,r:d.size*CS/2,hp:done?d.hp:d.hp*.1,mhp:d.hp,alive:true,done,prog:done?1:0,queue:[],rally:null,cdT:0,tgt:null,acqT:0,cells:[],seen:{},yaw:0,lastHit:-99,born:this.t,atkAnim:0,sh:d.sh&&done?d.sh:0,msh:d.sh||0};
   b.seen[p.team]=1;const h=d.size/2;for(let j=0;j<d.size;j++)for(let i=0;i<d.size;i++){const c=this.cell(x+(i-h+.5)*CS,z+(j-h+.5)*CS);b.cells.push(c);}
   if(d.ext){const v=this.ents.find(e=>e.cls==='r'&&e.rk==='vent'&&e.alive&&Math.abs(e.x-x)<.1&&Math.abs(e.z-z)<.1);b.vent=v;if(v)v.ext=b;}
   this.fflush();for(const c of b.cells)this.occ[c]=2;this.occV++;this.occW++;this.ents.push(b);this.blds.push(b);if(done)p.st.bBuilt++;
@@ -68,6 +72,9 @@ export class Sim{
  /* ---------------- player commands (human and CPU) ---------------- */
  // units: array; o: order {k,x,z,t,...}; shift appends
  cmd(p,units,o,shift=false){units=units.filter(u=>u.alive&&u.cls==='u'&&u.owner===p.i);if(!units.length)return;p.st.acts++;
+  if(o.k==='stim'){let n=0;for(const u of units)if(this.stim(u))n++;if(!n&&p.up.c_stim)this.msg(p,'Not enough health to stim');return;}
+  if(o.k==='burrow'){const on=o.on??!units.filter(u=>u.d.burrow).every(u=>u.bur);for(const u of units)this.setBurrow(u,on);return;}
+  if(o.k==='blink'){const bs=units.filter(u=>this.canBlink(u));if(!bs.length){this.msg(p,'Phase Step is recharging');return;}for(const u of bs)this.blinkTo(u,o.x+(u.x-units[0].x)*.5,o.z+(u.z-units[0].z)*.5);return;}
   let cxs=0,czs=0;for(const u of units){cxs+=u.x;czs+=u.z;}cxs/=units.length;czs/=units.length;let spread=0;for(const u of units)spread=Math.max(spread,Math.hypot(u.x-cxs,u.z-czs));
   const grp={n:units.length,id:this.nid++};let k=0;
   for(const u of units){let oo={...o,grp};
@@ -83,7 +90,7 @@ export class Sim{
  canPlace(p,type,x,z,ignore){const d=B[type];const h=d.size/2;
   if(d.ext){const v=this.ents.find(e=>e.cls==='r'&&e.rk==='vent'&&e.alive&&!e.ext&&Math.abs(e.x-x)<2.1&&Math.abs(e.z-z)<2.1);if(!v)return{ok:false,why:'Must be placed on an aether vent',x,z};return{ok:p.ai||this.exp[p.team][this.cell(v.x,v.z)]>0,x:v.x,z:v.z,why:'Unexplored'};}
   const sx=d.size%2?(Math.floor(x/CS)+.5)*CS:Math.round(x/CS)*CS,sz=d.size%2?(Math.floor(z/CS)+.5)*CS:Math.round(z/CS)*CS;
-  for(let j=0;j<d.size;j++)for(let i=0;i<d.size;i++){const wx=sx+(i-h+.5)*CS,wz=sz+(j-h+.5)*CS;if(Math.abs(wx)>this.half-4||Math.abs(wz)>this.half-4)return{ok:false,x:sx,z:sz,why:'Out of bounds'};const c=this.cell(wx,wz);if(this.occ[c])return{ok:false,x:sx,z:sz,why:'Blocked'};if(!p.ai&&!this.exp[p.team][c])return{ok:false,x:sx,z:sz,why:'Unexplored'};}
+  for(let j=0;j<d.size;j++)for(let i=0;i<d.size;i++){const wx=sx+(i-h+.5)*CS,wz=sz+(j-h+.5)*CS;if(Math.abs(wx)>this.half-4||Math.abs(wz)>this.half-4)return{ok:false,x:sx,z:sz,why:'Out of bounds'};const c=this.cell(wx,wz);if(this.occ[c])return{ok:false,x:sx,z:sz,why:'Blocked'};if(!p.ai&&!this.exp[p.team][c])return{ok:false,x:sx,z:sz,why:'Unexplored'};if(p.F.creep&&!d.hq&&this.creep[c]<.5)return{ok:false,x:sx,z:sz,why:'Must be placed on creep'};}
   // keep resource lines and drop-offs apart: no HQ within 6 m of resources
   if(d.hq){for(const e of this.res)if(e.cls==='r'&&e.alive&&Math.abs(e.x-sx)<h*CS+2.6&&Math.abs(e.z-sz)<h*CS+2.6)return{ok:false,x:sx,z:sz,why:'Too close to resources'};}
   for(const e of this.ents)if(e.cls==='u'&&e.alive&&!e.air&&e.team!==p.team&&Math.abs(e.x-sx)<h*CS+e.r&&Math.abs(e.z-sz)<h*CS+e.r)return{ok:false,x:sx,z:sz,why:'Enemy units in the way'};
@@ -107,12 +114,33 @@ export class Sim{
  cancel(p,b,i=-1){if(b.owner!==p.i)return false;if(!b.done){this.pay(p,b.d.cost,-.75);this.kill(b,null,true);return true;}if(!b.queue.length)return false;if(i<0)i=b.queue.length-1;const q=b.queue.splice(i,1)[0];if(!q)return false;this.pay(p,(U[q.type]||UP[q.type]).cost,-1);p.st.spent-=0;this.calcSupply();p.st.acts++;return true;}
  rally(p,bs,x,z,t){for(const b of bs)if(b.cls==='b'&&b.owner===p.i&&b.d.trains)b.rally={x,z,t:t||null};p.st.acts++;}
  /* ---------------- upgrades ---------------- */
- wpn(p){return(p.up.c_wpn1||p.up.l_wpn1?1:0)+(p.up.c_wpn2||p.up.l_wpn2?1:0);}
- arm(p){return(p.up.c_arm1||p.up.l_arm1?1:0)+(p.up.c_arm2||p.up.l_arm2?1:0);}
- range(u){const d=u.cls==='b'?u.d.atk:u.d;let r=d.rng;if(u.P.up.c_shell){if(u.type==='bombard')r+=2;if(u.type==='hawk')r+=1;}return r;}
- speed(u){let s=u.d.spd;if(u.P.up.l_quick&&!u.air)s*=1.18;return s;}
+ wpn(p){const u=p.up;return(u.c_wpn1||u.l_wpn1||u.b_wpn1?1:0)+(u.c_wpn2||u.l_wpn2||u.b_wpn2?1:0);}
+ arm(p){const u=p.up;return(u.c_arm1||u.l_arm1||u.b_arm1?1:0)+(u.c_arm2||u.l_arm2||u.b_arm2?1:0);}
+ range(u){const d=u.cls==='b'?u.d.atk:u.d;let r=d.rng;const up=u.P.up;if(up.c_shell){if(u.type==='bombard')r+=2;if(u.type==='hawk'||u.type==='ironclad')r+=1;}if(up.b_bile&&u.type==='mortar')r+=2;return r;}
+ speed(u){let s=u.d.spd;const up=u.P.up;if(!u.air){if(up.l_quick)s*=1.18;if(u.P.F.creep){if(this.onCreep(u))s*=1.3;else if(up.b_quick)s*=1.15;}}if(u.stimT>0)s*=STIM.spd;return s;}
+ onCreep(u){return this.creep[this.cell(u.x,u.z)]>.5;}
+ /* ---------------- abilities ---------------- */
+ canStim(u){return!!(u.d.stim&&u.P.up.c_stim&&u.stimT<=0&&u.hp>(STIM.cost[u.type]||10)+6);}
+ stim(u){if(!this.canStim(u))return false;u.hp-=STIM.cost[u.type]||10;u.stimT=STIM.t;this.ev.push({k:'stim',u});return true;}
+ setBurrow(u,on){if(!u.d.burrow||!u.P.up.b_burrow||u.air)return false;if(on){if(u.bur)return false;this.clearQ(u);u.tgt=null;u.bur=1;}else{if(!u.bur)return false;u.bur=0;}this.ev.push({k:'burrow',u,on});return true;}
+ canBlink(u){return!!(u.d.blink&&u.P.up.l_blink&&u.blinkCd<=0&&u.burK<=0);}
+ blinkTo(u,x,z){if(!this.canBlink(u))return false;const dx=x-u.x,dz=z-u.z,d=Math.hypot(dx,dz);if(d<1)return false;const k=Math.min(1,u.d.blink.rng/d);let tx=u.x+dx*k,tz=u.z+dz*k;
+  for(let s=0;s<14&&!this.free(tx,tz);s++){tx-=dx/d*.7;tz-=dz/d*.7;}if(!this.free(tx,tz)||Math.hypot(tx-u.x,tz-u.z)<1.5)return false;
+  const ox=u.x,oz=u.z;u.x=tx;u.z=tz;u.blinkCd=u.d.blink.cd;u.yaw=Math.atan2(dx,dz);u.losT=0;this.ev.push({k:'blink',u,ox,oz});return true;}
+ // burrowed units are hidden unless an enemy tower or HQ sees them
+ detected(team,e){for(const b of this.blds){if(!b.alive||!b.done||b.team!==team)continue;const r=b.d.detect?b.d.atk.rng+2:b.d.hq?9:0;if(r&&Math.hypot(b.x-e.x,b.z-e.z)<=r)return true;}return false;}
+ /* ---------------- creep ---------------- */
+ // Blight structures spread creep out to d.creep metres; it advances cell by cell from the structure and recedes slowly
+ creepUpdate(dt,snap){const N=this.N,T=this.creepTgt,C=this.creep,blk=this.M.blk;T.fill(0);
+  for(const b of this.blds){if(!b.alive||!b.d.creep)continue;const rr=b.d.creep*(b.done?1:.35+.65*b.prog)/CS;const c=this.cell(b.x,b.z),i0=c%N,j0=c/N|0;
+   for(const[j,a,bb]of spans(rr)){const jj=j0+j;if(jj<0||jj>=N)continue;const lo=Math.max(0,i0+a),hi=Math.min(N-1,i0+bb);if(lo<=hi)T.fill(1,jj*N+lo,jj*N+hi+1);}
+   for(const[j,a,bb]of spans(b.d.size/2+.8)){const jj=j0+j;if(jj<0||jj>=N)continue;for(let i=Math.max(0,i0+a);i<=Math.min(N-1,i0+bb);i++)T[jj*N+i]=2;}}
+  let ch=false;for(let i=0;i<N*N;i++){const t=T[i]&&!blk[i]?1:0,v=C[i];if(v===t)continue;let nv;
+   if(snap)nv=t;else if(t>v){if(T[i]!==2&&v<.05&&!(C[i-1]>.5||C[i+1]>.5||C[i-N]>.5||C[i+N]>.5))continue;nv=Math.min(1,v+dt*.6);}else nv=Math.max(0,v-dt*.07);
+   if(nv!==v){C[i]=nv;ch=true;}}
+  if(ch)this.creepV++;}
  canHit(u,t){const d=u.cls==='b'?u.d.atk:u.d;if(!d||!d.tg||!t||!t.alive||t.cls==='r'||t.team===u.team)return false;if(t.cls==='u'&&t.inside)return false;return t.air?d.tg.includes('a'):d.tg.includes('g');}
- visible(team,e){if(e.team===team)return true;if(e.cls==='u'&&e.inside)return false;const v=this.vis[team];if(e.cls==='b'){for(const c of e.cells)if(v[c])return true;return false;}return v[this.cell(e.x,e.z)]>0;}
+ visible(team,e){if(e.team===team)return true;if(e.cls==='u'&&(e.inside||e.burK>=.99&&!this.detected(team,e)))return false;const v=this.vis[team];if(e.cls==='b'){for(const c of e.cells)if(v[c])return true;return false;}return v[this.cell(e.x,e.z)]>0;}
  /* ---------------- flow fields ---------------- */
  // fc is the 48-field LRU the movement rules see (same budget, staleness and eviction as ever). Two speed-ups give the same
  // numbers with far less work: fm memoises fields of goal-only keys (e/p/q) for the current exact grid (occW also counts
@@ -171,13 +199,13 @@ export class Sim{
   if(u.d.minr&&g<u.d.minr){const dx=u.x-t.x,dz=u.z-t.z,l=Math.hypot(dx,dz)||1;this.steer(u,u.x+dx/l*4,u.z+dz/l*4,dt,'d');return true;}
   this.moveToEnt(u,t,dt);return true;}
  fire(u,t){const d=u.cls==='b'?u.d.atk:u.d;let cd=d.cd;if(u.P.up.c_drill&&u.cls==='u'&&u.d.tags.includes('bio'))cd*=.8;u.cdT=cd*(.95+Math.random()*.1);u.atkAnim=.35;
-  const dm=this.dmgOf(u,d,t);this.ev.push({k:'shot',u,t,look:d.proj||'melee'});
+  if(u.stimT>0)u.cdT*=STIM.cd;const dm=this.dmgOf(u,d,t);this.ev.push({k:'shot',u,t,look:d.proj||'melee'});
   if(!d.proj){this.hurt(t,dm,u);if(d.spl)this.splash(t.x,t.z,d.spl,u,d,t);return;}
   if(d.chain){const hit=[t];let cur=t;this.hurt(t,dm,u);for(let k=1;k<d.chain;k++){let nb=null,nd=16;for(const e of this.ents){if(e.cls!=='u'||!e.alive||hit.includes(e)||!this.canHit(u,e))continue;const dd=(e.x-cur.x)**2+(e.z-cur.z)**2;if(dd<nd){nd=dd;nb=e;}}if(!nb)break;this.ev.push({k:'arc',a:cur,b:nb});hit.push(nb);this.hurt(nb,this.dmgOf(u,d,nb)*.7,u);cur=nb;}return;}
-  const y0=u.cls==='b'?(u.d.size>=3?5:4.2):u.air?3.2:1.1;const lob=d.proj==='shell'||d.proj==='geode';const spd=lob?16:d.proj==='rail'?80:d.proj==='spine'?34:55;
+  const y0=u.cls==='b'?(u.d.size>=3?5:4.2):u.air?3.2:u.d.turret?1.5:1.1;const lob=d.proj==='shell'||d.proj==='geode'||d.proj==='bile';const spd=lob?16:d.proj==='rail'||d.proj==='lance'?80:d.proj==='spine'?34:d.proj==='acid'?28:d.proj==='cannon'?60:55;
   const ty=t.air?3.2:t.cls==='b'?1.6:.8;this.projs.push({x:u.x,y:y0,z:u.z,sx:u.x,sy:y0,sz:u.z,tx:t.x,ty,tz:t.z,t:lob?null:t,s:0,spd,dmg:dm,spl:d.spl||0,src:u,P:u.P,team:u.team,look:d.proj,arc:lob?Math.min(9,2+Math.hypot(t.x-u.x,t.z-u.z)*.35):0,d});}
  dmgOf(u,d,t){let v=d.dmg;const tags=t.cls==='b'?['armored','structure']:t.d.tags;if(d.bon){for(const k in d.bon)if(tags.includes(k)||(k==='air'&&t.air))v+=d.bon[k];}v*=1+.12*this.wpn(u.P);return v;}
- hurt(t,v,src){if(!t.alive)return;const ar=(t.cls==='b'?t.d.ar:t.d.ar)+(t.cls==='u'?this.arm(t.P):0);v=Math.max(.5,v-ar);t.hp-=v;t.hitT=.15;t.lastHit=this.t;
+ hurt(t,v,src){if(!t.alive)return;const ar=(t.cls==='b'?t.d.ar:t.d.ar)+(t.cls==='u'?this.arm(t.P):0);v=Math.max(.5,v-ar);if(t.sh>0){const a=Math.min(t.sh,v);t.sh-=a;v-=a;t.shHit=this.t;}t.hp-=v;t.hitT=.15;t.lastHit=this.t;
   if(src){src.P.st.dmg=(src.P.st.dmg||0)+v;if(t.cls==='u'&&!t.tgt&&!t.q.length&&this.canHit(t,src)&&!t.d.worker)t.tgt=src;t.lastAtkBy=src;}
   if(t.P&&src&&src.team!==t.team&&this.t-t.P.lastAtk>8){t.P.lastAtk=this.t;this.ev.push({k:'alarm',p:t.owner,x:t.x,z:t.z,worker:t.cls==='u'&&t.d.worker,bld:t.cls==='b'});}
   if(t.P)t.P.atkPos={x:t.x,z:t.z,t:this.t};
@@ -190,8 +218,10 @@ export class Sim{
   if(!silent)this.ev.push({k:'die',e,src});this.calcSupply();}
  exitExt(u){const b=u.inside;u.inside=false;if(b&&b.vent&&b.vent.miner===u)b.vent.miner=null;if(b){const a=Math.random()*6.28;u.x=b.x+Math.sin(a)*(b.r+u.r+.3);u.z=b.z+Math.cos(a)*(b.r+u.r+.3);if(!this.free(u.x,u.z))this.unstick(u);}}
  /* ---------------- per-unit order logic ---------------- */
- unitTick(u,dt){if(u.cdT>0)u.cdT-=dt;if(u.atkAnim>0)u.atkAnim-=dt;if(u.hitT>0)u.hitT-=dt;if(u.novaCd>0)u.novaCd-=dt;u.vx=u.vz=0;u.moving=false;
-  if(u.P.f==='lattice'&&u.hp<u.mhp)u.hp=Math.min(u.mhp,u.hp+dt*(.35+(u.P.up.l_hard&&(u.type==='carapace'||u.type==='lobber')?.8:0)));
+ unitTick(u,dt){if(u.cdT>0)u.cdT-=dt;if(u.atkAnim>0)u.atkAnim-=dt;if(u.hitT>0)u.hitT-=dt;if(u.novaCd>0)u.novaCd-=dt;if(u.stimT>0)u.stimT-=dt;if(u.blinkCd>0)u.blinkCd-=dt;u.vx=u.vz=0;u.moving=false;
+  if(u.msh&&u.sh<u.msh&&this.t-u.lastHit>5)u.sh=Math.min(u.msh,u.sh+dt*(u.P.up.l_quick?6:3));
+  if(u.P.F.creep&&u.hp<u.mhp){let r=.4+(u.P.up.b_quick?.6:0);if(!u.air&&this.onCreep(u))r+=2;if(u.burK>=1)r+=5;u.hp=Math.min(u.mhp,u.hp+dt*r);}
+  if(u.bur||u.burK>0){if(u.bur&&u.q.length&&u.q[0].k!=='hold')u.bur=0;const tg=u.bur?1:0;u.burK=tg>u.burK?Math.min(1,u.burK+dt*2):tg<u.burK?Math.max(0,u.burK-dt*2.5):u.burK;if(u.burK>0){u.tgt=null;return;}}
   if(u.d.heal)this.healTick(u,dt);
   const o=u.q[0];const atk=!!u.d.tg;
   if(!o){// idle: acquire and chase within a leash, then return
@@ -239,7 +269,7 @@ export class Sim{
    u.stuckT+=dt;if(u.stuckT>1){u.stuckT=0;if(Math.abs(u.lastD-g)<.05&&g<4){u.lastD=1e9;}else u.lastD=g;}return;}
   const pl=this.canPlace(p,o.type,o.x,o.z);if(!pl.ok){this.pay(p,d.cost,-1);o.paid=false;this.msg(p,'Cannot build there: '+pl.why);this.next(u);return;}
   const b=this.addBld(p,o.type,pl.x,pl.z,false);o.paid=false;b.builder=u;this.ev.push({k:'place',b,u});p.st.acts+=0;
-  if(p.f==='lattice'){this.next(u);this.afterBuild(u,o);}else o.b=b;}
+  if(p.f!=='compact'){this.next(u);this.afterBuild(u,o);}else o.b=b;}
  afterBuild(u,o){if(!u.q.length&&u.d.worker){const n=o.resume&&o.resume.alive?o.resume:this.nearestRes(u.x,u.z,'ore',30);if(n)u.q.push({k:'gather',t:n,ph:'go'});}}
  healTick(u,dt){u.healT=(u.healT||0)-dt;u.hcd=(u.hcd||0)-dt;if(u.hcd>0)return;u.hcd=.5;let best=null,bs=0;
   for(const e of this.ents){if(e.cls!=='u'||!e.alive||e.team!==u.team||e===u||!e.d.tags.includes('bio')||e.hp>=e.mhp||e.inside)continue;const d=Math.hypot(e.x-u.x,e.z-u.z);if(d>u.d.sight)continue;const s=(e.mhp-e.hp)-d*2;if(s>bs){bs=s;best=e;}}
@@ -247,16 +277,25 @@ export class Sim{
   else if(!u.q.length||u.q[0].k==='amove'){u.healT=.6;this.steer(u,best.x,best.z,dt,'d');}}
  /* ---------------- buildings ---------------- */
  bldTick(b,dt){const p=b.P;if(b.atkAnim>0)b.atkAnim-=dt;if(b.hitT>0)b.hitT-=dt;
-  if(p.f==='lattice'&&b.hp<b.mhp&&b.done)b.hp=Math.min(b.mhp,b.hp+dt*2);
-  if(!b.done){let rate=0;if(p.f==='lattice')rate=1;else{for(const u of this.ents)if(u.cls==='u'&&u.alive&&u.building===b&&u.q[0]&&u.q[0].b===b){rate=1;break;}}
-   if(rate){b.prog+=dt/b.d.time;b.hp=Math.min(b.mhp,b.hp+b.mhp*.9*dt/b.d.time);if(b.prog>=1){b.prog=1;b.done=true;p.st.bBuilt++;p.st.vBuilt+=value(b.type)*.5;this.ev.push({k:'built',b});this.calcSupply();}}return;}
+  if(b.msh&&b.done&&b.sh<b.msh&&this.t-b.lastHit>5)b.sh=Math.min(b.msh,b.sh+dt*6);
+  if(p.F.creep&&b.done&&b.hp<b.mhp)b.hp=Math.min(b.mhp,b.hp+dt*1.5);
+  if(b.d.heal&&b.done){b.hcd=(b.hcd||0)-dt;if(b.hcd<=0){b.hcd=.5;this.healArea(b);}}
+  if(!b.done){let rate=0;if(p.f!=='compact')rate=1;else{for(const u of this.ents)if(u.cls==='u'&&u.alive&&u.building===b&&u.q[0]&&u.q[0].b===b){rate=1;break;}}
+   if(rate){b.prog+=dt/b.d.time;b.hp=Math.min(b.mhp,b.hp+b.mhp*.9*dt/b.d.time);if(b.prog>=1){b.prog=1;b.done=true;b.sh=b.msh;p.st.bBuilt++;p.st.vBuilt+=value(b.type)*.5;this.ev.push({k:'built',b});this.calcSupply();}}return;}
   if(b.d.atk){if(b.cdT>0)b.cdT-=dt;b.acqT-=dt;if(b.acqT<=0||(b.tgt&&!b.tgt.alive)){b.acqT=.3;if(!b.tgt||!b.tgt.alive||!this.canHit(b,b.tgt)||this.gap(b.tgt.cls==='u'?b.tgt:b,b.tgt.cls==='u'?b:b.tgt)>b.d.atk.rng+.2)b.tgt=this.acquireB(b);}
    if(b.tgt&&b.cdT<=0){b.yaw=Math.atan2(b.tgt.x-b.x,b.tgt.z-b.z);this.fire(b,b.tgt);}}
   const q=b.queue[0];if(!q)return;
   if(q.k==='r'&&!b.d.res.includes(q.type)){b.queue.shift();return;}
   q.t+=dt;if(q.t<q.T)return;b.queue.shift();
-  if(q.k==='r'){p.up[q.type]=1;const ud=UP[q.type];if(ud.kind==='hard')for(const e of this.ents)if(e.alive&&e.owner===p.i&&(e.type==='carapace'||e.type==='lobber')){e.mhp+=60;e.hp+=60;}this.ev.push({k:'research',p:p.i,key:q.type,b});return;}
+  if(q.k==='r'){p.up[q.type]=1;const ud=UP[q.type];if(q.type==='l_hard')for(const e of this.ents)if(e.alive&&e.owner===p.i&&(e.type==='carapace'||e.type==='lobber')){e.mhp+=60;e.hp+=60;e.msh+=30;e.sh+=30;}
+   if(q.type==='b_bile')for(const e of this.ents)if(e.alive&&e.owner===p.i&&e.type==='mortar'){e.mhp+=40;e.hp+=40;}this.ev.push({k:'research',p:p.i,key:q.type,b});return;}
   this.spawn(b,q.type);}
+ // healing / repair stations pulse every half second
+ healArea(b){const H=b.d.heal,r=H.r+b.r;let n=0;
+  for(const e of this.ents){if(!e.alive||e.team!==b.team||e.cls==='r')continue;const d=Math.hypot(e.x-b.x,e.z-b.z);if(d>r+(e.cls==='b'?e.r:0))continue;
+   if(e.cls==='b'){if(H.bld&&e.done&&e.hp<e.mhp&&e!==b){e.hp=Math.min(e.mhp,e.hp+H.bld*.5);n++;}continue;}
+   if(e.inside||e.P.f!==b.P.f)continue;if(H.sh&&e.msh&&e.sh<e.msh){e.sh=Math.min(e.msh,e.sh+H.sh*.5);n++;}if(e.hp<e.mhp){e.hp=Math.min(e.mhp,e.hp+H.rate*.5);n++;}}
+  b.hpulse=(b.hpulse||0)+.5;if(n&&b.hpulse>=2){b.hpulse=0;this.ev.push({k:'healpulse',b,r});}}
  acquireB(b){let best=null,bd=1e9;const r=b.d.atk.rng;for(const e of this.ents){if(e.cls!=='u'||!e.alive||e.team===b.team||!this.canHit(b,e)||!this.visible(b.team,e))continue;const g=this.gap(e,b);if(g>r)continue;const s=g-(e.d.tg?3:0);if(s<bd){bd=s;best=e;}}return best;}
  spawn(b,type){const p=b.P,d=U[type];const tx=b.rally?b.rally.x:b.x+(b.x>0?-1:1)*8,tz=b.rally?b.rally.z:b.z+(b.z>0?-1:1)*8;let a=Math.atan2(tx-b.x,tz-b.z),x=0,z=0;
   for(let k=0;k<16;k++){const aa=a+(k%2?1:-1)*Math.ceil(k/2)*.4;x=b.x+Math.sin(aa)*(b.r+d.r+.4);z=b.z+Math.cos(aa)*(b.r+d.r+.4);if(d.air||this.free(x,z))break;}
@@ -285,13 +324,14 @@ export class Sim{
   for(let i=this.blasts.length-1;i>=0;i--){const b=this.blasts[i];b.t-=dt;if(b.t>0)continue;this.blasts.splice(i,1);this.ev.push({k:'blast',x:b.x,z:b.z,r:b.r});
    for(const e of this.ents){if(!e.alive||e.cls==='r'||e.team===b.u.team||(e.cls==='u'&&e.inside))continue;const g=e.cls==='b'?Math.max(0,this.gap({x:b.x,z:b.z,r:0},e)):Math.hypot(e.x-b.x,e.z-b.z)-e.r*.5;if(g<=b.r)this.hurt(e,b.dmg*(e.cls==='b'?.5:1),b.u.alive?b.u:null);}}
   this.visT-=dt;if(this.visT<=0){this.visT=.2;this.vision();}
+  if(this.hasCreep){this.creepT-=dt;if(this.creepT<=0){this.creepT=.5;this.creepUpdate(.5);}}
   // tidy corpses
   if((this.t*10|0)%10===0){const keep=e=>e.alive||this.t-(e.deadT??this.t)<4;this.ents=this.ents.filter(keep);this.blds=this.blds.filter(keep);}
   this.chkT-=dt;if(this.chkT<=0){this.chkT=.5;this.calcSupply();this.checkEnd();for(const p of this.players){let a=0;for(const e of this.ents)if(e.alive&&e.owner===p.i&&e.cls==='u'&&!e.d.worker)a+=e.d.sup;p.st.armyMax=Math.max(p.st.armyMax,a);}}}
  integrate(dt){const hn=this.hashN;
-  for(const u of this.ents){if(u.cls!=='u'||!u.alive||u.inside)continue;const ghost=u.d.worker&&u.q[0]&&(u.q[0].k==='gather'||u.q[0].k==='return');let px=0,pz=0;
+  for(const u of this.ents){if(u.cls!=='u'||!u.alive||u.inside||u.burK>0)continue;const ghost=u.d.worker&&u.q[0]&&(u.q[0].k==='gather'||u.q[0].k==='return');let px=0,pz=0;
    const i0=cl(Math.floor((u.x+this.half)/6),0,hn-1),j0=cl(Math.floor((u.z+this.half)/6),0,hn-1);
-   if(!ghost)for(let j=Math.max(0,j0-1);j<=Math.min(hn-1,j0+1);j++)for(let i=Math.max(0,i0-1);i<=Math.min(hn-1,i0+1);i++)for(const e of this.hash[j*hn+i]){if(e===u||e.air!==u.air||!e.alive)continue;if(e.d.worker&&e.q[0]&&(e.q[0].k==='gather'||e.q[0].k==='return'))continue;
+   if(!ghost)for(let j=Math.max(0,j0-1);j<=Math.min(hn-1,j0+1);j++)for(let i=Math.max(0,i0-1);i<=Math.min(hn-1,i0+1);i++)for(const e of this.hash[j*hn+i]){if(e===u||e.air!==u.air||!e.alive||e.burK>0)continue;if(e.d.worker&&e.q[0]&&(e.q[0].k==='gather'||e.q[0].k==='return'))continue;
     const dx=u.x-e.x,dz=u.z-e.z,d=Math.hypot(dx,dz),m=u.r+e.r-d;if(m<=0)continue;const k=(u.moving&&!e.moving?.25:!u.moving&&e.moving?1:.6)*m;if(d<1e-4){px+=Math.random()-.5;pz+=Math.random()-.5;continue;}px+=dx/d*k;pz+=dz/d*k;}
    let mx=u.vx*dt+cl(px,-.5,.5)*Math.min(1,dt*8),mz=u.vz*dt+cl(pz,-.5,.5)*Math.min(1,dt*8);if(!mx&&!mz)continue;
    if(u.air){u.x=cl(u.x+mx,-this.half+3,this.half-3);u.z=cl(u.z+mz,-this.half+3,this.half-3);continue;}

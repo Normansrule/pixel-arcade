@@ -5,9 +5,9 @@ import {ITEMS,priceOf,MON} from './data.js';
 import {polyProj,polyAt,cl} from './util.js';
 
 export const DIFF=[
- {name:'EASY',think:.6,aim:2.4,lh:.25,err:1.4,lhR:.45,abLH:0,farm:0,use:.4,dodge:0,aggr:.7,dive:0,react:.55,trade:.35,obj:.5},
- {name:'NORMAL',think:.32,aim:1.1,lh:.6,err:.5,lhR:.16,abLH:.25,farm:1,use:.75,dodge:.35,aggr:1,dive:.3,react:.25,trade:.7,obj:.85},
- {name:'HARD',think:.15,aim:.3,lh:1,err:0,lhR:.04,abLH:.8,farm:2,use:1,dodge:.8,aggr:1.2,dive:.65,react:.08,trade:1,obj:1.25}];
+ {name:'EASY',think:.6,aim:2.4,lh:.25,err:1.4,lhR:.45,abLH:0,farm:0,use:.4,dodge:0,aggr:.7,dive:0,react:.55,trade:.35,obj:.5,pot:2.5},
+ {name:'NORMAL',think:.32,aim:1.1,lh:.6,err:.5,lhR:.16,abLH:.25,farm:1,use:.75,dodge:.35,aggr:1,dive:.3,react:.25,trade:.7,obj:.85,pot:1},
+ {name:'HARD',think:.15,aim:.3,lh:1,err:0,lhR:.04,abLH:.8,farm:2,use:1,dodge:.8,aggr:1.2,dive:.65,react:.08,trade:1,obj:1.25,pot:0}];
 // lh: share of decisions spent watching the wave · err: last-hit damage misjudgement · lhR: last-hit check period · abLH: spells for last hits the auto can't reach · farm: laners keep catching their wave instead of answering minor calls · obj: drive to group and siege
 const H=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
@@ -52,6 +52,7 @@ export class Brains{
   if(b.mode==='recall')b.mode='';
   if(S.atFountain(u)){this.shop(u);if(u.hp<u.st.hp*.85&&!this.threats(u,20).length){b.mode='heal';const[fx,fz]=MAP.FOUNTAIN[u.team];if(Math.hypot(u.x-fx,u.z-fz)>8)this.go(u,fx,fz);else S.order(u,null);return;}}
   if(u.dash)return;
+  if(u.pots>0&&u.hp<u.st.hp*(.55-.1*(D.pot||0))&&!u.has('potion')&&!S.atFountain(u))S.drink(u);
   const hpP=u.hp/u.st.hp,th=this.threats(u,13),allies=S.champs.filter(c=>c.team===u.team&&c.alive&&c!==u&&H(c,u)<13);
   // dodge enemy skillshots
   if(D.dodge&&b.dodgeT<=0&&Math.random()<D.dodge){const m=this.incoming(u);if(m){b.dodgeT=.6;const px=-m.dz,pz=m.dx,side=((u.x-m.x)*px+(u.z-m.z)*pz)>=0?1:-1;const tx=u.x+px*side*2.6,tz=u.z+pz*side*2.6;if(MAP.walk(tx,tz)){S.order(u,{k:'move',x:tx,z:tz});return;}}}
@@ -91,9 +92,11 @@ export class Brains{
  missing(u,id){const pool=[...u.items],out=[];for(const f of ITEMS[id].from||[]){const k=pool.indexOf(f);if(k>=0)pool[k]=null;else out.push(f);}return out;}
  // gold that a trip to the shop would actually spend now
  spendable(u){const id=this.nextItem(u);if(!id)return 0;const{c}=priceOf(id,u.items);if(u.gold>=c)return c;let s=0,g=u.gold;for(const f of this.missing(u,id)){if(g>=ITEMS[f].c){g-=ITEMS[f].c;s+=ITEMS[f].c;}}return s;}
- shop(u){const S=this.S;if(!S.canShop(u))return;for(let n=0;n<6;n++){const id=this.nextItem(u);if(!id)return;const{c}=priceOf(id,u.items);
-  if(u.gold>=c){if(!S.buy(u,id))return;continue;}
-  for(const f of this.missing(u,id)){if(u.gold>=ITEMS[f].c&&u.items.length<6)S.buy(u,f);}return;}}
+ shop(u){const S=this.S;if(!S.canShop(u))return;for(let n=0;n<6;n++){const id=this.nextItem(u);if(!id)break;const{c}=priceOf(id,u.items);
+  if(u.gold>=c){if(!S.buy(u,id))break;continue;}
+  for(const f of this.missing(u,id)){if(u.gold>=ITEMS[f].c&&u.items.length<6)S.buy(u,f);}break;}
+  // top up flasks with spare change (fewer once the build is well under way)
+  const want=u.items.length>=4?1:2;while(u.pots<want&&u.gold>=50&&S.buyPot(u));}
  /* ---------- combat ---------- */
  power(u){return u.hp*(1+u.st.ad/100+u.st.ap/150)*(1+u.lvl/10);}
  pickTarget(u,th,allies,D){const S=this.S;if(!th.length)return null;let best=null,bs=-1e9;for(const e of th){const d=H(u,e);let s=-d*.6-(e.hp/e.st.hp)*12;if(e.cc.stun||e.cc.root)s+=6;if(s>bs){bs=s;best=e;}}return best;}

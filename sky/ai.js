@@ -30,7 +30,7 @@ export function think(pl,W,dt){const ai=pl.ai,sk=SKILL[ai.skill??1],c=pl.ctrl,s=
    aim.copy(_b).addScaledVector(_a,-.25);aim.y=pl.p.y<600?.3:-.15;aim.normalize();instruct(pl,aim,c,{gentle:1});c.thr=1;c.ab=true;ai.mode='evade-msl';return;}}
  else{ai.noticeM=0;ai.breakDir=0;}
  // guns threat: hostile on our six pointing at us
- if(ai.t<=0){ai.t=sk.react*(.6+rnd(.8));ai.tgt=ai.forceTgt&&ai.forceTgt.alive?ai.forceTgt:pickTarget(pl,W,sk);ai.threat=null;
+ if(ai.t<=0){ai.t=sk.react*(.6+rnd(.8));ai.tgt=ai.forceTgt&&ai.forceTgt.alive?ai.forceTgt:orderTarget(pl,W)||pickTarget(pl,W,sk);ai.threat=null;
   for(const o of W.planes){if(!hostile(pl,o)||!o.s.gun)continue;const d=o.p.distanceTo(pl.p);if(d>1000)continue;_a.subVectors(pl.p,o.p).divideScalar(d);const theirAim=o.fwd(_u).dot(_a);_b.copy(_a).negate();const behind=f.dot(_b);
    if(theirAim>.94&&behind<.1&&Math.random()<sk.notice){ai.threat=o;ai.jinkT=0;break;}}}
  if(ai.threat&&ai.threat.alive&&ai.threat.p.distanceTo(pl.p)<1100&&(!ai.tgt||ai.tgt===ai.threat?ai.threat.p.distanceTo(pl.p)<600:true)){const o=ai.threat;ai.jinkT=(ai.jinkT||0)-dt;
@@ -40,6 +40,7 @@ export function think(pl,W,dt){const ai=pl.ai,sk=SKILL[ai.skill??1],c=pl.ctrl,s=
   aim.normalize();instruct(pl,aim,c,{gentle:1});c.thr=1;c.ab=true;if(Math.random()<dt*.4*sk.flare&&pl.flares>0&&ai.flareCd<=0){c.flare=true;ai.flareCd=2;}ai.mode='defend';return;}
  // ---- roles that do not dogfight unless engaged
  if(ai.role==='striker'&&ai.strike&&!(ai.tgt&&ai.tgt.p.distanceTo(pl.p)<500&&pl.hp<pl.s.hp)){strike(pl,W,dt,aim,sk);return;}
+ if(pl.team===0&&W.order==='form'&&W.player&&W.player.alive&&!W.player.doomed&&!(ai.tgt&&ai.tgt.p.distanceTo(W.player.p)<1500)){formation(pl,W,aim);return;}
  const t=ai.tgt;
  if(!t){// patrol: orbit the leash point or wander
   const cp=ai.leash?ai.leash.p:ai.home||(ai.home=pl.p.clone());const ang=(W.time*.07+pl.id)%6.283;_a.set(cp.x+Math.cos(ang)*1600,Math.max(1200,cp.y||0),cp.z+Math.sin(ang)*1600);aim.subVectors(_a,pl.p).normalize();instruct(pl,aim,c,{gentle:.6});c.thr=.8;c.ab=false;ai.mode='patrol';return;}
@@ -63,6 +64,15 @@ export function think(pl,W,dt){const ai=pl.ai,sk=SKILL[ai.skill??1],c=pl.ctrl,s=
  if(ai.burst>0){ai.burst-=dt;c.fire=true;}
  if(pl.msl>0&&(ai.skill??1)>0&&ai.cd<=0&&dist>450&&dist<3200&&off<.22&&!(W.clouds&&W.clouds.density(t.p)>.45)){ai.lockT=(ai.lockT||0)+dt;if(ai.lockT>sk.lockT){c.msl=t;ai.cd=8+rnd(9);ai.lockT=0;}}else ai.lockT=Math.max(0,(ai.lockT||0)-dt*2);
  ai.lockOn=ai.lockT>0?t:null;}
+// ---- wingman orders from the player: attack my target / cover me / form up
+function orderTarget(pl,W){if(pl.team!==0||!W.order||!W.player)return null;const P=W.player;
+ if(W.order==='attack'&&W.orderTgt&&W.orderTgt.alive&&!W.orderTgt.doomed&&!W.orderTgt.kind)return W.orderTgt;
+ if(W.order==='cover'){let best=null,bd=3500;for(const o of W.planes){if(!hostile(pl,o)||o.doomed)continue;const d=o.p.distanceTo(P.p)-(o.ai&&o.ai.tgt===P?900:0);if(d<bd){bd=d;best=o;}}return best;}
+ return null;}
+function formation(pl,W,aim){const P=W.player,ai=pl.ai,c=pl.ctrl;const i=W.planes.filter(o=>o.team===0&&!o.human&&o.alive&&o.ai&&o.ai.role==='fighter').indexOf(pl);
+ const side=i%2?1:-1,row=(i>>1)+1;const off=_b.set(side*(30+row*28),-6*row,26+row*30).applyQuaternion(P.q);const tp=_a.copy(P.p).add(off).addScaledVector(P.v,1.2);
+ aim.subVectors(tp,pl.p);const d=aim.length();aim.normalize();if(d<60)aim.lerp(P.fwd(_u),.7).normalize();const along=_u.subVectors(tp,pl.p).dot(P.fwd(_r));
+ instruct(pl,aim,c,{gentle:.8});c.thr=cl(P.thr+along*.012,.2,1);c.ab=along>250;ai.mode='form';}
 // ---- formation/route flying for bombers, transports and the fortress
 function route(pl,W,dt,aim){const ai=pl.ai;if(ai.leader&&ai.leader.alive){const L=ai.leader;const off=_b.copy(ai.slot).applyQuaternion(L.q);const tp=_a.copy(L.p).add(off).addScaledVector(L.v,1.5);aim.subVectors(tp,pl.p);const d=aim.length();aim.normalize();
   const along=_u.subVectors(tp,pl.p).dot(L.fwd(_r));ai.thr=cl(.85+along*.01,.4,1);return;}

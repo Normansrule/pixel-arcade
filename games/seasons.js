@@ -545,7 +545,7 @@ A.add({id:'iciclealley',name:'ICICLE ALLEY',cat:'ACTION',tags:'icicles dodge win
  return g;}});
 
 /* ================= SUMMIT RUSH (full 3D world) ================= */
-window.A.add({id:'summitrush',name:'SUMMIT RUSH',cat:'SPORTS',style:'SSX',v:71,href:'summit/',img:'docs/cards/summitrush.jpg',how:'CARVE THROUGH THE GATES, SPIN OFF KICKERS AND BEAT THREE RIDERS DOWN THE MOUNTAIN.',tags:'snowboard ski race downhill tricks spins gates kicker mountain sunset golden hour ssx steep 3d'});
+window.A.add({id:'summitrush',name:'SUMMIT RUSH',cat:'SPORTS',style:'SSX',v:71,href:'summit/',img:'docs/cards/summitrush.jpg',how:'SNOWBOARD CAREER. CARVE, SPIN, FLIP, GRAB AND GRIND THROUGH 8 EVENTS DOWN THE MOUNTAIN.',tags:'snowboard ski race downhill tricks spins gates kicker mountain sunset golden hour ssx steep 3d career rails grind avalanche'});
 
 /*NEXT*/
 })();

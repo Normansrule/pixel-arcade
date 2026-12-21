@@ -71,4 +71,5 @@ export const LOOK={rock:{c:'#ffb070',s:.55,shape:'rock',trail:'#c89060'},hook:{c
  bigarrow:{c:'#d8ffb0',s:1.1,shape:'arrow',trail:'#b8ff8a'},bolt:{c:'#7af4ff',s:.28,shape:'orb',trail:'#5af0ff'},blast:{c:'#ffb050',s:.6,shape:'orb',trail:'#ff8030'},rail:{c:'#9af8ff',s:.7,shape:'arrow',trail:'#5af0ff'},
  petal:{c:'#ffb0e8',s:.3,shape:'orb',trail:'#ff9ad8'},thorn:{c:'#9dff9a',s:.4,shape:'shard',trail:'#7dff9a'},shuriken:{c:'#ff8aff',s:.5,shape:'star',trail:'#e04aff'},
  shot:{c:'#ffe8b0',s:.25,shape:'orb',trail:'#ffd080'},mshot:{c:'#ffffff',s:.22,shape:'orb',trail:null},cannon:{c:'#ffb050',s:.35,shape:'orb',trail:'#a07050'},tower:{c:'#ffffff',s:.55,shape:'orb',trail:'#ffffff'},
+ crescent:{c:'#e0b0ff',s:.7,shape:'star',trail:'#a060ff'},lance:{c:'#d0f8ff',s:.8,shape:'shard',trail:'#9ae8ff'},herd:{c:'#ffd08a',s:2.6,shape:'wave',trail:'#e0b070'},seed:{c:'#b8ff8a',s:.3,shape:'orb',trail:'#7dff9a'},
  fireball:{c:'#ffa040',s:.7,shape:'orb',trail:'#ff6020'},spit:{c:'#c8ff60',s:.4,shape:'orb',trail:'#90d040'}};

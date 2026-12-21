@@ -70,6 +70,33 @@ export function buildWorld(scene,q){
  trees.forEach((l,k)=>inst(treeGeo(k),l,fmat,q>=2));inst(rockGeo(),rocks,fmat,q>=2);inst(bushGeo(),bushes,fmat,false);
  inst(crystalGeo(),crystals,fogify(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.2,emissive:'#2a6aa0',emissiveIntensity:.6,flatShading:true})),false);
  out.treeCount=trees.reduce((s,l)=>s+l.length,0);
+ /* ---- undergrowth: grass tufts, flowers, mushrooms, reeds and lily pads (instanced, no shadows) ---- */
+ {const tufts=[],flowers=[],shrooms=[],reeds=[],lilies=[];const gr=rng(7);const N=q>=2?5200:q>=1?3400:1600;
+  const FL=['#ffd84a','#ff7ab0','#b88aff','#ffffff','#ff9a4a','#7ad8ff'];
+  for(let k=0;k<N*3&&tufts.length<N;k++){const x=(gr()-.5)*190,z=(gr()-.5)*190,f=MAP.field(x,z);if(f>.9)continue;const rk=MAP.riverK(x,z),lk=MAP.laneK(x,z);
+   const y=MAP.height(x,z);
+   if(rk>.55){if(gr()<.05)lilies.push([x,-.27,z,.6+gr()*.6,gr()*6,'#4f9a4a']);continue;}
+   if(rk>.18){if(gr()<.25)reeds.push([x,y-.05,z,.7+gr()*.6,gr()*6,'#7aa850']);continue;}
+   if(lk>.55)continue;
+   const n=noise(x*1.3+7,z*1.3);if(f>-.4||n>.42||(lk>.12&&lk<.35)){tufts.push([x,y-.03,z,.85+gr()*.9+(f>-.4?.4:0),gr()*6,null]);
+    if(lk<.1&&gr()<.12)flowers.push([x+(gr()-.5),y,z+(gr()-.5),.7+gr()*.5,gr()*6,FL[(noise(x*.4,z*.4)*FL.length*1.7|0)%FL.length]]);
+    if(f>-1&&gr()<.02)shrooms.push([x,y-.02,z,.6+gr()*.7,gr()*6,gr()<.5?'#ff5a4a':'#e8c8a0']);}}
+  const B=(build)=>{const P=[],C=[];const add=(a,b,c,ca,cb,cc)=>{P.push(...a,...b,...c);C.push(...ca,...cb,...cc);};build(add);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));const Nn=new Float32Array(P.length);for(let i=1;i<Nn.length;i+=3)Nn[i]=1;g.setAttribute('normal',new THREE.BufferAttribute(Nn,3));return g;};// up-facing normals: thin blades light like the ground they grow from
+  const hex=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b];};
+  const blades=(add,n,h,w,lo,hi,lean=.25)=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2+i*.7,r=.12+.1*(i%2),bx=Math.cos(a)*r,bz=Math.sin(a)*r,px=-Math.sin(a)*w,pz=Math.cos(a)*w,hh=h*(.7+.3*((i*7)%3)/2);
+    const t=[bx+Math.cos(a)*lean*hh,hh,bz+Math.sin(a)*lean*hh];add([bx-px,0,bz-pz],[bx+px,0,bz+pz],t,lo,lo,hi);add([bx+px,0,bz+pz],[bx-px,0,bz-pz],t,lo,lo,hi);}};
+  const tuftG=B(add=>blades(add,7,.55,.07,hex('#2f6a2a'),hex('#9cd060')));
+  const reedG=B(add=>{blades(add,6,1.5,.05,hex('#3a6a30'),hex('#b8c870'),.08);for(let i=0;i<3;i++){const a=i*2.1,x=Math.cos(a)*.18,z=Math.sin(a)*.18,y=1.25+i*.1,br=hex('#6a4a2a');add([x-.05,y,z],[x+.05,y,z],[x,y+.32,z],br,br,br);add([x+.05,y,z],[x-.05,y,z],[x,y+.32,z],br,br,br);}});
+  const flowerG=B(add=>{const w=[1,1,1],d=hex('#ffe070');for(let i=0;i<5;i++){const a=i/5*Math.PI*2,b=a+Math.PI/5*.9,y=.42;add([0,y+.02,0],[Math.cos(a)*.16,y,Math.sin(a)*.16],[Math.cos(b)*.16,y,Math.sin(b)*.16],d,w,w);add([0,y+.02,0],[Math.cos(b)*.16,y,Math.sin(b)*.16],[Math.cos(a)*.16,y,Math.sin(a)*.16],d,w,w);}});
+  const shroomG=(()=>{const st=new THREE.CylinderGeometry(.06,.08,.25,6).translate(0,.12,0),cap=new THREE.SphereGeometry(.2,8,5,0,Math.PI*2,0,Math.PI/2).scale(1,.7,1).translate(0,.22,0);
+   const P=[],C=[];for(const[g,c]of[[st,hex('#f0e6d0')],[cap,[1,1,1]]]){const gg=g.toNonIndexed();const a=gg.attributes.position.array;for(let i=0;i<a.length;i++)P.push(a[i]);for(let i=0;i<a.length/3;i++)C.push(...c);}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();return g;})();
+  const lilyG=(()=>{const g=new THREE.CircleGeometry(.45,9,.35,Math.PI*2-.7).rotateX(-Math.PI/2);const n=g.attributes.position.count,C=[];for(let i=0;i<n;i++)C.push(1,1,1);g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g;})();
+  const gmat=fogify(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}));
+  const put=(g,list)=>{if(!list.length)return;const m=new THREE.InstancedMesh(g,gmat,list.length);const o=new THREE.Object3D(),cc=new THREE.Color();
+   list.forEach((t,i)=>{o.position.set(t[0],t[1],t[2]);o.rotation.set(0,t[4],0);o.scale.setScalar(t[3]);o.updateMatrix();m.setMatrixAt(i,o.matrix);if(t[5])cc.set(t[5]);else{const v=.8+gr()*.35;cc.setRGB(v*(.9+gr()*.2),v,v*.85);}m.setColorAt(i,cc);});
+   m.receiveShadow=true;m.frustumCulled=false;scene.add(m);};
+  put(tuftG,tufts);put(flowerG,flowers);put(shroomG,shrooms);put(reedG,reeds);put(lilyG,lilies);out.foliage=tufts.length+flowers.length+shrooms.length+reeds.length+lilies.length;}
  /* ---- boss pits: glowing rune circles ---- */
  for(const[k,col]of[['warden','#a070ff'],['drake','#ff7a2a']]){const p=MAP.PITS[k];const tex=canvasTex(256,(x,n)=>{x.clearRect(0,0,n,n);x.strokeStyle=col;x.lineWidth=5;x.beginPath();x.arc(n/2,n/2,n*.44,0,7);x.stroke();x.lineWidth=2;x.beginPath();x.arc(n/2,n/2,n*.38,0,7);x.stroke();
    for(let i=0;i<12;i++){const a=i/12*Math.PI*2;x.save();x.translate(n/2+Math.cos(a)*n*.41,n/2+Math.sin(a)*n*.41);x.rotate(a);x.fillStyle=col;x.fillRect(-6,-2,12,4);x.restore();}},1);

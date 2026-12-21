@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shardwar · Pixel Arcade</title>
-<meta name="description" content="Shardwar: a real-time strategy game in full 3D. Two original factions, the Frontier Compact and the crystalline Lattice. Gather ore and aether, build a base, tech up and destroy every enemy structure against CPU commanders in 1v1 or 2v2.">
+<meta name="description" content="Shardwar: a real-time strategy game in full 3D. Three original factions on an alien world: the human Frontier Compact, the crystal psionic Lattice and the creeping bio-swarm Blight. Mine ore crystals and aether, build a base, tech up and destroy every enemy structure against CPU commanders in 1v1 or 2v2.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="rts.css">
@@ -36,7 +36,7 @@
 
 <div id="menu" class="scr">
   <div class="mtop"><p class="eye">[ PIXEL ARCADE ] FULL 3D · REAL-TIME STRATEGY</p><h1>SHARD<em>WAR</em></h1>
-  <p class="how">Mine ore and aether, raise a base, climb the tech tree and break every enemy structure before the clock runs out. Two asymmetric factions, CPU commanders that expand, scout and attack in waves.</p></div>
+  <p class="how">Mine ore crystals and aether on an alien world, raise a base, climb the tech tree and break every enemy structure before the clock runs out. Three asymmetric factions, CPU commanders that expand, scout, micro their abilities and attack in waves.</p></div>
   <div class="facs" id="facs"></div>
   <div class="opts">
     <label>MAP</label><div class="seg" id="o-map"><button data-v="0">1V1 · ASHEN STEPPE</button><button data-v="1">2V2 · TWIN FORDS</button></div>
@@ -52,14 +52,15 @@
   <table>
     <tr><td>Select · box select</td><td><kbd>Left-click</kbd> · <kbd>Left-drag</kbd> · <kbd>Shift</kbd> adds · double-click selects the type</td></tr>
     <tr><td>Smart command</td><td><kbd>Right-click</kbd> move, attack, gather, build, rally · <kbd>Shift</kbd> queues</td></tr>
-    <tr><td>Commands</td><td><kbd>F</kbd> attack-move · <kbd>M</kbd> move · <kbd>X</kbd> stop · <kbd>H</kbd> hold · <kbd>P</kbd> patrol · <kbd>N</kbd> Weaver nova</td></tr>
+    <tr><td>Commands</td><td><kbd>F</kbd> attack-move · <kbd>M</kbd> move · <kbd>X</kbd> stop · <kbd>H</kbd> hold · <kbd>P</kbd> patrol</td></tr>
+    <tr><td>Abilities</td><td><kbd>T</kbd> stim (Compact) · <kbd>E</kbd> Glint blink (Lattice) · <kbd>R</kbd> burrow (Blight) · <kbd>N</kbd> Weaver nova</td></tr>
     <tr><td>Build · train · research</td><td>Command card hotkeys <kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>T</kbd> <kbd>Z</kbd> <kbd>C</kbd> <kbd>V</kbd> <kbd>B</kbd> · <kbd>Esc</kbd> cancel</td></tr>
     <tr><td>Control groups</td><td><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>9</kbd> set · <kbd>1</kbd>…<kbd>9</kbd> select (twice to jump) · <kbd>Shift</kbd>+<kbd>1</kbd> add</td></tr>
     <tr><td>Camera</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows · screen edges · middle-drag · wheel zoom · minimap</td></tr>
     <tr><td>Shortcuts</td><td><kbd>F1</kbd> idle worker · <kbd>F2</kbd> whole army · <kbd>Space</kbd> last alert · <kbd>Backspace</kbd> home base</td></tr>
     <tr><td>Pause · graphics</td><td><kbd>F10</kbd> / <kbd>Esc</kbd> · <kbd>G</kbd></td></tr>
   </table>
-  <p>Workers mine ore nodes and harvest aether from extractors built on vents; deliver to your HQ. Supply buildings raise the unit cap. Counters matter: lancers crush armour, splash siege shreds swarms, only ranged units hit air. Destroy every enemy building to win; at the time limit the higher team score wins.</p>
+  <p>Workers mine ore crystals and harvest aether from extractors built on gas vents; deliver to your HQ. Supply buildings raise the unit cap. Lattice shields recharge out of combat; Blight structures must grow on creep, where the swarm runs faster and heals; Repair Bays, Mending Obelisks and Mending Pools heal nearby units. Counters matter: anti-armour crushes heavies, splash siege shreds swarms, only ranged units hit air, towers reveal burrowed units. Destroy every enemy building to win; at the time limit the higher team score wins.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1>HOLD<em>.</em></h1><div class="row"><button id="resume" class="go">RESUME</button><button id="surr" class="ghost">SURRENDER</button><button id="quit" class="ghost">QUIT TO MENU</button></div></div>
 <div id="over" class="scr" hidden>

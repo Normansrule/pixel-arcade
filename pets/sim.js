@@ -10,8 +10,8 @@ export function mkPet(id,o={}){const b=petById(id);return{uid:uid(),id,a:o.a??b.
 export const shopPetCount=t=>t<5?3:t<9?4:5,shopFoodCount=t=>t<3?1:2;
 
 /* ================= run ================= */
-export function newRun(o={}){const G={seed:o.seed??(Math.random()*1e9|0),turn:0,gold:0,lives:LIVES,wins:0,losses:0,draws:0,team:[null,null,null,null,null],shop:[],shopBuff:{a:0,h:0},diff:o.diff??1,log:[],history:[],over:null,best:null};G.r=rng(G.seed);startTurn(G);return G;}
-export function startTurn(G){G.turn++;G.gold=START_GOLD;G.team.forEach(p=>{if(p){p.tmpA=0;p.tmpH=0;}});
+export function newRun(o={}){const G={seed:o.seed??(Math.random()*1e9|0),turn:0,gold:0,lives:LIVES,wins:0,losses:0,draws:0,team:[null,null,null,null,null],shop:[],shopBuff:{a:0,h:0},diff:o.diff??1,log:[],history:[],over:null,best:null,streak:0,bonus:0,bosses:0};G.r=rng(G.seed);startTurn(G);return G;}
+export function startTurn(G){G.turn++;G.gold=START_GOLD+(G.bonus||0);G.lastBonus=G.bonus||0;G.bonus=0;G.team.forEach(p=>{if(p){p.tmpA=0;p.tmpH=0;}});
  triggerShop(G,'startTurn');roll(G,false);}
 function poolFor(G,tier){return PETS.filter(p=>p.t<=tier);}
 export function roll(G,paid=true){if(paid){if(G.gold<ROLL)return false;G.gold-=ROLL;}const tier=tierFor(G.turn),r=G.r;const np=shopPetCount(G.turn),nf=shopFoodCount(G.turn);
@@ -62,7 +62,8 @@ function triggerShop(G,trig){const ord=G.team.filter(Boolean).sort((a,b)=>b.a-a.
 export function endTurnTriggers(G){triggerShop(G,'endTurn');}
 
 /* ================= ghosts ================= */
-export function ghost(turn,diff=1,r=Math.random){const tier=tierFor(turn),arch=ARCH[r()*ARCH.length|0];const n=Math.min(5,turn<=2?2+turn:1+turn);const mul=[.55,.8,1.05][diff];
+export const isBoss=turn=>turn%5===0;
+export function ghost(turn,diff=1,r=Math.random){const tier=tierFor(turn),arch=ARCH[r()*ARCH.length|0],boss=isBoss(turn);const n=Math.min(5,turn<=2?2+turn:1+turn+(boss?1:0));const mul=[.55,.8,1.05][diff]+(boss?.3:0);
  const pool=PETS.filter(p=>p.t<=tier&&p.id!=='scorpion'||(p.id==='scorpion'&&tier>=5&&r()<.3));const out=[];
  for(let k=0;k<n;k++){let tot=0;const w=pool.map(p=>{let v=1+p.t/tier*1.5;if(arch.tags.some(t=>p.tags.includes(t)))v*=3;if(p.t===tier)v*=1.3;tot+=v;return v;});let x=r()*tot,b=pool[0];for(let i=0;i<pool.length;i++){x-=w[i];if(x<=0){b=pool[i];break;}}
   const p2=Math.min(.6,Math.max(0,(turn-3)*.09)),p3=Math.min(.4,Math.max(0,(turn-7)*.06));const lv=r()<p3?3:r()<p2?2:1;const pet=mkPet(b.id,{lv});
@@ -71,14 +72,15 @@ export function ghost(turn,diff=1,r=Math.random){const tier=tierFor(turn),arch=A
  // order: tanky up front, snipers / start-of-battle at the back
  const score=p=>{const b=petById(p.id);return p.h*1.2-p.a*.3+(b.tags.includes('tank')?6:0)+(b.tags.includes('hurt')?3:0)-(b.tags.includes('snipe')?6:0)-(b.trig==='start'?3:0)-(b.trig==='faint'&&b.tags.includes('summon')?-2:0);};
  out.sort((a,b)=>score(b)-score(a));while(out.length<5)out.push(null);
- return{team:out,name:'The '+ADJ[r()*ADJ.length|0]+' '+NOUN[r()*NOUN.length|0],arch:arch.n};}
+ if(boss){const top=out.filter(Boolean).sort((a,b)=>b.a+b.h-a.a-a.h)[0];if(top){top.lv=Math.max(2,top.lv);top.a+=2;top.h+=2;if(!top.perk)top.perk='bubble';top.boss=1;}}
+ return{team:out,name:(boss?'Boss · ':'')+'The '+ADJ[r()*ADJ.length|0]+' '+NOUN[r()*NOUN.length|0],arch:arch.n,boss};}
 
 /* ================= battle ================= */
 export function battle(teamA,teamB,r=Math.random){const ev=[];const sides=[[],[]];
- const mk=(p,side)=>({uid:uid(),src:p.uid,id:p.id,a:Math.min(50,p.a+(p.tmpA||0)),h:Math.min(50,p.h+(p.tmpH||0)),lv:p.lv||1,perk:p.perk||null,side,dealt:0,uses:0,meatUsed:false,reborn:p.reborn});
+ const mk=(p,side)=>({boss:p.boss,uid:uid(),src:p.uid,id:p.id,a:Math.min(50,p.a+(p.tmpA||0)),h:Math.min(50,p.h+(p.tmpH||0)),lv:p.lv||1,perk:p.perk||null,side,dealt:0,uses:0,meatUsed:false,reborn:p.reborn});
  teamA.forEach(p=>p&&sides[0].push(mk(p,0)));teamB.forEach(p=>p&&sides[1].push(mk(p,1)));
  const order=()=>[sides[0].map(u=>u.uid),sides[1].map(u=>u.uid)];
- ev.push({e:'init',units:[...sides[0],...sides[1]].map(u=>({uid:u.uid,id:u.id,a:u.a,h:u.h,lv:u.lv,perk:u.perk,side:u.side,src:u.src})),order:order()});
+ ev.push({e:'init',units:[...sides[0],...sides[1]].map(u=>({boss:u.boss,uid:u.uid,id:u.id,a:u.a,h:u.h,lv:u.lv,perk:u.perk,side:u.side,src:u.src})),order:order()});
  let hurtQ=[];
  const alive=s=>sides[s].filter(u=>u.h>0);
  function deal(t,n,src,isAttack){if(!t||t.h<=0||n<=0)return 0;let d=n;
@@ -133,8 +135,9 @@ export function battle(teamA,teamB,r=Math.random){const ev=[];const sides=[[],[]
  return{res,ev,rounds,dealt,survivors:alive(0).map(u=>u.src)};}
 // helper used during battle to credit damage to the player's pets (incl. those that fainted)
 export function playTurn(G,diff=G.diff){endTurnTriggers(G);const gh=ghost(G.turn,diff,G.r);const B=battle(G.team,gh.team,G.r);return{gh,B};}
-export function applyResult(G,res,dealt={}){for(const p of G.team)if(p&&dealt[p.uid])p.dmg+=dealt[p.uid];
- let lost=0;if(res==='win')G.wins++;else if(res==='lose'){lost=G.turn<=4?1:2;G.lives=Math.max(0,G.lives-lost);G.losses++;}else G.draws++;
+export function applyResult(G,res,dealt={},boss=false){for(const p of G.team)if(p&&dealt[p.uid])p.dmg+=dealt[p.uid];
+ let lost=0;if(res==='win'){G.wins++;G.streak=Math.max(1,(G.streak||0)+1);if(boss){G.bosses=(G.bosses||0)+1;G.bonus+=2;}if(G.streak>=2)G.bonus+=Math.min(2,G.streak-1);}
+ else if(res==='lose'){lost=G.turn<=4?1:2;G.lives=Math.max(0,G.lives-lost);G.losses++;G.streak=0;G.bonus+=1;}else{G.draws++;G.streak=0;}
  G.history.push({turn:G.turn,res,team:G.team.map(p=>p?{id:p.id,a:p.a,h:p.h,lv:p.lv}:null)});
  if(G.wins>=TROPHIES)G.over='win';else if(G.lives<=0)G.over='lose';return lost;}
-export function score(G){return G.wins*100+G.lives*25+(G.over==='win'?500:0)+Math.max(0,30-G.turn)*5*(G.over==='win'?1:0);}
+export function score(G){return G.wins*100+G.lives*25+(G.bosses||0)*50+(G.over==='win'?500:0)+Math.max(0,30-G.turn)*5*(G.over==='win'?1:0);}

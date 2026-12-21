@@ -3,6 +3,7 @@
 // Units are drawn with InstancedMesh per (type, part, layer) and animated by pose(): legs swing, guns recoil, rotors spin.
 // Buildings are one merged mesh set each (they are few) with optional turret/spinner parts.
 import * as THREE from '../vendor/three.module.min.js';
+import {hasKitUnit,hasKitBld,kitUnit,kitBld} from './kit.js';
 
 const C=new THREE.Color(),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),Vs=new THREE.Vector3(),Vp=new THREE.Vector3();
 const G={box:new THREE.BoxGeometry(1,1,1),sph:new THREE.IcosahedronGeometry(.5,1),sph2:new THREE.IcosahedronGeometry(.5,2),ico:new THREE.IcosahedronGeometry(.5,0),dod:new THREE.DodecahedronGeometry(.5,0),
@@ -94,7 +95,7 @@ const SPEC={
   wingL:{at:[-.25,0,0],s:[['tcyl6','#5a4a84',[-1,0,0],[.6,.06,1.4],[0,0,0]],['oct','T.8',[-1.5,.02,-.2],[1,.08,.6]]],g:[['box','#e0a0ff',[-1.2,.05,.4],[1.4,.02,.04]]]},
   wingR:{at:[.25,0,0],s:[['tcyl6','#5a4a84',[1,0,0],[.6,.06,1.4],[0,0,0]],['oct','T.8',[1.5,.02,-.2],[1,.08,.6]]],g:[['box','#e0a0ff',[1.2,.05,.4],[1.4,.02,.04]]]}}}};
 const geoCache={};
-export function unitGeo(type){if(geoCache[type])return geoCache[type];const sp=SPEC[type],out={scale:sp.scale,air:!!sp.air,parts:[]};
+export function unitGeo(type){if(hasKitUnit(type))return kitUnit(type);if(geoCache[type])return geoCache[type];const sp=SPEC[type],out={scale:sp.scale,air:!!sp.air,parts:[]};
  for(const n in sp.parts){const p=sp.parts[n],sp2=split(p.s||[]);out.parts.push({n,at:p.at,s:sp2.s,t:sp2.t,g:merge(p.g||[])});}return geoCache[type]=out;}
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_s=new THREE.Vector3(1,1,1);
 // local matrix for a part given the animation state a = {t, mv (0..1 walking), ph walk phase, atk 0..1, dead 0..1, carry}
@@ -103,6 +104,7 @@ export function partMatrix(type,part,a,out){let rx=0,ry=0,rz=0,dx=0,dy=0,dz=0;co
   case'legL':rx=sw*.7;break;case'legR':rx=-sw*.7;break;
   case'legA':ry=sw*.35;dy=Math.max(0,Math.sin(a.ph))*.08*a.mv;break;case'legB':ry=-sw*.35;dy=Math.max(0,-Math.sin(a.ph))*.08*a.mv;break;
   case'body':case'hull':dy=Math.abs(Math.sin(a.ph))*.06*a.mv;rx=a.atk*(type==='carapace'?.25:-.12);if(type==='lobber')rx=-a.atk*.3;break;
+  case'turret':ry=a.aim||0;dz=-a.atk*.18;break;
   case'gun':dz=-a.atk*.22;dy=Math.abs(Math.sin(a.ph))*.06*a.mv;if(type==='bombard'){ry=a.aim||0;dz=-a.atk*.5;}break;
   case'arm':rx=type==='warden'?-a.atk*2.2+.3:a.atk*.6;break;
   case'rotor':ry=a.t*28;break;
@@ -138,15 +140,22 @@ const BSPEC={
  aerie:s=>({s:[['dod','#463a62',[0,.5,0],[5.6,1.4,5.6]],...[0,1,2,3,4,5].map(i=>{const a=i/6*Math.PI*2;return['oct',i%2?'T.85':'#5a4a84',[Math.sin(a)*2.2,2.6,Math.cos(a)*2.2],[.7,4.4,.7],[Math.cos(a)*-.45,0,Math.sin(a)*.45]];})],g:[['sph2','#d07aff',[0,1.3,0],[2.4,.6,2.4]]]}),
  spine:s=>({s:[['dod','#463a62',[0,.5,0],[3.2,1.2,3.2]],['oct','#5a4a84',[0,1.6,0],[1.6,2.4,1.6]]],g:[['oct','#f0b0ff',[0,1.8,0],[.7,1.4,.7]]],turret:{at:[0,2.8,0],s:[['sph2','#463a62',[0,0,0],[1.4,1,1.4]],['oct','T.85',[0,.2,.6],[.3,1.4,.3],[1.3,0,0]],['oct','T.85',[.4,.3,.3],[.2,1,.2],[1.2,0,-.3]],['oct','T.85',[-.4,.3,.3],[.2,1,.2],[1.2,0,.3]]],g:[['sph','#ff70e0',[0,.1,.65],[.3,.3,.3]]]}})};
 const bCache={};
-export function bldModel(type,teamCol){if(!bCache[type]){const sp=BSPEC[type](),o={main:split(sp.s),g:merge(sp.g||[])};for(const k of['turret','spin'])if(sp[k])o[k]={at:sp[k].at,...split(sp[k].s),g:merge(sp[k].g||[])};bCache[type]=o;}
+export function bldModel(type,teamCol){if(hasKitBld(type))return kitBldModel(type,teamCol);if(!bCache[type]){const sp=BSPEC[type](),o={main:split(sp.s),g:merge(sp.g||[])};for(const k of['turret','spin'])if(sp[k])o[k]={at:sp[k].at,...split(sp[k].s),g:merge(sp[k].g||[])};bCache[type]=o;}
  const c=bCache[type],root=new THREE.Group(),inner=new THREE.Group();root.add(inner);const tm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.25,color:teamCol});
  const add=(grp,set)=>{if(set.s){const m=new THREE.Mesh(set.s,MAT.bld);m.castShadow=m.receiveShadow=true;grp.add(m);}if(set.t){const m=new THREE.Mesh(set.t,tm);m.castShadow=true;grp.add(m);}if(set.g)grp.add(new THREE.Mesh(set.g,MAT.glow));};
  add(inner,{...c.main,g:c.g});const P={root,inner,tm};for(const k of['turret','spin'])if(c[k]){const g=new THREE.Group();g.position.set(...c[k].at);add(g,c[k]);inner.add(g);P[k]=g;}return P;}
+function kitBldModel(type,teamCol){const c=kitBld(type),root=new THREE.Group(),inner=new THREE.Group();root.add(inner);const tm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.2,color:teamCol});
+ const add=(grp,set)=>{if(set.s){const m=new THREE.Mesh(set.s,MAT.bld);m.castShadow=m.receiveShadow=true;grp.add(m);}if(set.t){const m=new THREE.Mesh(set.t,tm);m.castShadow=true;m.receiveShadow=true;grp.add(m);}if(set.g)grp.add(new THREE.Mesh(set.g,MAT.glow));};
+ add(inner,c.main);const P={root,inner,tm};for(const k of['turret','spin'])if(c[k]){const g=new THREE.Group();g.position.set(...c[k].at);add(g,c[k]);inner.add(g);P[k]=g;}return P;}
 /* ======================= resources and props ======================= */
 export function oreGeo(){return merge([['oct','#f0c050',[0,.7,0],[.8,1.6,.8],[.1,0,.15]],['oct','#ffd870',[.5,.45,.3],[.55,1,.55],[.2,0,-.5]],['oct','#e0a838',[-.45,.4,-.2],[.6,1.1,.6],[-.2,0,.5]],['oct','#ffe090',[.1,.35,-.55],[.45,.8,.45],[-.5,0,0]],['dod','#5a5048',[0,.1,0],[1.6,.4,1.4]]]);}
 export function ventGeo(){return merge([['dod','#4a4440',[0,.25,0],[4,.6,4]],['tor','#3a3430',[0,.5,0],[2.6,2.6,4],[1.57,0,0]],['cyl','#1a2a24',[0,.52,0],[2.2,.1,2.2]],['dod','#5a5048',[1.6,.4,-1.2],[.9,.7,.8]],['dod','#5a5048',[-1.5,.35,1.3],[.8,.6,.9]]]);}
 export function ventGlowGeo(){return merge([['cyl','#2ab890',[0,.56,0],[1.6,.06,1.6]]]);}
 export function rockGeo(k){const items=k?[['dod','#6a6258',[0,.5,0],[1.6,1.3,1.4]],['dod','#7a7266',[.6,.3,.5],[.9,.7,.8]]]:[['dod','#5e5850',[0,.7,0],[1.4,1.8,1.3],[.2,0,.1]],['dod','#706a60',[.3,1.5,.2],[.8,.9,.8]]];return merge(items);}
-export function treeGeo(k){return merge(k?[['cyl6','#4a3424',[0,.9,0],[.32,1.8,.32]],['cone6','#2e5a34',[0,2.4,0],[2.2,2.4,2.2]],['cone6','#3a6a3a',[0,3.4,0],[1.6,2,1.6]],['cone6','#4a7a44',[0,4.2,0],[1,1.6,1]]]
- :[['cyl6','#4a3424',[0,1,0],[.3,2,.3]],['ico','#5a7a34',[0,2.6,0],[2.4,2,2.4]],['ico','#6a8a3c',[.5,3.2,.3],[1.4,1.3,1.4]],['ico','#4a6a2c',[-.5,2.3,-.4],[1.4,1.2,1.4]]]);}
-export function crystalGeo(){return merge([['oct','#8a70c0',[0,.6,0],[.5,1.4,.5],[.1,0,.2]],['oct','#7a60b0',[.4,.4,.2],[.35,.9,.35],[.3,0,-.5]]]);}
+// alien flora: k=1 lantern stalks (tall ribbed stems with drooping fronds), k=0 cap fungus clusters; glow parts separate
+export function treeGeo(k){return merge(k?[['cyl6','#3a2a4a',[0,1.6,0],[.3,3.2,.3]],['cyl6','#4a3a5a',[.5,1.1,.2],[.2,2.2,.2],[0,0,-.2]],['cyl6','#4a3a5a',[-.4,.9,-.3],[.18,1.8,.18],[.2,0,.25]],
+  ['cone6','#2e5a6a',[0,3.0,0],[1.6,1.2,1.6],[Math.PI,0,0]],['cone6','#3a6a7a',[.6,2.1,.2],[1.1,.9,1.1],[Math.PI,0,0]],['cone6','#3a6a7a',[-.5,1.7,-.3],[1,.8,1],[Math.PI,0,0]],['dod','#3a3046',[0,.2,0],[1.4,.5,1.4]]]
+ :[['cyl6','#6a5a7a',[0,.9,0],[.34,1.8,.34]],['hemi','#7a3a6a',[0,1.8,0],[2.2,1.2,2.2]],['cyl6','#6a5a7a',[.8,.6,.4],[.22,1.2,.22],[0,0,-.3]],['hemi','#8a4a5a',[1.0,1.2,.5],[1.3,.8,1.3]],['cyl6','#6a5a7a',[-.6,.5,-.5],[.2,1,.2],[.3,0,.2]],['hemi','#6a3a7a',[-.7,1.0,-.6],[1.1,.7,1.1]],['dod','#3a3046',[0,.15,0],[1.6,.4,1.6]]]);}
+export function treeGlowGeo(k){return merge(k?[['sph','#5af0ff',[0,2.5,0],[.55,.7,.55]],['sph','#5af0ff',[.62,1.7,.22],[.36,.46,.36]],['sph','#5af0ff',[-.52,1.35,-.32],[.32,.42,.32]],['sph','#c0ffff',[0,3.35,0],[.2,.3,.2]]]
+ :[['cyl','#ff7af0',[0,1.78,0],[1.6,.06,1.6]],['cyl','#ff9af0',[1.0,1.18,.5],[.9,.05,.9]],['cyl','#ff7af0',[-.7,.98,-.6],[.8,.05,.8]],['sph','#ffd0ff',[.4,2.2,.3],[.22,.22,.22]],['sph','#ffd0ff',[-.5,2.1,-.2],[.18,.18,.18]]]);}
+export function crystalGeo(){return merge([['oct','#5a8ad0',[0,.6,0],[.5,1.4,.5],[.1,0,.2]],['oct','#8a70c0',[.4,.4,.2],[.35,.9,.35],[.3,0,-.5]],['oct','#6aa0e0',[-.3,.3,-.2],[.25,.7,.25],[-.3,0,.4]]]);}
