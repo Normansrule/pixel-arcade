@@ -5,7 +5,7 @@ import {GUNS,HEALS,THROWS,gunValue} from './items.js';
 import {CELL} from './build.js';
 
 // hear: gunfire alert radius (third-partying); rot: how early they rotate ahead of the storm; nade: grenade use; rush: ramp-rush high ground; heal: retreat-to-heal threshold
-export const DIFF=[{n:'EASY',react:.9,err:.085,build:.22,view:65,burst:.45,dmg:.6,turn:4,strafe:.5,hear:55,rot:.6,nade:.15,rush:0,heal:25},{n:'NORMAL',react:.55,err:.05,build:.55,view:95,burst:.62,dmg:.8,turn:7,strafe:.8,hear:90,rot:1,nade:.4,rush:.35,heal:45},{n:'HARD',react:.28,err:.026,build:.9,view:125,burst:.85,dmg:1,turn:11,strafe:1,hear:140,rot:1.5,nade:.75,rush:.85,heal:60}];
+export const DIFF=[{n:'EASY',push:0,tower:0,react:.9,err:.085,build:.22,view:65,burst:.45,dmg:.6,turn:4,strafe:.5,hear:55,rot:.6,nade:.15,rush:0,heal:25},{n:'NORMAL',push:.25,tower:0,react:.55,err:.05,build:.55,view:95,burst:.62,dmg:.8,turn:7,strafe:.8,hear:90,rot:1,nade:.4,rush:.35,heal:45},{n:'HARD',push:.85,tower:1,react:.28,err:.026,build:.9,view:125,burst:.85,dmg:1,turn:11,strafe:1,hear:140,rot:1.5,nade:.75,rush:.85,heal:60}];
 const PREF={sg:[0,9],smg:[3,18],ar:[8,70],sn:[35,260],rl:[12,90]};
 
 export function initBot(a,G){a.ai={mode:'drop',target:null,enemy:null,seen:0,react:0,thinkT:Math.random()*.3,strafe:1,strafeT:0,stuckT:0,last:{x:0,z:0},lastCheck:0,buildCd:0,err:{x:0,y:0},errT:0,
@@ -61,6 +61,12 @@ export function thinkBot(a,G,dt){const ai=a.ai,I=a.in,D=G.diff,W=G.world;I.fire=
  if(G.time-a.lastHurt<.6&&a.lastHurtBy&&a.lastHurtBy.alive&&hasGun(a)){ai.enemy=a.lastHurtBy;ai.react=G.time+D.react*.6;}
  if(urgent){if(!ai.goal||ai.goal.kind!=='storm'||G.time-ai.goal.t>6){const ang=Math.random()*6.28,rr=Math.sqrt(Math.random())*safe.r*(D.rot>1?.35:D.rot<1?.75:.55);ai.goal={kind:'storm',x:safe.x+Math.cos(ang)*rr,z:safe.z+Math.sin(ang)*rr,t:G.time};}
   G.select(a,0);steer(a,ai.goal.x,ai.goal.z,G,dt,true,2);if(ai.heard)ai.heard=null;return;}
+ // ---- map supplies: patch up at a med pack / bandage, restock at an ammo crate
+ if(G.supplies&&(a.hp<75||!hasGun(a)&&a.inv.some(it=>it&&it.kind==='gun'))){const want=a.hp<75?['med','bandage']:['ammo'];let best=null,bd=45*45;for(const it of G.supplies.items){if(it.t>0||!want.includes(it.kind))continue;const d=dist2(it,a.pos);if(d<bd){bd=d;best=it;}}
+  if(best){G.select(a,hasGun(a)?bestSlot(a,null):0);steer(a,best.x,best.z,G,dt,true,.3);return;}}
+ // ---- late game high ground: HARD bots stair up with ramps and box the top
+ if(G.buildOn&&D.tower&&st.phase>=4&&!outCur&&a.mats.some(m=>m>=40)&&!ai.towerDone&&ds<safe.r*.6){ai.tw=ai.tw||{n:0,t:0};const T=ai.tw;I.mz=1;I.mx=0;
+  if(G.time>T.t){T.t=G.time+.55;if(T.n<5){if(G.placePiece(a,'ramp'))T.n++;if(a.ground)I.jump=true;}else{const y=a.yaw;for(const o of[0,Math.PI/2,-Math.PI/2,Math.PI]){a.yaw=y+o;G.placePiece(a,'wall');}a.yaw=y;ai.towerDone=true;}}return;}
  // ---- investigate gunfire
  if(ai.heard&&G.time-ai.heard.t<6&&hasGun(a)){G.select(a,bestSlot(a,null));const d=steer(a,ai.heard.x,ai.heard.z,G,dt,false,6);if(d<7)ai.heard=null;return;}
  // ---- loot
@@ -101,6 +107,9 @@ function fight(a,G,en,dt,urgent,safe){const ai=a.ai,I=a.in,D=G.diff;const dx=en.
   I.fire=Math.abs(angDiff(a.yaw,Math.atan2(dx,dz)))<.15;I.mx=ai.strafe*D.strafe;return;}
  // high ground: HARD bots ramp-rush an enemy standing above them
  if(G.buildOn&&en.pos.y-a.pos.y>2.5&&d<26&&a.mats.some(m=>m>=20)&&Math.random()<D.rush*dt*3&&ai.buildCd<=0){ai.buildCd=.5;const y=a.yaw;a.yaw=Math.atan2(dx,dz);G.placePiece(a,'ramp');a.yaw=y;ai.rushT=G.time+1.2;}
+ // HARD (and some NORMAL) bots build to fight: a wall toward the enemy, a ramp behind it, then climb for the angle
+ if(G.buildOn&&D.push>0&&d>9&&d<55&&a.mats.some(m=>m>=30)&&ai.buildCd<=0&&G.time>(ai.pushT||0)&&a.ground&&G.time>ai.react){ai.pushT=G.time+3+Math.random()*4/D.push;
+  if(Math.random()<D.push){const y=a.yaw;a.yaw=Math.atan2(dx,dz);G.placePiece(a,'wall');a.placeCd=0;G.placePiece(a,'ramp');a.placeCd=0;if(Math.random()<.5)G.placePiece(a,'floor');a.yaw=y;ai.buildCd=.8;ai.rushT=G.time+.9;}}
  const slot=bestSlot(a,en);G.select(a,slot);const it=a.sel>0?a.inv[a.sel-1]:null;
  // aim with error that re-rolls
  if(G.time>ai.errT){ai.errT=G.time+.25+Math.random()*.35;const e=D.err*(1+(en.state==='glide'?1:0)+(G.time-ai.seen>.5?1:0));ai.err.x=(Math.random()-.5)*2*e;ai.err.y=(Math.random()-.5)*2*e;}
@@ -126,7 +135,7 @@ function fight(a,G,en,dt,urgent,safe){const ai=a.ai,I=a.in,D=G.diff;const dx=en.
 
 function pickLoot(a,G,safe){const W=G.world;let best=null,bs=1e9;const want=a.inv.filter(Boolean).length<5||!hasGun(a)||a.inv.some(it=>it&&it.kind==='gun'&&it.r<2);
  const near=(p)=>Math.hypot(p.x-a.pos.x,p.z-a.pos.z);
- for(const c of G.containers){if(c.opened)continue;const d=near(c.p);if(d>90||Math.abs(c.p.y-a.pos.y)>2.5&&d<12)continue;if(Math.hypot(c.p.x-safe.x,c.p.z-safe.z)>safe.r)continue;const s=d+(c.kind==='ammo'?25:0)+(c.claim&&c.claim!==a?40:0);if(s<bs){bs=s;best={kind:'cont',c,ok:()=>!c.opened}};}
+ for(const c of G.containers){if(c.opened||c.falling)continue;const d=near(c.p);if(d>(c.kind==='drop'?170:90)||Math.abs(c.p.y-a.pos.y)>2.5&&d<12)continue;if(Math.hypot(c.p.x-safe.x,c.p.z-safe.z)>safe.r)continue;const s=d+(c.kind==='ammo'?25:c.kind==='drop'?-45:0)+(c.claim&&c.claim!==a&&c.kind!=='drop'?40:0);if(s<bs){bs=s;best={kind:'cont',c,ok:()=>!c.opened}};}
  if(want)for(const l of G.loot){if(!l.settled)continue;const d=near(l.p);if(d>60||Math.abs(l.p.y-a.pos.y)>2.5&&d<12)continue;const it=l.it;let s=d;
   if(it.kind==='gun'){const worst=Math.min(...a.inv.map(x=>x&&x.kind==='gun'?gunValue(x):0));const have=a.inv.filter(x=>x&&x.kind==='gun').length;if(have>=3&&gunValue(it)<=worst+1)continue;s-=10;}
   else if(it.kind==='heal'){if(a.inv.filter(x=>x&&x.kind==='heal').length>=2&&!a.inv.some(x=>x&&x.kind==='heal'&&x.t===it.t))continue;}

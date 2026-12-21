@@ -55,6 +55,15 @@ export class Sound extends SpatialSound{
   case'medal':D(.45);[880,1175,1568].forEach((f,i)=>this._o(d,'triangle',f,f,.22,.13,i*.05));break;
   case'spawn':if(!D(.35,40))return;this._o(d,'sine',200,800,.4,.15);this._n(d,.4,600,3000,2,.12,'bandpass');break;
   case'death':if(!D(.5,50))return;this._o(d,'sawtooth',300,60,.6,.15);this._n(d,.5,2000,200,.8,.3);break;
+  case'cannon':if(!D(1,160))return;this._o(d,'sine',90*r,28,.7,1);this._n(d,.9,2600,60,.5,.9);this._n(d,.08,7000,1800,.6,.5,'highpass');this._o(d,'square',220*r,40,.12,.25);break;
+  case'zip':D(.5);this._n(d,.5,900,2600,3,.25,'bandpass');this._o(d,'triangle',300,700,.4,.08);break;
+  case'battery':D(.55);this._o(d,'sine',440,880,.25,.25);this._o(d,'triangle',880,1320,.3,.2,.12);this._o(d,'sine',1320,1760,.4,.15,.24);break;
+  case'rodeo':if(!D(.8,60))return;this._n(d,.25,3000,400,1.5,.6,'bandpass');this._o(d,'square',180*r,60,.2,.3);this._n(d,.12,5000,2000,2,.3,'bandpass',.12);break;
+  case'rip':if(!D(1,80))return;this._n(d,.8,4000,200,1,.8,'bandpass');this._o(d,'sawtooth',300,40,.7,.35);this._o(d,'sine',1200,300,.5,.2,.2);break;
+  case'core':D(.8);this._o(d,'sawtooth',110,440,1.2,.3);this._o(d,'sine',220,880,1.4,.3,.1);this._n(d,1.2,400,4000,2,.2,'bandpass');break;
+  case'sonic':if(!D(1.2,600))return;this._n(d,1.6,5000,200,.6,.9);this._o(d,'sine',55,20,1.8,1);this._n(d,.15,8000,3000,.5,.6,'highpass');break;
+  case'crumble':if(!D(.9,120))return;this._n(d,1.4,1400,80,.5,.9);this._o(d,'sine',60,25,.9,.7);for(let i=0;i<5;i++)this._n(d,.06,3000+i*400,900,2,.25,'bandpass',.1+i*.13);break;
+  case'spark':if(!D(.35,40))return;this._n(d,.18,7000,3000,3,.25,'bandpass');this._n(d,.05,9000,5000,4,.2,'highpass',.06);break;
   case'pickup':D(.45);this._o(d,'triangle',660,660,.08,.2);this._o(d,'triangle',990,990,.12,.2,.06);break;
   }}catch(e){}}
  // tiny music sequencer (bass + arp + hats); intensity 0..1

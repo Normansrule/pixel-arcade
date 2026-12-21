@@ -2,6 +2,7 @@
 // exhaust plumes with shock diamonds, reentry plasma, particles, station, launch site, assembly hangar, orbit ribbons.
 import * as THREE from '../vendor/three.module.min.js';
 import {VERDA,LUNE,LAUNCH,SUN} from './physics.js';
+import {part as KP,META} from './crew.js';
 const V=THREE.Vector3,rnd=(a=1)=>Math.random()*a;
 
 /* ---------- shared GLSL ---------- */
@@ -151,16 +152,23 @@ function mat(k){if(MAT[k])return MAT[k];const S=THREE.MeshStandardMaterial;let m
  case'hazard':m=new S({map:panelTex('hazard'),roughness:.6,metalness:.2});break;case'solar':m=new S({map:panelTex('solar'),roughness:.25,metalness:.6,emissive:0x0a1430,emissiveIntensity:.4});break;
  case'white':m=new S({color:0xe4e4e8,roughness:.5,metalness:.1});break;case'orange':m=new S({color:0xff4d00,roughness:.45,metalness:.1});break;
  case'canopy':m=new S({map:panelTex('canopy'),roughness:.8,side:THREE.DoubleSide});break;case'foil':m=new S({map:panelTex('foil'),roughness:.3,metalness:.9});break;
- case'glass':m=new S({color:0x0a1220,roughness:.05,metalness:.9});break;}
+ case'glass':m=new S({color:0x0a1220,roughness:.05,metalness:.9});break;
+ case'podAO':m=new S({map:panelTex('pod'),roughness:.42,metalness:.15,vertexColors:true});break;case'shieldAO':m=new S({color:0x4a3426,roughness:.92,vertexColors:true,emissive:0xff5010,emissiveIntensity:0});break;
+ case'bellAO':m=new S({color:0x34353b,roughness:.3,metalness:.95,emissive:0xff5a10,emissiveIntensity:0,side:THREE.DoubleSide,vertexColors:true});break;
+ case'pumpAO':m=new S({color:0x9a8a6a,roughness:.35,metalness:.85,vertexColors:true});break;case'legAO':m=new S({color:0xc9ccd2,roughness:.35,metalness:.7,vertexColors:true});break;
+ case'whiteAO':m=new S({color:0xe8e8ec,roughness:.45,metalness:.1,vertexColors:true});break;case'orangeAO':m=new S({color:0xff4d00,roughness:.45,metalness:.1,vertexColors:true});break;
+ case'frameAO':m=new S({color:0x50545c,roughness:.3,metalness:.8,vertexColors:true});break;case'winGlow':m=new THREE.MeshStandardMaterial({color:0x0a0e16,roughness:.05,metalness:.6,emissive:0xffb070,emissiveIntensity:.5});break;}
  return MAT[k]=m;}
+const KM=(k,m,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(KP(k),mat(m));o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;return o;};
 const lathe=(pts,seg=40)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg);
 const cyl=(rt,rb,h,seg=40,open=false)=>new THREE.CylinderGeometry(rt,rb,h,seg,1,open);
 function M(g,m,x=0,y=0,z=0){const o=new THREE.Mesh(g,typeof m==='string'?mat(m):m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o;}
 
 // one stack part (from parts.layout) → Group with origin at the part's bottom
 export function makePart(p){const d=p.def,g=new THREE.Group(),h=d.h,rt=p.dt/2,rb=p.db/2;g.userData={id:p.id};
- if(d.pod&&!d.probe){g.add(M(lathe([[0,0],[rb,0],[rb,.08],[rb*.96,.18],[rt*1.05,h*.9],[rt,h],[0,h]]),'pod'));g.add(M(cyl(rb*1.01,rb*1.01,.08),'shield',0,.03,0));
-  const dock=M(cyl(rt*.55,rt*.7,.14,24),'metal',0,h+.03,0);g.add(dock);}
+ if(d.pod&&!d.probe){const sy=h/1.13;g.add(KM('capsule','podAO',rb,sy,rb));const sh=KM('shield','shieldAO',rb,sy,rb);sh.material=sh.material.clone();g.add(sh);g.userData.shield=sh;
+  g.add(KM('frames','frameAO',rb,sy,rb));const gl=mat('winGlow').clone();g.userData.win=gl;
+  for(const w of META.windows){const n=new V(w[0]*.9,.43,w[2]*.9).normalize();const disc=new THREE.Mesh(new THREE.CircleGeometry(.085*rb,18),gl);disc.position.set(w[0]*rb,w[1]*sy,w[2]*rb).addScaledVector(n,-.01);disc.lookAt(disc.position.clone().add(n));g.add(disc);}}
  else if(d.probe){g.add(M(cyl(rt,rb,h*.6,8),'foil',0,h*.3,0));g.add(M(cyl(rt*.92,rt*.92,h*.42,8),'dark',0,h*.79,0));g.add(M(cyl(.02,.02,.9,6),'metal',.35,h+.45,0));g.add(M(new THREE.SphereGeometry(.08,10,8),'white',.35,h+.9,0));}
  else if(d.chute){g.add(M(lathe([[rb,0],[rb*.98,.08],[rt,h*.8],[rt*.6,h],[0,h]],32),'orange'));const can=new THREE.Group();can.visible=false;
   const dome=M(new THREE.SphereGeometry(5.5,32,12,0,Math.PI*2,0,Math.PI*.42),'canopy',0,12,0);dome.scale.y=.75;can.add(dome);
@@ -170,18 +178,18 @@ export function makePart(p){const d=p.def,g=new THREE.Group(),h=d.h,rt=p.dt/2,rb
   const tex=g.children[0].material.map;g.children[0].material=g.children[0].material.clone();g.children[0].material.map=tex.clone();g.children[0].material.map.repeat.set(1,Math.max(1,h/(L?3.75:1.9)));g.children[0].material.map.needsUpdate=true;}
  else if(d.thrust){const big=d.size==='L',nr=rb*(d.lander?.42:big?.36:.72),bh=h*(d.lander?.6:.62);
   g.add(M(cyl(rt,rt*.82,h-bh,big?40:28),'dark',0,bh+(h-bh)/2,0));
-  const nCount=big?4:1;const bellG=lathe([[nr*.32,0],[nr*.38,bh*.25],[nr*.62,bh*.6],[nr,bh]].map(([r,y])=>[r,bh-y]),32);
-  for(let i=0;i<nCount;i++){const a=i/nCount*Math.PI*2+.785;const ox=big?Math.cos(a)*rb*.48:0,oz=big?Math.sin(a)*rb*.48:0;const b=M(bellG,'bell',ox,0,oz);g.add(b);(g.userData.bells=g.userData.bells||[]).push(b);(g.userData.nozzles=g.userData.nozzles||[]).push(new V(ox,0,oz));}
+  const nCount=big?4:1;const bm=mat('bellAO').clone();
+  for(let i=0;i<nCount;i++){const a=i/nCount*Math.PI*2+.785;const ox=big?Math.cos(a)*rb*.48:0,oz=big?Math.sin(a)*rb*.48:0;const b=KM('bell','bellAO',nr,bh,nr);b.material=bm;b.position.set(ox,0,oz);g.add(b);(g.userData.bells=g.userData.bells||[]).push(b);(g.userData.nozzles=g.userData.nozzles||[]).push(new V(ox,0,oz));
+   if(!d.lander){const pu=KM('pump','pumpAO',rt*.55,bh*.75,rt*.55);pu.position.set(ox+(big?0:rt*.3),bh*.25,oz);pu.rotation.y=a+(big?0:.6);g.add(pu);}}
   g.userData.nr=nr;g.userData.col=d.col;
-  for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;g.add(M(cyl(.04,.04,bh*.8,6),'metal',Math.cos(a)*rt*.55,bh*.6,Math.sin(a)*rt*.55));}}
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;g.add(M(cyl(.035,.035,bh*.7,6),'metal',Math.cos(a)*rt*.7,bh*.62,Math.sin(a)*rt*.7));}}
  else if(d.dec){g.add(M(cyl(rt,rb,h,48),'hazard',0,h/2,0));const tx=g.children[0].material=mat('hazard').clone();tx.map=panelTex('hazard').clone();tx.map.repeat.set(4,1);tx.map.needsUpdate=true;}
  else if(p.id==='adapt'){g.add(M(lathe([[rb,0],[rb,.06],[rt,h-.06],[rt,h]],48),'white'));}
  else if(d.fins){const r=rt;g.add(M(cyl(r*1.01,r*1.01,h,40),'dark',0,h/2,0));const sh=new THREE.Shape();const s=r/0.625;sh.moveTo(0,0);sh.lineTo(1.05*s,-.2*s);sh.lineTo(1.05*s,.25*s);sh.lineTo(0,1.6*s);sh.lineTo(0,0);
-  const fg=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:true,bevelSize:.015,bevelThickness:.015,bevelSegments:1});fg.translate(0,0,-.025);
-  for(let i=0;i<4;i++){const f=M(fg,i%2?'orange':'white');f.position.y=0;const a=i*Math.PI/2;f.rotation.y=-a;f.position.x=Math.cos(a)*r*.98;f.position.z=Math.sin(a)*r*.98;g.add(f);}}
+  for(let i=0;i<4;i++){const f=KM('fin',i%2?'orangeAO':'whiteAO',s,s,s);f.position.y=.02;const a=i*Math.PI/2;f.rotation.y=-a;f.position.x=Math.cos(a)*r*.98;f.position.z=Math.sin(a)*r*.98;g.add(f);}}
  else if(d.legs){const r=rt;g.add(M(cyl(r*1.01,r*1.01,h,40),'dark',0,h/2,0));const legs=[];
   for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;const piv=new THREE.Group();piv.position.set(Math.cos(a)*r,h*.8,Math.sin(a)*r);piv.rotation.y=-a;
-   const arm=new THREE.Group();piv.add(arm);arm.add(M(cyl(.05,.07,2.2,8),'metal',0,-1.1,0));arm.add(M(cyl(.22,.26,.07,16),'dark',0,-2.2,0));g.add(piv);legs.push(arm);}
+   const arm=new THREE.Group();piv.add(arm);const lk=Math.max(.8,r/.625*.9);arm.add(KM('leg','legAO',lk,1,lk));g.add(piv);legs.push(arm);}
   g.userData.legs=legs;}
  else if(d.solar){const r=rt;g.add(M(cyl(r*1.01,r*1.01,h,40),'dark',0,h/2,0));const wings=[];
   for(let i=0;i<2;i++){const piv=new THREE.Group();piv.position.set(i?-r:r,h/2,0);piv.rotation.y=i?Math.PI:0;const w=new THREE.Group();piv.add(w);
@@ -195,15 +203,18 @@ export function animateParts(g,st,dt){for(const {p,m}of g.userData.list||[]){con
  if(u.legs){const tgt=st.legs?-.62:0;for(const a of u.legs){a.rotation.z+=(tgt-a.rotation.z)*Math.min(1,dt*2.5);}}
  if(u.wings){const tgt=st.solar?1:0;for(const w of u.wings){w.scale.x+=(Math.max(.08,tgt)-w.scale.x)*Math.min(1,dt*1.5);w.rotation.x=st.time*.0;}}
  if(u.canopy){u.canopy.visible=st.chute>0&&st.chuteOpen>.02;const s=Math.max(.05,st.chuteOpen);u.canopy.scale.set(s,.3+.7*s,s);}
- if(u.bells){for(const b of u.bells)b.material.emissiveIntensity=st.hot?.25+st.thr*.6:0;}}}
+ if(u.bells){for(const b of u.bells)b.material.emissiveIntensity=st.hot?.25+st.thr*.6:b.material.emissiveIntensity*Math.exp(-dt*.5);}
+ if(u.shield)u.shield.material.emissiveIntensity=Math.min(4,(st.heat||0)*3.2);
+ if(u.win)u.win.emissiveIntensity=.35+(st.night||0)*1.2;}}
 
 /* ---------- exhaust plume: core + expanding shell with shock diamonds ---------- */
 export function makePlume(nr,col){const geo=new THREE.CylinderGeometry(1,1,1,28,40,true);geo.translate(0,-.5,0);
  const mk=(core)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
-  uniforms:{uT:{value:0},uThr:{value:0},uP:{value:1},uR:{value:nr},uL:{value:8},uCol:{value:new THREE.Color(col)},uCore:{value:core?1:0}},
+  uniforms:{uT:{value:0},uThr:{value:0},uP:{value:1},uR:{value:nr},uL:{value:8},uCol:{value:new THREE.Color(col)},uCore:{value:core}},
   vertexShader:VS_HEAD+`uniform float uT,uThr,uP,uR,uL,uCore;varying float vY;varying vec3 vN;varying vec3 vV;
    void main(){float y=-position.y;vY=y;float spread=mix(3.2,1.1,uP);float r=uR*(uCore>.5?.55:1.)*(1.+y*spread*(uCore>.5?.35:.8)+ (uCore>.5?0.:.08*sin(y*18.-uT*40.)*uP));
-    vec3 p=vec3(position.x*r,-y*uL*(uCore>.5?.55:1.),position.z*r);vec4 mv=modelViewMatrix*vec4(p,1.);vV=normalize(-mv.xyz);vN=normalize(normalMatrix*normalize(vec3(position.x,0.,position.z)));gl_Position=projectionMatrix*mv;
+    float ln=uL*(uCore>.5?.55:1.);if(uCore>1.5){r=uR*(1.05+y*mix(10.,2.2,uP)*(1.+.06*sin(uT*9.+y*5.)));ln=uL*mix(1.5,.9,uP);}
+    vec3 p=vec3(position.x*r,-y*ln,position.z*r);vec4 mv=modelViewMatrix*vec4(p,1.);vV=normalize(-mv.xyz);vN=normalize(normalMatrix*normalize(vec3(position.x,0.,position.z)));gl_Position=projectionMatrix*mv;
     #include <logdepthbuf_vertex>
    }`,
   fragmentShader:FS_HEAD+`uniform float uT,uThr,uP,uCore;uniform vec3 uCol;varying float vY;varying vec3 vN;varying vec3 vV;
@@ -214,16 +225,24 @@ export function makePlume(nr,col){const geo=new THREE.CylinderGeometry(1,1,1,28,
     float dia=uP*(.55+.45*smoothstep(.55,1.,sin(vY*34.-uT*2.)))*smoothstep(.75,.0,vY);
     float flick=.86+.14*h(floor(uT*30.)+vY*3.);
     vec3 c=uCore>.5?mix(vec3(2.4,2.1,1.7),uCol*2.2,vY*1.6)*(1.+dia*1.4):mix(uCol*1.3,vec3(.35,.45,1.),smoothstep(.1,.9,vY)*(1.-uP*.6))*(.55+dia*.8);
-    float a=rim*fade*uThr*flick*(uCore>.5?1.25:mix(.5,.85,uP));gl_FragColor=vec4(c*a,a);}`});
- const g=new THREE.Group();const shell=new THREE.Mesh(geo,mk(false)),core=new THREE.Mesh(geo,mk(true));shell.renderOrder=core.renderOrder=6;shell.frustumCulled=core.frustumCulled=false;g.add(shell,core);
- g.userData={set(thr,pr,t,L){for(const m of[shell,core]){const u=m.material.uniforms;u.uThr.value=thr;u.uP.value=pr;u.uT.value=t;u.uL.value=L;}g.visible=thr>.01;}};return g;}
+    float a=rim*fade*uThr*flick*(uCore>.5?1.25:mix(.5,.85,uP));
+    if(uCore>1.5){float v=(1.-uP);c=mix(uCol*1.1,vec3(.55,.62,1.1),smoothstep(.0,.7,vY));a=pow(abs(dot(vN,vV)),.7)*pow(1.-vY,2.2)*uThr*v*v*.42*flick;}
+    gl_FragColor=vec4(c*a,a);}`});
+ const g=new THREE.Group();const shell=new THREE.Mesh(geo,mk(0)),core=new THREE.Mesh(geo,mk(1)),bloom=new THREE.Mesh(geo,mk(2));shell.renderOrder=core.renderOrder=6;bloom.renderOrder=5;shell.frustumCulled=core.frustumCulled=bloom.frustumCulled=false;g.add(bloom,shell,core);
+ g.userData={set(thr,pr,t,L){bloom.visible=pr<.6;for(const m of[shell,core,bloom]){const u=m.material.uniforms;u.uThr.value=thr;u.uP.value=pr;u.uT.value=t;u.uL.value=L;}g.visible=thr>.01;}};return g;}
 
 /* ---------- reentry plasma sheath ---------- */
 export function makePlasma(){const geo=new THREE.SphereGeometry(1,40,24,0,Math.PI*2,0,Math.PI*.62);
  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{uI:{value:0},uT:{value:0}},
   vertexShader:VS_HEAD+'varying vec3 vN,vV;varying float vY;void main(){vY=position.y;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;\n#include <logdepthbuf_vertex>\n}',
   fragmentShader:FS_HEAD+'uniform float uI,uT;varying vec3 vN,vV;varying float vY;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}void main(){\n#include <logdepthbuf_fragment>\nfloat f=pow(1.-abs(dot(vN,vV)),1.6);float n=.7+.3*h(floor(vec2(vY*40.,uT*20.)));vec3 c=mix(vec3(2.,.6,.25),vec3(1.4,.5,1.6),smoothstep(.2,1.,vY));float a=uI*(f*1.2+.12)*n*smoothstep(.0,.5,vY+.2);gl_FragColor=vec4(c*a,a);}'});
- const s=new THREE.Mesh(geo,m);s.renderOrder=7;s.frustumCulled=false;return s;}
+ const s=new THREE.Mesh(geo,m);s.renderOrder=7;s.frustumCulled=false;
+ // trailing wake: a long flickering tail of ionised gas behind the vessel
+ const wg=new THREE.CylinderGeometry(1,.25,1,24,24,true);wg.translate(0,-.5,0);
+ const wm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:m.uniforms,
+  vertexShader:VS_HEAD+'uniform float uT;varying float vY;varying vec3 vN,vV;void main(){vY=-position.y;vec3 p=position;p.y*=7.;p.xz*=1.+.12*sin(vY*20.-uT*30.);vec4 mv=modelViewMatrix*vec4(p,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;\n#include <logdepthbuf_vertex>\n}',
+  fragmentShader:FS_HEAD+'uniform float uI,uT;varying float vY;varying vec3 vN,vV;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}void main(){\n#include <logdepthbuf_fragment>\nfloat f=pow(abs(dot(vN,vV)),1.2);float st=.6+.4*h(floor(vec2(atan(vN.x,vN.z)*6.,vY*30.-uT*25.)));vec3 c=mix(vec3(2.2,.9,.35),vec3(1.,.35,1.2),vY);float a=uI*f*pow(1.-vY,1.6)*st*.55;gl_FragColor=vec4(c*a,a);}'});
+ const wake=new THREE.Mesh(wg,wm);wake.renderOrder=6;wake.frustumCulled=false;wake.position.y=-.15;s.add(wake);return s;}
 
 /* ---------- particles in universe coordinates (float64 on the CPU, uploaded relative to the floating origin) ---------- */
 export class Particles{constructor(scene,n=5000){this.n=n;this.P=new Float64Array(n*3);this.v=new Float32Array(n*3);this.c=new Float32Array(n*3);this.oc=new Float32Array(n*3);this.s=new Float32Array(n);this.os=new Float32Array(n);this.grow=new Float32Array(n);
@@ -281,23 +300,72 @@ export function makeStation(){const g=new THREE.Group();const S=THREE.MeshStanda
  return g;}
 
 /* ---------- launch complex (local frame: +Y up, built at the launch site) ---------- */
-export function makeLaunchSite(){const g=new THREE.Group();const conc=new THREE.MeshStandardMaterial({color:0x8a8a8c,roughness:.9});
- const pad=M(cyl(26,30,2.2,48),conc,0,-1.1,0);g.add(pad);const trench=M(new THREE.BoxGeometry(4,2.3,22),new THREE.MeshStandardMaterial({color:0x1d1d1f,roughness:1}),0,-1.05,14);g.add(trench);
- const red=new THREE.MeshStandardMaterial({color:0xb83a1c,roughness:.6,metalness:.5});const steel=mat('metal');
- // tower
- const tw=new THREE.Group();tw.position.set(-9,0,0);for(const[x,z]of[[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]])tw.add(M(new THREE.BoxGeometry(.3,34,.3),red,x,17,z));
- for(let y=2;y<34;y+=3){tw.add(M(new THREE.BoxGeometry(3.1,.2,.2),red,0,y,-1.4));tw.add(M(new THREE.BoxGeometry(3.1,.2,.2),red,0,y,1.4));tw.add(M(new THREE.BoxGeometry(.2,.2,3.1),red,-1.4,y,0));tw.add(M(new THREE.BoxGeometry(.2,.2,3.1),red,1.4,y,0));
-  const d=M(new THREE.BoxGeometry(.12,4.2,.12),red,0,y+1.5,-1.4);d.rotation.z=.75;tw.add(d);}
- for(const y of[10,22,30])tw.add(M(new THREE.BoxGeometry(4.6,.25,.6),steel,2.8,y,0));
- const lamp=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),new THREE.MeshBasicMaterial({color:new THREE.Color(9,1.5,.6)}));lamp.position.set(0,34.6,0);tw.add(lamp);g.userData.lamp=lamp;g.add(tw);
- // service buildings + tanks
+// pad + flame trench and deflector, a lattice service tower with swing arms that retract at ignition, sound-suppression
+// water towers, lightning masts with catenary wires, floodlights, fuel spheres, the assembly building and support sheds.
+export function makeLaunchSite(){const g=new THREE.Group();const conc=new THREE.MeshStandardMaterial({color:0x8d8d8f,roughness:.92});
+ const dark=new THREE.MeshStandardMaterial({color:0x1b1b1d,roughness:1}),soot=new THREE.MeshStandardMaterial({color:0x3a3634,roughness:1});
+ const padT=ctex(512,512,(x,w,h)=>{x.fillStyle='#8a8a8c';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){x.fillStyle=`rgba(${rnd()<.5?0:255},${rnd()<.5?0:255},${rnd()<.5?0:255},${rnd(.04)})`;x.fillRect(rnd(w),rnd(h),2+rnd(3),2+rnd(3));}
+  const gr=x.createRadialGradient(w/2,h/2,0,w/2,h/2,w*.3);gr.addColorStop(0,'rgba(20,18,16,.85)');gr.addColorStop(1,'rgba(20,18,16,0)');x.fillStyle=gr;x.fillRect(0,0,w,h);
+  x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=2;for(let i=1;i<8;i++){x.beginPath();x.moveTo(i*w/8,0);x.lineTo(i*w/8,h);x.stroke();x.beginPath();x.moveTo(0,i*h/8);x.lineTo(w,i*h/8);x.stroke();}
+  x.strokeStyle='#f5c400';x.lineWidth=5;x.beginPath();x.arc(w/2,h/2,w*.2,0,Math.PI*2);x.stroke();},{});
+ const padM=new THREE.MeshStandardMaterial({map:padT,roughness:.9});
+ const pad=M(cyl(30,34,2.4,64),padM,0,-1.2,0);g.add(pad);
+ // flame trench (runs +z) with a wedge deflector under the rocket
+ g.add(M(new THREE.BoxGeometry(6,2.5,40),dark,0,-1.15,22));
+ const def=M(new THREE.BoxGeometry(5.6,3,5.6),soot,0,-2.2,1.5);def.rotation.x=-.6;g.add(def);
+ g.add(M(new THREE.BoxGeometry(7.6,1.1,1.2),conc,0,.2,4.2));
+ for(const x of[-4.4,4.4])g.add(M(new THREE.BoxGeometry(2.6,.6,38),conc,x,.3,22));
+ const red=new THREE.MeshStandardMaterial({color:0xb83a1c,roughness:.6,metalness:.5});const steel=mat('metal'),grey=new THREE.MeshStandardMaterial({color:0x6d7078,roughness:.5,metalness:.7});
+ // service tower: lattice of beams, merged per material for speed
+ const tw=new THREE.Group();tw.position.set(-9.5,0,0);const H=58;
+ for(const[x,z]of[[-1.8,-1.8],[1.8,-1.8],[-1.8,1.8],[1.8,1.8]])tw.add(M(new THREE.BoxGeometry(.4,H,.4),red,x,H/2,z));
+ for(let y=2;y<H;y+=3){for(const z of[-1.8,1.8])tw.add(M(new THREE.BoxGeometry(3.9,.22,.22),red,0,y,z));for(const x of[-1.8,1.8])tw.add(M(new THREE.BoxGeometry(.22,.22,3.9),red,x,y,0));
+  const d1=M(new THREE.BoxGeometry(.14,4.2,.14),red,0,y+1.5,-1.8);d1.rotation.z=(y/3|0)%2?.85:-.85;tw.add(d1);const d2=M(new THREE.BoxGeometry(.14,4.2,.14),red,-1.8,y+1.5,0);d2.rotation.x=(y/3|0)%2?.85:-.85;tw.add(d2);
+  if(y%9===2)tw.add(M(new THREE.BoxGeometry(4.4,.15,4.4),grey,0,y,0));}
+ tw.add(M(new THREE.BoxGeometry(5,3,5),grey,0,H+1.5,0));const crane=M(new THREE.BoxGeometry(14,.6,.6),red,4,H+3.5,0);tw.add(crane);tw.add(M(new THREE.BoxGeometry(.1,8,.1),steel,10.5,H-.5,0));
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),new THREE.MeshBasicMaterial({color:new THREE.Color(9,1.5,.6)}));lamp.position.set(0,H+3.6,0);tw.add(lamp);g.userData.lamp=lamp;
+ g.add(tw);
+ // swing arms: pivot on the tower face; the game sets heights/reach per rocket and swings them away at ignition
+ const arms=[];for(let i=0;i<3;i++){const piv=new THREE.Group();piv.position.set(-7.7,10+i*10,0);const arm=new THREE.Group();piv.add(arm);
+  arm.add(M(new THREE.BoxGeometry(1,1.1,1.6),grey,.5,0,0));for(const z of[-.7,.7]){arm.add(M(new THREE.BoxGeometry(1,.12,.12),red,.5,.55,z));arm.add(M(new THREE.BoxGeometry(1,.12,.12),red,.5,-.55,z));}
+  const hood=M(new THREE.BoxGeometry(.5,1.4,2),i===2?mat('white'):grey,1,0,0);piv.add(hood);g.add(piv);arms.push({piv,arm,hood});}
+ g.userData.arms=arms;
+ g.userData.setArms=(heights,reach)=>{arms.forEach((a,i)=>{const hgt=heights[i];a.piv.visible=hgt!=null;if(hgt==null)return;a.piv.position.y=hgt;const L=Math.max(1,7.7-reach-.15);a.arm.scale.x=L;a.hood.position.x=L;a.piv.rotation.y=0;a.ret=0;});};
+ g.userData.retract=(dt,on)=>{for(const a of arms){a.ret=Math.min(1,(a.ret||0)+(on?dt*.5:-dt));a.piv.rotation.y=-a.ret*1.35;}};
+ // water deluge towers + lightning masts with catenary wires
  const wall=new THREE.MeshStandardMaterial({color:0xd9dadf,roughness:.7});
+ for(const[x,z]of[[44,30],[-40,46]]){for(const s of[[-3,-3],[3,-3],[-3,3],[3,3]])g.add(M(new THREE.BoxGeometry(.6,40,.6),grey,x+s[0],20,z+s[1]));g.add(M(new THREE.SphereGeometry(7,24,16),wall,x,46,z));g.add(M(new THREE.CylinderGeometry(.5,.5,6,8),grey,x,52.5,z));}
+ const mastTop=[];for(const[x,z]of[[-30,-30],[30,-30],[-30,30],[30,30]]){g.add(M(cyl(.5,.9,70,8),grey,x,35,z));g.add(M(cyl(.05,.25,8,6),steel,x,74,z));mastTop.push(new V(x,72,z));}
+ const wp=[];const cat=(a,b)=>{for(let i=0;i<16;i++){const t0=i/16,t1=(i+1)/16;const p=(t)=>new V().lerpVectors(a,b,t).add(new V(0,-12*4*t*(1-t),0));const A=p(t0),B=p(t1);wp.push(A.x,A.y,A.z,B.x,B.y,B.z);}};
+ cat(mastTop[0],mastTop[1]);cat(mastTop[2],mastTop[3]);cat(mastTop[0],mastTop[2]);cat(mastTop[1],mastTop[3]);for(const m of mastTop)cat(m,new V(0,H+4,0));
+ const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));g.add(new THREE.LineSegments(wg,new THREE.LineBasicMaterial({color:0x222428,transparent:true,opacity:.7})));
+ // floodlights aimed at the pad (glow at night)
+ const fl=new THREE.MeshBasicMaterial({color:new THREE.Color(6,5.6,4.6)});g.userData.flood=fl;
+ for(const[x,z]of[[26,-20],[-24,-22],[22,24],[-26,18]]){g.add(M(cyl(.3,.4,18,6),grey,x,9,z));const head=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.4,.4),fl);head.position.set(x,18.4,z);head.lookAt(0,10,0);g.add(head);}
+ // service buildings + tanks + the vehicle assembly building
  const vab=M(new THREE.BoxGeometry(60,46,40),wall,-120,23,-90);g.add(vab);const door=M(new THREE.BoxGeometry(.5,36,16),new THREE.MeshStandardMaterial({color:0x2a2d33}),-89.8,18,-90);g.add(door);
  const stripe=M(new THREE.BoxGeometry(60.2,3,40.2),mat('orange'),-120,40,-90);g.add(stripe);
- for(const[x,z,r]of[[40,-30,5],[52,-30,5],[40,-44,4]]){g.add(M(new THREE.SphereGeometry(r,24,16),wall,x,r+1.5,z));g.add(M(cyl(.3,.3,r+1.5,6),steel,x,(r+1.5)/2,z));}
+ for(const[x,z,r]of[[40,-30,5],[52,-30,5],[40,-44,4]]){g.add(M(new THREE.SphereGeometry(r,24,16),wall,x,r+1.5,z));for(const s of[-1,1])g.add(M(cyl(.3,.3,r+1.5,6),steel,x+s*r*.6,(r+1.5)/2,z));}
  for(let i=0;i<6;i++){const b=M(new THREE.BoxGeometry(10+rnd(16),5+rnd(9),10+rnd(12)),wall,-60+i*24+rnd(6),0,120+rnd(30));b.position.y=b.geometry.parameters.height/2;g.add(b);}
  const road=M(new THREE.BoxGeometry(8,.1,170),new THREE.MeshStandardMaterial({color:0x55565a,roughness:.95}),-60,.06,-30);road.rotation.y=.9;g.add(road);
+ // pipes from the fuel farm to the pad
+ for(const k of[0,1]){const pp=M(cyl(.35,.35,46,8),steel,20,.5+k*.9,-22);pp.rotation.z=Math.PI/2;pp.rotation.y=-.65;g.add(pp);}
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return g;}
+
+/* ---------- splashdown: foam ring, recovery raft ---------- */
+export function makeFoam(){const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:{value:0},uA:{value:1}},
+  vertexShader:VS_HEAD+'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);\n#include <logdepthbuf_vertex>\n}',
+  fragmentShader:FS_HEAD+`uniform float uT,uA;varying vec2 vU;${NOISE}void main(){\n#include <logdepthbuf_fragment>\nfloat r=length(vU);float n=vn(vec3(vU*9.,uT*.6))*.6+vn(vec3(vU*23.,uT))*.4;
+   float ring=smoothstep(.15,.3,r)*smoothstep(1.,.45,r);float f=smoothstep(.45,.75,n+ring*.35-r*.25)*(1.-smoothstep(.85,1.,r));gl_FragColor=vec4(vec3(.95,.97,1.),f*uA*.85);}`});
+ const o=new THREE.Mesh(new THREE.PlaneGeometry(16,16),m);o.rotation.x=-Math.PI/2;o.renderOrder=4;return o;}
+export function makeRaft(){const g=new THREE.Group();const o=new THREE.MeshStandardMaterial({color:0xff6a1a,roughness:.7});
+ const t=new THREE.Mesh(new THREE.TorusGeometry(1.4,.32,12,32),o);t.rotation.x=Math.PI/2;g.add(t);const f=new THREE.Mesh(new THREE.CircleGeometry(1.4,24),new THREE.MeshStandardMaterial({color:0x2a2d33,roughness:.9}));f.rotation.x=-Math.PI/2;f.position.y=-.1;g.add(f);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.4,10,40),o);ring.rotation.x=Math.PI/2;g.userData.collar=ring;return g;}
+// an ogive fairing half (x>=0 side), scaled to a probe core's diameter; and the escape tower
+export function makeFairing(r){const g=new THREE.Group();for(const s of[1,-1]){const h=new THREE.Mesh(KP('fairing'),mat('whiteAO'));h.scale.set(r*s,r*1.05,r);h.castShadow=true;const p=new THREE.Group();p.add(h);g.add(p);}return g;}
+export function makeTower(k=1){const o=new THREE.Mesh(KP('tower'),new THREE.MeshStandardMaterial({color:0xd8d8dc,roughness:.5,metalness:.4,vertexColors:true}));o.scale.setScalar(k);o.castShadow=true;return o;}
+// small spinning shards thrown off at staging (interstage panels, bolts)
+export function makeShard(){const g=new THREE.BoxGeometry(rnd(.5)+.15,.03,rnd(.4)+.1);return new THREE.Mesh(g,rnd()<.5?mat('white'):mat('metal'));}
 
 /* ---------- assembly hangar (VAB scene) ---------- */
 export function makeHangar(){const g=new THREE.Group();

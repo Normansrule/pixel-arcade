@@ -35,7 +35,7 @@
 #minicap{position:absolute;right:22px;bottom:22px;width:180px;height:180px;pointer-events:none}#minicap b{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font:700 .6rem var(--mono);background:var(--o);color:#000;border-radius:999px;padding:1px 6px}
 /* gear */
 #gear{position:absolute;left:22px;bottom:20px;display:flex;gap:8px}
-.slot{width:58px;height:58px;border-radius:12px;background:rgba(8,10,16,.6);border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;align-content:center;gap:2px}
+.slot{position:relative;width:58px;height:58px;border-radius:12px;background:rgba(8,10,16,.6);border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;align-content:center;gap:2px}
 .slot i{width:22px;height:22px;background:#e8e2d0;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
 #gsw i{-webkit-mask-image:var(--i-sword);mask-image:var(--i-sword)}#gsh i{-webkit-mask-image:var(--i-shield);mask-image:var(--i-shield)}#gbo i{-webkit-mask-image:var(--i-bow);mask-image:var(--i-bow)}#gsd i{-webkit-mask-image:var(--i-seed);mask-image:var(--i-seed);background:var(--gold)}#gfd i{-webkit-mask-image:var(--i-food);mask-image:var(--i-food);background:#ffa86a}
 .slot span{font:700 .52rem var(--mono);letter-spacing:.08em;color:#c8ccd6}.slot.on{border-color:var(--o);box-shadow:0 0 0 1px var(--o) inset}.slot.rune i{background:var(--teal)}
@@ -98,3 +98,5 @@ a.back{position:fixed;right:18px;bottom:16px;font:.75rem var(--mono);color:var(-
 body.playing a.back{display:none}
 @media (max-width:1100px){.card{display:none}}
 @media (max-height:640px){h1{font-size:4.2rem}.how{display:none}#over .res{font-size:3.6rem}#over .fs{font-size:1.8rem;margin:2px 0 8px}#stats td{padding:4px 10px}}
+
+.slot .dur{position:absolute;left:9px;right:9px;bottom:5px;height:3px;border-radius:2px;background:rgba(0,0,0,.55);overflow:hidden}.slot .dur em{display:block;height:100%;width:100%;background:#7fe08a;transition:width .2s}

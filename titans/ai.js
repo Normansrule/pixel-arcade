@@ -1,9 +1,10 @@
 // HARDFALL — CPU combatants. Pilots and grunts drive the same input struct as the player: perception with reaction delay,
 // drifting human-like aim with target leading, weapon choice by range, A* over the pilot nav graph (jumps, double-jump + mantle
 // climbs, drops), strafe-jumps / slides (walls catch them into wall-runs), grenades, frame call-ins and boarding, fleeing hostile frames.
-// Frames (mechs) path over a coarse ground graph, keep a fighting distance, strafe, spin the chaingun, fire salvos, raise the aegis and dash.
+// Frames (mechs) path over a coarse ground graph, keep a fighting distance, strafe, spin the chaingun, fire salvos, raise the aegis and dash,
+// fire their chassis core and shake rodeo riders off. Pilots rodeo enemy frames, ferry batteries to friendly frames and restock at supply crates.
 import {V,cl,wrapA,rnd,damp} from './util.js';
-import {WPN,MECH} from './weapons.js';
+import {WPN} from './weapons.js';
 import {PHY} from './world.js';
 
 export const BOTDIFF=[
@@ -21,6 +22,8 @@ const aimH=t=>t.isMech?3.6:t.slideT>0?.75:1.15;
 // G exposes: fighters, mechs, W, WM, D, time, enemy(a,b), mechOf(f), noise
 export function think(f,G,dt){const b=f.ai,inp=f.inp;clearInp(inp);if(!f.alive)return;
  if(f.mech){if(f.mech.state==='piloted')thinkMech(f,f.mech,G,dt);return;}
+ // riding an enemy frame: pour fire into the hull and rip the battery
+ if(f.rodeo){inp.fire=true;inp.interact=true;const m=f.rodeo;f.yaw+=wrapA(Math.atan2(-(m.pos.x-f.pos.x),-(m.pos.z-f.pos.z))-f.yaw)*Math.min(1,dt*6);f.pitch=damp(f.pitch,-.6,6,dt);const w=f.weapons[f.wi];if(w&&w.mag===0)inp.reload=true;return;}
  const d=b.d,grunt=f.kind==='grunt';b.nadeCD-=dt;b.meleeCD-=dt;b.slideCD-=dt;b.flinch=Math.max(0,b.flinch-dt);
  b.thinkT-=dt;if(b.thinkT<=0){b.thinkT=.13+rnd(.07);perceive(f,G);}
  let t=b.target&&(b.target.isMech?b.target.state!=='dead':b.target.alive&&!b.target.mech)?b.target:null;if(!t){b.target=null;b.seenT=0;}
@@ -45,6 +48,9 @@ export function think(f,G,dt){const b=f.ai,inp=f.inp;clearInp(inp);if(!f.alive)r
   if(!t.isMech&&dist<2.2&&b.meleeCD<=0){inp.melee=true;b.meleeCD=1.2+rnd(.6);}
   else if(dist<wd.range*.92&&aimOk&&!(pilotVsMech&&dist>40))inp.fire=true;
   if(!grunt&&b.nadeCD<=0&&f.nades>0&&dist>7&&dist<26&&Math.random()<(t.isMech?d.nade*3:d.nade)){inp.nade=true;b.nadeCD=4+rnd(5);}else if(b.nadeCD<=0)b.nadeCD=1.2;}
+ /* rodeo: some pilots charge an enemy frame, jump onto it and climb on */
+ if(!grunt&&t&&t.isMech&&!G.mechOf(f)?.pilot&&dist<15&&t.state!=='dead'){if(b.rodeoFor!==t){b.rodeoFor=t;b.rodeoGo=Math.random()<.25+d.mech*.45;}}else if(!t||!t.isMech)b.rodeoFor=null;
+ const rodeoRun=b.rodeoFor&&b.rodeoGo&&t===b.rodeoFor;if(rodeoRun&&G.canRodeo(f,t))inp.interact=true;
  /* frame: call in when ready, then go and board it */
  const own=G.mechOf(f);
  if(!grunt&&f.meter>=1&&!own){b.callDelay-=dt;if(b.callDelay<=0&&(!t||dist>14)){inp.callMech=true;b.callDelay=1+rnd(3);}}
@@ -61,7 +67,8 @@ export function think(f,G,dt){const b=f.ai,inp=f.inp;clearInp(inp);if(!f.alive)r
   sprint=(!t||!vis)&&hd>3&&node.t===0;}
  // combat movement
  if(t&&(vis||b.lostT<1)&&wd&&!(b.threat&&!t.isMech&&b.goal&&b.goal.kind==='flee')){b.strafeT-=dt;if(b.strafeT<=0){b.strafe=Math.random()<.5?-1:1;b.strafeT=.35+rnd(.9)/(.5+d.strafe);}
-  const toT=tv2.subVectors(t.pos,f.pos).setY(0).normalize();const sideV=new V(-toT.z,0,toT.x);const p=wd.pref;let adv=0;if(dist>p[1])adv=1;else if(dist<p[0]+1&&!wd.pel)adv=-.7;if(wd.pel)adv=dist>3?1:0;if(t.isMech)adv=-.6;
+  const toT=tv2.subVectors(t.pos,f.pos).setY(0).normalize();const sideV=new V(-toT.z,0,toT.x);const p=wd.pref;let adv=0;if(dist>p[1])adv=1;else if(dist<p[0]+1&&!wd.pel)adv=-.7;if(wd.pel)adv=dist>3?1:0;if(t.isMech)adv=rodeoRun?1.6:-.6;
+  if(rodeoRun&&dist<6.5&&f.onGround)wantJump=true;else if(rodeoRun&&!f.onGround&&f.dbl&&f.vel.y<1)wantJump=true;
   const combat=new V().addScaledVector(sideV,b.strafe*d.strafe*(grunt?.5:1)).addScaledVector(toT,adv);if(b.path&&b.goal&&b.goal.kind!=='hunt')combat.lerp(mv,.55);mv.copy(combat);
   if(!grunt){if(f.onGround&&Math.random()<dt*d.strafe*.9)wantJump=true;else if(!f.onGround&&f.dbl&&f.vel.y<0&&Math.random()<dt*d.strafe*1.5)wantJump=true;
    if(wd.pel&&dist<10&&f.onGround&&b.slideCD<=0&&Math.random()<dt*d.strafe){inp.slide=true;inp.sprint=true;b.slideCD=3;mv.copy(toT);}}}
@@ -84,6 +91,12 @@ function perceive(f,G){const b=f.ai,d=b.d,W=G.W;let best=null,bs=1e9;const eye=n
 
 function setGoal(f,G,kind,p){const b=f.ai;b.goal={kind,p:p.clone?p.clone():p};const path=G.W.path(f.pos,p);if(path&&path.length){b.path=path;b.pi=0;}else b.path=null;return!!b.path;}
 function chooseGoal(f,G){const b=f.ai;const own=G.mechOf(f);if(own&&own.state==='idle'&&setGoal(f,G,'board',own.pos))return;
+ // carrying a battery: take it to the nearest friendly frame
+ if(f.battery){let bm=null,bd=1e9;for(const m of G.mechs){if(m.team!==f.team||m.state==='dead'||m.state==='drop')continue;const d=m.pos.distanceTo(f.pos);if(d<bd){bd=d;bm=m;}}if(bm&&setGoal(f,G,'batt',bm.pos))return;}
+ // restock: out of reserve ammo or badly hurt and nothing in sight
+ const w=f.weapons[f.wi],dry=f.kind==='pilot'&&f.weapons.every(x=>x.res<=0&&x.mag<WPN[x.id].mag*.5),hurt=f.health<f.maxHp*.45&&(!b.target||b.lostT>1);
+ if((dry||hurt)&&G.sup){let it=null,id=1e9;for(const s of G.sup.items){if(s.t>0||(dry?s.kind!=='ammo':s.kind==='ammo'))continue;const d=Math.hypot(s.x-f.pos.x,s.z-f.pos.z)+Math.abs(s.y-f.pos.y)*3;if(d<id){id=d;it=s;}}if(it&&id<70&&setGoal(f,G,'supply',new V(it.x,it.y,it.z)))return;}
+ if(!f.battery&&f.kind==='pilot'&&G.batts&&Math.random()<.3){for(const bt of G.batts){if(bt.t>0)continue;if(bt.p.distanceTo(f.pos)<30&&G.mechs.some(m=>m.team===f.team&&m.state!=='dead')&&setGoal(f,G,'battery',bt.p))return;}}
  // hostile frame close by: break line of sight (pilots only)
  if(f.kind!=='grunt'&&b.threat&&b.threat.state==='piloted'&&b.threat.pos.distanceTo(f.pos)<34&&f.nades<=0){const R=G.W.roam;let best=null,bs=-1e9;for(let k=0;k<10;k++){const n=R[Math.random()*R.length|0];if(!n)continue;const s=Math.hypot(n.x-b.threat.pos.x,n.z-b.threat.pos.z)-Math.hypot(n.x-f.pos.x,n.z-f.pos.z)*.6+n.y*2;if(s>bs){bs=s;best=n;}}if(best&&setGoal(f,G,'flee',best))return;}
  if(b.target&&b.lostT<6&&setGoal(f,G,'hunt',b.lastPos))return;if(b.heard&&setGoal(f,G,'hunt',b.heard)){b.heard=null;return;}
@@ -93,7 +106,7 @@ function chooseGoal(f,G){const b=f.ai;const own=G.mechOf(f);if(own&&own.state===
 
 /* ---------------- frames ---------------- */
 function thinkMech(f,m,G,dt){const b=f.ai,d=b.d,inp=f.inp,WM=G.WM;b.thinkT-=dt;b.mDash=(b.mDash||0)-dt;
- if(b.thinkT<=0){b.thinkT=.15+rnd(.08);const eye=new V(m.pos.x,m.pos.y+MECH.eye,m.pos.z);let best=null,bs=1e9;
+ if(b.thinkT<=0){b.thinkT=.15+rnd(.08);const eye=new V(m.pos.x,m.pos.y+m.C.eye,m.pos.z);let best=null,bs=1e9;
   const con=(o,isM)=>{const dist=o.pos.distanceTo(m.pos);if(dist>(isM?120:75))return;const tp=new V(o.pos.x,o.pos.y+(isM?3.6:1.2),o.pos.z);if(!G.W.los(eye,tp))return;const s=dist-(isM?30:0)-(o===b.target?10:0)+(o.kind==='grunt'?10:0);if(s<bs){bs=s;best=o;}};
   for(const o of G.fighters)if(o.alive&&!o.mech&&G.enemy(f,o))con(o,false);for(const o of G.mechs)if(o!==m&&o.team!==m.team&&o.state!=='dead'&&o.state!=='drop')con(o,true);
   if(best){if(best!==b.target){b.target=best;b.seenT=0;}b.lostT=0;b.lastPos.copy(best.pos);}else{b.lostT+=.15;if(b.lostT>5)b.target=null;}}
@@ -101,13 +114,15 @@ function thinkMech(f,m,G,dt){const b=f.ai,d=b.d,inp=f.inp,WM=G.WM;b.thinkT-=dt;b
  const dist=t?t.pos.distanceTo(m.pos):99;let aimOk=false;
  if(t&&(vis||b.lostT<1.5)){const tgt=tv2.copy(vis?t.pos:b.lastPos);tgt.y+=t.isMech?3.4:1.1;tgt.x+=t.vel.x*.1*d.lead;tgt.z+=t.vel.z*.1*d.lead;
   b.errP+=dt*1.2;const e=d.err*.8*(.5+1/(1+b.seenT*1.4));const ex=Math.sin(b.errP*1.7)+Math.sin(b.errP*3.1+1.3)*.5,ey=Math.sin(b.errP*2.3+2)*.5;
-  const dx=tgt.x-m.pos.x,dy=tgt.y-(m.pos.y+MECH.eye),dz=tgt.z-m.pos.z,hd=Math.hypot(dx,dz);const wy=Math.atan2(-dx,-dz)+ex*e,wp=Math.atan2(dy,hd)+ey*e;
+  const dx=tgt.x-m.pos.x,dy=tgt.y-(m.pos.y+m.C.eye),dz=tgt.z-m.pos.z,hd=Math.hypot(dx,dz);const wy=Math.atan2(-dx,-dz)+ex*e,wp=Math.atan2(dy,hd)+ey*e;
   const k=1-Math.exp(-d.track*.7*dt),mx=d.turn*.6*dt;f.yaw+=cl(wrapA(wy-f.yaw)*k,-mx,mx);f.pitch+=cl((wp-f.pitch)*k,-mx,mx);
   const err=Math.abs(wrapA(wy-f.yaw))+Math.abs(wp-f.pitch);aimOk=err<.07*d.fireCone+Math.atan2(t.isMech?2.2:.6,Math.max(1,dist));}
- if(t&&vis&&b.seenT>d.react*.8){if(aimOk&&dist<MECH.cg.range*.9)inp.fire=true;else if(m.cg.spin>.5&&b.seenT>0)inp.fire=Math.random()<.5;
+ if(t&&vis&&b.seenT>d.react*.8){if(aimOk&&dist<m.C.cg.range*.9)inp.fire=true;else if(m.cg.spin>.5&&b.seenT>0)inp.fire=Math.random()<.5;
   if(m.rk.cd<=0&&aimOk&&(t.isMech&&dist<75||!t.isMech&&dist<35&&dist>6)&&Math.random()<dt*2*d.mech)inp.nade=true;
   if(t.isMech&&dist<5.8&&m.punchCD<=0)inp.melee=true;}
  if(m.recentDmg>260&&m.aegis.cd<=0&&t&&Math.random()<dt*4*d.mech)inp.shield=true;
+ if(m.core>=1&&t&&vis&&(t.isMech||dist<40)&&Math.random()<dt*1.5*d.mech)inp.core=true;
+ if(m.rider&&Math.random()<dt*(.4+d.mech*1.2)){if(m.dash.n>0)inp.dash=true;else if(m.punchCD<=0)inp.melee=true;}
  if(m.dash.n>0&&b.mDash<=0&&(m.recentDmg>180||t&&t.isMech&&dist<12)&&Math.random()<dt*2*d.mech){inp.dash=true;b.mDash=2.5;b.dashSide=Math.random()<.5?-1:1;}
  // movement
  b.goalT-=dt;const mv=tv.set(0,0,0);

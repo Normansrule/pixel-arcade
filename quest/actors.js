@@ -1,19 +1,22 @@
-// WILD QUEST — enemies (Mossback grunts & archers, Rune Colossus, Ashen Warden), their AI, shockwaves and projectiles.
+// WILD QUEST — enemies (Thornhide brutes & archers, bog slimes, the Stone Sentinel, the Ashen Warden), their AI, shockwaves and projectiles.
 import * as THREE from '../vendor/three.module.min.js';
 import {makeRig,animate,gearPoints} from './rig.js';
 import {heightAt,waterAt} from './terrain.js';
 const V=THREE.Vector3,rnd=(a=1)=>Math.random()*a,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const angDiff=(a,b)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d;};
-export const KIND={grunt:{name:'MOSSBACK',hp:44,r:.55,speed:4.4,dmg:4,reach:2.4,headY:1.62,headR:.32,bodyY:.95,bodyR:.62,sight:24,score:80},
- archer:{name:'MOSSBACK ARCHER',hp:30,r:.45,speed:4.2,dmg:3,reach:2,headY:1.72,headR:.25,bodyY:1.1,bodyR:.48,sight:36,score:100},
- golem:{name:'RUNE COLOSSUS',hp:420,r:1.5,speed:3.1,dmg:8,reach:4.6,headY:4.55,headR:.45,bodyY:3.1,bodyR:1.45,sight:22,score:800},
+export const KIND={grunt:{name:'THORNHIDE BRUTE',hp:44,r:.55,speed:4.4,dmg:4,reach:2.4,headY:1.5,headR:.3,bodyY:.95,bodyR:.62,sight:24,score:80},
+ archer:{name:'THORNHIDE ARCHER',hp:30,r:.45,speed:4.2,dmg:3,reach:2,headY:1.4,headR:.28,bodyY:1.1,bodyR:.48,sight:36,score:100},
+ slime:{name:'BOG SLIME',hp:22,r:.6,speed:3.6,dmg:3,reach:2.2,headY:.7,headR:.4,bodyY:.45,bodyR:.62,sight:15,score:50},
+ golem:{name:'STONE SENTINEL',hp:420,r:1.5,speed:3.1,dmg:8,reach:4.6,headY:3.45,headR:.5,bodyY:2.5,bodyR:1.45,sight:22,score:800},
  boss:{name:'THE ASHEN WARDEN',hp:1300,r:1.1,speed:4.6,dmg:6,reach:4.8,headY:4.0,headR:.4,bodyY:2.5,bodyR:1.15,sight:80,score:3000}};
 const tv=new V(),tv2=new V(),ta=new V(),tb=new V();
 
 export class Enemy{
- constructor(G,kind,x,z,o={}){this.G=G;this.kind=kind;this.K=KIND[kind];this.rig=makeRig(kind);G.scene.add(this.rig.root);
+ constructor(G,kind,x,z,o={}){this.G=G;this.kind=kind;this.K=KIND[kind];this.size=o.size||1;this.variant=o.variant;
+  if(kind==='slime'){const k=this.size;this.K={...KIND.slime,hp:Math.round(KIND.slime.hp*k*k*(o.variant==='slimeFire'?1.4:1)),r:.6*k,reach:2.2*k,headY:.7*k,bodyY:.45*k,bodyR:.62*k,dmg:o.variant==='slimeFire'?5:Math.round(3*k),score:Math.round(50*k)};}
+  this.rig=makeRig(kind,{variant:o.variant,size:this.size,red:o.red});G.scene.add(this.rig.root);
   this.p=new V(x,o.y??heightAt(x,z),z);this.v=new V();this.yaw=o.yaw??rnd(6.28);this.home=this.p.clone();this.tower=o.tower||null;this.camp=o.camp;
-  this.hp=this.maxHp=Math.round(this.K.hp*G.dm.hp);this.state=kind==='golem'?'dormant':kind==='boss'?'intro':'idle';this.t=0;this.alert=0;this.aware=false;this.lostT=0;this.atkCd=1+rnd(1.5);this.hurtT=0;this.stun=0;this.dead=false;this.deadT=0;
+  this.hp=this.maxHp=Math.round(this.K.hp*G.dm.hp);this.state=kind==='golem'?'dormant':kind==='boss'?'intro':'idle';if(kind==='slime')this.atkCd=.5+rnd(1);this.t=0;this.alert=0;this.aware=false;this.lostT=0;this.atkCd=1+rnd(1.5);this.hurtT=0;this.stun=0;this.dead=false;this.deadT=0;
   this.st={mode:'idle',speed:0,t:rnd(10),atk:null,hurt:0,aim:0,oneHand:true};this.wT=rnd(4);this.wTarget=null;this.losT=0;this.los=true;this.flash=0;this.hits=0;this.phase=1;this.token=false;this.combo=0;this.mk=null;
   this.rig.root.position.copy(this.p);if(kind==='boss'){this.rig.root.visible=false;}}
  get center(){return tv.set(this.p.x,this.p.y+this.K.bodyY,this.p.z);}
@@ -22,7 +25,7 @@ export class Enemy{
   if(shout&&this.camp!==undefined)for(const e of this.G.enemies)if(e!==this&&e.camp===this.camp&&!e.aware)this.G.after(.3+rnd(.5),()=>e.becomeAware(false));}
  update(dt){const G=this.G,P=G.P,K=this.K;this.t+=dt;this.st.t+=dt;this.hurtT=Math.max(0,this.hurtT-dt);this.atkCd-=dt;this.flash=Math.max(0,this.flash-dt*3);this.alertFlash=Math.max(0,(this.alertFlash||0)-dt);
   if(this.dead){this.deadT+=dt;this.st.mode='dead';this.st.dp=Math.min(1,this.deadT*1.6);this.st.atk=null;animate(this.rig,this.st,dt);this.place(dt);
-   if(this.deadT>1.8&&!this.gone){this.gone=true;const c=this.center.clone();G.parts.burst(c,this.kind==='boss'?260:this.kind==='golem'?160:60,this.kind==='golem'?6:4,[new THREE.Color(.9,.25,1.6),new THREE.Color(1.6,.5,.15),new THREE.Color(.3,.1,.5)],.9,1.4,{up:true,grav:-2,drag:1.2,r:.5});G.smoke.burst(c,this.kind==='golem'?40:16,2,new THREE.Color(.12,.08,.14),2.4,1.6,{up:true,grav:-1.5,drag:1.5,r:.6});G.scene.remove(this.rig.root);}return;}
+   if(this.deadT>1.8&&!this.gone){this.gone=true;const c=this.center.clone();G.parts.burst(c,this.kind==='boss'?260:this.kind==='golem'?160:60,this.kind==='golem'?6:4,this.kind==='slime'?[new THREE.Color(.5,1.8,.6),new THREE.Color(1.4,2,.8)]:[new THREE.Color(.9,.25,1.6),new THREE.Color(1.6,.5,.15),new THREE.Color(.3,.1,.5)],.9,1.4,{up:true,grav:-2,drag:1.2,r:.5});G.smoke.burst(c,this.kind==='golem'?40:16,2,new THREE.Color(.12,.08,.14),2.4,1.6,{up:true,grav:-1.5,drag:1.5,r:.6});G.scene.remove(this.rig.root);}return;}
   const dx=P.p.x-this.p.x,dz=P.p.z-this.p.z,d=Math.hypot(dx,dz),dy=P.p.y-this.p.y;const pAvail=!P.dead&&!G.room;
   // line of sight (terrain only) refreshed a few times a second
   if((this.losT-=dt)<=0){this.losT=.35+rnd(.2);const e=this.center;e.y+=.6;tv2.set(P.p.x,P.p.y+1.4,P.p.z).sub(e);const L=tv2.length();tv2.divideScalar(L||1);this.los=L>80?false:G.phys.terrainRay(e.x,e.y,e.z,tv2.x,tv2.y,tv2.z,L,1.5)===Infinity;}
@@ -32,8 +35,10 @@ export class Enemy{
     const seen=pAvail&&this.los&&d<range&&(fwd>d*.25||d<5)&&Math.abs(dy)<20;const loud=pAvail&&d<(P.sprinting?11:P.loud>0?14:0)*(1-G.rain*.45);
     if(seen||loud)this.alert+=dt*(1.8*(1-d/Math.max(range,1))+.35+(loud?1.2:0))*G.dm.aggr;else this.alert=Math.max(0,this.alert-dt*.3);if(this.alert>=1)this.becomeAware();}
    else{if(!pAvail||d>48){this.lostT+=dt;if(this.lostT>6){this.aware=false;this.alert=0;this.state='return';this.releaseToken();}}else this.lostT=0;}}
+  if(this.kind==='slime'){if(!this.aware){if(pAvail&&this.los&&d<K.sight*(P.crouch?.6:1)&&Math.abs(dy)<8)this.alert+=dt*2*G.dm.aggr;else this.alert=Math.max(0,this.alert-dt*.4);if(this.alert>=1)this.becomeAware(false);}
+   else if(!pAvail||d>34){this.lostT+=dt;if(this.lostT>4){this.aware=false;this.alert=0;this.state='idle';}}else this.lostT=0;}
   this.stun=Math.max(0,this.stun-dt);
-  ({grunt:this.grunt,archer:this.archer,golem:this.golem,boss:this.boss})[this.kind].call(this,dt,d,dx,dz);
+  ({grunt:this.grunt,archer:this.archer,slime:this.slime,golem:this.golem,boss:this.boss})[this.kind].call(this,dt,d,dx,dz);
   this.st.hurt=Math.max(0,this.hurtT*2.5);animate(this.rig,this.st,dt);this.place(dt);
   if(this.rig.eyes){this.rig.eyes.emissiveIntensity=this.aware?3.4:sleeping?.2:1.6;}}
  releaseToken(){if(this.token){this.token=false;this.G.tokens++;}}
@@ -43,7 +48,20 @@ export class Enemy{
   this.p.x=nx;this.p.z=nz;const h=G.phys.push(this.p,this.K.r,2,.6);if(h.o){const vn=this.v.x*h.nx+this.v.z*h.nz;if(vn<0){this.v.x-=vn*h.nx;this.v.z-=vn*h.nz;}}
   for(const o of G.enemies)if(o!==this&&!o.dead){const ex=this.p.x-o.p.x,ez=this.p.z-o.p.z,ed=Math.hypot(ex,ez),m=this.K.r+o.K.r;if(ed<m&&ed>1e-4){this.p.x+=ex/ed*(m-ed)*.5;this.p.z+=ez/ed*(m-ed)*.5;}}
   const g=G.phys.ground(this.p.x,this.p.y+.3,this.p.z,this.K.r*.5,.9);if(this.p.y>g.h+.05){this.v.y-=24*dt;this.p.y+=this.v.y*dt;if(this.p.y<=g.h){this.p.y=g.h;this.v.y=0;}}else{this.p.y+=(g.h-this.p.y)*Math.min(1,dt*20);this.v.y=0;}}
- place(dt){const r=this.rig.root;r.position.copy(this.p);r.rotation.y=this.yaw;if(this.spin)r.rotation.y+=this.spin;}
+ place(dt){const r=this.rig.root;r.position.copy(this.p);r.rotation.y=this.yaw;if(this.spin)r.rotation.y+=this.spin;const m=this.rig.mat;if(m&&m.userData.U)m.userData.U.uFlash.value=Math.max(this.flash*.5,this.hurtT*2);}
+ /* ---------- bog slime: hops after you, squashes down and pounces ---------- */
+ slime(dt,d,dx,dz){const G=this.G,P=G.P,K=this.K,st=this.st;st.atk=null;const k=this.size;
+  if(this.state==='stagger'){this.move(dt,0,0,3);st.mode='idle';if(this.t>.4){this.state='chase';this.t=0;}return;}
+  if(!this.aware){this.wT-=dt;if(this.wT<=0){this.wT=3+rnd(5);const a=rnd(6.28),rr=2+rnd(5);this.wTarget=new V(this.home.x+Math.cos(a)*rr,0,this.home.z+Math.sin(a)*rr);}
+   if(this.wTarget){tv.set(this.wTarget.x-this.p.x,0,this.wTarget.z-this.p.z);if(tv.length()>.7){tv.normalize();const hop=Math.max(0,Math.sin(this.t*5));this.move(dt,tv.x*1.6*hop,tv.z*1.6*hop,6);this.face(this.wTarget.x,this.wTarget.z,dt,3);st.mode='move';st.speed=1.4;return;}}
+   this.move(dt,0,0);st.mode='idle';st.speed=0;return;}
+  if(this.state==='leap'){st.atk={name:'pounce',p:.3+Math.min(.7,this.t/.55*.7)};this.move(dt,this.lv.x,this.lv.z,10);if(!this.hitDone&&d<K.r+.9&&this.t>.12&&this.t<.5&&Math.abs(P.p.y-this.p.y)<1.6*k){this.hitDone=true;G.hurtPlayer(Math.round(K.dmg*G.dm.dmg),this,'melee',{knock:5});}
+   if(this.t>.55){this.state='recover';this.t=0;G.splash(this.p.x,this.p.y,this.p.z,10);G.snd.play('step');}return;}
+  if(this.state==='windup'){st.atk={name:'pounce',p:Math.min(.3,this.t/.5*.3)};this.face(P.p.x,P.p.z,dt,6);this.move(dt,0,0);this.flash=.5;if(this.t>.5/G.dm.aggr){this.state='leap';this.t=0;this.hitDone=false;const s=Math.min(9,d*1.9+2);this.lv={x:dx/Math.max(d,.1)*s,z:dz/Math.max(d,.1)*s};G.snd.play('jump');}return;}
+  if(this.state==='recover'){this.move(dt,0,0,6);st.mode='idle';if(this.t>.7){this.state='chase';this.t=0;this.atkCd=(1.2+rnd(1.4))/G.dm.aggr;}return;}
+  this.state='chase';this.face(P.p.x,P.p.z,dt,5);const hop=Math.max(0,Math.sin(this.t*6));const s=K.speed*(.4+hop)*G.dm.aggr;if(d>1.6)this.move(dt,dx/d*s,dz/d*s,8);else this.move(dt,0,0);st.mode='move';st.speed=3;
+  if(d<K.reach+2.2&&this.atkCd<=0&&!P.dead){this.state='windup';this.t=0;}}
+
  /* ---------- Mossback grunt ---------- */
  grunt(dt,d,dx,dz){const G=this.G,P=G.P,K=this.K,st=this.st;st.atk=null;let mv=0;
   if(this.state==='stagger'||this.state==='down'){this.move(dt,0,0,4);st.mode=this.state==='down'?'dead':'move';st.dp=Math.min(1,this.t*3);if(this.t>(this.state==='down'?1.7:.45)){this.state='chase';this.t=0;}return;}
@@ -87,7 +105,7 @@ export class Enemy{
   if(this.state==='dormant'){st.mode='sit';this.move(dt,0,0);rr.glow.forEach(m=>m.emissiveIntensity=.3+Math.sin(this.t*1.5)*.15);if(d<17&&!P.dead&&!G.room){this.state='waking';this.t=0;G.snd.play('roar');G.bossIntro(this);G.shake(.5,this.p);}return;}
   if(this.state==='waking'){st.mode='idle';this.move(dt,0,0);this.face(P.p.x,P.p.z,dt,2);rr.glow.forEach(m=>m.emissiveIntensity=.3+this.t*1.4);if(this.t>2.2){this.state='chase';this.t=0;this.aware=true;this.atkCd=.8;}return;}
   rr.glow.forEach(m=>m.emissiveIntensity=this.stun>0?.4+Math.sin(this.t*20)*.3:3);
-  if(this.hp<this.maxHp*.5&&this.phase===1){this.phase=2;G.snd.play('roar');G.toast('The Colossus is enraged!','');}
+  if(this.hp<this.maxHp*.5&&this.phase===1){this.phase=2;G.snd.play('roar');G.toast('The Sentinel is enraged!','');}
   const fast=this.phase===2?1.25:1;
   if(this.state==='stunned'){st.mode='sit';this.move(dt,0,0,3);if(this.t>3.2){this.state='chase';this.t=0;this.atkCd=.6;}return;}
   if(P.dead||G.room||d>60){this.move(dt,0,0);st.mode='idle';return;}

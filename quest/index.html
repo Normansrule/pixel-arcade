@@ -16,14 +16,14 @@
   <div id="moon"><svg viewBox="0 0 64 64"><defs><clipPath id="mc"><circle cx="32" cy="32" r="20"/></clipPath></defs><circle cx="32" cy="32" r="29" class="ring"/><circle cx="32" cy="32" r="29" class="prog" id="mprog"/><circle cx="32" cy="32" r="20" class="disc" id="mdisc"/><circle cx="40" cy="27" r="19" class="shade" id="mshade" clip-path="url(#mc)"/></svg><div><b id="mtime">20:00</b><span id="tod">DAY 1 · 07:12</span><i id="wx"></i></div></div>
   <div id="stam"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" class="bg"/><circle cx="30" cy="30" r="24" class="fg" id="stfg"/><circle cx="30" cy="30" r="28" class="bg2" id="stbg2"/><circle cx="30" cy="30" r="28" class="fg2" id="stfg2"/></svg></div>
   <canvas id="mini" width="180" height="180"></canvas><div id="minicap"><b>N</b></div>
-  <div id="gear"><div class="slot" id="gsw"><i></i><span>BLADE</span></div><div class="slot" id="gsh"><i></i><span>SHIELD</span></div><div class="slot" id="gbo"><i></i><span id="garr">20</span></div><div class="slot" id="gsd"><i></i><span id="gseed">0/20</span></div><div class="slot" id="gfd"><i></i><span id="gfood">0</span></div></div>
+  <div id="gear"><div class="slot" id="gsw"><i></i><span id="gswl">SWORD</span><b class="dur"><em id="gswd"></em></b></div><div class="slot" id="gsh"><i></i><span>SHIELD</span></div><div class="slot" id="gbo"><i></i><span id="garr">20</span></div><div class="slot" id="gsd"><i></i><span id="gseed">0/20</span></div><div class="slot" id="gfd"><i></i><span id="gfood">0</span></div></div>
   <div id="marks"></div>
   <div id="cross"></div><div id="lockr"></div>
   <div id="prompt"></div>
   <div id="toasts"></div>
   <div id="loc"><span></span><b></b><span></span></div>
   <div id="banner"><b id="bt"></b><span id="bs"></span></div>
-  <div id="boss" hidden><b id="bname">RUNE COLOSSUS</b><div class="bar"><i id="bhp"></i><em id="bhp2"></em></div></div>
+  <div id="boss" hidden><b id="bname">STONE SENTINEL</b><div class="bar"><i id="bhp"></i><em id="bhp2"></em></div></div>
   <div id="vign"></div><div id="frost"></div><div id="flurry"></div>
 </div>
 <div id="fade"></div>
@@ -48,14 +48,15 @@
     <tr><td>Shield · parry right before a hit</td><td><kbd>F</kbd> <span class="pad">LB</span></td></tr>
     <tr><td>Lock on · dodge while locked</td><td><kbd>Q</kbd> <kbd>Space</kbd> <span class="pad">LT</span></td></tr>
     <tr><td>Roll · let go of a wall</td><td><kbd>C</kbd> <kbd>R</kbd> <span class="pad">R3 · B</span></td></tr>
+    <tr><td>Switch weapon · weapons wear out</td><td><kbd>X</kbd> <span class="pad">D-pad →</span></td></tr>
     <tr><td>Interact · cook · enter shrine</td><td><kbd>E</kbd> <span class="pad">Y</span></td></tr>
     <tr><td>Eat · bag · map</td><td><kbd>H</kbd> <kbd>Tab</kbd> <kbd>M</kbd> <span class="pad">L3 · Back</span></td></tr>
     <tr><td>Pause · graphics</td><td><kbd>Esc</kbd> <kbd>G</kbd> <span class="pad">Start</span></td></tr>
   </table>
-  <p>Aim the bow in mid-air to slow time. Dodge an attack at the last instant for a flurry rush. Sleeping foes take a sneak strike.</p>
+  <p>Aim the bow in mid-air to slow time. Dodge at the last instant for a flurry rush. Slime jelly or brute horn in the pot brews an elixir.</p>
 </div>
 <div id="pause" hidden><p class="eye">PAUSED</p><h1>REST<br>A WHILE<em>.</em></h1><p class="how">Press <b>Esc</b> or click Resume. The Crimson Moon waits.</p><div class="row"><button id="resume" class="go">RESUME</button><button id="quit" class="ghost">QUIT TO MENU</button></div></div>
-<div class="panel" id="cook" hidden><div class="box"><h2>CAMPFIRE<em>.</em></h2><p class="sub">PICK UP TO THREE INGREDIENTS · <kbd>1</kbd>–<kbd>7</kbd> ADD · <kbd>BKSP</kbd> REMOVE · <kbd>ENTER</kbd> COOK · <kbd>ESC</kbd> LEAVE</p><div class="pot" id="pot"></div><div class="grid" id="ings"></div><p class="preview" id="cprev"></p><div class="row"><button class="go" id="cookgo">COOK</button><button class="ghost" id="cookx">LEAVE</button></div></div></div>
+<div class="panel" id="cook" hidden><div class="box"><h2>CAMPFIRE<em>.</em></h2><p class="sub">PICK UP TO THREE INGREDIENTS · <kbd>1</kbd>–<kbd>0</kbd> ADD · <kbd>BKSP</kbd> REMOVE · <kbd>ENTER</kbd> COOK · <kbd>ESC</kbd> LEAVE</p><div class="pot" id="pot"></div><div class="grid" id="ings"></div><p class="preview" id="cprev"></p><div class="row"><button class="go" id="cookgo">COOK</button><button class="ghost" id="cookx">LEAVE</button></div></div></div>
 <div class="panel" id="inv" hidden><div class="box"><h2>TRAVELER'S BAG<em>.</em></h2><p class="sub">CLICK OR PRESS A NUMBER TO EAT · <kbd>TAB</kbd> CLOSE</p><div class="grid" id="invg"></div><div class="stats" id="invs"></div></div></div>
 <div class="panel" id="map" hidden><div class="box mapbox"><h2>ISLAND MAP<em>.</em></h2><p class="sub">CLICK A CLEARED SHRINE TO WARP · <kbd>M</kbd> CLOSE</p><canvas id="mapc" width="640" height="640"></canvas><div class="legend"><span><i class="lg sh"></i>SHRINE</span><span><i class="lg dn"></i>CLEARED</span><span><i class="lg cp"></i>CAMP</span><span><i class="lg ca"></i>KEEP</span><span><i class="lg me"></i>YOU</span></div></div></div>
 <div class="panel" id="bless" hidden><div class="box"><p class="eye">TRIAL COMPLETE</p><h2 id="blt">BLESSING<em>.</em></h2><p class="sub">CHOOSE YOUR BLESSING</p><div class="row"><button class="go" id="bh">HEART CONTAINER <kbd>1</kbd></button><button class="go alt" id="bs2">STAMINA VESSEL <kbd>2</kbd></button></div></div></div>

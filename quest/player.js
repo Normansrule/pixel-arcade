@@ -1,6 +1,6 @@
 // WILD QUEST — the Wanderer: movement (run/sprint/jump/climb/glide/swim/roll), stamina, sword/shield/bow combat, lock-on, third-person camera.
 import * as THREE from '../vendor/three.module.min.js';
-import {makeRig,animate,placeGear,gearPoints,makeSword} from './rig.js';
+import {makeRig,animate,placeGear,gearPoints,makeHeroWeapon} from './rig.js';
 import {heightAt,gradAt,waterAt,normalAt} from './terrain.js';
 import {Trail} from './fx.js';
 const V=THREE.Vector3,cl=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a=1)=>Math.random()*a;
@@ -18,7 +18,11 @@ export function makePlayer(G){const rig=makeRig('hero');G.scene.add(rig.root);
 export function resetPlayer(G,x,y,z,yaw=0){const P=G.P;P.p.set(x,y,z);P.v.set(0,0,0);P.yaw=yaw;P.mode='ground';P.climb=null;P.atk=null;P.roll=null;P.dead=false;P.deadT=0;P.aim=false;P.draw=0;P.lock=null;P.flurry=null;P.iframe=1;P.lastSafe.set(x,y,z);
  P.rig.glider.visible=false;P.rig.root.rotation.set(0,yaw,0);P.rig.root.position.copy(P.p);G.cam.snap=true;}
 function setGear(P,s,sh,b){const g=P.rig.gear;if(g.sword!==s||g.shield!==sh||g.bow!==b){g.sword=s;g.shield=sh;g.bow=b;placeGear(P.rig);}}
-export function upgradeSword(G,kind='rune'){const P=G.P;P.sword=kind;P.swordMul=kind==='rune'?1.75:1;const old=P.rig.sword;old.parent&&old.parent.remove(old);P.rig.sword=makeSword(kind);placeGear(P.rig);if(kind==='rune')P.trail.col.setRGB(.6,2.2,2.6);else P.trail.col.setRGB(1.2,1.5,1.7);}
+// the arsenal: damage multiplier, reach, durability (hits before it breaks), swing speed; fists when everything is broken
+export const WEAPONS={traveler:{n:"Traveler's Sword",s:'SWORD',mul:1,reach:2.7,dur:28,spd:1},broad:{n:'Knight Broadsword',s:'BROAD',mul:1.5,reach:3,dur:36,spd:.82},spear:{n:'Wooden Spear',s:'SPEAR',mul:1.1,reach:3.7,dur:24,spd:1.12},
+ club:{n:'Thornhide Club',s:'CLUB',mul:1.3,reach:2.6,dur:16,spd:.9},rune:{n:'Rune Blade',s:'RUNE',mul:1.75,reach:2.9,dur:60,spd:1.05},fists:{n:'Bare Fists',s:'FISTS',mul:.35,reach:2.1,dur:Infinity,spd:1.2}};
+export function upgradeSword(G,kind='rune'){const P=G.P,W=WEAPONS[kind]||WEAPONS.traveler;P.sword=kind;P.swordMul=W.mul;P.reach=W.reach;P.wspd=W.spd;const old=P.rig.sword;old.parent&&old.parent.remove(old);
+ if(kind==='fists'){const g=new THREE.Group();g.userData.base=new V(0,0,0);g.userData.tip=new V(0,0,.15);g.userData.kind='fists';P.rig.sword=g;}else P.rig.sword=makeHeroWeapon(kind);placeGear(P.rig);if(kind==='rune')P.trail.col.setRGB(.6,2.2,2.6);else P.trail.col.setRGB(1.2,1.5,1.7);}
 export function useStam(P,a){if(a<=0)return;P.st=Math.max(0,P.st-a);P.stDelay=.9;P.stShow=2;if(P.st<=0&&!P.ex){P.ex=true;}}
 
 /* ================= per-step update ================= */
@@ -92,7 +96,7 @@ export function updatePlayer(G,dt,inp){const P=G.P,phys=G.phys;const rig=P.rig;
  if(G.room&&P.p.y<-8)G.voidFall();
  /* ---------- animation ---------- */
  const hsp=Math.hypot(P.v.x,P.v.z);
- const st={t:G.time,speed:P.mode==='climb'?0:hsp,vy:P.v.y,sprint:P.sprinting,block:P.block&&!P.atk,aim:P.aim?P.draw:0,pitch:P.aim?-G.cam.pitch:0,hurt:P.hurtT*2.5,atk:P.atk?{name:P.atk.name==='flurry'?(P.atk.alt?'slash2':'slash1'):P.atk.name,p:P.atk.t/P.atk.dur}:null,crouch:P.crouch,bank:P.bank};
+ const st={t:G.time,speed:P.mode==='climb'?0:hsp,vy:P.v.y,sprint:P.sprinting,block:P.block&&!P.atk,aim:P.aim?P.draw:0,pitch:P.aim?-G.cam.pitch:0,hurt:P.hurtT*2.5,atk:P.atk?{name:P.atk.name==='flurry'?(P.atk.alt?'slash2':'slash1'):P.sword==='spear'&&P.atk.name!=='spin'&&P.atk.name!=='chop'?'thrust':P.sword==='club'&&P.atk.name==='slash2'?'smash':P.atk.name,p:P.atk.t/P.atk.dur}:null,crouch:P.crouch,bank:P.bank};
  st.mode=P.roll?'roll':P.mode==='climb'?'climb':P.mode==='glide'?'glide':P.mode==='swim'?'swim':P.mode==='air'?'air':(hsp>.3?'move':'idle');if(P.roll)st.roll={p:P.roll.t/P.roll.dur,dir:P.roll.dir};if(P.mode==='climb')st.cmove=P.climb.mv;
  if(P.charge>.05&&!P.atk){st.atk={name:'spin',p:0};}
  animate(rig,st,dt);
@@ -138,10 +142,10 @@ function startClimb(G,c){const P=G.P;P.mode='climb';P.climb={...c,mv:0,slipT:0};
 function climbStep(G,dt,inp){const P=G.P,c=P.climb,phys=G.phys;let ix=inp.mx,iy=inp.my;
  const moving=Math.abs(ix)>.1||Math.abs(iy)>.1;c.mv=moving?1:0;
  if(inp.letGo||P.st<=0){P.mode='air';P.climb=null;P.v.set(c.nx*2,0,c.nz*2);P.airT=.5;P.fallV=0;if(P.st<=0)G.toast('Out of stamina!','');return;}
- useStam(P,dt*(moving?10:2.2));
+ useStam(P,dt*(moving?10:2.2)*(P.buffs.grip?.7:1));
  let jump=0;if(inp.jumpEdge&&P.st>0){useStam(P,22);jump=.38;G.snd.play('jump');}if(jump)c.jumpT=jump;if(c.jumpT>0){c.jumpT-=dt;iy=Math.max(iy,0)+3.6;}
  // rain makes walls slippery
- if(G.rain>.5){c.slipT-=dt;if(c.slipT<=0){c.slipT=1.2+rnd(1.2);if(Math.random()<.5){c.slip=.4;G.toast('Slipping in the rain…','');}}}if(c.slip>0){c.slip-=dt;iy=-1.6;}
+ if(G.rain>.5&&!P.buffs.grip){c.slipT-=dt;if(c.slipT<=0){c.slipT=1.2+rnd(1.2);if(Math.random()<.5){c.slip=.4;G.toast('Slipping in the rain…','');}}}if(c.slip>0){c.slip-=dt;iy=-1.6;}
  const sp=CLIMB*(P.buffs.speed?1.25:1);
  if(c.t==='terrain'){const g=gradAt(P.p.x,P.p.z),s=Math.hypot(g.x,g.z);if(s<.6){P.mode='ground';P.climb=null;return;}
   const ux=g.x/s,uz=g.z/s,rxx=-uz,rzz=ux;const k=1/Math.sqrt(1+s*s);
@@ -169,23 +173,23 @@ function updateAttack(G,dt,inp,wx,wz,wl){const P=G.P;
  // hold to charge a spin
  if(inp.atkHeld&&canAtk&&!P.flurry&&(!P.atk||P.atk.t>P.atk.dur*.9)&&P.mode==='ground'&&!P.ex){P.charge+=dt;if(P.charge>.25){P.atk=null;useStam(P,dt*14);if(P.charge>.4&&Math.random()<.4)G.parts.emit(P.p.x+rnd(1)-.5,P.p.y+1+rnd(.5),P.p.z+rnd(1)-.5,0,1,0,1,1.6,2,.2,.4);}}
  else{if(P.charge>.6&&canAtk&&!P.ex)startAtk(G,'spin');P.charge=0;}
- if(!P.atk)return;const a=P.atk,A=ATK[a.name];a.t+=dt;a.lunge=a.t<A.dur*.4?(a.name==='flurry'?0:a.name==='chop'?4:3):0;
+ if(!P.atk)return;const a=P.atk,A=ATK[a.name];a.t+=dt*(P.wspd||1);a.lunge=a.t<A.dur*.4?(a.name==='flurry'?0:a.name==='chop'?4:3):0;
  if(!a.hitDone&&a.t>=A.hit){a.hitDone=true;meleeHit(G,a,A);}
  if(a.t>=A.dur){if(a.queued&&A.next){startAtk(G,A.next);}else{P.atk=null;}}}
 function startAtk(G,name){const P=G.P;P.atk={name,t:0,dur:ATK[name].dur,hitDone:false,queued:false,alt:!(P.atk&&P.atk.alt)};G.snd.play('swing');P.drawn=4;P.loud=.5;
  // aim the swing: at lock target, else nearest enemy ahead, else input
  let tgt=P.lock||P.flurry?.target;if(!tgt){let best=null,bd=4.5;for(const e of G.enemies){if(e.dead||e.state==='intro'||e.state==='dormant')continue;const d=e.p.distanceTo(P.p)-e.K.r;if(d<bd){bd=d;best=e;}}tgt=best;}
  if(tgt){P.yaw=Math.atan2(tgt.p.x-P.p.x,tgt.p.z-P.p.z);if(name==='flurry'){const d=tgt.p.distanceTo(P.p);const want=tgt.K.r+1.2;if(d>want){const k=(d-want)/d;P.p.x+=(tgt.p.x-P.p.x)*k;P.p.z+=(tgt.p.z-P.p.z)*k;}G.parts.burst(tv.set(P.p.x,P.p.y+1,P.p.z),20,4,new THREE.Color(.6,1.6,2.4),.3,.3,{});}}}
-function meleeHit(G,a,A){const P=G.P;const f=Math.sin(P.yaw),c=Math.cos(P.yaw);const reach=A.spin?3.4:2.7;let any=false;
+function meleeHit(G,a,A){const P=G.P;const f=Math.sin(P.yaw),c=Math.cos(P.yaw);const reach=(P.reach||2.7)+(A.spin?.7:0);let any=false;
  const mul=P.swordMul*(P.buffs.attack?1.5:1);const base=12;
  for(const e of G.enemies){if(e.dead||e.state==='intro'||(e.kind==='boss'&&e.state==='rise'))continue;const dx=e.p.x-P.p.x,dz=e.p.z-P.p.z,d=Math.hypot(dx,dz)-e.K.r*.8;if(d>reach||Math.abs(e.p.y-P.p.y)>2.6+(e.K.bodyY))continue;
   const fw=(dx*f+dz*c)/Math.max(.01,Math.hypot(dx,dz));if(!A.spin&&fw<.25&&d>.6)continue;
   let dmg=base*A.dmg*mul;let sneak=false;if(e.dormant===undefined&&(e.sleeping||(!e.aware&&e.alert<.5))&&(e.kind==='grunt'||e.kind==='archer')){dmg*=4;sneak=true;}
   if(e.stun>0||e.state==='stunned')dmg*=1.6;
-  G.damageEnemy(e,Math.round(dmg),{dir:new V(f,0,c),kind:'sword',knock:A.knock||sneak,sneak,flurry:a.name==='flurry'});any=true;}
+  G.damageEnemy(e,Math.round(dmg),{dir:new V(f,0,c),kind:'sword',knock:A.knock||sneak,sneak,flurry:a.name==='flurry'});any=true;a.hitE=true;}
  // shrine puzzle objects
  if(G.room&&G.room.hit){tv3.set(P.p.x+f*1.4,P.p.y+1,P.p.z+c*1.4);if(G.room.hit(tv3,'sword',new V(f,0,c)))any=true;}
- if(any){G.hitstop(a.name==='chop'||a.name==='spin'?.07:.04);}}
+ if(any){G.hitstop(a.name==='chop'||a.name==='spin'?.07:.04);if(G.wear&&a.hitE)G.wear(a.name==='spin'?2:1);}}
 function shoot(G){const P=G.P;P.arrows--;G.snd.play('shoot');P.loud=.4;
  const cam=G.camera;const dir=new V();cam.getWorldDirection(dir);const o=cam.position.clone();
  // find what the crosshair points at

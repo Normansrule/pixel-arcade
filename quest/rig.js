@@ -1,9 +1,11 @@
-// WILD QUEST — procedural articulated character rigs (hero, Mossback grunts/archers, Rune Colossus, Ashen Warden) and a pose animator.
+// WILD QUEST — articulated character rigs and a pose animator. The adventurer, Thornhide brutes and archers, bog slimes and the
+// stone sentinel wear Blender-sculpted parts (quest/cast.js); the Ashen Warden and the glider/bow/cloak stay procedural.
 import * as THREE from '../vendor/three.module.min.js';
 import {addFace,blink} from '../js/face3d.js';
 import {makeHead} from '../js/head3d.js';
 import {makeHand,makeBoot,kitGeo,limbGeo} from '../js/body3d.js';
 import {springJoints,idleLife} from '../js/anim/loose.js';
+import {dressHeroCast,dressBruteCast,dressSentinelCast,makeSlimeRig,makeWeaponCast,makeShieldCast} from './cast.js';
 const V=THREE.Vector3,G=()=>new THREE.Group();
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,flatShading:!!o.flat});
 function mesh(geo,mat,parent,x=0,y=0,z=0,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;parent.add(m);return m;}
@@ -93,17 +95,17 @@ function updateCloak(r,st,dt){const C=r.cloak,t=st.t,sp=Math.min(10,st.speed||0)
 
 /* ---------------- rig ---------------- */
 const JOINTS=['hips','spine','chest','neck','head','shL','armL','foreL','handL','shR','armR','foreR','handR','legL','kneeL','footL','legR','kneeR','footR'];
-export function makeRig(kind='hero'){
+export function makeRig(kind='hero',o={}){if(kind==='slime')return makeSlimeRig(o.variant,o.size);
  const S={hero:{hip:.92,sp:.24,ch:.28,shW:.2,ua:.3,fa:.27,hipW:.1,th:.44,sh:.42,head:.125},
   grunt:{hip:.72,sp:.26,ch:.32,shW:.3,ua:.34,fa:.32,hipW:.15,th:.34,sh:.34,head:.2},
-  archer:{hip:.86,sp:.24,ch:.28,shW:.22,ua:.33,fa:.3,hipW:.11,th:.42,sh:.4,head:.16},
+  archer:{hip:.72,sp:.26,ch:.32,shW:.3,ua:.34,fa:.32,hipW:.15,th:.34,sh:.34,head:.2},
   golem:{hip:1.6,sp:.6,ch:.9,shW:1.05,ua:.9,fa:.95,hipW:.4,th:.75,sh:.8,head:.32},
   boss:{hip:1.65,sp:.5,ch:.65,shW:.58,ua:.7,fa:.65,hipW:.25,th:.8,sh:.82,head:.26}}[kind];
  const r={kind,S,root:G(),j:{},rot:{},hy:S.hip,glow:[]};const j=r.j;for(const n of JOINTS){j[n]=G();r.rot[n]=new THREE.Euler();}
  r.root.add(j.hips);j.hips.position.y=S.hip;j.hips.add(j.spine);j.spine.add(j.chest);j.chest.position.y=S.sp;j.chest.add(j.neck);j.neck.position.y=S.ch;j.neck.add(j.head);j.head.position.y=.06;
  for(const[s,sx]of[['L',1],['R',-1]]){j.chest.add(j['sh'+s]);j['sh'+s].position.set(sx*S.shW,S.ch*.86,0);j['sh'+s].add(j['arm'+s]);j['arm'+s].add(j['fore'+s]);j['fore'+s].position.y=-S.ua;j['fore'+s].add(j['hand'+s]);j['hand'+s].position.y=-S.fa;
   j.hips.add(j['leg'+s]);j['leg'+s].position.set(sx*S.hipW,-.02,0);j['leg'+s].add(j['knee'+s]);j['knee'+s].position.y=-S.th;j['knee'+s].add(j['foot'+s]);j['foot'+s].position.y=-S.sh;}
- ({hero:dressHero,grunt:dressGrunt,archer:dressArcher,golem:dressGolem,boss:dressBoss})[kind](r);
+ ({hero:dressHeroK,grunt:r=>dressGruntK(r,o),archer:dressArcherK,golem:dressGolemK,boss:dressBoss})[kind](r);
  r.root.traverse(o=>{if(o.isMesh){o.castShadow=true;}});return r;}
 
 let HTX=null;function hairTex(){if(HTX)return HTX;HTX=ctx(128,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#6a6a6a');g.addColorStop(.35,'#d8d8d8');g.addColorStop(.5,'#9a9a9a');g.addColorStop(1,'#4a4a4a');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -198,6 +200,20 @@ function dressBoss(r){const{j,S}=r;const iron=std(0x24242a,{m:.85,r:.38}),iron2=
   limb(j['arm'+s],.15,S.ua,iron2);limb(j['fore'+s],.14,S.fa,iron);mesh(new THREE.BoxGeometry(.2,.2,.2),iron2,j['hand'+s],0,-.08,0);limb(j['leg'+s],.18,S.th,iron2);limb(j['knee'+s],.16,S.sh,iron);mesh(new THREE.BoxGeometry(.26,.14,.4),iron,j['foot'+s],0,-.04,.08);}
  r.weapon=makeGreatsword();j.handR.add(r.weapon);r.weapon.position.set(0,-.08,0);r.glow.push(ember);}
 
+
+/* ---------------- Blender cast dressing ---------------- */
+function dressHeroK(r){const{j,S}=r;dressHeroCast(r);
+ // scarf tail + cloak stay procedural (they move every frame)
+ const scarf=new THREE.MeshStandardMaterial({color:0xd8602a,roughness:.85,map:tex().weave});r.scarf=G();j.neck.add(r.scarf);r.scarf.position.set(.05,.02,-.1);mesh(new THREE.BoxGeometry(.08,.3,.018,1,4,1),scarf,r.scarf,0,-.15,0);
+ makeCloak(r,j.chest,S);r.cloak.top=S.ch*.97;
+ r.sword=makeWeaponCast('wTraveler');r.shield=makeShieldCast();r.bow=makeBow();r.glider=makeGlider();r.glider.visible=false;r.root.add(r.glider);r.glider.position.y=2.02;
+ r.slots={handR:j.handR,handL:j.foreL,back:j.chest,bowHand:j.handL};r.gear={sword:'back',shield:'back',bow:'back'};placeGear(r);}
+function dressGruntK(r,o){dressBruteCast(r,false,o.red);r.weapon=makeWeaponCast('wClub');r.j.handR.add(r.weapon);r.weapon.position.set(0,-.08,.02);}
+function dressArcherK(r){dressBruteCast(r,true);r.root.scale.setScalar(.92);r.weapon=makeBow(0x3a2414);r.j.handL.add(r.weapon);r.weapon.position.set(0,-.06,.03);r.weapon.rotation.set(-Math.PI/2,0,0);}
+function dressGolemK(r){dressSentinelCast(r);}
+// the hero's weapon of the moment (sword kinds map to sculpted blades)
+export function makeHeroWeapon(kind){return makeWeaponCast({traveler:'wTraveler',broad:'wBroad',rune:'wRune',spear:'wSpear',club:'wClub'}[kind]||'wTraveler');}
+
 /* ---------------- animator ---------------- */
 const T={};for(const n of JOINTS)T[n]=[0,0,0];
 function zero(){for(const n of JOINTS){const t=T[n];t[0]=t[1]=t[2]=0;}}
@@ -214,7 +230,7 @@ const MOVES={
  thrust:[[0,-.4,-.1,-1.,-.5,-1.8,-.3,.3,-.6,1.4],[.4,.2,.25,-1.6,.1,0,-.3,.3,-.6,1.5],[1,.15,.2,-1.5,.05,-.1,-.3,.3,-.6,1.5]]};
 function moveAt(name,p){const k=MOVES[name];let i=0;while(i<k.length-2&&p>k[i+1][0])i++;const a=k[i],b=k[i+1],f=sm(Math.min(1,Math.max(0,(p-a[0])/(b[0]-a[0]))));return a.map((v,n)=>lerpK(v,b[n],f));}
 /* st: {mode, speed, run, t, atk:{name,p}, block, aim (0..1), pitch, hurt, roll:{p,dir}, look} */
-export function animate(r,st,dt){zero();blink(r,dt);if(r.head3)r.head3.update(dt);const t=st.t,S=r.S;let hipY=S.hip,direct=null;r.ph=r.ph||0;
+export function animate(r,st,dt){if(r.slime)return animSlime(r,st,dt);zero();blink(r,dt);if(r.head3)r.head3.update(dt);const t=st.t,S=r.S;let hipY=S.hip,direct=null;r.ph=r.ph||0;
  const mode=st.mode;const sp=st.speed||0;
  if(mode==='move'||mode==='idle'){const run=Math.min(1,Math.max(0,(sp-2.5)/5)),stride=lerpK(1.5,2.6,run)*S.hip/.92;r.ph+=sp*dt/stride*Math.PI;const s=Math.sin(r.ph),c=Math.cos(r.ph);
   const w=Math.min(1,sp/1.2);const A=lerpK(.45,.95,run)*w,K=lerpK(.75,1.7,run)*w,AA=lerpK(.45,.9,run)*w;
@@ -260,3 +276,12 @@ export function animate(r,st,dt){zero();blink(r,dt);if(r.head3)r.head3.update(dt
  if(r.cape){r.cape.rotation.x+=(-.12-Math.min(.6,sp*.08)+Math.sin(t*2)*.05-r.cape.rotation.x)*Math.min(1,dt*5);}}
 // world positions of a gear tip/base (for hit trails)
 export function gearPoints(obj,a,b){obj.updateWorldMatrix(true,false);a.copy(obj.userData.base).applyMatrix4(obj.matrixWorld);b.copy(obj.userData.tip).applyMatrix4(obj.matrixWorld);}
+
+// bog slime: hop cycle, squash on landing, wobble when hit, flatten and melt when dead
+function animSlime(r,st,dt){const b=r.body,s=r.size;r.ph+=dt*(st.mode==='move'?6+st.speed:2.2);
+ let want=0;if(st.mode==='move'){const h=Math.sin(r.ph);want=h*.22;b.position.y=Math.max(0,h)*.35*s*Math.min(1,st.speed/3);}else{want=Math.sin(r.ph)*.06;b.position.y+=(0-b.position.y)*Math.min(1,dt*10);}
+ if(st.atk){const p=st.atk.p;want=p<.3?-.35*p/.3:.45*(1-p);b.position.y=p>.3&&p<.8?Math.sin((p-.3)/.5*Math.PI)*.8*s:b.position.y;}
+ if(st.hurt>0)want+=Math.sin(st.t*40)*.25*st.hurt;
+ r.sqv+=((want-r.sq)*180-r.sqv*14)*dt;r.sq+=r.sqv*dt;let q=Math.max(-.5,Math.min(.6,r.sq));
+ if(st.mode==='dead'){const p=Math.min(1,st.dp||1);q=-.5*p;b.position.y=0;r.mat.opacity=.9*(1-p*.6);}
+ b.scale.set(s*(1-q*.45),s*(1+q),s*(1-q*.45));b.rotation.z=Math.sin(r.ph*.5)*.05;}

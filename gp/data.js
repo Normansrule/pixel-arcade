@@ -7,21 +7,20 @@ export const CLASS={
  mid:{n:'MIDDLE',spd:3.5,acc:3.5,wgt:3,hdl:3.5,trc:3,mt:3},
  heavy:{n:'HEAVY',spd:5,acc:2,wgt:5,hdl:2,trc:2,mt:2}};
 export const CHARS=[
- {id:'pip',n:'PIP',sp:'chick',cls:'light',col:0xffd23a,col2:0xff8a1e,kart:0xff5a36,blurb:'Pocket-sized chick. Rockets off the line.'},
- {id:'mochi',n:'MOCHI',sp:'bunny',cls:'light',col:0xfff4f6,col2:0xff9ec4,kart:0xff6fb5,blurb:'Floppy-eared bunny with a hair-trigger drift.'},
- {id:'bolt',n:'BOLT',sp:'bot',cls:'light',col:0x48e0d0,col2:0x1d2a3a,kart:0x2ad1ff,blurb:'Tiny tinkerer robot. All grip, no fear.'},
- {id:'juno',n:'JUNO',sp:'fox',cls:'mid',col:0xff7a2a,col2:0xfff1df,kart:0xffb21e,blurb:'Cool-headed fox. Balanced in every way.'},
- {id:'kiko',n:'KIKO',sp:'cat',cls:'mid',col:0x9c8cff,col2:0xf2ecff,kart:0x7a55ff,blurb:'Night-cruising cat. Lands on her wheels.'},
- {id:'tango',n:'TANGO',sp:'frog',cls:'mid',col:0x5fd85a,col2:0xf2ffc8,kart:0x1fbf6a,blurb:'Bouncy frog. Never met a ramp he disliked.'},
- {id:'bruno',n:'BRUNO',sp:'bear',cls:'heavy',col:0x8a5a34,col2:0xf0d2a8,kart:0xd8402a,blurb:'Big-hearted bear. Shoves first, waves later.'},
- {id:'titan',n:'TITAN',sp:'mech',cls:'heavy',col:0x5b6578,col2:0xff8c1a,kart:0x30384a,blurb:'Hulking mech. Top speed is a lifestyle.'}];
+ {id:'rio',n:'RIO',kind:'HUMAN',cls:'light',kart:0xff7a2a,acc:0xffd23a,vic:'bounce',blurb:'Skate-park prodigy with headphones on. Rockets off the line.'},
+ {id:'nova',n:'NOVA-7',kind:'ROBOT',cls:'light',kart:0xeef2f8,acc:0x2ad0ff,vic:'wave',blurb:'Curious little test drone. Perfect grip, zero fear.'},
+ {id:'gloop',n:'GLOOP',kind:'MONSTER',cls:'light',kart:0x5aff6a,acc:0xff4a9a,vic:'spin',blurb:'One eye, no bones. Squeezes through every gap.'},
+ {id:'vexa',n:'VEXA',kind:'HUMAN',cls:'mid',kart:0x7a2aff,acc:0xff3a8a,vic:'pump',blurb:'Night-street ace in mirror shades. Drifts like a rumour.'},
+ {id:'skitter',n:'SKITTER',kind:'MONSTER',cls:'mid',kart:0x2a8a9a,acc:0xffd23a,vic:'arms',blurb:'Four-eyed beetle with a sixth sense for shortcuts.'},
+ {id:'brass',n:'BRASS',kind:'HUMAN',cls:'heavy',kart:0x2a6a3a,acc:0xd8b070,vic:'salute',blurb:'Old barnstorming pilot. Leans on rivals and laughs about it.'},
+ {id:'torq',n:'TORQ',kind:'ROBOT',cls:'heavy',kart:0xffb21e,acc:0x1a1c22,vic:'flex',blurb:'Construction mech on a day off. Top speed is a lifestyle.'},
+ {id:'magmor',n:'MAGMOR',kind:'MONSTER',cls:'heavy',kart:0x3a2a2a,acc:0xff6a1a,vic:'arms',blurb:'Walking volcano. Shrugs off bumps and melts the asphalt.'}];
 
 /* ---------- kart parts ---------- */
 export const BODIES=[
- {id:'racer',n:'STANDARD',spd:0,acc:0,wgt:0,hdl:0,trc:0,mt:0},
- {id:'dart',n:'DART',spd:1,acc:-.5,wgt:-.5,hdl:.5,trc:-.5,mt:.5},
- {id:'rover',n:'ROVER',spd:-.5,acc:1,wgt:.5,hdl:-.5,trc:1.5,mt:0},
- {id:'brick',n:'BRICK',spd:.5,acc:-1,wgt:1.5,hdl:-1,trc:.5,mt:-.5}];
+ {id:'std',n:'STANDARD KART',spd:0,acc:0,wgt:0,hdl:0,trc:0,mt:0},
+ {id:'bike',n:'HOVER BIKE',spd:-.25,acc:.75,wgt:-1,hdl:1.25,trc:-.5,mt:1},
+ {id:'buggy',n:'DUNE BUGGY',spd:-.25,acc:-.25,wgt:1.25,hdl:-.5,trc:1.75,mt:-.25}];
 export const WHEELS=[
  {id:'std',n:'STANDARD',spd:0,acc:0,wgt:0,hdl:0,trc:0,mt:0},
  {id:'slick',n:'SLICK',spd:1,acc:-.5,wgt:0,hdl:.5,trc:-1.5,mt:0},
@@ -35,7 +34,7 @@ export const STATS=[['spd','SPEED'],['acc','ACCEL'],['wgt','WEIGHT'],['hdl','HAN
 export function statsOf(ch,b,w,g){const c=CLASS[ch.cls],o={};for(const[k]of STATS)o[k]=Math.max(0,Math.min(6,c[k]+BODIES[b][k]+WHEELS[w][k]+GLIDERS[g][k]));o.glide=GLIDERS[g].glide;return o;}
 
 /* ---------- engine classes ---------- */
-export const CC=[{n:'50CC',v:25,acc:.85,ai:.92},{n:'100CC',v:30.5,acc:.95,ai:.97},{n:'150CC',v:36,acc:1.05,ai:1}];
+export const CC=[{n:'50CC',v:25,acc:.85,ai:.92,k:1},{n:'100CC',v:30.5,acc:.95,ai:.97,k:1.5},{n:'150CC',v:36,acc:1.05,ai:1,k:2},{n:'200CC',v:42.5,acc:1.18,ai:1.02,k:2.6}];
 export const DIFF=[{n:'EASY',line:.55,drift:.3,item:.35,rubber:.06,skill:.82,react:.5},{n:'NORMAL',line:.8,drift:.7,item:.7,rubber:.1,skill:.93,react:.3},{n:'HARD',line:1,drift:1,item:.9,rubber:.13,skill:.985,react:.15}];
 export const POINTS=[15,12,10,9,8,7,6,5,4,3,2,1];
 
@@ -52,10 +51,14 @@ export const ITEMS={
  bolt:{n:'SHRINK BOLT',w:[0,1,6,12]},
  aura:{n:'PRISM AURA',w:[0,3,12,22]}};
 export const ITEM_IDS=Object.keys(ITEMS);
-export function rollItem(place,total,rng=Math.random,battle=false){
- const f=total>1?(place-1)/(total-1):0,band=battle?1:f<.12?0:f<.45?1:f<.75?2:3;
+// the roulette reads both your place and how far you trail the leader (gap in metres): a close 2nd rolls like a leader,
+// a racer far behind gets the comeback items even when the pack is spread thin
+export function rollItem(place,total,rng=Math.random,battle=false,gap=0){
+ const fp=total>1?(place-1)/(total-1):0,fg=Math.min(1,Math.max(0,gap)/220),f=place===1?0:Math.max(fp*.7+fg*.3,fg*.9);
+ const band=battle?1:f<.1?0:f<.42?1:f<.72?2:3;
  const pool=ITEM_IDS.filter(k=>!(battle&&(k==='coin'||k==='bolt'||k==='pepper3')));
  let sum=0;for(const k of pool)sum+=ITEMS[k].w[band];let r=rng()*sum;for(const k of pool){r-=ITEMS[k].w[band];if(r<=0)return k;}return 'peel';}
+export function itemBand(place,total,gap){const fp=total>1?(place-1)/(total-1):0,fg=Math.min(1,Math.max(0,gap)/220),f=place===1?0:Math.max(fp*.7+fg*.3,fg*.9);return f<.1?0:f<.42?1:f<.72?2:3;}
 
 /* ---------- courses ----------
  pts: [x,z,y,halfWidth] closed loop (scaled by sc). cuts: shortcuts from fraction a to b through pts.
@@ -70,6 +73,10 @@ export const THEMES={
  volcano:{sky:[0x1a0a0a,0x8a2a12],sun:[.2,.5,.6],sunC:0xffb080,sunI:1.6,hemi:[0xff9a6a,0x2a0a05,.6],fog:[0x4a1a0e,.0042],exp:1.05,night:true,ground:0x2a2224,ground2:0x3a2a28,road:'basalt',curb:[0xff5a1a,0x2a2a2a],wall:'basalt',lavaY:-10,props:['vrock','spire','ember','skull','vent','cone'],music:{bpm:146,root:50,mode:'phr'}},
  haunted:{sky:[0x0a0a20,0x3a2a5a],sun:[-.4,.6,-.5],sunC:0xb8c8ff,sunI:1.1,hemi:[0x8a8aff,0x1a1a2a,.6],fog:[0x2a2440,.0045],exp:1.1,night:true,ground:0x2a3a2a,ground2:0x1e2a22,road:'cobble',curb:[0x7a4aff,0x2a2a3a],wall:'fence',props:['deadtree','tomb','lantern','pumpkin','manor','crypt'],music:{bpm:112,root:53,mode:'min'}},
  sky:{sky:[0x2a3a8a,0xffb07a],sun:[-.7,.25,.5],sunC:0xffc890,sunI:2.6,hemi:[0xffd8c0,0x6a5aa0,.9],fog:[0xf0b0a0,.0012],exp:.95,ground:0xffffff,ground2:0xf0e0ff,road:'glass',curb:[0xffd040,0xffffff],wall:'none',fall:true,props:['cloud','island','balloon','pylon','ring','windmill'],music:{bpm:128,root:60,mode:'lyd'}},
+ skyway:{sky:[0x05031a,0x4a1a7a],sun:[.3,.5,-.6],sunC:0xb0a0ff,sunI:1.1,hemi:[0x8a6aff,0x1a0a3a,.75],fog:[0x2a1450,.0014],exp:1.12,night:true,ground:0x15151f,ground2:0x22202e,road:'neon',curb:[0xff2a9a,0x2ae0ff],wall:'none',glass:0x40d0ff,fall:true,props:['holo','skyrock'],music:{bpm:150,root:54,mode:'min'}},
+ candy:{sky:[0x5ab8ff,0xffd8f4],sun:[.5,.6,.4],sunC:0xfff0f0,sunI:3.0,hemi:[0xffe8ff,0xd890b0,1.0],fog:[0xffd0ec,.0017],exp:1.0,ground:0xffa8d0,ground2:0xfff0f6,road:'candy',curb:[0xff3a6a,0xffffff],wall:'candy',seaY:-3,sea:0x7a3a18,props:['lolly','cane','gumdrop','cupcake','donut','wafer'],music:{bpm:136,root:64,mode:'maj'}},
+ reef:{sky:[0x1a6ac8,0xa8eeff],sun:[.4,.7,.3],sunC:0xfff8e0,sunI:2.8,hemi:[0xc8f0ff,0x2a6a6a,1.0],fog:[0x9ae0f0,.0016],exp:1.0,ground:0xe8d8a8,ground2:0x6ab89a,road:'stone',curb:[0xff7a5a,0xfff0e0],wall:'coral',seaY:0,sea:0x1ab0c8,props:['coral','brain','kelp','wreck','clam','jellyp','rock'],music:{bpm:120,root:59,mode:'lyd'}},
+ castle:{sky:[0x14060a,0x8a2a14],sun:[-.3,.45,.6],sunC:0xffa070,sunI:1.8,hemi:[0xff9a6a,0x2a0a05,.6],fog:[0x4a1a10,.0032],exp:1.05,night:true,ground:0x2a2224,ground2:0x3a2a28,road:'cobble',curb:[0xff5a1a,0x2a2224],wall:'stone',lavaY:-10,props:['keep','banner','lavafall','spire','vrock','ember'],music:{bpm:144,root:50,mode:'phr'}},
  arena:{sky:[0x2a4a9a,0xffb07a],sun:[.5,.55,-.6],sunC:0xffe0c0,sunI:3.2,hemi:[0xffe0d0,0x6a4a4a,1.1],fog:[0xe0a080,.0022],exp:1.05,ground:0xb07850,ground2:0x8a5a40,road:'clay',curb:[0xffd040,0xff4d00],wall:'rock',props:['mesa','rock','cactus','tent'],music:{bpm:150,root:57,mode:'min'}}};
 
 export const COURSES=[
@@ -104,6 +111,29 @@ export const COURSES=[
  {id:'cloud',n:'CLOUDTOP CAUSEWAY',theme:'sky',sc:1.0,w:11,shoulder:1.6,
   pts:[[0,-100,60],[0,20,60],[40,80,62],[110,70,66],[150,10,70],[210,0,74],[260,50,78],[330,40,80],[360,-20,78],[340,-90,74],[270,-120,70],[200,-100,66],[140,-140,62],[60,-170,60],[10,-150,60]],
   cuts:[{a:.25,b:.38,w:6,surf:null}],
-  feats:[{t:'boxes',s:.07},{t:'boost',s:.13,u:0},{t:'ramp',s:.19,len:14,h:3},{t:'boost',s:.45,u:0,cut:0},{t:'boxes',s:.3},{t:'rail',s:.17,len:90},{t:'rail',s:0,len:400,cut:0},{t:'rail',s:.4,len:80},{t:'rail',s:.64,len:90},{t:'glide',s:.468,len:12},{t:'gap',s:.49,len:50},{t:'coins',s:.57,u:0,n:6},{t:'boxes',s:.62},{t:'jump',s:.68,u:0,hw:4},{t:'glide',s:.758,len:12},{t:'gap',s:.78,len:36},{t:'boxes',s:.86},{t:'boost',s:.93,u:0}]}];
-export const CUPS=[{n:'SUNRISE CUP',ic:'☀',c:'#ffb21e',tracks:[0,1,2,3]},{n:'MOONLIGHT CUP',ic:'☾',c:'#9c8cff',tracks:[4,5,6,7]}];
+  feats:[{t:'boxes',s:.07},{t:'boost',s:.13,u:0},{t:'ramp',s:.19,len:14,h:3},{t:'boost',s:.45,u:0,cut:0},{t:'boxes',s:.3},{t:'rail',s:.17,len:90},{t:'rail',s:0,len:400,cut:0},{t:'rail',s:.4,len:80},{t:'rail',s:.64,len:90},{t:'glide',s:.468,len:12},{t:'gap',s:.49,len:50},{t:'coins',s:.57,u:0,n:6},{t:'boxes',s:.62},{t:'jump',s:.68,u:0,hw:4},{t:'glide',s:.758,len:12},{t:'gap',s:.78,len:36},{t:'boxes',s:.86},{t:'boost',s:.93,u:0}]},
+ {id:'skyway',n:'NEON SKYWAY',theme:'skyway',sc:.85,w:12,shoulder:1.4,
+  pts:[[0,-120,80],[0,0,80],[20,70,82],[80,110,88],[160,100,95],[210,40,100],[220,-40,98],[260,-110,92],[330,-120,86],[380,-60,84],[370,30,86],[320,90,90],[300,160,94],[220,210,96],[120,220,92],[40,200,88],[-40,160,84],[-80,80,82],[-70,-20,80],[-40,-110,80],[-15,-150,80]],
+  cuts:[{a:.86,b:.95,w:6,surf:null}],
+  feats:[{t:'rail',s:0,len:520},{t:'rail',s:.52,len:900},{t:'rail',s:0,len:400,cut:0},{t:'boxes',s:.06},{t:'coins',s:.02,u:0,n:6},{t:'ramp',s:.1,len:14,h:3.2},{t:'boost',s:.14,u:0},
+   {t:'ag',s:.17,len:300,bank:62,twist:.7,waves:2},{t:'boxes',s:.3},{t:'coins',s:.34,u:3,n:6},{t:'haz',k:'traffic',s:.38,n:2},{t:'glide',s:.455,len:12},{t:'gap',s:.475,len:46},{t:'boxes',s:.56},
+   {t:'ag',s:.6,len:260,bank:66,twist:.5,waves:3},{t:'boost',s:.74,u:-4},{t:'boost',s:.74,u:4},{t:'boxes',s:.8},{t:'jump',s:.9,u:0,hw:4},{t:'coins',s:.93,u:-3,n:5}]},
+ {id:'candy',n:'CANDY CANYON',theme:'candy',sc:1.0,w:12,
+  pts:[[0,-100,0],[0,20,0],[30,90,3],[100,120,6],[170,90,8],[200,20,8],[180,-50,10],[220,-120,12],[300,-130,12],[340,-60,6],[330,30,2],[300,110,0],[230,180,0],[140,200,2],[60,190,3],[-20,150,2],[-60,80,0],[-50,-10,0],[-30,-130,0]],
+  cuts:[{a:.6,b:.7,w:6,surf:'mud',bend:10}],
+  feats:[{t:'boxes',s:.06},{t:'coins',s:.02,u:0,n:6},{t:'ramp',s:.12,len:14,h:3.2},{t:'haz',k:'gumball',s:.18,n:2},{t:'boost',s:.24,u:0},{t:'boxes',s:.29},{t:'glide',s:.355,len:12},{t:'gap',s:.375,len:52},
+   {t:'patch',surf:'mud',s:.47,u:-5,len:22,hw:4},{t:'boxes',s:.5},{t:'jump',s:.56,u:3,hw:4},{t:'boost',s:.65,u:0,cut:0},{t:'coins',s:.62,u:0,n:6},{t:'haz',k:'gumball',s:.72,n:2},{t:'boxes',s:.76},
+   {t:'glide',s:.815,len:12},{t:'gap',s:.835,len:40},{t:'boxes',s:.91},{t:'ramp',s:.95,len:12,h:2.8}]},
+ {id:'reef',n:'SUNKEN REEF',theme:'reef',sc:1.0,w:12,
+  pts:[[0,-110,2],[0,0,2],[25,70,1],[90,100,-4],[160,90,-10],[200,30,-14],[190,-40,-14],[230,-100,-10],[300,-110,-6],[340,-50,-2],[330,30,2],[290,100,4],[210,150,4],[130,170,2],[50,160,0],[-30,120,-4],[-60,50,-7],[-50,-30,-3],[-30,-100,1],[-15,-150,2]],
+  cuts:[{a:.3,b:.42,w:6,surf:'sand',bend:-12}],
+  feats:[{t:'boxes',s:.06},{t:'coins',s:.02,u:0,n:6},{t:'boost',s:.12,u:0},{t:'haz',k:'jelly',s:.2,n:2},{t:'boxes',s:.27},{t:'ramp',s:.33,len:14,h:3},{t:'boost',s:.36,u:0,cut:0},{t:'patch',surf:'sand',s:.44,u:4,len:24,hw:5},
+   {t:'boxes',s:.5},{t:'haz',k:'jelly',s:.56,n:2},{t:'jump',s:.62,u:0,hw:5},{t:'coins',s:.66,u:-3,n:6},{t:'boxes',s:.72},{t:'haz',k:'jelly',s:.83,n:2},{t:'boost',s:.88,u:4},{t:'boxes',s:.92},{t:'ramp',s:.96,len:12,h:2.6}]},
+ {id:'castle',n:'EMBER CASTLE',theme:'castle',sc:1.0,w:11,shoulder:3,
+  pts:[[0,-100,0],[0,0,0],[15,70,4],[70,120,10],[150,130,16],[220,100,22],[250,30,26],[230,-40,26],[180,-60,22],[160,-120,18],[210,-180,14],[280,-170,10],[320,-100,8],[310,-10,6],[280,60,4],[300,140,2],[240,200,2],[150,220,2],[60,200,1],[-30,160,0],[-70,80,0],[-60,0,0],[-30,-100,0]],
+  cuts:[{a:.66,b:.76,w:6,surf:null}],
+  feats:[{t:'boxes',s:.06},{t:'coins',s:.02,u:0,n:6},{t:'haz',k:'geyser',s:.1,n:2},{t:'ramp',s:.15,len:14,h:3},{t:'ag',s:.2,len:250,bank:70,twist:.8,waves:3},{t:'boxes',s:.24},{t:'boost',s:.34,u:0},
+   {t:'noWall',s:.38,len:160},{t:'boxes',s:.44},{t:'glide',s:.5,len:12},{t:'gap',s:.52,len:44},{t:'haz',k:'geyser',s:.6,n:2},{t:'boxes',s:.64},{t:'boost',s:.7,u:0,cut:0},{t:'coins',s:.79,u:0,n:6},
+   {t:'boxes',s:.84},{t:'haz',k:'geyser',s:.9,n:1},{t:'jump',s:.94,u:0,hw:4}]}];
+export const CUPS=[{n:'SUNRISE CUP',ic:'☀',c:'#ffb21e',tracks:[0,1,2,3]},{n:'MOONLIGHT CUP',ic:'☾',c:'#9c8cff',tracks:[4,5,6,7]},{n:'NOVA CUP',ic:'✦',c:'#40e0ff',tracks:[8,9,10,11]}];
 export const ARENA={id:'crater',n:'CRATER BOWL',theme:'arena',r:78};

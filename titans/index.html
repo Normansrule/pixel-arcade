@@ -30,7 +30,7 @@
   <div id="mvit" hidden>
     <div class="lbl"><span>HULL</span><span>SHIELD</span></div>
     <div class="bar hull"><em id="hullb"></em></div><div class="bar msh"><em id="mshb"></em></div>
-    <div class="abil"><span>DASH <b id="dashp"></b></span><span id="rkc">SALVO</span><span id="agc">AEGIS</span></div>
+    <div class="abil"><span>DASH <b id="dashp"></b></span><span id="rkc">SALVO</span><span id="agc">AEGIS</span><span id="corec">CORE</span></div>
     <div class="mw"><p id="mwname">CHAINGUN</p><b id="mmag">160</b></div>
   </div>
   <canvas id="radar" width="200" height="200"></canvas>
@@ -46,9 +46,10 @@
 <div id="menu" class="scr">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · PILOTS &amp; FRAMES SHOOTER</p>
   <h1>HARD<br>FALL<em>.</em></h1>
-  <p class="how">Wall-run the alleys, double jump the rooftops, slide into the fight. Build your meter, call a ten-tonne combat frame down from orbit, climb in and wreck the street. 6v6 Attrition against CPU pilots, grunts and frames.</p>
+  <p class="how">Wall-run the alleys, double jump the rooftops, slide into the fight. Build your meter, call one of three combat frames down from orbit, climb in and wreck the street — or rodeo the enemy's. 6v6 Attrition against CPU pilots, grunts and frames.</p>
   <div class="opts">
-    <label>MAP</label><div class="seg" id="o-map"><button data-v="0">KILN YARD</button><button data-v="1">HALCYON HEIGHTS</button></div>
+    <label>MAP</label><div class="seg" id="o-map"><button data-v="0">KILN YARD</button><button data-v="1">HALCYON HEIGHTS</button><button data-v="2">FOUNDRY RIDGE</button></div>
+    <label>FRAME</label><div class="seg" id="o-frame"><button data-v="0">VESPER · LIGHT</button><button data-v="1">BULWARK · MEDIUM</button><button data-v="2">MONOLITH · HEAVY</button></div>
     <label>CPU</label><div class="seg" id="o-diff"><button data-v="0">RECRUIT</button><button data-v="1">VETERAN</button><button data-v="2">ELITE</button></div>
     <label>CLOCK</label><div class="seg" id="o-time"><button data-v="6">6 MIN</button><button data-v="10">10 MIN</button><button data-v="14">14 MIN</button></div>
     <label>TARGET</label><div class="seg" id="o-cap"><button data-v="0">150 PTS</button><button data-v="1">250 PTS</button><button data-v="2">400 PTS</button></div>
@@ -67,12 +68,13 @@
     <tr><td>Sprint · slide</td><td><kbd>Shift</kbd> <kbd>C</kbd>/<kbd>Ctrl</kbd></td></tr>
     <tr><td>Reload · weapons</td><td><kbd>R</kbd> <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>/<kbd>Wheel</kbd></td></tr>
     <tr><td>Kick · frag grenade</td><td><kbd>F</kbd> <kbd>Q</kbd></td></tr>
-    <tr><td>Call frame · board it</td><td><kbd>V</kbd> <kbd>E</kbd></td></tr>
+    <tr><td>Call frame · board it · rodeo · zipline</td><td><kbd>V</kbd> <kbd>E</kbd></td></tr>
     <tr><td>Frame: salvo · aegis · dash · punch</td><td><kbd>RMB</kbd>/<kbd>Q</kbd> <kbd>F</kbd> <kbd>Shift</kbd> <kbd>V</kbd></td></tr>
-    <tr><td>Frame: eject (hold)</td><td><kbd>E</kbd></td></tr>
+    <tr><td>Frame: core ability</td><td><kbd>X</kbd></td></tr>
+    <tr><td>Frame: hop out (tap) · eject (hold)</td><td><kbd>E</kbd></td></tr>
     <tr><td>Scores · pause · graphics</td><td><kbd>Tab</kbd> <kbd>Esc</kbd> <kbd>G</kbd></td></tr>
   </table>
-  <p>Run along any wall while airborne. The Seeker pistol locks onto pilots and grunts in its cone. Attrition: pilot 5, frame 10, grunt 1. Frames regenerate shields, never hull; when the hull fails you eject. Gamepad supported.</p>
+  <p>Run along any wall while airborne. The Seeker pistol locks onto pilots and grunts in its cone. Attrition: pilot 5, frame 10, grunt 1. Frames regenerate shields, never hull; when the hull fails you eject. Jump onto an enemy frame and press E to rodeo it, hold E to rip out its battery and carry it to a friendly frame. Ammo crates and med packs restock you. Gamepad supported.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1>HOLD<br>FIRE<em>.</em></h1><p class="how">Click resume to lock the mouse again.</p>
   <div class="opts"><label>MOUSE</label><div class="seg" id="o-sens"><button data-v="0.5">LOW</button><button data-v="0.75">MED-</button><button data-v="1">MED</button><button data-v="1.4">HIGH</button><button data-v="2">MAX</button></div>

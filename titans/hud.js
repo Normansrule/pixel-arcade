@@ -3,13 +3,13 @@
 // damage arcs, death screen and scoreboard.
 import * as THREE from '../vendor/three.module.min.js';
 import {V,fmt,cl} from './util.js';
-import {WPN,MECH} from './weapons.js';
+import {WPN} from './weapons.js';
 import {toast} from '../js/kit3d/ui.js';
 
 const $=id=>document.getElementById(id);
 export const TEAMCSS=['#3d9bff','#ff6a2a'],TEAMN=['KESTREL','ASHEN'];
 export class HUD{
- constructor(G){this.G=G;this.c={};this.el={};for(const k of['clock','modeTag','feed','tags','cross','hitm','streak','medals','prompt','cd','hpb','mtr','mtrT','wname','mag','res','walt','rl','nf','dead','killer','kwpn','rsp','board','dmg','vig','flash','radar','vit','mvit','hullb','mshb','dashp','rkc','agc','cockpit','s0','s1','p0','p1','boot','mwname','mmag'])this.el[k]=$(k);
+ constructor(G){this.G=G;this.c={};this.el={};for(const k of['clock','modeTag','feed','tags','cross','hitm','streak','medals','prompt','cd','hpb','mtr','mtrT','wname','mag','res','walt','rl','nf','dead','killer','kwpn','rsp','board','dmg','vig','flash','radar','vit','mvit','hullb','mshb','dashp','rkc','agc','cockpit','s0','s1','p0','p1','boot','mwname','mmag','corec'])this.el[k]=$(k);
   this.rc=this.el.radar.getContext('2d');this.tagPool=[];this.hitT=0;this.streakT=0;this.flashV=0;this.vigV=0;this.prm='';this.radarT=0;this.bootT=0;}
  set(el,k,v,prop='textContent'){if(this.c[k]!==v){this.c[k]=v;el[prop]=v;}}
  reset(){const E=this.el;E.feed.innerHTML='';E.medals.innerHTML='';E.dmg.innerHTML='';this.c={};E.modeTag.textContent='ATTRITION · '+this.G.cap;E.dead.hidden=true;E.board.hidden=true;}
@@ -18,7 +18,7 @@ export class HUD{
  sys(t,col='#9fe8ff'){toast(this.el.feed,`<span class="w" style="margin:0;color:${col}">${t}</span>`,4200);}
  medal(name,col='#ffcf3f',glyph='★'){const d=toast(this.el.medals,`<i>${glyph}</i><span>${name}</span>`,2600,4,false);d.className='medal';d.style.setProperty('--mc',col);}
  banner(t,s,col='#ff6a2a',dur=2.2){const e=this.el.streak;e.querySelector('b').textContent=t;e.querySelector('b').style.color=col;e.querySelector('span').textContent=s||'';e.querySelector('span').style.display=s?'':'none';e.classList.add('on');this.streakT=dur;}
- boot(){this.bootT=2.2;this.el.boot.classList.add('on');}
+ boot(name){this.bootT=2.2;if(name)this.el.boot.querySelector('b').textContent=name;this.el.boot.classList.add('on');}
  hit(kind){this.el.hitm.className=kind||'';this.hitT=kind==='k'?.45:.22;}
  damageFrom(ang){const i=document.createElement('i');i.style.transform=`rotate(${ang}rad)`;this.el.dmg.appendChild(i);setTimeout(()=>i.remove(),1100);while(this.el.dmg.children.length>6)this.el.dmg.firstChild.remove();}
  flash(v=.7){this.flashV=Math.max(this.flashV,v);}
@@ -37,22 +37,23 @@ export class HUD{
   if(!inM){E.hpb.style.width=me.health+'%';E.hpb.parentNode.classList.toggle('low',me.health<35);}
   const mt=me.meter;E.mtr.style.setProperty('--p',(cl(mt,0,1)*100).toFixed(1));const own=G.mechOf(me);
   this.set(E.mtrT,'mtrT',own?(own.state==='idle'?'FRAME STANDING BY':own.state==='drop'?'FRAME INBOUND':'FRAME ONLINE'):mt>=1?'FRAME READY · PRESS V':'FRAME '+Math.floor(mt*100)+'%');E.mtr.classList.toggle('ready',mt>=1&&!own);
-  if(inM){E.hullb.style.width=cl(m.hp/MECH.hp,0,1)*100+'%';E.hullb.parentNode.classList.toggle('low',m.hp<MECH.hp*.3);E.mshb.style.width=cl(m.sh/MECH.sh,0,1)*100+'%';
-   this.set(E.dashp,'dp','<i class="'+(m.dash.n>=1?'on':'')+'"></i><i class="'+(m.dash.n>=2?'on':'')+'"></i>','innerHTML');
-   const cdTxt=(t,max)=>t>0?Math.ceil(t)+'s':'READY';this.set(E.rkc,'rk',m.rk.cd>0?'SALVO '+cdTxt(m.rk.cd):'SALVO · RMB/Q');E.rkc.classList.toggle('on',m.rk.cd<=0);
+  if(inM){const C=m.C;E.hullb.style.width=cl(m.hp/C.hp,0,1)*100+'%';E.hullb.parentNode.classList.toggle('low',m.hp<C.hp*.3);E.mshb.style.width=cl(m.sh/C.sh,0,1)*100+'%';
+   let pips='';for(let i=1;i<=C.dash.n;i++)pips+='<i class="'+(m.dash.n>=i?'on':'')+'"></i>';this.set(E.dashp,'dp',pips,'innerHTML');
+   const cdTxt=(t,max)=>t>0?Math.ceil(t)+'s':'READY';const rn=C.rk.name.split(' ')[0];this.set(E.rkc,'rk',m.rk.cd>0?rn+' '+cdTxt(m.rk.cd):rn+' · Q');E.rkc.classList.toggle('on',m.rk.cd<=0);
    this.set(E.agc,'ag',m.shieldT>0?'AEGIS '+Math.ceil(m.shieldT)+'s':m.aegis.cd>0?'AEGIS '+cdTxt(m.aegis.cd):'AEGIS · F');E.agc.classList.toggle('on',m.aegis.cd<=0||m.shieldT>0);
-   this.set(E.mwname,'mwn',MECH.cg.name);this.set(E.mmag,'mmag',m.cg.reloadT>0?'RELOAD':String(m.cg.mag));}
+   this.set(E.corec,'core',m.coreT>0?C.core.name+' '+Math.ceil(m.coreT)+'s':m.core>=1?C.core.name+' · X':C.core.name+' '+Math.floor(m.core*100)+'%');E.corec.classList.toggle('on',m.core>=1||m.coreT>0);E.corec.style.setProperty('--p',(m.coreT>0?m.coreT/C.core.dur:m.core)*100+'%');
+   this.set(E.mwname,'mwn',C.name+' · '+C.cg.name);this.set(E.mmag,'mmag',m.cg.reloadT>0?'RELOAD':String(m.cg.mag));}
   // vignette
-  const hurt=inM?cl(1-m.hp/MECH.hp,0,1)*.5:me.alive?cl((1-me.health/100)*1.1,0,1):0;this.vigV+=(Math.max(hurt,G.hurtFx)-this.vigV)*Math.min(1,dt*8);E.vig.style.opacity=this.vigV;
+  const hurt=inM?cl(1-m.hp/m.C.hp,0,1)*.5:me.alive?cl((1-me.health/100)*1.1,0,1):0;this.vigV+=(Math.max(hurt,G.hurtFx)-this.vigV)*Math.min(1,dt*8);E.vig.style.opacity=this.vigV;
   // weapon card
   E.wpn=E.wpn||$('wpn');E.wpn.hidden=inM;
-  const w=me.weapons[me.wi];if(w&&!inM){const d=WPN[w.id];this.set(E.wname,'wn',d.name);this.set(E.mag,'mag',String(w.mag));E.mag.classList.toggle('low',w.mag<=Math.max(1,d.mag*.25));this.set(E.res,'res','/ '+d.mag);
+  const w=me.weapons[me.wi];if(w&&!inM){const d=WPN[w.id];this.set(E.wname,'wn',d.name);this.set(E.mag,'mag',String(w.mag));E.mag.classList.toggle('low',w.mag<=Math.max(1,d.mag*.25));this.set(E.res,'res','/ '+(w.res>999?'∞':w.res));E.res.classList.toggle('low',w.res<=0);
    this.set(E.walt,'alt',me.weapons.map((x,i)=>`<span class="${i===me.wi?'on':''}">${i+1} ${WPN[x.id].name.split(' ')[0]}</span>`).join(''),'innerHTML');
    E.rl.classList.toggle('on',me.reloadT>0);E.rl.firstChild.style.width=me.reloadT>0?(1-me.reloadT/d.reload)*100+'%':'0';
    this.set(E.cross,'cc',w.id+(G.aimFoe?' foe':G.aimAlly?' ally':''),'className');const sp=d.pel?d.spr:me.spread;const px=Math.round(6+sp*innerHeight*1.1);E.cross.style.setProperty('--s',px+'px');}
   else if(inM){this.set(E.cross,'cc','mech'+(G.aimFoe?' foe':''),'className');E.cross.style.setProperty('--s',Math.round(14+m.cg.spread*innerHeight)+'px');}
   E.cross.style.display=me.alive?'':'none';
-  this.set(E.nf,'nf','◆ FRAG '+me.nades);
+  this.set(E.nf,'nf','◆ FRAG '+me.nades+(me.battery?'  ⚡ BATTERY':''));
   // death screen
   E.dead.hidden=me.alive||G.phase!=='play';if(!me.alive){this.set(E.killer,'kl',me.killedBy?(me.killedBy.kind==='grunt'?TEAMN[me.killedBy.team]+' GRUNT':me.killedBy.name):'THE FALL');this.set(E.kwpn,'kw',me.killedWith||'');this.set(E.rsp,'rsp','REDEPLOY '+Math.max(0,Math.ceil(me.respawnT)));}
   // tags
@@ -62,8 +63,9 @@ export class HUD{
   for(const f of G.fighters){if(f===me||!f.alive||f.mech)continue;const ally=f.team===me.team;if(ally&&f.kind==='pilot'||f===G.aimTarget){const hp=f.pos.clone();hp.y+=2.2;if(ally||hp.distanceTo(camP)<120)put(hp,f.kind==='grunt'?'GRUNT':f.name,ally?'ally':'foe');}}
   for(const mm of G.mechs){if(mm.state==='dead')continue;const mine=mm.owner===me,ally=mm.team===me.team;if(mm===m)continue;const hp=mm.pos.clone();hp.y+=7.2;
    if(mine&&mm.state!=='piloted'){put(hp,`<i></i>YOUR FRAME<span>${Math.round(mm.pos.distanceTo(me.pos))}M</span>`,'obj',TEAMCSS[me.team]);}
-   else if(ally&&mm.state==='piloted')put(hp,(mm.pilot?mm.pilot.name:'')+'<s style="width:'+(cl(mm.hp/MECH.hp,0,1)*100)+'%"></s>','ally mt');
-   else if(!ally&&(mm===G.aimTarget||hp.distanceTo(camP)<60))put(hp,'FRAME<s style="width:'+(cl(mm.hp/MECH.hp,0,1)*100)+'%"></s>','foe mt');}
+   else if(ally&&(mm.state==='piloted'||me.battery))put(hp,(me.battery?'⚡ ':'')+(mm.pilot?mm.pilot.name:mm.C.name)+'<s style="width:'+(cl(mm.hp/mm.C.hp,0,1)*100)+'%"></s>','ally mt');
+   else if(!ally&&(mm===G.aimTarget||hp.distanceTo(camP)<60))put(hp,mm.C.name+(mm.rider?' ♞':'')+'<s style="width:'+(cl(mm.hp/mm.C.hp,0,1)*100)+'%"></s>','foe mt');}
+  if(!inM&&!me.battery)for(const b of G.batts){if(b.t>0)continue;const bp=b.p.clone();bp.y+=1.3;if(bp.distanceTo(camP)<45)put(bp,'⚡ BATTERY','obj','#7dff9a');}
   for(const b of G.beacons){const bp=b.p.clone();bp.y+=2;put(bp,`<i></i>${b.team===me.team?'FRAME DROP':'HOSTILE DROP'}<span>${Math.max(0,b.t).toFixed(1)}s</span>`,'obj',b.team===me.team?TEAMCSS[me.team]:'#ff4a3a');}
   if(!inM&&me.alive&&w&&w.id==='seeker'&&me.locks)for(const[t,k]of me.locks){if(k<=0||!t.alive)continue;const need=t.kind==='grunt'?1:3;const hp=t.pos.clone();hp.y+=t.slideT>0?1:1.5;
    put(hp,'<b class="lk'+(k>=need?' full':'')+'">'+'▮'.repeat(Math.min(need,Math.floor(k)))+'▯'.repeat(Math.max(0,need-Math.floor(k)))+'</b>','lock');}

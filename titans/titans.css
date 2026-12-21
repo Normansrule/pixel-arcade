@@ -104,6 +104,7 @@ a.back{position:fixed;right:18px;bottom:16px;font:.75rem var(--mono);color:var(-
 body.playing a.back{display:none}body.playing{cursor:none}
 @media (max-width:1200px){.card{display:none}}
 @media (max-height:700px){h1{font-size:4rem}.how{display:none}#radar{width:110px;height:110px}}
+#res.low{color:#ff6a4a}
 @media (max-width:640px){.scr{padding:0 16px 5vh}.seg button{padding:7px 10px;font-size:.6rem}#vit{width:200px}#wpn{min-width:0}}
 #over{justify-content:flex-start;padding-top:5vh;overflow-y:auto}
 #omedals .medal i{width:32px;height:32px;font-size:.85rem}#omedals{gap:8px 12px;margin:14px 0 10px}
@@ -137,7 +138,7 @@ body.playing a.back{display:none}body.playing{cursor:none}
 #mvit .hull em{background:linear-gradient(90deg,#d8e8f0,#fff);}#mvit .hull::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.6) 46px 48px)}
 #mvit .hull.low em{background:#ff4a2a;animation:blink .35s infinite}#mvit .msh{height:6px}#mvit .msh em{background:linear-gradient(90deg,#2aa8e8,#8ff0ff);box-shadow:0 0 12px #5fd8ff}
 #mvit .abil{display:flex;justify-content:center;gap:16px;margin-top:6px;font:700 .58rem var(--mono);letter-spacing:.14em;color:#6a7a88}
-#mvit .abil span.on{color:#9fe8ff}#dashp i{display:inline-block;width:14px;height:6px;margin-left:3px;background:rgba(255,255,255,.15);transform:skewX(-20deg)}#dashp i.on{background:#9fe8ff;box-shadow:0 0 8px #5fd8ff}
+#mvit .abil span.on{color:#9fe8ff}#corec{position:relative;padding:0 6px}#corec::after{content:'';position:absolute;left:0;bottom:-4px;height:2px;width:var(--p,0%);background:#ffcf3f;box-shadow:0 0 8px #ffb040}#mvit .abil #corec.on{color:#ffcf3f}#dashp i{display:inline-block;width:14px;height:6px;margin-left:3px;background:rgba(255,255,255,.15);transform:skewX(-20deg)}#dashp i.on{background:#9fe8ff;box-shadow:0 0 8px #5fd8ff}
 #mvit .mw{position:fixed;right:30px;bottom:24px;text-align:right}#mvit .mw p{margin:0;font-size:.58rem;letter-spacing:.18em;color:#9fd8ff}#mvit .mw b{font:400 3rem/1 var(--disp);color:#e8f6ff}
 #cockpit{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,20,40,.45) 100%)}
 #cockpit.on{opacity:1}
@@ -158,4 +159,5 @@ body.inmech #radar{left:28px;bottom:36px}body.inmech #mtr{display:none}
 #tags .mt s{display:block;height:3px;margin-top:3px;background:currentColor;min-width:2px;max-width:60px}#tags .mt{width:60px;text-align:center}
 #wpn .alt span{margin-left:10px;opacity:.5}#wpn .alt span.on{opacity:1;color:var(--o)}
 #board{min-width:460px}table.sb tr.hd td{font:400 .9rem var(--disp);letter-spacing:.06em;padding-top:10px;border-top:0}
+#res.low{color:#ff6a4a}
 @media (max-width:640px){#vit{width:180px}#mvit .mw{right:12px}#radar{width:110px;height:110px}}

@@ -47,8 +47,8 @@ export function stoneMat(o={}){const m=new THREE.MeshStandardMaterial({vertexCol
    float moss=smoothstep(.3,.8,wn0.y+(mn-.5)*1.3)*${moss.toFixed(2)};float stain=smoothstep(.5,.85,texture2D(uDetail,vec2(vWP2.x*.5+vWP2.z*.5,vWP2.y*.025)).b)*(1.-abs(wn0.y));
    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.48,.42),stain*.55);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.1,.17,.04)*(.6+.8*mf),moss*(.55+.45*mf));hgt+=moss*mf*.3;`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.97,moss);roughnessFactor=mix(roughnessFactor,.4,uRain*.7);')
-  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=bumpN(normal,-vViewPosition,hgt,'+(nat?'1.1':'.8')+');');};
- m.customProgramCacheKey=()=>'stone2'+(o.scale??.25)+nat+moss+(o.crag?'c':'');return m;}
+  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=bumpN(normal,-vViewPosition,hgt,'+(nat?'1.1':'.8')+'*smoothstep(.02,.09,length(fwidth(vWP2))));');};
+ m.customProgramCacheKey=()=>'stone3'+(o.scale??.25)+nat+moss+(o.crag?'c':'');return m;}
 
 /* ---------- geometry merge helper ---------- */
 export function merge(list){const gs=list.map(([g,m,c])=>{g=g.index?g.toNonIndexed():g.clone();if(m)g.applyMatrix4(m);g.userData.c=c;return g;});let n=0;gs.forEach(g=>n+=g.attributes.position.count);

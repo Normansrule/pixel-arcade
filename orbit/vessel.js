@@ -123,6 +123,7 @@ export class Vessel{
   if(clear<=0){const vi=len(this.v);const bottom=this.ps[this.ps.length-1];
    let tol=(this.legs&&this.hasLegs())?8:(bottom?.def.crash??(bottom?.def.chute?10:6));if(this.easy)tol*=1.7;
    if(tilt<.5&&!(this.legs&&this.hasLegs()))tol*=.9;
+   if(this.body==='verda'&&P.continent(up)<0)tol*=1.5;// water cushions a splashdown
    if(vi>tol){this.destroyed={why:vi>60?'LITHOBRAKING':'HARD LANDING',v:vi,tol};this.ev('crash',{v:vi});return;}
    this.landed=true;this.landedOn=this.body;this.v=[0,0,0];this.w=[0,0,0];this.r=mul(up,B.R+mp2.foot*Math.max(.25,tilt)+.01);
    this.splashed=this.body==='verda'&&P.continent(up)<0;this.touch={v:vi,tilt:Math.acos(clamp(tilt,-1,1))};

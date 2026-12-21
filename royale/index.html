@@ -31,16 +31,18 @@
   <div id="prompt"></div>
   <div id="use"><span id="uset"></span><div><i id="usei"></i></div></div>
   <div id="banner"><b id="bt"></b><span id="bs"></span></div>
-  <div id="toast"></div>
+  <div id="toast"></div><div id="poi"></div>
   <div id="spec" hidden><p class="eye">SPECTATING</p><b id="specn"></b><span><kbd>MOUSE</kbd> ORBIT · <kbd>SPACE</kbd> NEXT PLAYER · HOLD <kbd>F</kbd> FAST-FORWARD · <kbd>ENTER</kbd> RESULTS</span><button id="specres" class="ghost">SKIP TO RESULTS</button></div>
 </div>
 <div id="fullmap" hidden><canvas id="fullmapc" width="640" height="640"></canvas><p><kbd>M</kbd> CLOSE MAP</p></div>
 <div id="menu">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · BATTLE ROYALE</p>
   <h1>STORM<br>ROYALE<em>.</em></h1>
-  <p class="how">Twenty-five players. One island. Jump from the Sky Barge, loot the houses, harvest and build your way to cover, and be the last one standing when the storm closes. Ten-minute matches.</p>
+  <p class="how">Twenty-five heroes. One island. Jump from the Sky Barge, loot by rarity, chase the supply drops, harvest and build your way to cover, and be the last one standing when the storm closes. Ten-minute matches.</p>
   <div class="opts">
     <label>BOTS</label><div class="seg" id="o-diff"><button data-v="0">EASY</button><button data-v="1" class="on">NORMAL</button><button data-v="2">HARD</button></div>
+    <label>HERO</label><div class="seg" id="o-hero"><button data-v="0" class="on">RANGER</button><button data-v="1">KNIGHT</button><button data-v="2">BERRY</button><button data-v="3">SKYE</button><button data-v="4">KILO</button><button data-v="5">JUNO</button></div>
+    <label></label><p class="hb" id="hblurb"></p>
     <label>MODE</label><div class="seg" id="o-build"><button data-v="1" class="on">BUILD</button><button data-v="0">NO BUILD</button></div>
   </div>
   <div class="row"><button id="go" class="go">DROP IN</button></div>
@@ -54,7 +56,7 @@
     <tr><td>Wall · floor · ramp · roof</td><td><kbd>Q</kbd> <kbd>F</kbd> <kbd>C</kbd> <kbd>V</kbd></td></tr>
     <tr><td>Material · place more</td><td><kbd>Z</kbd> <kbd>LMB</kbd></td></tr>
     <tr><td>Open / pick up · reload</td><td><kbd>E</kbd> <kbd>R</kbd></td></tr>
-    <tr><td>Map · emote · pause</td><td><kbd>M</kbd> <kbd>B</kbd> <kbd>Esc</kbd></td></tr>
+    <tr><td>Map · dance (6) · pause</td><td><kbd>M</kbd> <kbd>B</kbd> <kbd>Esc</kbd></td></tr>
     <tr><td>Graphics quality</td><td><kbd>G</kbd></td></tr>
     <tr><td>Gamepad</td><td><span class="pad">sticks · RT fire · LT aim · A jump · B build · X use</span></td></tr>
   </table>

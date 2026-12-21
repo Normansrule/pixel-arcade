@@ -45,6 +45,9 @@ export class Sound{
   case'finish':[0,.14,.28,.42,.6].forEach((d,i)=>this._o('square',[523,659,784,1046,1319][i],[523,659,784,1046,1319][i],.3,.07,d));break;
   case'rocket':this._n(.8,400,5000,.8,.2,'bandpass');this._o('sawtooth',200,600,.6,.06);break;
   case'stall':this._o('square',120,60,.6,.08);this._n(.5,600,100,1,.1);break;
+  case'spin':this._o('sine',500,1400,.25,.07);this._o('triangle',1000,2000,.2,.05,.06);this._n(.3,1200,5000,1,.08,'bandpass');break;
+  case'hover':this._o('sine',180,420,.5,.06);this._o('sine',360,840,.5,.04,.05);break;
+  case'bumper':this._o('square',220,660,.12,.06);this._o('sine',880,1320,.2,.05,.04);break;
   case'whoosh':this._n(.6,300,2500,.7,.1,'bandpass');break;
   case'ui':this._o('triangle',740,740,.06,.05);break;
   case'uigo':this._o('triangle',740,1110,.15,.06);break;}}catch(e){}}

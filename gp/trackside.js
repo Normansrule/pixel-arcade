@@ -30,16 +30,16 @@ function personGeo(lo){const L=[];
  if(!lo){L.push([new THREE.CylinderGeometry(.05,.05,.5,3,1,true),M(.24,.78,0,0,0,-.35),0xffffff]);L.push([new THREE.CylinderGeometry(.05,.05,.5,3,1,true),M(-.24,.78,0,0,0,.35),0xffffff]);}
  return merge(L);}
 export function buildTrackside(W,C,T,rnd,hgt,q){const B=C.main,grp=W.grp,key=T.key;W.occupied=[];
- if(key==='sky')return;
+ if(key==='sky'||key==='skyway')return;
  const r=rng(B.n*7+3),night=!!T.night;
  // straights: runs of low curvature
- const straight=new Uint8Array(B.n);for(let i=0;i<B.n;i++)straight[i]=Math.abs(B.curv[i])<.006&&!(B.flag[i]&(F.gap|F.noWall))?1:0;
+ const straight=new Uint8Array(B.n);for(let i=0;i<B.n;i++)straight[i]=Math.abs(B.curv[i])<.006&&!(B.flag[i]&(F.gap|F.noWall|F.ag))?1:0;
  const runsL=[];let a=-1;for(let i=0;i<=B.n;i++){const ok=i<B.n&&straight[i];if(ok&&a<0)a=i;if(!ok&&a>=0){runsL.push([a,i-1]);a=-1;}}
  if(runsL.length>1&&runsL[0][0]===0&&runsL[runsL.length-1][1]===B.n-1){const l=runsL.pop();runsL[0]=[l[0]-B.n,runsL[0][1]];}
  runsL.sort((x,y)=>(y[1]-y[0])-(x[1]-x[0]));
  const wallOff=i=>B.w[i]+B.sh[i]+(T.wall==='snowbank'?1.6:1);
  const clear=(i,side,u0,u1,len)=>{for(let du=u0;du<=u1;du+=3)for(let dl=-len/2;dl<=len/2;dl+=4){const k=((i+Math.round(dl/B.step))%B.n+B.n)%B.n,u=side*(wallOff(k)+du),x=B.x[k]+B.nx[k]*u,z=B.z[k]+B.nz[k]*u;const qq=query(C,x,z);if(qq.ok&&Math.abs(qq.u)<qq.lim+1.5&&!(qq.B===B&&Math.abs(qq.i-k)<6))return false;if(qq.ok&&qq.B===B&&Math.abs(qq.u)<wallOff(k)+du-2)return false;
-   if(C.seaY!==undefined&&hgt(x,z)<C.seaY+.5)return false;if(B.flag[k]&(F.gap|F.noWall))return false;}return true;};
+   if(C.seaY!==undefined&&hgt(x,z)<C.seaY+.5)return false;if(B.flag[k]&(F.gap|F.noWall|F.ag))return false;}return true;};
  /* ---------- grandstands + crowd ---------- */
  const stands=[];const maxStands=q>=2?3:q===1?3:2;
  const startRun=runsL.find(([s,e])=>s<=6&&e>=-6)||null;
@@ -78,7 +78,7 @@ export function buildTrackside(W,C,T,rnd,hgt,q){const B=C.main,grp=W.grp,key=T.k
   bp.push(A[0].x,y0+A[0].y,A[0].z, A[1].x,y0+A[1].y,A[1].z, A[1].x,y1+A[1].y,A[1].z, A[0].x,y1+A[0].y,A[0].z);
   bu.push(u0,v0+.008,u1,v0+.008,u1,v1-.008,u0,v1-.008);bi.push(vb,vb+1,vb+2,vb,vb+2,vb+3);vb+=4;};
  if(T.wall!=='none'){let cell=(r()*8)|0;const stepN=Math.round(26/B.step),half=Math.round(2.6/B.step);
-  for(let i=0;i<B.n;i+=stepN){for(const side of[-1,1]){if((i/stepN+(side>0?1:0))%2)continue;let ok=true;for(let k=-half;k<=half;k++){const j=(i+k+B.n)%B.n;if(B.flag[j]&(F.gap|F.noWall))ok=false;}if(!ok)continue;
+  for(let i=0;i<B.n;i+=stepN){for(const side of[-1,1]){if((i/stepN+(side>0?1:0))%2)continue;let ok=true;for(let k=-half;k<=half;k++){const j=(i+k+B.n)%B.n;if(B.flag[j]&(F.gap|F.noWall|F.ag))ok=false;}if(!ok)continue;
     const ia=(i-half+B.n)%B.n,ib=(i+half)%B.n,u=k=>side*(wallOff(k)+.6);
     const pa=new V(B.x[ia]+B.nx[ia]*u(ia),B.y[ia],B.z[ia]+B.nz[ia]*u(ia)),pb=new V(B.x[ib]+B.nx[ib]*u(ib),B.y[ib],B.z[ib]+B.nz[ib]*u(ib));
     const mid=new V().addVectors(pa,pb).multiplyScalar(.5),qq=query(C,mid.x,mid.z);if(qq.ok&&qq.B!==B&&Math.abs(qq.u)<qq.lim+2)continue;
@@ -95,7 +95,7 @@ export function buildTrackside(W,C,T,rnd,hgt,q){const B=C.main,grp=W.grp,key=T.k
   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:atlas,roughness:.45,metalness:0,envMapIntensity:.6,emissive:night?0xffffff:0,emissiveMap:night?atlas:null,emissiveIntensity:night?.55:0}));m.castShadow=q>=1;m.receiveShadow=true;grp.add(m);}
  if(posts.length){const m=new THREE.Mesh(merge(posts),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.7}));m.castShadow=q>=1;grp.add(m);}
  /* ---------- tyre walls on the outside of tight corners ---------- */
- if(T.wall!=='none'&&T.wall!=='neon'){const tp=[];for(let i=0;i<B.n;i+=3){const cv=B.curv[i];if(Math.abs(cv)<.018||(B.flag[i]&(F.gap|F.noWall)))continue;const side=-Math.sign(cv),u=side*(wallOff(i)+.75);
+ if(T.wall!=='none'&&T.wall!=='neon'){const tp=[];for(let i=0;i<B.n;i+=3){const cv=B.curv[i];if(Math.abs(cv)<.018||(B.flag[i]&(F.gap|F.noWall|F.ag)))continue;const side=-Math.sign(cv),u=side*(wallOff(i)+.75);
    const x=B.x[i]+B.nx[i]*u,z=B.z[i]+B.nz[i]*u,qq=query(C,x,z);if(qq.ok&&qq.B!==B&&Math.abs(qq.u)<qq.lim+1.5)continue;tp.push([x,B.y[i]-.1,z,i]);}
   if(tp.length){const L=[];for(let k=0;k<4;k++)L.push([new THREE.CylinderGeometry(.56,.56,.31,q>=1?12:8,1,true),M(0,.17+k*.33,0),k%2?0xf2f2f2:0x18181c]);L.push([new THREE.RingGeometry(.3,.56,q>=1?12:8).rotateX(-Math.PI/2),M(0,1.33,0),0x18181c]);const g=merge(L);
    const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),tp.length);const c=new THREE.Color();
@@ -103,9 +103,9 @@ export function buildTrackside(W,C,T,rnd,hgt,q){const B=C.main,grp=W.grp,key=T.k
 }
 
 /* ---------- distant mountain rings (two layers, atmospheric haze baked in the shader) ---------- */
-export function horizon(W,C,T,rnd){const key=T.key;if(key==='city'||key==='sky')return;
+export function horizon(W,C,T,rnd){const key=T.key;if(key==='city'||key==='sky'||key==='skyway')return;
  const cx=(C.bbox[0]+C.bbox[2])/2,cz=(C.bbox[1]+C.bbox[3])/2,rad0=Math.max(C.bbox[2]-C.bbox[0],C.bbox[3]-C.bbox[1])*.5;
- const P={seaside:[0x5a7a6a,140,.6],jungle:[0x2e5a40,220,.9],snow:[0x8a9ab8,380,1],desert:[0xb0683a,160,.6],volcano:[0x2a1814,260,.9],haunted:[0x1e1a30,170,.8],arena:[0xa0603a,140,.6]}[key]||[0x6a7a8a,150,.6];
+ const P={seaside:[0x5a7a6a,140,.6],jungle:[0x2e5a40,220,.9],snow:[0x8a9ab8,380,1],desert:[0xb0683a,160,.6],volcano:[0x2a1814,260,.9],haunted:[0x1e1a30,170,.8],candy:[0xd87ab0,200,.7],castle:[0x2a1814,260,.9],reef:[0x3a7a8a,160,.6],arena:[0xa0603a,140,.6]}[key]||[0x6a7a8a,150,.6];
  const fogC=new THREE.Color(T.fog[0]),sky=new THREE.Color(T.sky[1]),sun=new V(...T.sun).normalize();
  const layers=[{r:rad0+620,h:P[1],seed:1,haze:.55},{r:rad0+420,h:P[1]*.6,seed:2,haze:.3}];
  for(const L of layers){const N=240,pos=[],hh=[],idx=[];

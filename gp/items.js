@@ -14,7 +14,7 @@ export class Items{
  // ---------- pickups ----------
  pickups(k,dt){const G=this.G,W=G.W;if(k.respawn>0||k.out)return;
   for(const b of W.boxes){if(b.t>0)continue;const dx=b.p.x-k.p.x,dz=b.p.z-k.p.z,dy=b.p.y-k.p.y;if(dx*dx+dz*dz<5.3&&Math.abs(dy)<3){b.t=2;G.ev('box',k,b.p);
-    if(!k.item&&!k.roulette&&!k.orbs){k.roulette=k.human>=0?1.5:1.2;k.rollFor=rollItem(k.place,G.karts.length,Math.random,!!G.A);}}}
+    if(!k.item&&!k.roulette&&!k.orbs){k.roulette=k.human>=0?1.5:1.2;let gap=0;if(G.C){let lead=-1e9;for(const o of G.karts)if(o.prog>lead)lead=o.prog;gap=(lead-k.prog)*G.C.len;}k.rollFor=rollItem(k.place,G.karts.length,Math.random,!!G.A,gap);}}}
   for(const c of W.coins){if(c.t>0)continue;const dx=c.p.x-k.p.x,dz=c.p.z-k.p.z;if(dx*dx+dz*dz<3.2&&Math.abs(c.p.y-k.p.y)<2.6){c.t=14;k.coins=Math.min(10,k.coins+1);G.ev('coin',k,c.p);}}
   if(k.roulette>0){k.roulette-=dt;if(k.roulette<=0){k.roulette=0;k.item=k.rollFor;k.itemN=k.item==='pepper3'?3:1;G.ev('gotitem',k,k.item);if(k.item==='orb'){k.orbs=3;k.item=null;}}}}
  // ---------- use ----------

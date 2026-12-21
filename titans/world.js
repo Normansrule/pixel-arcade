@@ -16,6 +16,8 @@ export class World{
  box(ax,ay,az,bx,by,bz,o={}){const b={a:[ax,ay,az],b:[bx,by,bz],o,s:0,i:this.boxes.length};this.boxes.push(b);
   this._ins(b);return b;}
  cyl(cx,y0,cz,R,y1,o={}){const b={a:[cx-R,y0,cz-R],b:[cx+R,y1,cz+R],c:true,cx,cz,R,o,s:0,i:this.boxes.length};this.boxes.push(b);this._ins(b);return b;}
+ // lower a solid's top (rubble stub) or sink it out of the world entirely (top<=bottom)
+ setTop(b,top){if(top<=b.a[1]+.05){b.a[1]=b.b[1]=-500;}else b.b[1]=top;}
  _ins(b){for(let i=Math.floor(b.a[0]/CS);i<=Math.floor(b.b[0]/CS);i++)for(let j=Math.floor(b.a[2]/CS);j<=Math.floor(b.b[2]/CS);j++){const k=key(i,j);let l=this.grid.get(k);if(!l)this.grid.set(k,l=[]);l.push(b);}}
  // ramp footprint [x0,x1]x[z0,z1]; rises along axis ('x'|'z') in direction dir (+1/-1) from y0 to y1
  ramp(x0,z0,x1,z1,axis,dir,y0,y1){const r={x0,z0,x1,z1,axis,dir,y0,y1};this.ramps.push(r);return r;}
@@ -49,22 +51,22 @@ export class World{
 
  /* ---------- rays ---------- */
  // returns distance to first solid hit (or maxT), normal written into out.n
- ray(o,d,maxT,out){let best=maxT,bn=-1,bs=0,cylN=null;const ix=1/(d.x||1e-9),iy=1/(d.y||1e-9),iz=1/(d.z||1e-9);
+ ray(o,d,maxT,out){let best=maxT,bn=-1,bs=0,cylN=null,hb=null;const ix=1/(d.x||1e-9),iy=1/(d.y||1e-9),iz=1/(d.z||1e-9);
   const ex=o.x+d.x*maxT,ez=o.z+d.z*maxT;const qa=Math.min(o.x,ex),qb=Math.max(o.x,ex),qc=Math.min(o.z,ez),qd=Math.max(o.z,ez);
   const test=b=>{if(b.c){const ox=o.x-b.cx,oz=o.z-b.cz,A=d.x*d.x+d.z*d.z,B=ox*d.x+oz*d.z,C=ox*ox+oz*oz-b.R*b.R;
     if(C<0&&o.y>b.a[1]&&o.y<b.b[1])return;
-    if(A>1e-9){const D=B*B-A*C;if(D>=0){const t=(-B-Math.sqrt(D))/A;if(t>=0&&t<best){const y=o.y+d.y*t;if(y>=b.a[1]&&y<=b.b[1]){best=t;bn=4;cylN=[(ox+d.x*t)/b.R,0,(oz+d.z*t)/b.R];}}}}
-    for(const[py,sg]of[[b.b[1],1],[b.a[1],-1]]){if(Math.abs(d.y)<1e-9)break;const t=(py-o.y)/d.y;if(t>=0&&t<best){const hx=ox+d.x*t,hz=oz+d.z*t;if(hx*hx+hz*hz<=b.R*b.R){best=t;bn=1;bs=sg;}}}return;}
+    if(A>1e-9){const D=B*B-A*C;if(D>=0){const t=(-B-Math.sqrt(D))/A;if(t>=0&&t<best){const y=o.y+d.y*t;if(y>=b.a[1]&&y<=b.b[1]){best=t;bn=4;hb=b;cylN=[(ox+d.x*t)/b.R,0,(oz+d.z*t)/b.R];}}}}
+    for(const[py,sg]of[[b.b[1],1],[b.a[1],-1]]){if(Math.abs(d.y)<1e-9)break;const t=(py-o.y)/d.y;if(t>=0&&t<best){const hx=ox+d.x*t,hz=oz+d.z*t;if(hx*hx+hz*hz<=b.R*b.R){best=t;bn=1;bs=sg;hb=b;}}}return;}
    let t1=(b.a[0]-o.x)*ix,t2=(b.b[0]-o.x)*ix;let tmin=Math.min(t1,t2),tmax=Math.max(t1,t2),ax=0,sg=t1<t2?-1:1;
    t1=(b.a[1]-o.y)*iy;t2=(b.b[1]-o.y)*iy;let a=Math.min(t1,t2);if(a>tmin){tmin=a;ax=1;sg=t1<t2?-1:1;}tmax=Math.min(tmax,Math.max(t1,t2));
    t1=(b.a[2]-o.z)*iz;t2=(b.b[2]-o.z)*iz;a=Math.min(t1,t2);if(a>tmin){tmin=a;ax=2;sg=t1<t2?-1:1;}tmax=Math.min(tmax,Math.max(t1,t2));
-   if(tmax>=Math.max(tmin,0)&&tmin<best&&tmin>=0){best=tmin;bn=ax;bs=sg;}};
+   if(tmax>=Math.max(tmin,0)&&tmin<best&&tmin>=0){best=tmin;bn=ax;bs=sg;hb=b;}};
   if(qb-qa+qd-qc<60)this.query(qa,qc,qb,qd,test);else for(const b of this.boxes)test(b);
   let rampN=null;for(const rp of this.ramps){// ramp top plane: y = y0 + k*(coord-c0)
    const L=rp.axis==='x'?rp.x1-rp.x0:rp.z1-rp.z0,k=(rp.y1-rp.y0)/L*(rp.dir),c0=rp.dir>0?(rp.axis==='x'?rp.x0:rp.z0):(rp.axis==='x'?rp.x1:rp.z1);
    const dc=rp.axis==='x'?d.x:d.z,oc=rp.axis==='x'?o.x:o.z;const den=d.y-k*dc;if(Math.abs(den)<1e-6)continue;const t=(rp.y0+k*(oc-c0)-o.y)/den;
-   if(t>0&&t<best){const hx=o.x+d.x*t,hz=o.z+d.z*t;if(this.inRamp(rp,hx,hz)){best=t;bn=3;rampN=new V(rp.axis==='x'?-k:0,1,rp.axis==='z'?-k:0).normalize();}}}
-  if(out){out.hit=bn>=0;if(bn===4)out.n.set(cylN[0],0,cylN[2]);else if(bn===3)out.n.copy(rampN);else if(bn>=0){out.n.set(0,0,0);out.n.setComponent(bn,bs);}}return best;}
+   if(t>0&&t<best){const hx=o.x+d.x*t,hz=o.z+d.z*t;if(this.inRamp(rp,hx,hz)){best=t;bn=3;hb=null;rampN=new V(rp.axis==='x'?-k:0,1,rp.axis==='z'?-k:0).normalize();}}}
+  if(out){out.hit=bn>=0;out.b=hb;if(bn===4)out.n.set(cylN[0],0,cylN[2]);else if(bn===3)out.n.copy(rampN);else if(bn>=0){out.n.set(0,0,0);out.n.setComponent(bn,bs);}}return best;}
  los(a,b){const d=new V().subVectors(b,a),L=d.length();if(L<1e-3)return true;d.divideScalar(L);return this.ray(a,d,L)>=L-.05;}
 
  /* ---------- zones ---------- */

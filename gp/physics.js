@@ -12,7 +12,9 @@ export function newKart(o){return{...o,p:new V(),vel:new V(),yaw:0,spd:0,steerV:
  boost:0,boostPow:1.3,boostCol:null,aura:0,shrink:0,spin:0,tumble:0,squish:0,invuln:0,coins:0,item:null,itemN:0,roulette:0,rollFor:null,orbs:0,orbA:0,
  prog:0,lastS:null,lap:1,place:1,finished:null,glide:false,trickWin:0,trick:0,trickDone:false,respawn:0,safe:null,surf:0,under:false,
  ctrl:{thr:0,brake:0,steer:0,drift:false,item:false,back:false,look:false},pDrift:false,pItem:false,land:0,accelVis:0,prevSpd:0,
- rb:1,balloons:3,pops:0,out:false,hits:0,stats:{items:0,hits:0,falls:0,mt:0,tricks:0}};}
+ rb:1,balloons:3,pops:0,out:false,hits:0,ag:false,spinFx:0,spinCd:0,throwT:0,stats:{items:0,hits:0,falls:0,mt:0,tricks:0,spins:0}};}
+// anti-gravity spin boost: bump a rival or a spin bumper while hovering
+export function spinBoost(k,ev){if(k.spinCd>0||k.spin>0||k.tumble>0||k.respawn>0)return false;k.spinCd=.7;k.spinFx=.5;if(!(k.boost>0&&k.boostPow>1.32)){k.boostPow=1.32;k.boostCol=6;}k.boost=Math.max(k.boost,.85);k.stats.spins=(k.stats.spins||0)+1;ev&&ev('spinboost',k);return true;}
 
 export function maxSpeed(k,cc){const s=k.stats_;return cc.v*(.92+s.spd*.028)*(1+Math.min(10,k.coins)*.006)*(k.human<0?k.rb:1);}
 
@@ -27,13 +29,14 @@ export function stepKart(k,ctx,dt){
  if(k.out)return;
  // timers
  if(k.boost>0)k.boost-=dt;if(k.aura>0)k.aura-=dt;if(k.shrink>0)k.shrink-=dt;if(k.invuln>0)k.invuln-=dt;if(k.squish>0)k.squish-=dt;
+ if(k.spinFx>0)k.spinFx-=dt;if(k.spinCd>0)k.spinCd-=dt;if(k.throwT>0)k.throwT-=dt;
  const hurt=k.spin>0||k.tumble>0;if(k.spin>0)k.spin-=dt;if(k.tumble>0)k.tumble-=dt;
  // ---------- ground query ----------
  const q=k.q;if(ctx.A)arenaQuery(ctx.A,k.p.x,k.p.z,q);else query(ctx.C,k.p.x,k.p.z,k.p.y,q);
  let gy=-1e4,wallHit=0;
  if(q.ok){
   if(q.inside){gy=q.gap?-1e4:q.y;}
-  else{const edgeFall=!ctx.A&&((ctx.fall&&!(q.flag&F.rail))||(q.flag&F.noWall));
+  else{const edgeFall=!ctx.A&&!(q.flag&F.ag)&&((ctx.fall&&!(q.flag&F.rail))||(q.flag&F.noWall));
    if(edgeFall){gy=-1e4;}
    else if(ctx.A){const r=q.r||1,nx=k.p.x/r,nz=k.p.z/r,ex=r-q.lim;k.p.x-=nx*ex;k.p.z-=nz*ex;const vn=k.vel.x*nx+k.vel.z*nz;if(vn>0){k.vel.x-=nx*vn*1.6;k.vel.z-=nz*vn*1.6;wallHit=vn;}gy=q.y;}
    else{const sg=Math.sign(q.u),ex=Math.abs(q.u)-q.lim;k.p.x-=q.nx*sg*ex;k.p.z-=q.nz*sg*ex;const vn=(k.vel.x*q.nx+k.vel.z*q.nz)*sg;if(vn>0){k.vel.x-=q.nx*sg*vn*1.6;k.vel.z-=q.nz*sg*vn*1.6;wallHit=vn;}gy=q.y;}}}
@@ -44,6 +47,7 @@ export function stepKart(k,ctx,dt){
  const pads=q.ok&&q.B&&q.B.padAt?q.B.padAt[q.i]:null;let padHit=null;
  if(pads)for(const p of pads){if(Math.abs(q.u-p.u)<=(p.kind==='glide'?q.lim+.5:Math.min(p.hw,q.w)+.4)){if(p.kind==='patch')surf=p.surf;else padHit=p;}}
  if(q.inside&&!q.onRoad&&q.B&&q.B.kind==='main'&&surf===SURF.road)surf=SURF.off;
+ if(q.ok&&q.ag&&q.inside){if(!k.ag)ctx.ev('agon',k);k.ag=true;}else if(k.ground||!q.ok||!q.inside)k.ag=false;
  k.surf=surf;k.under=ctx.W&&ctx.W.waterY!==undefined&&k.p.y<ctx.W.waterY-.9;
  // ---------- speed targets ----------
  let vmax=maxSpeed(k,cc);const boosting=k.boost>0;
@@ -79,7 +83,7 @@ export function stepKart(k,ctx,dt){
  if(!k.ground&&!k.glide)yawRate*=.55;if(k.glide)yawRate*=.8;
  if(k.spin>0){k.yaw+=dt*11;}else k.yaw=wrapA(k.yaw+yawRate*dt);
  // lateral grip
- let grip=k.drift?4.2:13;if(k.ground&&k.aura<=0){if(surf===SURF.ice)grip=k.drift?1.4:2.2;else if(surf===SURF.oil)grip=1.8;}if(!k.ground)grip=k.glide?3:.6;
+ let grip=k.drift?4.2:k.ag?15:13;if(k.ground&&k.aura<=0){if(surf===SURF.ice)grip=k.drift?1.4:2.2;else if(surf===SURF.oil)grip=1.8;}if(!k.ground)grip=k.glide?3:.6;
  vL*=Math.exp(-grip*dt);if(k.drift&&k.ground)vL+=-k.drift*Math.min(vF,30)*.42*dt;
  // recompose
  const sy2=Math.sin(k.yaw),cy2=Math.cos(k.yaw);
@@ -110,7 +114,7 @@ export function stepKart(k,ctx,dt){
  if(k.ground&&q.ok&&q.inside&&!q.gap&&q.B&&!ctx.A){k.safe={B:q.B,i:q.i,u:cl(q.u,-q.w*.5,q.w*.5)};}
  if(ctx.A&&k.ground)k.safe={x:k.p.x,z:k.p.z,yaw:k.yaw};
  // falls (pits, off the edge, into lava)
- const floor=q.ok&&q.B?q.baseY-16:(k.safe&&k.safe.B?k.safe.B.y[k.safe.i]-16:-30);
+ const floor=q.ok&&q.B?(!q.gap?Math.min(q.y,q.baseY):q.baseY)-16:(k.safe&&k.safe.B?k.safe.B.y[k.safe.i]-16:-30);
  if(k.p.y<floor||(ctx.W&&ctx.W.lavaY!==undefined&&k.p.y<ctx.W.lavaY+.4)){fall(k,ctx,q);}
  k.accelVis=(k.spd-k.prevSpd)/dt;k.prevSpd=k.spd;}
 
@@ -120,7 +124,7 @@ function fall(k,ctx,q){k.respawn=1.7;k.drift=0;k.driftT=0;k.driftLv=0;k.boost=0;
  else if(k.safe&&k.safe.B){const B=k.safe.B;let i=k.safe.i;for(let s=0;s<14;s++){const j=(i+s)%B.n;if(B.flag[j]&F.gap){let e=j;while(B.flag[e%B.n]&F.gap&&e-j<400)e++;k.safe={B,i:(e+4)%B.n,u:0};break;}}}
  ctx.ev('fall',k);}
 export function placeAtSafe(k,ctx){const s=k.safe;if(!s){return;}
- if(s.B){const B=s.B,i=B.closed?(s.i-1+B.n)%B.n:Math.max(0,s.i-1);k.p.set(B.x[i]+B.nx[i]*(s.u||0),B.y[i]+.5,B.z[i]+B.nz[i]*(s.u||0));k.yaw=Math.atan2(B.tx[i],B.tz[i]);}
+ if(s.B){const B=s.B,i=B.closed?(s.i-1+B.n)%B.n:Math.max(0,s.i-1);k.p.set(B.x[i]+B.nx[i]*(s.u||0),B.y[i]+(s.u||0)*(B.bank?B.bank[i]:0)+.5,B.z[i]+B.nz[i]*(s.u||0));k.yaw=Math.atan2(B.tx[i],B.tz[i]);}
  else{k.p.set(s.x,arenaHeight(s.x,s.z,ctx.A.R)+.5,s.z);k.yaw=s.yaw;}
  k.vel.set(Math.sin(k.yaw)*6,0,Math.cos(k.yaw)*6);k.spd=6;k.ground=false;k.gyPrev=k.p.y;k.invuln=2;k.respawn=0;ctx.ev('respawn',k);}
 

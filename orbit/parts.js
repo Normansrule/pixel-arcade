@@ -30,7 +30,7 @@ export const UNLOCK=[['pod','probe','chute','tankS1','tankS2','hawk','decS','fin
 export const unlockedAt=id=>UNLOCK.findIndex(l=>l.includes(id));
 
 export const TEMPLATES={
- hopper:{name:'HOPPER',stack:['chute','pod','tankS2','tankS2','fins','hawk']},
+ hopper:{name:'HOPPER',stack:['chute','pod','decS','tankS2','tankS2','fins','hawk']},
  orbiter:{name:'ORBITER',stack:['chute','pod','solar','tankS4','wren','decS','tankS4','tankS4','tankS2','fins','hawk']},
  lander:{name:'LUNE LANDER',stack:['chute','pod','solar','tankS2','tankS1','legs','moth','decS','tankS8','tankS2','kestrel','adapt','decL','tankL16','tankL4','fins','condor']},
 };

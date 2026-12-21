@@ -10,6 +10,8 @@ import {spring,idleLife} from '../js/anim/loose.js';
 // spring a joint axis toward a target (overshoot and settle instead of a stiff ease); s scales the stiffness
 function J(o,ax,t,s,dt){const v=o.userData.sv||(o.userData.sv={x:0,y:0,z:0});const r=spring(o.rotation[ax],v[ax],t,17*s,.6,dt);o.rotation[ax]=r[0];v[ax]=r[1];}
 import {gunMesh,pickaxeMesh,healMesh,nadeMesh,MUZZLE} from './items.js';
+import {makeHero,animFace,HEROES} from './heroes.js';
+export {HEROES};
 
 export const OUTFITS=[
  {skin:0xf2c7a0,hair:0x3a2416,top:0xff6a1a,bot:0x2a3040,acc:0xffd24a,shoe:0x1e1e22,glide:[0xff6a1a,0xfff1d0]},
@@ -22,7 +24,7 @@ export const OUTFITS=[
  {skin:0xa66b4a,hair:0x2d1b10,top:0xe91e63,bot:0x1b1b2f,acc:0xffeb3b,shoe:0xffffff,glide:[0xe91e63,0xffeb3b]},
  {skin:0xffd7b5,hair:0xf5f5f5,top:0x2e7d32,bot:0x8d6e63,acc:0xff8f00,shoe:0x3e2723,glide:[0xff8f00,0x2e7d32]},
  {skin:0x7a4a32,hair:0xff7043,top:0x5c6bc0,bot:0xffffff,acc:0xff7043,shoe:0x5c6bc0,glide:[0x5c6bc0,0xff7043]}];
-export const EMOTES=['GROOVE','JUMPING JACKS','ROBOT'];
+export const EMOTES=['GROOVE','JUMPING JACKS','ROBOT','BIG WAVE','TWIRL','VICTORY STOMP'];
 
 const B=(w,h,d,x,y,z,c,rx=0,ry=0,rz=0)=>[new THREE.BoxGeometry(w,h,d),M(x,y,z,rx,ry,rz),c];
 const S=(r,x,y,z,c,sx=1,sy=1,sz=1)=>[new THREE.SphereGeometry(r,12,9),M(x,y,z,0,0,0,sx,sy,sz),c];
@@ -52,31 +54,9 @@ function parafoil(o){const key=o.glide.join(',');let geo=pfCache.get(key);
  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x2a2a30,transparent:true,opacity:.75})));
  for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.5,4),new THREE.MeshStandardMaterial({color:0x222222}));r.position.set(s*.26,-.55,.08);g.add(r);}
  return g;}
-export function makeRig(o,mat){const root=new THREE.Group(),body=piv(root,0,0,0),hips=piv(body,0,.93,0);const r={root,body,hips,o,mat};
- const dk=new THREE.Color(o.bot).multiplyScalar(.55).getHex(),tdk=new THREE.Color(o.top).multiplyScalar(.72).getHex(),style=((o.hair>>4)+(o.top>>8))%3;
- mesh(hips,[RB(.38,.22,.25,0,0,0,o.bot,.07),RB(.41,.07,.27,0,.1,0,0x2a2a2a,.03),RB(.09,.07,.03,0,.1,.14,o.acc,.015),RB(.1,.12,.05,.15,-.02,-.13,dk,.02),RB(.1,.12,.05,-.15,-.02,-.13,dk,.02),RB(.09,.11,.07,-.19,0,.09,dk,.02),RB(.09,.11,.07,.19,0,.09,dk,.02),RB(.07,.16,.09,.22,-.12,-.02,0x2b2d30,.02)],mat);
- for(const s of[-1,1]){const th=piv(hips,s*.11,-.06,0);mesh(th,[LB('pant',o.bot,.47,.1,.05),RB(.06,.11,.12,s*.09,-.2,0,dk,.02)],mat);const kn=piv(th,0,-.42,0);
-  mesh(kn,[LB('pantL',o.bot,.33,.088,.02),SS(.088,0,-.01,.05,o.acc,1,.78,.6,12,8),[kitPart('shoe',o.shoe),M(0,-.33,.04,0,0,0,.4,.34,.37)],[kitPart('sole',0x1a1a1a),M(0,-.33,.04,0,0,0,.42,.34,.38)],RB(.16,.06,.17,0,-.32,0,o.acc,.025)],mat);r[s<0?'thR':'thL']=th;r[s<0?'knR':'knL']=kn;}
- const sp=piv(hips,0,.08,0);r.spine=sp;
- mesh(sp,[[kitPart('torso',o.top),M(0,.03,0)],RB(.4,.07,.26,0,.06,0,tdk,.03),RB(.02,.36,.02,0,.28,.14,tdk,.008),RB(.12,.1,.02,-.1,.33,.14,o.acc,.02),
-  RB(.32,.38,.17,0,.28,-.21,o.acc,.06),RB(.28,.12,.06,0,.17,-.31,new THREE.Color(o.acc).multiplyScalar(.75).getHex(),.03),RB(.05,.42,.03,-.12,.3,.14,0x2b2b2b,.012),RB(.05,.42,.03,.12,.3,.14,0x2b2b2b,.012),
-  [new THREE.TorusGeometry(.1,.035,6,14),M(0,.53,0,Math.PI/2),tdk],RB(.34,.16,.05,0,.2,.15,0x2b2d30,.02),RB(.1,.11,.05,-.1,.2,.18,tdk,.02),RB(.1,.11,.05,.1,.2,.18,tdk,.02),RB(.05,.05,.03,-.17,.4,.15,o.acc,.012)],mat);
- const nk=piv(sp,0,.54,0);r.neck=nk;const hp=[CY(.07,.08,.1,0,.04,0,o.skin)];
- // head: Blender-sculpted kit head (low LOD, many on screen) with real eyes; hairstyle or a cap picked from the look
- const hv=((o.hair>>4)+(o.top>>8))%6,HS=['crop','spiky',null,'bob','bun','swept'][hv];
- if(!HS)hp.push(SS(.22,0,.33,-.01,o.acc,1.02,.62,1.05),RB(.24,.03,.16,0,.36,.2,o.acc,.012,-.12));
- mesh(nk,hp,mat);nk.scale.setScalar(.92);
- r.head3=makeHead({lo:true,skin:o.skin,hair:o.hair,hs:HS||'crop',iris:[0x6a4424,0x2c6fa6,0x3f7a34,0x3a2a22,0x7a5a2a][(o.skin>>3)%5],acc:o.acc});
- if(!HS&&r.head3.hair)r.head3.hair.scale.set(1.01,.8,1.01);
- r.head3.g.scale.setScalar(.215);r.head3.g.position.set(0,.25,.005);nk.add(r.head3.g);
- for(const s of[-1,1]){const sh=piv(sp,s*.28,.45,0);mesh(sh,[SS(.1,0,0,0,o.top,1,1,1,12,9),LB('sleeve',o.top,.3,.085,.03),[new THREE.CylinderGeometry(.085,.085,.05,10),M(0,-.27,0),tdk]],mat);const el=piv(sh,0,-.33,0);
-  mesh(el,[LB('farm',o.skin,.25,.074,.03),RB(.15,.07,.15,0,-.04,0,o.acc,.03),[kitPart(s>0?'handL':'handR',0x2b2b2b),M(0,-.25,0,0,0,0,.27,.27,.27)]],mat);r[s<0?'shR':'shL']=sh;r[s<0?'elR':'elL']=el;}
- // held items: gun on an aim pivot at the right shoulder, pickaxe in right hand
- r.aim=piv(sp,-.17,.38,.12);r.aim.rotation.order='YXZ';r.handR=piv(r.elR,0,-.31,0);r.held=null;r.heldKey='';
- // glider
- const gl=new THREE.Group();gl.position.y=2.5;root.add(gl);gl.visible=false;r.glider=gl;
- gl.add(parafoil(o));
- r.ph=0;r.sq=0;r.emT=0;r.die=0;r.lean=0;r.tw=0;return r;}
+// look = {hero, pal} picks one of the Blender heroes (heroes.js) and a palette; mat is the held-item material
+export function makeRig(look,mat){return makeHero(look,mat);}
+export function makeParafoil(o){return parafoil(o);}
 
 export function hold(r,kind,item){const key=kind+(item?item.t+item.r:'');if(r.heldKey===key)return;r.heldKey=key;if(r.held){r.held.parent.remove(r.held);r.held=null;}
  if(kind==='gun'){const g=gunMesh(item.t,item.r,r.mat);r.aim.add(g);r.held=g;r.muz=new V(0,.08,MUZZLE[item.t]);}
@@ -87,7 +67,7 @@ export function muzzleWorld(r,out){if(r.held&&r.muz){r.held.updateWorldMatrix(tr
 
 const k=(a,b,t)=>a+(b-a)*t;
 // st: {mode,speed,lvx,lvz,ground,pitch,hold,swing,fire,emote,dead,vy,build}
-export function animRig(r,st,dt,time){if(r.head3)r.head3.update(dt);const sm=1-Math.exp(-dt*14),sm2=1-Math.exp(-dt*8);const run=cl(st.speed/6.5,0,1.4);
+export function animRig(r,st,dt,time){const R=r;if(r.head3)r.head3.update(dt);if(r.face)animFace(r,st,dt,time);const sm=1-Math.exp(-dt*14),sm2=1-Math.exp(-dt*8);const run=cl(st.speed/6.5,0,1.4);
  // targets
  let thL=0,thR=0,knL=0,knR=0,shLx=0,shLz=.12,shRx=0,shRz=-.12,elL=-.15,elR=-.15,spX=0,spY=0,nkX=0,bodyX=0,bodyY=0,bodyZ=0,hipY=0,lift=0;
  if(st.dead){r.die=Math.min(1,r.die+dt*2.2);const d=r.die;bodyX=-1.45*d*d;lift=-.0;thL=thR=-.3*d;knL=knR=.4*d;shLx=shRx=-2.6*d;elL=elR=-.4;r.glider.visible=false;}
@@ -115,13 +95,17 @@ export function animRig(r,st,dt,time){if(r.head3)r.head3.update(dt);const sm=1-M
   if(st.emote>=0){r.emT+=dt;const t=r.emT;hipY=0;
    if(st.emote===0){const b=Math.sin(t*7);lift=Math.abs(b)*.08;bodyZ=b*.12;spY=Math.sin(t*3.5)*.4;shRx=Math.sin(t*7)>0?-2.8:-.4;shLx=Math.sin(t*7)>0?-.4:-2.8;shRz=-.4;shLz=.4;elR=elL=-.3;thL=Math.max(0,b)*.5;thR=Math.max(0,-b)*.5;knL=thL*1.4;knR=thR*1.4;nkX=Math.sin(t*14)*.12;}
    else if(st.emote===1){const b=Math.abs(Math.sin(t*5));lift=b*.45;shLz=.2+b*2.6;shRz=-.2-b*2.6;shLx=shRx=0;elL=elR=-.1;thL=-b*.0;r.thL.rotation.z=b*.35;r.thR.rotation.z=-b*.35;knL=knR=.15;}
+   else if(st.emote===3){const w=Math.sin(t*9);shRx=-2.9;shRz=-.5+w*.35;elR=-.4+w*.3;shLx=-.2;shLz=.15;elL=-.3;spY=.2+Math.sin(t*2)*.1;nkX=-.1;spX=-.08;lift=Math.abs(Math.sin(t*4.5))*.03;}
+   else if(st.emote===4){const sp=t*7;R.body.rotation.y=sp;shLz=1.4;shRz=-1.4;shLx=shRx=-.3;elL=elR=-.2;thL=.2;knL=.6;thR=-.1;lift=.05+Math.abs(Math.sin(t*7))*.06;nkX=-.15;}
+   else if(st.emote===5){const b=Math.sin(t*6),up=Math.max(0,b);thL=up*1.1;knL=up*1.6;thR=Math.max(0,-b)*1.1;knR=Math.max(0,-b)*1.6;shRx=-2.9;shRz=-.2;elR=-.1;shLx=-2.9;shLz=.2;elL=-.1;spX=-.12;nkX=-.25;lift=Math.abs(b)*.12;bodyZ=b*.08;}
    else{const q=Math.floor(t*4);const R=x=>Math.sin(q*12.9898+x)*43758.5453%1;shRx=-1.57*(q%2);elR=-1.57*((q>>1)%2);shLx=-1.57*((q+1)%2);elL=-1.57*((q>>2)%2);spY=(q%3-1)*.4;nkX=(q%2)*.2;lift=(q%2)*.03;}}
   else{r.emT=0;}
+  if(st.emote!==4){let y=R.body.rotation.y%(Math.PI*2);if(y>Math.PI)y-=Math.PI*2;if(y<-Math.PI)y+=Math.PI*2;R.body.rotation.y=k(y,0,sm);}
   if(st.emote!==1){r.thL.rotation.z=k(r.thL.rotation.z,0,sm);r.thR.rotation.z=k(r.thR.rotation.z,0,sm);}
   r.tw+=(hy-r.tw)*sm2;}
  // land squash
  r.sq=Math.max(0,r.sq-dt*4);const sq=Math.sin(r.sq*Math.PI)*.16;
- const R=r;J(R.thL,'x',-thL,1,dt);J(R.thR,'x',-thR,1,dt);J(R.knL,'x',knL,0.95,dt);J(R.knR,'x',knR,0.95,dt);
+ J(R.thL,'x',-thL,1,dt);J(R.thR,'x',-thR,1,dt);J(R.knL,'x',knL,0.95,dt);J(R.knR,'x',knR,0.95,dt);
  J(R.shL,'x',shLx,0.75,dt);J(R.shR,'x',shRx,0.75,dt);J(R.shL,'z',shLz,0.75,dt);J(R.shR,'z',shRz,0.75,dt);
  J(R.elL,'x',elL,0.6,dt);J(R.elR,'x',elR,0.6,dt);J(R.spine,'x',spX,0.85,dt);J(R.spine,'y',spY-R.tw*.6,0.85,dt);J(R.neck,'x',nkX-(st.hold==='gun'?(st.pitch||0)*.4:0),0.62,dt);
  R.hips.rotation.y=R.tw*.9;{const cy=-(R.hips.rotation.y+R.spine.rotation.y);R.aim.rotation.y=cy;R.neck.rotation.y=cy*.8;}R.aim.rotation.x=k(R.aim.rotation.x,-(st.pitch||0)-R.spine.rotation.x+(st.fire||0)*-.15,sm);

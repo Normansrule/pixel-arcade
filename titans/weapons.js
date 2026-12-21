@@ -2,19 +2,33 @@
 // procedural gun models, the animated first-person viewmodel and the frame cockpit (frame struts, console, spinning chaingun).
 import * as THREE from '../vendor/three.module.min.js';
 import {V,cl,damp,ctex,merge,M4} from './util.js';
+import {makeHand} from '../js/body3d.js';
+import {armorGeo} from '../js/armor3d.js';
 
 export const WPN={
- rifle:{name:'VX-7 RIFLE',mag:30,rate:.088,dmg:17,hs:1.5,spr:.011,sprMax:.045,sprAdd:.0042,range:110,fall:[26,70,.6],reload:1.8,zoom:1.45,col:0xffb860,tr:[2.6,1.6,.6],kick:.5,pref:[6,45],mech:.28,snd:'rifle'},
- shotgun:{name:'MAULER SHOTGUN',mag:8,rate:.6,pel:9,dmg:12,hs:1.25,spr:.068,range:36,fall:[7,20,.15],reload:2.3,zoom:1.15,col:0xff9040,tr:[2.8,1.3,.4],kick:1.5,pref:[0,9],mech:.3,snd:'shotgun'},
- seeker:{name:'SEEKER PISTOL',mag:12,rate:.15,dmg:13,lockDmg:36,hs:1.2,spr:.018,sprMax:.04,sprAdd:.006,range:45,lockR:32,lockCone:.33,reload:1.5,zoom:1.1,col:0x60e0ff,tr:[.6,1.8,3],kick:.6,pref:[0,22],mech:.15,snd:'seeker',smart:true},
- carbine:{name:'GRUNT CARBINE',mag:24,rate:.15,dmg:9,hs:1.4,spr:.024,sprMax:.05,sprAdd:.004,range:80,fall:[20,60,.6],reload:2.2,zoom:1,col:0xffc880,tr:[2.2,1.5,.6],kick:.4,pref:[4,40],mech:.25,snd:'carbine'}};
+ rifle:{name:'VX-7 RIFLE',mag:30,res:120,rate:.088,dmg:17,hs:1.5,spr:.011,sprMax:.045,sprAdd:.0042,range:110,fall:[26,70,.6],reload:1.8,zoom:1.45,col:0xffb860,tr:[2.6,1.6,.6],kick:.5,pref:[6,45],mech:.28,snd:'rifle'},
+ shotgun:{name:'MAULER SHOTGUN',mag:8,res:32,rate:.6,pel:9,dmg:12,hs:1.25,spr:.068,range:36,fall:[7,20,.15],reload:2.3,zoom:1.15,col:0xff9040,tr:[2.8,1.3,.4],kick:1.5,pref:[0,9],mech:.3,snd:'shotgun'},
+ seeker:{name:'SEEKER PISTOL',mag:12,res:48,rate:.15,dmg:13,lockDmg:36,hs:1.2,spr:.018,sprMax:.04,sprAdd:.006,range:45,lockR:32,lockCone:.33,reload:1.5,zoom:1.1,col:0x60e0ff,tr:[.6,1.8,3],kick:.6,pref:[0,22],mech:.15,snd:'seeker',smart:true},
+ carbine:{name:'GRUNT CARBINE',mag:24,res:9999,rate:.15,dmg:9,hs:1.4,spr:.024,sprMax:.05,sprAdd:.004,range:80,fall:[20,60,.6],reload:2.2,zoom:1,col:0xffc880,tr:[2.2,1.5,.6],kick:.4,pref:[4,40],mech:.25,snd:'carbine'}};
 export const PILOT_KIT=['rifle','shotgun','seeker'];
 export const NADE={fuse:2,dmg:120,r:5.4,push:12,mechDmg:420};
 // BULWARK frame
-export const MECH={hp:2600,sh:700,shDelay:4,shRate:180,walk:6.3,run:8.4,accel:6,r:1.5,h:6.4,eye:4.75,step:1.15,
- cg:{name:'XO-16 CHAINGUN',mag:160,rate:.064,dmg:22,mechDmg:34,spin:.4,spr:.014,sprMax:.03,range:150,reload:2.8},
- rk:{name:'SALVO ROCKETS',n:4,gap:.11,cd:7,speed:58,dmg:85,mechDmg:220,r:4.2},aegis:{dur:5.5,cd:14,absorb:1600},dash:{v:19,n:2,regen:4.2},punch:{cd:1.1,dmg:420,range:5.5}};
-
+// battle frames: one spec per chassis (geometry from the Blender mech kit, see frames.js). MECH stays the BULWARK for old callers.
+const AEGIS={dur:5.5,cd:14,absorb:1600};
+export const CHASSIS={
+ vesper:{id:'vesper',name:'VESPER',cls:'LIGHT',hp:1900,sh:650,shDelay:3.4,shRate:210,walk:7.8,run:10.6,accel:7.5,r:1.35,h:6.2,eye:4.55,step:1.15,stomp:.55,
+  cg:{name:'ARC CARBINE',mag:84,rate:.082,dmg:17,mechDmg:29,spin:.12,spr:.008,sprMax:.02,range:150,reload:2.1,tr:[1.3,2.3,3.4],snd:'carbine',tw:2},
+  rk:{name:'SWARM RACK',n:6,gap:.07,cd:8,speed:62,dmg:55,mechDmg:120,r:3.2,seek:1},aegis:{dur:4,cd:12,absorb:1100},dash:{v:23,n:3,regen:3.4},punch:{cd:.9,dmg:340,range:5},
+  core:{name:'OVERDRIVE',dur:8,blurb:'SPEED, FIRE RATE, ENDLESS DASHES'},blurb:'Fast and fragile. Three dashes, seeking swarm missiles, overdrive core.'},
+ bulwark:{id:'bulwark',name:'BULWARK',cls:'MEDIUM',hp:2600,sh:700,shDelay:4,shRate:180,walk:6.3,run:8.4,accel:6,r:1.5,h:6.4,eye:4.75,step:1.15,stomp:1,
+  cg:{name:'XO-16 CHAINGUN',mag:160,rate:.064,dmg:22,mechDmg:34,spin:.4,spr:.014,sprMax:.03,range:150,reload:2.8,tr:[3,1.8,.6],snd:'chaingun'},
+  rk:{name:'SALVO ROCKETS',n:4,gap:.11,cd:7,speed:58,dmg:85,mechDmg:220,r:4.2},aegis:AEGIS,dash:{v:19,n:2,regen:4.2},punch:{cd:1.1,dmg:420,range:5.5},
+  core:{name:'SALVO STORM',dur:2.6,n:18,blurb:'EIGHTEEN ROCKETS ON THE AIM POINT'},blurb:'All-rounder. Rotary chaingun, rocket pod, aegis shield, salvo storm core.'},
+ monolith:{id:'monolith',name:'MONOLITH',cls:'HEAVY',hp:3600,sh:900,shDelay:4.5,shRate:170,walk:5.2,run:6.6,accel:4.5,r:1.65,h:6.6,eye:4.85,step:1.15,stomp:1.6,
+  cg:{name:'SLAG CANNON',mag:10,rate:.62,dmg:90,mechDmg:250,spin:.05,spr:.004,sprMax:.012,range:170,reload:3.2,tr:[3.4,1.4,.4],snd:'cannon',proj:{speed:95,r:3.8,grav:3}},
+  rk:{name:'MORTAR BOX',n:4,gap:.18,cd:9,speed:38,dmg:95,mechDmg:210,r:4.8,arc:1},aegis:{dur:6.5,cd:15,absorb:2200},dash:{v:15,n:1,regen:6},punch:{cd:1.3,dmg:560,range:5.8},
+  core:{name:'FORTRESS',dur:10,blurb:'TAKE A THIRD OF THE DAMAGE, FIRE FASTER'},blurb:'Slow and huge. Slag cannon, mortar box, thick hull, fortress core.'}};
+export const MECH=CHASSIS.bulwark;
 /* ---------- gun models ---------- */
 let MS=null;
 function mats(){if(MS)return MS;const std=o=>new THREE.MeshStandardMaterial(o);
@@ -65,8 +79,13 @@ export function gunModel(id){const M=mats(),w=WPN[id],gl=glowM(w.col);const P=[]
 export class Viewmodel{
  constructor(cam){this.root=new THREE.Group();cam.add(this.root);this.hold=new THREE.Group();this.hold.scale.setScalar(.7);this.root.add(this.hold);this.guns={};const M=mats();
   for(const id of['rifle','shotgun','seeker']){const g=gunModel(id);g.visible=false;this.hold.add(g);this.guns[id]=g;}
-  const hand=(sx)=>{const g=new THREE.Group();const a=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.32,4,10),M.armor);a.rotation.x=Math.PI/2;a.position.set(0,0,.24);const h=new THREE.Mesh(new THREE.BoxGeometry(.085,.07,.11),M.glove);g.add(a,h);
-   const st=new THREE.Mesh(new THREE.BoxGeometry(.09,.012,.12),glowM(0x60c8ff));st.position.set(0,.04,.25);g.add(st);return g;};
+  const bracer=armorGeo('bracer');const sleeve=new THREE.MeshStandardMaterial({color:0x2a2d33,roughness:.85,metalness:.05});const plate=new THREE.MeshStandardMaterial({color:0x56606e,roughness:.38,metalness:.65,envMapIntensity:1});
+  const hand=(sx)=>{const g=new THREE.Group();
+   // forearm runs back toward the camera (+z); the bracer is a Blender armour plate hanging from the elbow, turned to lie along the arm
+   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.042,.36,4,12),sleeve);arm.rotation.x=Math.PI/2;arm.position.set(0,-.005,.27);g.add(arm);
+   const br=new THREE.Mesh(bracer,plate);br.scale.setScalar(.95);br.rotation.x=-Math.PI/2;br.position.set(0,0,.09);g.add(br);
+   const h=makeHand(sx>0?-1:1,0x2c2e31,{r:.7});h.scale.setScalar(.17);h.rotation.set(Math.PI/2,0,sx*.25);h.position.set(0,0,.05);g.add(h);
+   const st=new THREE.Mesh(new THREE.BoxGeometry(.006,.022,.06),glowM(0x3a7fb0));st.position.set(sx*.052,.008,.2);g.add(st);return g;};
   this.handR=hand(1);this.handL=hand(-1);this.hold.add(this.handR,this.handL);
   const fm=new THREE.MeshBasicMaterial({map:flashTex(),color:new THREE.Color(3,2.2,1.3),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
   this.flash=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),fm);this.flash.visible=false;this.hold.add(this.flash);this.flashSide=this.flash.clone();this.flashSide.rotation.y=Math.PI/2;this.flash.add(this.flashSide);
@@ -112,10 +131,15 @@ export class Cockpit{
   const gun=this.gun=new THREE.Group();gun.position.set(.42,-.36,-.85);this.root.add(gun);
   gun.add(build([[B(.24,.24,.6),dark,0,0,.1],[Cy(.12,.25,16),mid,0,0,-.3],[B(.06,.08,.5),this.glow,.13,.04,.1],[B(.18,.1,.3),mid,0,-.16,.15]]));
   const br=this.barrels=new THREE.Group();br.position.z=-.45;gun.add(br);const bp=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2;bp.push([Cy(.024,.75,8),M.light,Math.cos(a)*.065,Math.sin(a)*.065,-.35]);}bp.push([Cy(.1,.05,14),dark,0,0,-.68],[Cy(.1,.05,14),dark,0,0,-.1]);br.add(build(bp));
-  const fm=new THREE.MeshBasicMaterial({map:flashTex(),color:new THREE.Color(3,2,1.1),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});this.flash=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),fm);this.flash.position.z=-.8;this.flash.visible=false;br.add(this.flash);
+  // per-chassis barrels: VESPER twin rails, MONOLITH a single slag cannon with a muzzle brake
+  const tw=new THREE.Group();tw.position.z=-.45;gun.add(tw);tw.add(build([[Cy(.03,.8,10),M.light,-.05,0,-.36],[Cy(.03,.8,10),M.light,.05,0,-.36],[B(.2,.07,.08),dark,0,0,-.74],[B(.012,.012,.6),this.glow,0,.04,-.36]]));
+  const cn=new THREE.Group();cn.position.z=-.45;gun.add(cn);cn.add(build([[Cy(.075,.8,16),M.light,0,0,-.36],[Cy(.1,.12,16),dark,0,0,-.05],[B(.26,.13,.14),dark,0,0,-.78],[B(.28,.04,.06),mid,0,0,-.78]]));
+  this.sets={bulwark:br,vesper:tw,monolith:cn};
+  const fm=new THREE.MeshBasicMaterial({map:flashTex(),color:new THREE.Color(3,2,1.1),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});this.flash=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),fm);this.flash.position.set(0,0,-1.25);this.flash.visible=false;gun.add(this.flash);
   this.light=new THREE.PointLight(0xffb060,0,6,1.6);this.light.position.set(.3,-.2,-1.2);this.root.add(this.light);
-  this.spin=0;this.kick=0;this.t=0;this.sw={x:0,y:0};this.flashT=0;this.last='';}
- fire(){this.kick=1;this.flashT=.04;this.flash.rotation.z=Math.random()*3;}
+  this.spin=0;this.kick=0;this.t=0;this.sw={x:0,y:0};this.flashT=0;this.last='';this.setChassis('bulwark');}
+ fire(){this.kick=this.chassis==='monolith'?2.4:1;this.flashT=this.chassis==='monolith'?.09:.04;this.flash.rotation.z=Math.random()*3;this.flash.scale.setScalar(this.chassis==='monolith'?2:1);}
+ setChassis(id){this.chassis=id;for(const k in this.sets)this.sets[k].visible=k===id;this.barrels=this.sets[id];}
  screen(lines){const s=lines.join('|');if(s===this.last)return;this.last=s;const x=this.scr.getContext('2d');x.fillStyle='#03101a';x.fillRect(0,0,256,64);x.font='bold 15px "JetBrains Mono",monospace';
   lines.forEach((l,i)=>{x.fillStyle=l.startsWith('!')?'#ffb040':'#7fe8ff';x.fillText(l.replace('!',''),8,18+i*16);});this.scrTex.needsUpdate=true;}
  // o: {dt,mdx,mdy,speed,spin,dash,step,shield}

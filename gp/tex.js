@@ -87,6 +87,16 @@ export function roadSet(style,q=2){return cached('road'+style+q,()=>{
    else{const l=.5+(n1[i]-.5)*.18+(agg-.5)*.08-rut[i]*.07+peb[i]*.05-(cr?cr[i]*.2:0);set(i,l*1.18,l*.72,l*.5);RG[i]=sat(.92+(agg-.5)*.1-rut[i]*.1);H[i]=n1[i]*.6+grain[i]*.25-rut[i]*.4+peb[i]*.5-(cr?cr[i]*.6:0);}}
   if(!snow){// painted edge lines
    for(let i=0;i<S*S;i++){const u=U(i);if(((u>.02&&u<.04)||(u>.96&&u<.98))&&n1[i]>.3){A[i*3]=.86;A[i*3+1]=.82;A[i*3+2]=.76;RG[i]=.7;}}}}
+ else if(style==='candy'){// strawberry-ice tarmac: twisted peppermint lanes, sugar sparkle, sprinkles
+  const spr=strokeMask(S,x=>{for(let i=0;i<1400;i++){x.globalAlpha=1;x.save();x.translate(r()*S,r()*S);x.rotate(r()*6.3);x.fillRect(-5*f,-1.4*f,10*f,2.8*f);x.restore();}});
+  const sc=[[1,.42,.62],[.4,.86,1],[1,.88,.3],[.6,1,.6],[1,1,1]];
+  for(let i=0;i<S*S;i++){const u=U(i),v=Math.floor(i/S)/S,agg=fine[i];const sw=Math.sin((u*3+v*6)*Math.PI*2)>.55&&u>.06&&u<.94;
+   let R=.98,G=.62+(n1[i]-.5)*.08,B=.76,rr=.42+(agg-.5)*.2;if(sw){R=1;G=.95;B=.97;rr=.3;}
+   if(u<.05||u>.95){const st=Math.floor(v*16)%2;R=st?1:.92;G=st?1:.18;B=st?1:.3;rr=.25;}
+   const k=.9+(agg-.5)*.08+(grain[i]-.5)*.06;R*=k;G*=k;B*=k;
+   if(spr[i]>.5&&!(u<.05||u>.95)){const c=sc[Math.floor(hash(Math.floor(u*90)+Math.floor(v*90)*97,3)*5)%5];R=c[0];G=c[1];B=c[2];rr=.3;H[i]=.6;}else H[i]=n1[i]*.3+agg*.15+(sw?.1:0);
+   set(i,R,G,B);RG[i]=sat(rr);}
+  o.normalScale=.8;}
  else if(style==='glass'){const V=voronoi(S,4,8,0);
   for(let i=0;i<S*S;i++){const u=U(i),v=Math.floor(i/S)/S;const seam=Math.min(Math.abs((v*4)%1-.5),Math.abs(u-.5))<.004||u<.012||u>.988;const sh=(n1[i]-.5)*.05;
    set(i,.9+sh,.88+sh,.95+sh);RG[i]=seam?.4:.08+(n1[i]-.5)*.06;H[i]=seam?0:.6+(grain[i]-.5)*.02;}
@@ -111,7 +121,7 @@ export function kerbSet(c1,c2){return cached('kerb'+c1+c2,()=>{const W=64,Hh=256
 
 /* =================== WALLS / BARRIERS =================== */
 export function wallSet(kind){return cached('wall'+kind,()=>{const S=256,r=rng(kind.length*13);const n=fbmT(S,8,4,kind.length),g=fbmT(S,64,2,9);const A=new Float32Array(S*S*3),H=new Float32Array(S*S),RG=new Float32Array(S*S);
- const col={rope:[.86,.86,.84],stone:[.5,.48,.4],snowbank:[.95,.97,1],rock:[.72,.42,.26],neon:[.12,.12,.16],basalt:[.16,.13,.13],fence:[.2,.2,.24],none:[1,1,1]}[kind]||[.6,.6,.6];
+ const col={rope:[.86,.86,.84],candy:[1,.86,.92],coral:[.8,.62,.5],stone:[.5,.48,.4],snowbank:[.95,.97,1],rock:[.72,.42,.26],neon:[.12,.12,.16],basalt:[.16,.13,.13],fence:[.2,.2,.24],none:[1,1,1]}[kind]||[.6,.6,.6];
  const blocks=kind==='stone'||kind==='basalt'||kind==='rock';const V=blocks?voronoi(S,kind==='rock'?3:5,kind.length,.6):null;
  for(let i=0;i<S*S;i++){const u=(i%S)/S,v=Math.floor(i/S)/S;let k=.85+(n[i]-.5)*.35+(g[i]-.5)*.12,h=n[i]*.4+g[i]*.3,rr=.85;
   if(blocks){const e=V.f2[i]-V.f1[i];const gap=1-smooth(.02,.08,e);k*=1-gap*.55+(V.id[i]-.5)*.25;h=smooth(0,.2,e)*.7+g[i]*.3;}

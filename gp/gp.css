@@ -46,6 +46,7 @@
 #ranks div{display:flex;align-items:center;gap:6px;background:rgba(8,10,16,.55);padding:2px 10px 2px 3px;border-radius:999px;width:max-content;color:#c8ccd6}
 #ranks div.me{background:rgba(255,77,0,.85);color:#000;font-weight:700}#ranks div.out{opacity:.35;text-decoration:line-through}
 #ranks i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.6)}#ranks b{font:400 .9rem var(--disp);min-width:16px;text-align:center}
+#ranks div.gap{background:none;padding:0 12px;line-height:.8;color:#8a90a0}#ranks.compact{top:122px;gap:1px;font-size:.56rem}#ranks.compact div{padding:1px 9px 1px 3px}#ranks.compact b{font-size:.78rem}#ranks.compact i{width:10px;height:10px}
 #feed{position:fixed;left:50%;transform:translateX(-50%);top:74px;text-align:center;font-size:.66rem;letter-spacing:.06em;line-height:2;text-shadow:0 1px 3px #000}
 #feed div{animation:fin .25s}@keyframes fin{from{opacity:0;transform:translateX(16px)}}
 #card{position:fixed;left:50%;bottom:16%;transform:translate(-50%,20px);text-align:center;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none}

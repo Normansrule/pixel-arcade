@@ -43,5 +43,8 @@ export class Sound{
   case'beep':this._o('square',a>1?990:660,a>1?990:660,.15,.06);break;
   case'win':[392,523,659,784,1046,1318].forEach((f,i)=>{this._o('triangle',f,f,.9,.07,i*.12);this._o('sine',f*2,f*2,.7,.03,i*.12+.02);});break;
   case'lose':[392,330,262,196].forEach((f,i)=>this._o('triangle',f,f*.98,.6,.07,i*.18));break;
+  case'airdrop':[784,988,784,988].forEach((f,i)=>this._o('triangle',f,f,.18,.06*a,i*.2));this._n(1.2,400,2400,.6,.05*a,'bandpass');break;
+  case'pop':this._n(.25,3000,600,1,.2*a);this._o('sine',900,200,.15,.1*a);break;
+  case'thunder':this._n(.12,5000,1500,1,.25*a,'highpass');this._n(2.2,700,60,.5,.5*a);this._o('sine',55,30,1.6,.25*a,.05);break;
   case'click':this._o('square',1200,1100,.02,.04);break;
   case'emote':[523,659,784].forEach((f,i)=>this._o('square',f,f,.12,.035,i*.1));break;}}catch(e){}}}

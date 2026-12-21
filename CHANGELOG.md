@@ -4,6 +4,16 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46` and `round47`)
 
+### Round 47, batch 3 (v151): Blender mechs, heroes, drivers, crew and a quest cast
+
+- Wild Quest: a new adventurer built in Blender (tools/blender/questkit.py), Thornhide brutes and archers, bog slimes that split in two and a Stone Sentinel with glowing runes. Weapons now wear out and shatter, so grab spares from camps, chests and fallen brutes and switch between three with X. Slime jelly and brute horns brew elixirs (one stops you slipping on rain-wet rock), supply caches restock arrows, hearts and food, and butterflies drift over the meadows. Close-up stone no longer looks blocky.
+- Hardfall: three new walking war machines built in Blender (tools/blender/mechkit.py): Vesper, Bulwark and Monolith (pick one in the menu) drop from orbit, kneel to let you in and stomp with real weight, each with its own core ability. Rodeo enemy frames and rip out their batteries, ride ziplines across the new smog-choked Foundry Ridge, and level tanks and walls; ammo and med supplies keep you in the fight.
+- Storm Royale: six new heroes built in Blender (tools/blender/royalekit.py), from a space ranger to a strawberry mascot, each with a glider, backpack, six dances and a face that reacts to the fight (pick one in the menu). Cartoon ink outlines, brighter colours and branching lightning along the storm wall. Supply drops float down under balloons with top-tier loot, med packs and ammo crates are scattered across the island, and bots on harder settings build to win fights.
+- Kart Grand Prix: eight new drivers built in Blender (tools/blender/gpkit.py) plus a hover bike and a dune buggy. The new Nova Cup races through Neon Skyway and Ember Castle with anti-gravity sections where bumping a rival gives a spin boost, plus Candy Canyon and the underwater dips of Sunken Reef. A 200cc class for daredevils, and items now depend on how far behind the leader you are. Fixed karts on steep banks being treated as fallen and the camera sinking into banked walls; the standings list no longer covers the speedometer in small windows.
+- Orbit Lab: a crew built in Blender (tools/blender/spacekit.py): Vega, Juno and Oskar Lund ride along on a corner camera, react to your flying, go out on spacewalks (V) and wave from the raft after splashdown. Pick contracts from a new board (hops, splashdowns, orbits, spacewalks, a Lune flyby and landing), read whether you have enough delta-v on each maneuver node, and launch from a real gantry with steam, floodlights and a flame trench. In orbit the camera now shows your ship over the planet. Cadet, Pilot and Ace assist levels replace the physics option.
+- New posters for all five worlds.
+
+
 ### Round 47, batch 2 (v150): five more worlds rebuilt, Blender riders, horses, surfers and gala guests
 
 - Dustwater: new riders in eight outfits and horses built in Blender (tools/blender/westkit.py) that really walk, trot, canter and gallop. Outlaws now ride in, dismount and take cover, and gang leaders bolt on horseback, so run them down and rope them out of the saddle. Walk into the lamp-lit saloon, pick up tonics that refill Dead Eye and stamina, dodge dust devils, and watch the stars come out over the mesas as the clock runs down.
