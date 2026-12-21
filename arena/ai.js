@@ -6,9 +6,9 @@ import {WPN} from './weapons.js';
 import {PHY} from './world.js';
 
 export const BOTDIFF=[
- {n:'RECRUIT',react:.62,err:.085,track:3.6,turn:3.2,strafe:.35,jet:.3,power:.3,nade:.08,hs:.05,lead:.15,fireCone:1.3,hear:20,fov:.35},
- {n:'VETERAN',react:.36,err:.045,track:6.5,turn:5.5,strafe:.75,jet:.7,power:.7,nade:.22,hs:.22,lead:.6,fireCone:1,hear:32,fov:.15},
- {n:'LEGEND',react:.2,err:.022,track:11,turn:9,strafe:1,jet:1,power:1,nade:.4,hs:.5,lead:.92,fireCone:.8,hear:45,fov:0}];
+ {n:'RECRUIT',react:.62,err:.085,track:3.6,turn:3.2,strafe:.35,jet:.3,power:.3,nade:.08,hs:.05,lead:.15,fireCone:1.3,hear:20,fov:.35,squad:.25,share:.15,crouch:0,obj:.55},
+ {n:'VETERAN',react:.36,err:.045,track:6.5,turn:5.5,strafe:.75,jet:.7,power:.7,nade:.22,hs:.22,lead:.6,fireCone:1,hear:32,fov:.15,squad:.6,share:.55,crouch:.3,obj:.8},
+ {n:'LEGEND',react:.2,err:.022,track:11,turn:9,strafe:1,jet:1,power:1,nade:.4,hs:.5,lead:.92,fireCone:.8,hear:45,fov:0,squad:.9,share:1,crouch:.6,obj:.95}];
 export const CALLSIGNS=['VEGA','ORION','KESTREL','TALON','NYX','RIGEL','SABLE','JUNO','DRAKE','LYRA','ONYX','PYRE','CINDER','ZEN','COBALT','MARROW','QUILL','RUNE','VOLK','ECHO','WREN','AXIOM','FABLE','GHOST'];
 
 const tv=new V(),tv2=new V();
@@ -16,7 +16,7 @@ export function newBrain(diff){return{d:diff,target:null,seenT:0,lostT:9,lastPos
  errP:Math.random()*100,aimYaw:0,aimPitch:0,nadeCD:3+rnd(4),thinkT:0,hsBias:Math.random()<diff.hs,jetHold:0,waitLand:0,meleeCD:0,slideCD:0,engageT:0,heard:null,want:null,flinch:0};}
 
 // G exposes: fighters, W (world), D (map data), items, mode, hill(), enemy(a,b), time, los(a,b)
-export function think(f,G,dt){const b=f.ai,d=b.d,W=G.W,inp=f.inp;inp.fwd=inp.side=0;inp.jump=inp.jumpEdge=inp.sprint=inp.slide=inp.fire=inp.zoom=inp.reload=inp.melee=inp.nade=inp.swap=inp.interact=false;
+export function think(f,G,dt){const b=f.ai,d=b.d,W=G.W,inp=f.inp;inp.fwd=inp.side=0;inp.crouch=false;inp.jump=inp.jumpEdge=inp.sprint=inp.slide=inp.fire=inp.zoom=inp.reload=inp.melee=inp.nade=inp.swap=inp.interact=false;
  if(!f.alive)return;b.nadeCD-=dt;b.meleeCD-=dt;b.slideCD-=dt;b.flinch=Math.max(0,b.flinch-dt);
  /* ---------- perception ---------- */
  b.thinkT-=dt;if(b.thinkT<=0){b.thinkT=.12+rnd(.06);perceive(f,G);}
@@ -46,6 +46,7 @@ export function think(f,G,dt){const b=f.ai,d=b.d,W=G.W,inp=f.inp;inp.fwd=inp.sid
   if(dist<2.3&&b.meleeCD<=0&&!wd.melee){inp.melee=true;b.meleeCD=1+rnd(.6);}
   else if(inRange&&aimOk){if(wd.melee){if(dist<wd.lunge)inp.fire=true;}else if(!(wd.proj&&dist<3.2&&f.health+f.shield<180))inp.fire=true;}
   if(wd.scope&&dist>18)inp.zoom=true;
+  if(dist>16&&!wd.melee&&f.onGround&&(b.crouchT=(b.crouchT||0)-dt)<=0){b.crouchT=1.5+rnd(2);b.crouching=Math.random()<d.crouch;}if(b.crouching&&dist>12)inp.crouch=true;
   if(b.nadeCD<=0&&dist>7&&dist<26&&(f.nades.frag+f.nades.plasma)>0&&Math.random()<d.nade){inp.nade=true;f.nadeSel=f.nades.plasma>0&&dist<16?'plasma':f.nades.frag>0?'frag':'plasma';b.nadeCD=5+rnd(6);}
   else if(b.nadeCD<=0)b.nadeCD=1.5;}
  else if(t&&!vis&&b.lostT>.4&&b.lostT<2.5&&b.nadeCD<=0&&f.nades.frag>0&&dist<22&&Math.random()<d.nade*.5){f.pitch=.35;inp.nade=true;f.nadeSel='frag';b.nadeCD=6+rnd(5);}
@@ -63,7 +64,7 @@ export function think(f,G,dt){const b=f.ai,d=b.d,W=G.W,inp=f.inp;inp.fwd=inp.sid
  // combat movement: strafe, keep preferred distance, strafe-jump, slides
  if(t&&(vis||b.lostT<1)&&wd){b.engageT+=dt;b.strafeT-=dt;if(b.strafeT<=0){b.strafe=Math.random()<.5?-1:1;b.strafeT=.35+rnd(.9)/(.5+d.strafe);}
   const toT=tv2.subVectors(t.pos,f.pos).setY(0).normalize();const sideV=new V(-toT.z,0,toT.x);const p=wd.pref;let adv=0;if(dist>p[1])adv=1;else if(dist<p[0]+1&&!wd.melee&&!wd.pel)adv=-.7;if(wd.melee||wd.pel)adv=dist>2?1:0;
-  const combat=new V().addScaledVector(sideV,b.strafe*d.strafe).addScaledVector(toT,adv);if(b.path&&b.goal&&b.goal.kind!=='hunt')combat.lerp(mv,.5);mv.copy(combat);
+  const combat=new V().addScaledVector(sideV,b.strafe*d.strafe).addScaledVector(toT,adv);if(b.path&&b.goal&&b.goal.kind!=='hunt'){const k=b.goal.kind;combat.lerp(mv,k==='flag'||k==='cap'||k==='item'?.88:k==='hill'?.7:.5);}// objective runners shoot on the movemv.copy(combat);
   if(f.onGround&&Math.random()<dt*d.strafe*.9)wantJump=true;if(!f.onGround&&f.vel.y<0&&f.fuel>.5&&Math.random()<dt*d.jet*1.5)b.jetHold=.3+rnd(.4);
   if((wd.pel||wd.melee)&&dist<10&&f.onGround&&b.slideCD<=0&&Math.random()<dt*d.strafe){inp.slide=true;inp.sprint=true;b.slideCD=3;mv.copy(toT);}}
  else b.engageT=0;
@@ -80,7 +81,10 @@ function perceive(f,G){const b=f.ai,d=b.d,W=G.W;let best=null,bs=1e9;const eye=n
   const aware=front>d.fov-.25||dist<7||o===b.target&&b.lostT<2||o===f.lastHitBy&&G.time-f.lastHitT<2;if(!aware)continue;
   const tp=new V(o.pos.x,o.pos.y+(o.slideT>0?.7:1.3),o.pos.z);if(!W.los(eye,tp)){tp.y=o.pos.y+1.65;if(!W.los(eye,tp))continue;}
   let s=dist+(o===b.target?-8:0)+(o.shield+o.health)*.03-(o===f.lastHitBy?10:0);if(G.mode==='koth'&&G.inHill(o))s-=6;if(s<bs){bs=s;best=o;}}
- if(best){if(best!==b.target){b.target=best;b.seenT=0;b.hsBias=Math.random()<d.hs;}b.lostT=0;b.lastPos.copy(best.pos);b.lastT=G.time;}
+ if(best){if(best!==b.target){b.target=best;b.seenT=0;b.hsBias=Math.random()<d.hs;
+   // callout: squad-mates hear where the contact is (how often depends on difficulty)
+   if(f.squad)for(const m of f.squad.members){if(m===f||!m.alive||!m.ai)continue;const mb=m.ai;if((!mb.target||mb.lostT>1.2)&&Math.random()<d.share&&m.pos.distanceTo(best.pos)<45){mb.target=best;mb.lastPos.copy(best.pos);mb.lostT=.6;mb.seenT=0;mb.goalT=Math.min(mb.goalT,.3);}}}
+  b.lostT=0;b.lastPos.copy(best.pos);b.lastT=G.time;}
  else{b.lostT+=.15;if(b.target&&b.lostT>4)b.target=null;}
  // hearing: gunfire nearby gives a position to investigate
  if(!best&&G.noise&&G.noise.t>G.time-1.2&&G.noise.who!==f&&G.enemy(f,G.noise.who)&&G.noise.p.distanceTo(f.pos)<d.hear){b.heard=G.noise.p.clone();}}
@@ -88,14 +92,25 @@ function perceive(f,G){const b=f.ai,d=b.d,W=G.W;let best=null,bs=1e9;const eye=n
 function setGoal(f,G,kind,p){const b=f.ai;b.goal={kind,p:p.clone?p.clone():p};const path=G.W.path(f.pos,p);if(path&&path.length){b.path=path;b.pi=0;}else{b.path=null;}return!!b.path;}
 function chooseGoal(f,G){const b=f.ai,d=b.d;const items=G.items;const hp=f.health+f.shield;
  // 1) heal when hurt and not mid-duel at close range
- if(f.health<55&&f.shield<40){const hk=nearestItem(f,items.filter(i=>i.kind==='health'&&i.ready),40);if(hk&&setGoal(f,G,'heal',hk.p))return;}
+ if(f.health<55&&f.shield<40&&!f.flag){const hk=nearestItem(f,G.supplyList('heal'),40);if(hk&&setGoal(f,G,'heal',hk.p))return;}
+ // capture the flag: carry it home, chase the carrier, escort, attack or defend by squad role
+ if(G.mode==='ctf'&&G.flags.length){const mine=G.flagOf(f.team),theirs=G.flagOf(1-f.team),role=f.squad?f.squad.role:'attack';
+  if(f.flag){if(setGoal(f,G,'cap',mine.home))return;}
+  if(Math.random()<d.obj){
+   if(mine.state==='carried'&&(role==='defend'||mine.carrier.pos.distanceTo(f.pos)<40||Math.random()<.5)){b.target=b.target||mine.carrier;if(setGoal(f,G,'hunt',mine.carrier.pos))return;}
+   if(mine.state==='dropped'&&setGoal(f,G,'item',mine.pos))return;
+   if(role==='defend'){const off=new V((Math.random()-.5)*14,0,(Math.random()-.5)*14);if(f.pos.distanceTo(mine.home)>9||Math.random()<.3){if(setGoal(f,G,'roam',mine.home.clone().add(off)))return;}}
+   else{if(theirs.state==='carried'&&theirs.carrier!==f){const c=theirs.carrier;if(setGoal(f,G,'escort',c.pos.clone().add(new V((Math.random()-.5)*6,0,(Math.random()-.5)*6))))return;}
+    else if(setGoal(f,G,'flag',theirs.pos))return;}}}
+ // squad: followers regroup on the leader when it drifts away
+ if(f.squad&&f.squad.leader!==f&&f.squad.leader.alive&&!b.target&&Math.random()<d.squad){const L=f.squad.leader;if(L.pos.distanceTo(f.pos)>8){const off=new V((Math.random()-.5)*5,0,(Math.random()-.5)*5);if(setGoal(f,G,'regroup',L.pos.clone().add(off)))return;}}
  // 2) King of the Hill
  if(G.mode==='koth'&&G.hill()){const h=G.hill();const off=new V((Math.random()-.5)*h.r*1.2,0,(Math.random()-.5)*h.r*1.2);if(Math.random()<.85&&setGoal(f,G,'hill',h.p.clone().add(off)))return;}
  // 3) power weapons / power-ups / better guns
  const want=items.filter(i=>i.ready&&(i.kind==='power'||i.kind==='rack'&&WPN[i.w].power&&!f.weapons.some(w=>w.id===i.w)||i.kind==='rack'&&!f.weapons.some(w=>w.id===i.w)&&f.weapons.length<2)).map(i=>({i,d:i.p.distanceTo(f.pos)-(i.kind==='power'?12:WPN[i.w]?.power?10:0)}));
  want.sort((a,c)=>a.d-c.d);if(want.length&&want[0].d<34&&Math.random()<d.power*(b.target?.4:1)){if(setGoal(f,G,'item',want[0].i.p))return;}
  // ammo: low on everything -> grab a matching rack
- const w=f.weapons[f.wi];if(w&&w.mag+w.res<WPN[w.id].mag*.6){const r=nearestItem(f,items.filter(i=>i.kind==='rack'&&i.ready&&f.weapons.some(x=>x.id===i.w)),45);if(r&&setGoal(f,G,'ammo',r.p))return;}
+ const w=f.weapons[f.wi];if(w&&w.mag+w.res<WPN[w.id].mag*.6){const r=nearestItem(f,items.filter(i=>i.kind==='rack'&&i.ready&&f.weapons.some(x=>x.id===i.w)).concat(G.supplyList('ammo')),45);if(r&&setGoal(f,G,'ammo',r.p))return;}
  if(f.nades.frag+f.nades.plasma===0&&Math.random()<.5){const r=nearestItem(f,items.filter(i=>i.kind==='nade'&&i.ready),30);if(r&&setGoal(f,G,'nade',r.p))return;}
  // 4) hunt: last known target / heard noise / nearest enemy loosely
  if(b.target&&b.lostT<6&&setGoal(f,G,'hunt',b.lastPos))return;if(b.heard&&setGoal(f,G,'hunt',b.heard)){b.heard=null;return;}

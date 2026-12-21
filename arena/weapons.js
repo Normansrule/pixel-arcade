@@ -10,10 +10,13 @@ export const WPN={
  scatter:{name:'SCATTER BLASTER',mag:6,res:18,rate:.82,pel:11,dmg:11,hs:1.1,spr:.075,range:40,fall:[6,18,.1],reload:2.4,zoom:1.15,col:0xff8a30,tr:[2.8,1.1,.35],kick:1.5,pref:[0,9],power:1,tier:3},
  rail:{name:'RAIL LANCE',mag:4,res:8,rate:1.15,charge:.42,dmg:135,hs:2.7,spr:0,range:320,reload:2.6,zoom:4.4,scope:true,pierce:true,col:0x60ffb0,tr:[.6,3.4,1.7],kick:2.4,pref:[12,140],power:1,tier:3},
  plasma:{name:'PLASMA LAUNCHER',mag:2,res:4,rate:1,proj:1,speed:42,dmg:150,splash:4.8,sdmg:150,push:15,reload:2.7,zoom:1.4,col:0xc060ff,tr:[2.2,.7,3.2],kick:1.9,pref:[5,42],power:1,tier:3},
+ ion:{name:'ION RIFLE',mag:42,res:210,rate:.1,proj:'ion',speed:78,dmg:7,shieldMul:1.7,hs:1.2,spr:.012,sprMax:.04,sprAdd:.004,range:110,reload:1.7,zoom:1.25,auto:true,col:0x50ffb0,tr:[.4,2.6,1.4],kick:.4,pref:[0,24],tier:1},
+ shard:{name:'SHARD CASTER',mag:20,res:80,rate:.12,proj:'shard',speed:46,dmg:6,hs:1,spr:.02,range:60,reload:2,zoom:1.2,auto:true,home:3.2,col:0xff5ad0,tr:[2.8,.7,2.4],kick:.35,pref:[0,26],power:1,tier:2},
  blade:{name:'ARC BLADE',mag:10,res:0,rate:.72,melee:1,lunge:7.2,dmg:999,col:0x4ad8ff,tr:[.5,1.8,3.4],kick:1,pref:[0,6.5],power:1,tier:3,noReload:1}};
-export const WORDER=['pulse','carbine','scatter','rail','plasma','blade'];
+export const WORDER=['pulse','carbine','ion','shard','scatter','rail','plasma','blade'];
 export const NADE={frag:{name:'FRAG',fuse:2.1,dmg:130,r:5.6,push:13,col:[3,1.4,.3]},plasma:{name:'PLASMA',fuse:1.7,dmg:165,r:4.4,push:10,stick:1,col:[.6,1.2,3.4]}};
 export const SPAWN_KIT=['pulse','carbine'];
+export const KITS={aegis:['pulse','carbine'],skarn:['ion','shard'],veyl:['ion','carbine']};
 
 /* ---------- gun models ---------- */
 let MS=null;
@@ -37,6 +40,13 @@ export function gunModel(id){const M=mats(),w=WPN[id],gl=glowM(w.col);const P=[]
   for(let i=0;i<5;i++)P.push([new THREE.TorusGeometry(.065,.012,6,18),gl,0,.02,-.5-i*.08]);P.push([B(.093,.008,.5),gl,0,-.02,-.3]);muzzle.set(0,.02,-1.1);}
  else if(id==='plasma'){P.push([Cy(.11,.72,16),M.body,0,0,-.2],[Cy(.125,.1,16),M.dark,0,0,-.56],[Cy(.125,.1,16),M.dark,0,0,.12],[B(.08,.2,.1),M.grip,0,-.17,.0,.25],[B(.07,.16,.08),M.grip,0,-.16,-.32],[B(.05,.06,.3),M.light,0,.14,-.2],
    [Cy(.08,.3,16),gl,0,0,-.22],[Cy(.135,.02,16),gl,0,0,-.42],[Cy(.135,.02,16),gl,0,0,.02]);muzzle.set(0,0,-.64);}
+ else if(id==='ion'){const sh=new THREE.MeshStandardMaterial({color:0x3a3350,roughness:.25,metalness:.7,envMapIntensity:.8});
+  P.push([Cy(.07,.62,14,.05),sh,0,0,-.2],[new THREE.SphereGeometry(.1,16,12),sh,0,.01,.06,0,0,0,.85,.9,1.4],[B(.06,.18,.09),M.grip,0,-.15,.08,.3],[Cy(.03,.16),M.dark,0,0,-.56],
+   [new THREE.TorusGeometry(.075,.014,8,20),gl,0,0,-.38],[new THREE.TorusGeometry(.068,.012,8,20),gl,0,0,-.26],[B(.025,.03,.4),gl,0,.07,-.15],[B(.14,.03,.16),sh,0,-.06,-.32]);muzzle.set(0,0,-.66);}
+ else if(id==='shard'){const cm=new THREE.MeshStandardMaterial({color:0xff70d8,emissive:0xa0208a,emissiveIntensity:1.3,roughness:.1,metalness:.2,transparent:true,opacity:.92});
+  P.push([B(.12,.12,.52),M.dark,0,0,-.1],[B(.1,.06,.4),M.body,0,-.08,-.12],[B(.07,.18,.1),M.grip,0,-.15,.1,.3],[Cy(.04,.12),M.dark,0,.01,-.42]);
+  for(let i=0;i<7;i++){const a=(i-3)*.22;const g=new THREE.ConeGeometry(.022,.2+Math.cos(a)*.08,5);P.push([g,cm,Math.sin(a)*.07,.1+Math.cos(a)*.05,-.18+i*.035,-.5,0,-a*.9]);}
+  P.push([B(.123,.01,.3),gl,0,-.02,-.12]);muzzle.set(0,.01,-.5);}
  else if(id==='blade'){P.push([Cy(.04,.3,10),M.light,0,-.05,.0,0,0,0],[B(.12,.05,.06),M.dark,0,-.05,-.17],[B(.06,.05,.05),M.dark,0,-.05,.17]);
   const bl=new THREE.MeshBasicMaterial({color:new THREE.Color(w.col).multiplyScalar(3),transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false});
   const prong=s=>{const g=new THREE.ConeGeometry(.035,.75,4);g.rotateX(-Math.PI/2);g.scale(1,.5,1);return g;};const g=build(P);
@@ -62,7 +72,7 @@ export class Viewmodel{
  set(id){if(this.cur)this.guns[this.cur].visible=false;this.cur=id;if(!id)return;const g=this.guns[id];g.visible=true;const w=WPN[id];
   this.light.color.set(w.col);this.flash.material.color.set(w.col).lerp(new THREE.Color(1,1,1),.4).multiplyScalar(3);
   // hand placement per weapon
-  const hp={pulse:[[0,-.12,.06],[0,-.04,-.42]],carbine:[[0,-.12,.1],[0,-.06,-.36]],scatter:[[0,-.13,.1],[0,-.06,-.44]],rail:[[0,-.12,.1],[0,-.06,-.34]],plasma:[[0,-.14,.02],[0,-.13,-.32]],blade:[[0,-.06,.02],[-.05,-.06,.1]]}[id];
+  const hp={pulse:[[0,-.12,.06],[0,-.04,-.42]],carbine:[[0,-.12,.1],[0,-.06,-.36]],scatter:[[0,-.13,.1],[0,-.06,-.44]],rail:[[0,-.12,.1],[0,-.06,-.34]],plasma:[[0,-.14,.02],[0,-.13,-.32]],ion:[[0,-.12,.1],[0,-.08,-.34]],shard:[[0,-.12,.12],[0,-.1,-.3]],blade:[[0,-.06,.02],[-.05,-.06,.1]]}[id];
   this.handR.position.set(...hp[0]);this.handR.rotation.set(-.15,.05,0);this.handL.position.set(...hp[1]);this.handL.rotation.set(-.1,.25,.4);this.handL.position.x-=.04;this.handL.visible=id!=='blade';}
  fire(){this.kick=1;this.flashT=.05;this.flash.rotation.z=Math.random()*3;}
  screen(n,max){if(n===this.lastAmmo)return;this.lastAmmo=n;const x=this.scr.getContext('2d');x.fillStyle='#02121a';x.fillRect(0,0,64,32);x.fillStyle=n/max<.25?'#ff5a3a':'#7fe8ff';x.font='bold 24px "JetBrains Mono",monospace';x.textAlign='center';x.fillText(String(n).padStart(2,'0'),32,25);this.scrTex.needsUpdate=true;}
@@ -79,7 +89,7 @@ export class Viewmodel{
   if(o.melee>0){const m=Math.sin(o.melee*Math.PI);if(this.cur==='blade'){ry+=-1.2*m+.6;rx+=-.4*m;p.x-=.15*m;p.z-=.18*m;rz+=1.1*m;}else{p.z-=.22*m;rx+=.25*m;rz-=.6*m;p.x-=.08*m;}}
   this.hold.position.copy(p);this.hold.rotation.set(rx,ry,rz);this.root.visible=!(o.scope&&o.zoom>.6);
   // weapon glow: rail charge, blade pulse, plasma breath
-  if(g.userData.glow){const c=new THREE.Color(WPN[this.cur].col);const pulse=this.cur==='rail'?.6+o.charge*3:this.cur==='plasma'?1.6+Math.sin(this.t*4)*.5:this.cur==='blade'?2.6+Math.sin(this.t*9)*.4:2.2;g.userData.glow.color.copy(c).multiplyScalar(pulse);}
+  if(g.userData.glow){const c=new THREE.Color(WPN[this.cur].col);const pulse=this.cur==='rail'?.6+o.charge*3:this.cur==='ion'?1.6+(o.heat||0)*2:this.cur==='plasma'?1.6+Math.sin(this.t*4)*.5:this.cur==='blade'?2.6+Math.sin(this.t*9)*.4:2.2;g.userData.glow.color.copy(c).multiplyScalar(pulse);}
   this.flashT-=dt;const fv=this.flashT>0&&this.cur!=='blade';this.flash.visible=fv;if(fv){const m=g.userData.muzzle;this.flash.position.copy(m);this.flash.scale.setScalar(this.cur==='scatter'||this.cur==='plasma'?1.6:1);}
   this.light.intensity=fv?1.6:0;this.light.position.set(p.x,p.y,p.z-.6);}}
 function flashTex(){return ctex(128,128,(x,w,h)=>{x.translate(w/2,h/2);for(let i=0;i<6;i++){x.rotate(Math.PI/3);const g=x.createLinearGradient(0,0,0,-h/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,200,120,0)');x.fillStyle=g;x.beginPath();x.moveTo(-7,0);x.lineTo(0,-h/2+4);x.lineTo(7,0);x.fill();}

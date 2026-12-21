@@ -5,7 +5,7 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Strike Zone · Pixel Arcade</title>
-<meta name="description" content="Strike Zone: a fast full-3D arena FPS in the browser. Free-for-all, team deathmatch and gun ladder against smart CPU fighters on three original maps with interiors, catwalks and rooftops. Slide, bhop, aim down sights, headshots, killcams.">
+<meta name="description" content="Strike Zone: a fast full-3D arena FPS in the browser. Free-for-all, team deathmatch and gun game against smart CPU block fighters on four bright original maps with interiors, catwalks and rooftops. Slide, bhop, aim down sights, headshots, killcams.">
 <link rel="stylesheet" href="strike.css">
 </head>
 <body>
@@ -35,11 +35,12 @@
 <div id="menu" class="scr">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · ARENA FPS</p>
   <h1>STRIKE<br>ZONE<em>.</em></h1>
-  <p class="how">Fast arena firefights against CPU fighters. Slide, bunny-hop and rocket-jump across three original maps, aim down sights, land headshots and climb the board before the clock runs out.</p>
+  <p class="how">Fast blocky arena firefights against CPU fighters. Slide-hop, bunny-hop and rocket-jump across four bright maps, chain kills into radar, overdrive and sky strikes, and top the board before the clock runs out.</p>
   <div class="opts">
-    <label>MODE</label><div class="seg" id="o-mode"><button data-v="ffa">FREE FOR ALL</button><button data-v="tdm">TEAM 5V5</button><button data-v="ladder">GUN LADDER</button></div>
-    <label>MAP</label><div class="seg" id="o-map"><button data-v="0">FOUNDRY · DUSK</button><button data-v="1">SKYLINE · NIGHT</button><button data-v="2">MERIDIAN · NOON</button></div>
-    <label>CLASS</label><div class="seg" id="o-cls"><button data-v="0">RIFLEMAN</button><button data-v="1">RUSHER</button><button data-v="2">BRAWLER</button><button data-v="3">MARKSMAN</button><button data-v="4">GUNNER</button></div>
+    <label>MODE</label><div class="seg" id="o-mode"><button data-v="ffa">FREE FOR ALL</button><button data-v="tdm">TEAM 5V5</button><button data-v="ladder">GUN GAME</button></div>
+    <label>MAP</label><div class="seg" id="o-map"><button data-v="0">FOUNDRY · GOLDEN</button><button data-v="1">SKYLINE · NEON</button><button data-v="2">MERIDIAN · NOON</button><button data-v="3">PRISM · SUNNY</button></div>
+    <label>CLASS</label><div class="seg" id="o-cls"><button data-v="0">RIFLEMAN</button><button data-v="1">RUSHER</button><button data-v="2">BRAWLER</button><button data-v="3">MARKSMAN</button><button data-v="4">GUNNER</button><button data-v="5">ROCKETEER</button></div>
+    <label>FIGHTER</label><div class="seg" id="o-char"><button data-v="0">SHADE</button><button data-v="1">COSMO</button><button data-v="2">BRINE</button><button data-v="3">UNIT-9</button><button data-v="4">RIOT</button><button data-v="5">VALOR</button></div>
     <label>CPU</label><div class="seg" id="o-diff"><button data-v="0">ROOKIE</button><button data-v="1">VETERAN</button><button data-v="2">ELITE</button></div>
     <label>CLOCK</label><div class="seg" id="o-len"><button data-v="240">4 MIN</button><button data-v="360">6 MIN</button><button data-v="600">10 MIN</button></div>
   </div>
@@ -50,13 +51,13 @@
   <h3>CONTROLS<em>.</em></h3>
   <table>
     <tr><td>Move · jump (hold to hop)</td><td><kbd>WASD</kbd> <kbd>Space</kbd></td></tr>
-    <tr><td>Crouch · slide when running</td><td><kbd>C</kbd> / <kbd>Ctrl</kbd> / <kbd>Shift</kbd></td></tr>
+    <tr><td>Crouch · slide when running (hold it as you land to slide-hop)</td><td><kbd>C</kbd> / <kbd>Ctrl</kbd> / <kbd>Shift</kbd></td></tr>
     <tr><td>Fire · aim down sights</td><td><kbd>LMB</kbd> <kbd>RMB</kbd></td></tr>
     <tr><td>Reload · melee · frag</td><td><kbd>R</kbd> <kbd>V</kbd> <kbd>F</kbd></td></tr>
     <tr><td>Weapons · last weapon</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>Wheel</kbd> <kbd>Q</kbd></td></tr>
     <tr><td>Scores · pause · graphics</td><td><kbd>Tab</kbd> <kbd>Esc</kbd> <kbd>G</kbd></td></tr>
   </table>
-  <p>Headshots hit harder; snipers kill in one. Health regenerates after a few seconds out of fire. Glowing pads launch you, the COMET RL spawns in contested spots, rockets can launch you too. Pick a new class on the death screen with <kbd>1</kbd>–<kbd>5</kbd>.</p>
+  <p>Headshots hit harder; snipers kill in one. Grab ammo crates, med packs and bandages. Kill streaks of 3, 5 and 7 earn RADAR SWEEP, OVERDRIVE and SKY STRIKE. Glowing pads launch you; rockets can too. Pick a new class on the death screen with <kbd>1</kbd>–<kbd>6</kbd>.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1>TAKE<br>FIVE<em>.</em></h1><p class="how">The match is frozen. Click resume to lock the mouse again.</p>
   <div class="opts"><label>MOUSE</label><div class="seg" id="o-sens"><button data-v="0.5">LOW</button><button data-v="0.8">MED-</button><button data-v="1">MED</button><button data-v="1.5">HIGH</button><button data-v="2.2">MAX</button></div>

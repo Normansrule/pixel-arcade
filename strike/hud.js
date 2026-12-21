@@ -3,7 +3,7 @@ import {toast} from '../js/kit3d/ui.js';
 // damage direction, medals, banners, name tags, killcam panel and the Tab scoreboard.
 const $=id=>document.getElementById(id);
 export const mmss=t=>{t=Math.max(0,Math.ceil(t));return (t/60|0)+':'+String(t%60).padStart(2,'0');};
-const MODE_N={ffa:'FREE FOR ALL',tdm:'TEAM DEATHMATCH',ladder:'GUN LADDER'};
+const MODE_N={ffa:'FREE FOR ALL',tdm:'TEAM DEATHMATCH',ladder:'GUN GAME'};
 export class HUD{
  constructor(G){this.G=G;this.banT=0;this.hitT=0;this.cache={};this.dmg=[];const di=$('dmgind');for(let i=0;i<6;i++){const e=document.createElement('i');di.appendChild(e);this.dmg.push({e,t:0,a:0});}
   this.mini=$('mini').getContext('2d');this.tagPool=[];this.boardOn=false;this.boardT=0;}
@@ -36,11 +36,13 @@ export class HUD{
   // clock + scores
   this.set('clock',mmss(G.clock));$('clock').className=G.clock<30?'low':'';const top=$('top');top.classList.toggle('tdm',G.mode==='tdm');
   if(G.mode==='tdm'){this.set('tlL','EMBER');this.set('tlR','TIDE');this.set('scL',G.teamScore[0]);this.set('scR',G.teamScore[1]);this.set('mlabel','TEAM DEATHMATCH · FIRST TO '+G.limit);}
-  else if(G.mode==='ladder'){const lead=G.leader();this.set('tlL','YOU · TIER');this.set('scL',(P.ladder+1)+'/9');this.set('scR',lead?(lead.ladder+1)+'/9':'-');this.set('tlR',lead&&lead!==P?lead.name:'LEADING');this.set('mlabel','GUN LADDER · '+G.wname(P));}
+  else if(G.mode==='ladder'){const lead=G.leader();this.set('tlL','YOU · TIER');this.set('scL',(P.ladder+1)+'/9');this.set('scR',lead?(lead.ladder+1)+'/9':'-');this.set('tlR',lead&&lead!==P?lead.name:'LEADING');this.set('mlabel','GUN GAME · '+G.wname(P));}
   else{const lead=G.leader(P);this.set('tlL','YOU');this.set('scL',P.stats.k);this.set('scR',lead?lead.stats.k:0);this.set('tlR',lead?lead.name:'-');this.set('mlabel','FREE FOR ALL · FIRST TO '+G.limit);}
   // vitals
   const hp=Math.max(0,Math.ceil(P.hp));this.set('hp',hp);$('hpb').style.width=hp+'%';const hpE=document.querySelector('#vit .hp');hpE.classList.toggle('low',P.hp<35&&P.alive);hpE.classList.toggle('regen',P.alive&&P.hp<100&&G.time-P.lastHurt>4.5);
-  this.html('streak',P.stats.streak>=2?`${P.stats.streak}<span>STREAK</span>`:'');
+  // killstreak: current streak, the next reward, and any reward running now
+  const st=P.stats.streak,nx=G.mode==='ladder'?null:G.STREAKS.find(r=>r.n>st);let sk=st>=1?`${st}<span>STREAK</span>`:'';if(nx)sk+=`<em>${nx.name} <i>${st}/${nx.n}</i></em>`;
+  if(P.radarT>G.time)sk+=`<u>RADAR ${Math.ceil(P.radarT-G.time)}</u>`;if(P.odT>G.time)sk+=`<u class="od">OVERDRIVE ${Math.ceil(P.odT-G.time)}</u>`;this.html('streak',sk);document.body.classList.toggle('od',P.odT>G.time);
   // weapon
   const g=P.gun();if(g){this.set('wname',g.w.name);if(g.w.melee){this.set('amag','—');this.set('ares','');}else{this.set('amag',g.mag);this.set('ares','/ '+g.res);}$('amag').className=!g.w.melee&&g.mag<=Math.ceil(g.w.mag*.25)?'low':'';}
   this.set('frags','◆'.repeat(P.frags)+'◇'.repeat(Math.max(0,2-P.frags))+' FRAG');this.set('rel',P.reloadT>0?'RELOADING':g&&!g.w.melee&&g.mag===0&&g.res===0?'NO AMMO':g&&!g.w.melee&&g.mag<=Math.ceil(g.w.mag*.25)&&g.res>0?'R · RELOAD':'');
@@ -53,8 +55,9 @@ export class HUD{
   this.drawMini();this.tags();if(this.boardOn){this.boardT-=dt;if(this.boardT<=0){this.boardT=.25;this.drawBoard();}}}
  drawMini(){const G=this.G,P=G.player,x=this.mini,S=340,c=S/2,mm=this.mm;if(!mm)return;const sc=4.8;x.clearRect(0,0,S,S);x.save();x.beginPath();x.roundRect?x.roundRect(0,0,S,S,26):x.rect(0,0,S,S);x.clip();x.translate(c,c);x.rotate(P.yaw);
   x.drawImage(mm.c,(mm.L.X0-P.pos.x)*sc,(mm.L.Z0-P.pos.z)*sc,mm.c.width*sc/mm.S,mm.c.height*sc/mm.S);
-  for(const p of G.pickups){if(!p.active)continue;x.fillStyle=p.k==='hp'?'#5cff96':p.k==='rl'?'#ffb040':'#d8d0c0';x.fillRect((p.x-P.pos.x)*sc-3,(p.z-P.pos.z)*sc-3,6,6);}
-  for(const a of G.actors){if(a===P||!a.alive)continue;const ally=G.mode==='tdm'&&a.team===P.team;const ping=G.time-(a.lastFire||-9)<1.6;if(!ally&&!ping)continue;const mx=(a.pos.x-P.pos.x)*sc,mz=(a.pos.z-P.pos.z)*sc;
+  for(const p of G.items){if(!p.active)continue;x.fillStyle=p.kind==='med'?'#52ff9a':p.kind==='bandage'?'#ff8a8a':p.k==='rl'?'#ffb040':'#ffc640';x.fillRect((p.x-P.pos.x)*sc-3.5,(p.z-P.pos.z)*sc-3.5,7,7);}
+  const radar=P.radarT>G.time;
+  for(const a of G.actors){if(a===P||!a.alive)continue;const ally=G.mode==='tdm'&&a.team===P.team;const ping=G.time-(a.lastFire||-9)<1.6||radar;if(!ally&&!ping)continue;const mx=(a.pos.x-P.pos.x)*sc,mz=(a.pos.z-P.pos.z)*sc;
    x.fillStyle=ally?'#ff9a5a':'#ff3a2a';x.beginPath();x.arc(mx,mz,ally?6:7,0,7);x.fill();if(!ally){x.strokeStyle='rgba(255,60,40,.5)';x.lineWidth=2;x.beginPath();x.arc(mx,mz,10+((G.time*20)%10),0,7);x.stroke();}}
   x.restore();x.fillStyle='#fff';x.beginPath();x.moveTo(c,c-12);x.lineTo(c-8,c+8);x.lineTo(c,c+4);x.lineTo(c+8,c+8);x.fill();}
  tags(){const G=this.G,P=G.player,cam=G.cam;const el=$('tags');let k=0;const W=innerWidth,H=innerHeight;const v=G.tv||(G.tv=new G.V3());

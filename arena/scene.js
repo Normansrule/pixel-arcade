@@ -1,7 +1,7 @@
 // NOVA ARENA — dresses a map description with themed PBR materials, neon trims, skies, set pieces and a planar floor mirror.
 import * as THREE from '../vendor/three.module.min.js';
 import {V,M4,merge,boxUV,ctex,rng} from './util.js';
-import {panelSet,floorSet,rockSet,grateSet,crateSet,hexTex,glowTex} from './tex.js';
+import {panelSet,floorSet,rockSet,grateSet,crateSet,hexTex,glowTex,turfSet} from './tex.js';
 
 const C=(r,g,b)=>new THREE.Color(r,g,b);
 export const THEMES={
@@ -16,6 +16,10 @@ export const THEMES={
  sky:{bg:0x8fc4f0,fog:[0xa8c6e6,.0022],hemi:[0xbcd4ff,0x3a4050,.62],sun:[0xfff0d8,2.2,[.35,.82,.3]],exp:.74,bloom:.32,thr:.96,sat:1.14,tint:'#fff8f0',
   mats:{floor:['floor','#7d889a',{inlay:'#4f6d92'},.14,.35,.42],deck:['panel','#6f7888',{},.42,.6],wall:['panel','#7c8494',{},.42,.55],metal:['plain',0x9aa2ae,0,.22,1],plat:['panel','#8a93a3',{},.32,.55],
    crate:['crate','#5c6470','#2f8cff'],barrier:['panel','#5a6372',{stripes:'#2f8cff'},.4,.5],rail:['plain',0x7a808a,0,.25,1],rockF:['rock',[110,100,92],[52,48,50]]},
+  trims:{c:C(.3,1.7,3.4),o:C(3.4,1.1,.2),m:C(2.6,.6,3.2),b:C(.3,.9,3.4),k:C(2.6,1.6,.5)}},
+ ring:{bg:0x9cc8e8,fog:[0xa9c9e0,.0042],hemi:[0xcfe4ff,0x4a5a40,.7],sun:[0xfff1da,2.5,[-.42,.62,.5]],exp:.78,bloom:.34,thr:.95,sat:1.12,tint:'#fffaf2',
+  mats:{turf:['turf'],rock:['rock',[124,116,110],[56,56,66]],floor2:['floor','#66707e',{inlay:'#3f6a8a'},.2,.3,.25],deck:['panel','#7c8494',{},.4,.6],base:['panel','#9098a6',{stripes:'#ff8a20'},.38,.55],
+   wall:['panel','#7c8494',{},.42,.55],metal:['plain',0xa0a8b4,0,.22,1],plat:['panel','#8a93a3',{},.32,.55],crate:['crate','#56606c','#ff8a20'],barrier:['panel','#5a6372',{stripes:'#ff8a20'},.4,.5],rail:['plain',0x7a808a,0,.25,1],bark:['rock',[92,78,88],[40,34,46]]},
   trims:{c:C(.3,1.7,3.4),o:C(3.4,1.1,.2),m:C(2.6,.6,3.2),b:C(.3,.9,3.4),k:C(2.6,1.6,.5)}}};
 
 /* ---------- planar reflection for the main floor ---------- */
@@ -55,6 +59,7 @@ const setCache={};
 function makeMat(key,spec,mirror){const[k,a,b,rough,metal,refl]=spec;let m;const id=key+JSON.stringify(spec);
  if(k==='plain')m=new THREE.MeshStandardMaterial({color:a,roughness:rough,metalness:metal});
  else if(k==='grate'){const s=grateSet(a);m=new THREE.MeshStandardMaterial({map:s.map,emissiveMap:s.emissiveMap,emissive:0xffffff,emissiveIntensity:2.2,roughness:.4,metalness:.7});}
+ else if(k==='turf'){const t=setCache.turf||(setCache.turf=turfSet(13));m=new THREE.MeshStandardMaterial({...t,roughness:.95,metalness:0,normalScale:new THREE.Vector2(.8,.8)});}
  else if(k==='crate'){const s=setCache[id]||(setCache[id]=crateSet(a,b));m=new THREE.MeshStandardMaterial({...s,roughness:.55,metalness:.45});}
  else if(k==='rock'){const s=setCache[id]||(setCache[id]=rockSet(a,b,key.length*7));m=new THREE.MeshStandardMaterial({...s,roughness:1,metalness:0});}
  else if(k==='floor'){const s=floorSet(a,'#07080b',3,b);m=new THREE.MeshStandardMaterial({...s,roughness:rough,metalness:metal});if(mirror){reflective(m,mirror.U);mirror.U.uReflStr.value=refl??.5;}}
@@ -78,15 +83,23 @@ function skyMat(theme,sunDir){const U={uSun:{value:sunDir.clone()},uT:{value:0}}
   c+=vec3(1.,.9,1.)*stars(d,260.)*smoothstep(.15,.5,y)*1.2;float cl=fbm(vec3(d.x*4.,d.y*14.,d.z*4.));c=mix(c,c*.55+vec3(.25,.05,.15),smoothstep(.55,.75,cl)*smoothstep(.35,.05,abs(y-.12)));
   vec3 md=normalize(vec3(-.5,.42,.75));float m=dot(d,md);float disc=smoothstep(.9988,.999,m);float cr=fbm(d*60.);c=mix(c,vec3(1.1,.95,1.)*(.75+cr*.4),disc);c+=vec3(.9,.5,.8)*pow(max(m,0.),60.)*.35;
   float sd=max(dot(d,uSun),0.);c+=vec3(1.4,.5,.2)*pow(sd,8.)*.5;gl_FragColor=vec4(c,1.);}`;
+ else if(theme==='ring')f=`${NOISE}uniform vec3 uSun;varying vec3 vD;void main(){vec3 d=normalize(vD);float y=d.y;
+  vec3 zen=vec3(.06,.2,.52),hor=vec3(.62,.78,.95),low=vec3(.55,.66,.72);vec3 c=mix(hor,zen,pow(clamp(y,0.,1.),.5));c=mix(c,low,smoothstep(0.,-.1,y));
+  float cl=fbm(vec3(d.xz/(abs(y)+.25)*1.6,3.));c=mix(c,vec3(1.,.99,.97),smoothstep(.56,.82,cl)*smoothstep(.0,.25,y)*.6);
+  c+=vec3(1.,1.,1.)*stars(d,300.)*smoothstep(.5,.95,y)*.35;
+  float sd=max(dot(d,uSun),0.);c+=vec3(1.,.92,.75)*(pow(sd,1400.)*50.+pow(sd,70.)*.7+pow(sd,7.)*.2);gl_FragColor=vec4(c,1.);}`;
  else f=`${NOISE}uniform vec3 uSun;varying vec3 vD;void main(){vec3 d=normalize(vD);float y=d.y;
   vec3 zen=vec3(.08,.24,.68),hor=vec3(.5,.68,.95),low=vec3(.7,.78,.9);vec3 c=mix(hor,zen,pow(clamp(y,0.,1.),.55));c=mix(c,low,smoothstep(0.,-.12,y));
   float cl=fbm(vec3(d.xz/(abs(y)+.2)*2.,1.));c=mix(c,vec3(1.),smoothstep(.55,.8,cl)*smoothstep(.02,.3,y)*.55);
   float sd=max(dot(d,uSun),0.);c+=vec3(1.,.9,.7)*(pow(sd,1200.)*40.+pow(sd,60.)*.6+pow(sd,6.)*.16);gl_FragColor=vec4(c,1.);}`;
  return new THREE.ShaderMaterial({uniforms:U,vertexShader:SKYV,fragmentShader:f,side:THREE.BackSide,depthWrite:false,fog:false});}
 
-function planet(sunDir){const g=new THREE.Group();const U={uSun:{value:sunDir}};
+function planet(sunDir,gas=false){const g=new THREE.Group();const U={uSun:{value:sunDir}};
  const m=new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.ShaderMaterial({uniforms:U,fog:false,vertexShader:'varying vec3 vN,vP,vW;void main(){vP=position;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=normalize(w.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*w;}',
-  fragmentShader:`${NOISE}uniform vec3 uSun;varying vec3 vN,vP,vW;void main(){float n=fbm(vP*3.),c2=fbm(vP*6.+vec3(4.));float land=smoothstep(.5,.53,n);
+  fragmentShader:gas?`${NOISE}uniform vec3 uSun;varying vec3 vN,vP,vW;void main(){float w=fbm(vec3(vP.x*2.,vP.y*.5,vP.z*2.)+vec3(2.));float b=sin(vP.y*22.+w*6.)*.5+.5;float b2=sin(vP.y*7.+w*3.)*.5+.5;
+   vec3 col=mix(vec3(.75,.55,.42),vec3(.95,.86,.7),b);col=mix(col,vec3(.55,.42,.5),b2*.5);float spot=smoothstep(.12,.0,length(vec2(atan(vP.z,vP.x)-1.2,(vP.y+.25)*3.)));col=mix(col,vec3(.8,.35,.22),spot);
+   float l=dot(vN,uSun);vec3 c=col*smoothstep(-.15,.5,l)*1.1;float rim=pow(1.-abs(dot(vN,-vW)),3.);c+=vec3(1.,.8,.6)*rim*smoothstep(-.3,.3,l)*.6;gl_FragColor=vec4(c,1.);}`:
+  `${NOISE}uniform vec3 uSun;varying vec3 vN,vP,vW;void main(){float n=fbm(vP*3.),c2=fbm(vP*6.+vec3(4.));float land=smoothstep(.5,.53,n);
    vec3 col=mix(vec3(.02,.08,.22),vec3(.05,.16,.32),fbm(vP*9.));col=mix(col,mix(vec3(.18,.24,.1),vec3(.42,.34,.22),c2),land);col=mix(col,vec3(.92,.94,1.),smoothstep(.82,.95,abs(vP.y)));
    float cl=smoothstep(.5,.72,fbm(vP*4.5+vec3(1.,2.,3.)));col=mix(col,vec3(1.),cl*.85);
    float l=dot(vN,uSun);vec3 c=col*smoothstep(-.12,.4,l)*1.1;c+=vec3(1.,.55,.25)*.25*smoothstep(-.15,0.,l)*smoothstep(.15,0.,l)*land;
@@ -96,6 +109,22 @@ function planet(sunDir){const g=new THREE.Group();const U={uSun:{value:sunDir}};
   fragmentShader:'uniform vec3 uSun;varying vec3 vN,vW;void main(){float r=pow(1.-abs(dot(vN,vW)),1.6);float l=smoothstep(-.4,.4,dot(-vN,uSun));gl_FragColor=vec4(vec3(.25,.5,1.)*r*l*1.4,1.);}'}));
  g.add(m,at);return g;}
 
+// the ring world itself: the habitat band we stand on rises from both horizons and arches overhead, with rim walls,
+// land, seas and cloud decks on its inner face, hazed by distance (baked into the sky cubemap once)
+function ringArc(sunDir){const R=4200,Wd=2600,g=new THREE.Group();const U={uSun:{value:sunDir},uR:{value:R}};
+ const geo=new THREE.CylinderGeometry(R,R,Wd,900,8,true);geo.rotateZ(Math.PI/2);
+ const m=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,fog:false,vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:`${NOISE}uniform vec3 uSun;uniform float uR;varying vec3 vW;void main(){vec3 q=vW-vec3(0.,uR-40.,0.);float th=atan(q.z,-q.y);float u=vW.x/380.,ue=vW.x/1300.;
+   vec3 p=vec3(u*3.,th*40.,0.);float n=fbm(p*.8+vec3(5.)),n2=fbm(p*2.6+vec3(1.));float land=smoothstep(.47,.52,n);
+   vec3 sea=mix(vec3(.04,.16,.32),vec3(.08,.3,.45),n2),grass=mix(vec3(.16,.32,.16),vec3(.38,.42,.24),n2);vec3 col=mix(sea,grass,land);col=mix(col,vec3(.62,.56,.46),smoothstep(.62,.75,n)*land);
+   float cl=smoothstep(.5,.72,fbm(vec3(u*5.,th*70.,2.)));col=mix(col,vec3(.96,.97,1.),cl*.85);float edge=smoothstep(.93,1.,abs(ue));col=mix(col,vec3(.35,.37,.42),edge);
+   vec3 N=normalize(-q*vec3(0.,1.,1.));float l=.55+.45*max(dot(N,uSun),0.);col*=l;
+   float d=length(vW-cameraPosition);float haze=1.-exp(-d/2600.);col=mix(col,vec3(.62,.76,.92),haze*.88);gl_FragColor=vec4(col,1.);}`}));
+ m.position.y=R-40;g.add(m);
+ for(const s of[-1,1]){const wall=new THREE.Mesh(new THREE.RingGeometry(R-150,R+20,900,1),new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,fog:false,vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+   fragmentShader:'uniform float uR;varying vec3 vW;void main(){float r=length(vW.yz-vec2(uR-40.,0.));float k=smoothstep(uR-150.,uR,r);float lines=step(.92,fract(r/24.));vec3 c=mix(vec3(.55,.58,.66),vec3(.3,.32,.38),k)+lines*.06;float d=length(vW-cameraPosition);c=mix(c,vec3(.62,.76,.92),(1.-exp(-d/2600.))*.85);gl_FragColor=vec4(c,1.);}'}));
+  wall.rotation.y=Math.PI/2;wall.position.set(s*Wd/2,R-40,0);g.add(wall);}
+ return g;}
 function ringStructure(){// the orbital ring this station rides on, arcing overhead
  const R=1500,tex=ctex(1024,64,(x,w,h)=>{x.fillStyle='#0b0e15';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8)for(let j=6;j<h-6;j+=7)if(Math.random()<.35){x.fillStyle=Math.random()<.85?'#ffd9a0':'#9fd8ff';x.fillRect(i,j,4,3);}x.fillStyle='#ff4d00';x.fillRect(0,2,w,2);x.fillRect(0,h-4,w,2);});
  tex.repeat.set(40,1);const em=tex.clone();em.repeat.set(40,1);
@@ -107,6 +136,7 @@ function ringStructure(){// the orbital ring this station rides on, arcing overh
  for(let i=0;i<6;i++){const a=i/6*Math.PI*2+.5;const s=new THREE.Mesh(new THREE.CylinderGeometry(6,6,R-80,8),new THREE.MeshStandardMaterial({color:0x3a4050,roughness:.5,metalness:.9,fog:false}));s.position.set(Math.cos(a)*(R/2),R-40+Math.sin(a)*(R/2),0);s.rotation.z=a+Math.PI/2;g.add(s);}
  return g;}
 
+function chevTex(){return chevTex.t||(chevTex.t=ctex(128,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='#fff';x.lineWidth=12;x.lineCap='round';x.beginPath();x.moveTo(16,h-12);x.lineTo(w/2,12);x.lineTo(w-16,h-12);x.stroke();},{clamp:true}));}
 /* ---------- build ---------- */
 export function buildScene(D,R,gfx){const def=D.def,TH=THEMES[def.theme],root=new THREE.Group(),anim=[];const T=TH;
  const sunDir=new V(...T.sun[2]).normalize();
@@ -152,10 +182,33 @@ export function buildScene(D,R,gfx){const def=D.def,TH=THEMES[def.theme],root=ne
     for(let k=1;k<4;k++){const a=k/4*Math.PI/2;parts.push([new THREE.TorusGeometry((d.r+.05)*Math.cos(a),.07,5,96),M4(0,d.y+(d.r+.05)*Math.sin(a),0,Math.PI/2)]);}
     const rib=new THREE.Mesh(merge(parts),mat('metal'));root.add(rib);
     for(let i=0;i<4;i++){const g=new THREE.CylinderGeometry(15.4,15.4,d.y,48,1,true,i*Math.PI/2+.34,Math.PI/2-.68);const m=new THREE.Mesh(g,glassM);m.position.y=d.y/2;m.renderOrder=2;root.add(m);}}
+  else if(d.type==='tree'){// alien trees: a twisted trunk and stacked lens-shaped canopies with glowing seed pods
+    const tr=root.userData.trees||(root.userData.trees={trunk:[],can:[],pod:[]});const r=rng(d.x*13+d.z*7|0);
+    tr.trunk.push([new THREE.CylinderGeometry(.28,.5,d.h,8),M4(d.x,d.h/2,d.z,0,r()*3,(r()-.5)*.08)]);
+    for(let i=0;i<3;i++){const y=d.h*(.62+i*.16),s=(3.4-i*.8)*(0.85+r()*.3);const g=new THREE.SphereGeometry(1,14,8);tr.can.push([g,M4(d.x+(r()-.5),y,d.z+(r()-.5),0,r()*3,0,s,.32*s,s)]);
+     for(let k=0;k<4;k++){const a=r()*6.28;tr.pod.push([new THREE.SphereGeometry(.13,6,5),M4(d.x+Math.cos(a)*s*.8,y-.25*s*.3,d.z+Math.sin(a)*s*.8)]);}}}
+  else if(d.type==='vista'){// distant meadows, ridges and spires out past the arena edge
+    const r=rng(51),hills=[],spires=[];for(let i=0;i<60;i++){const a=r()*Math.PI*2,dist=150+r()*500,w=40+r()*120,h=10+r()*60;const g=new THREE.ConeGeometry(w,h,7+(r()*5|0),1);hills.push([g,M4(Math.cos(a)*dist*1.3,h/2-6,Math.sin(a)*dist,0,r()*3,0,1,1,.6+r()*.5)]);}
+    for(let i=0;i<10;i++){const a=r()*Math.PI*2,dist=260+r()*300,h=80+r()*160;spires.push([new THREE.CylinderGeometry(3,9,h,6),M4(Math.cos(a)*dist*1.3,h/2-6,Math.sin(a)*dist)]);}
+    root.add(new THREE.Mesh(merge(hills),new THREE.MeshStandardMaterial({color:0x5c7a60,roughness:1})));root.add(new THREE.Mesh(merge(spires),new THREE.MeshStandardMaterial({color:0x9aa2b4,roughness:.4,metalness:.8,emissive:0x203040})));}
   else if(d.type==='gate'){const g=new THREE.Group();const pm=mat('metal'),tm=new THREE.MeshBasicMaterial({color:T.trims.c});for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.5,4.4,.5),pm);p.position.set(d.ax==='z'?0:s*2.9,2.2,d.ax==='z'?s*2.9:0);g.add(p);const l=new THREE.Mesh(new THREE.BoxGeometry(.08,4,.08),tm);l.position.copy(p.position);l.position.y=2.2;l.position[d.ax==='z'?'x':'z']=-.3*Math.sign(d.x+d.z);g.add(l);}
     const top=new THREE.Mesh(new THREE.BoxGeometry(d.ax==='z'?.6:6.3,.5,d.ax==='z'?6.3:.6),pm);top.position.y=4.4;g.add(top);g.position.set(d.x,0,d.z);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});root.add(g);}}
+ if(root.userData.trees){const T2=root.userData.trees;const tm=new THREE.Mesh(merge(T2.trunk),mat('bark'));tm.castShadow=true;root.add(tm);
+  const cm=new THREE.Mesh(merge(T2.can),new THREE.MeshStandardMaterial({color:0x3f8a7a,roughness:.8,emissive:0x0a2a28}));cm.castShadow=true;root.add(cm);
+  root.add(new THREE.Mesh(merge(T2.pod),new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,1.4,3)})));}
+ // man cannons: a heavy launch ring tilted along the lane, chevrons running toward the throw
+ for(const p of D.pads){if(!p.cannon)continue;const g=new THREE.Group();g.position.set(p.x,p.y,p.z);const yaw=Math.atan2(p.vx,p.vz);g.rotation.y=yaw;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.9,.3,32),mat('metal'));base.position.y=.15;base.castShadow=base.receiveShadow=true;g.add(base);
+  const tilt=new THREE.Group();tilt.position.y=.5;tilt.rotation.x=Math.atan2(Math.hypot(p.vx,p.vz),p.vy)*.6;g.add(tilt);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.35,.16,10,40),mat('base')||mat('metal'));ring.rotation.x=Math.PI/2;tilt.add(ring);
+  const glowR=new THREE.Mesh(new THREE.TorusGeometry(1.15,.05,8,40),new THREE.MeshBasicMaterial({color:T.trims.o.clone().multiplyScalar(1.3)}));glowR.rotation.x=Math.PI/2;glowR.position.y=.12;tilt.add(glowR);
+  for(const sx of[-1,1]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.3,1.6,.5),mat('metal'));arm.position.set(sx*1.75,.6,0);arm.castShadow=true;g.add(arm);}
+  const chev=[];for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.PlaneGeometry(.9,.45),new THREE.MeshBasicMaterial({map:chevTex(),color:T.trims.o.clone(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));c.rotation.set(-Math.PI/2,0,Math.PI);c.position.set(0,.04,2.2+i*1.1);g.add(c);chev.push(c);}
+  const U={uT:{value:0},uC:{value:T.trims.o.clone().multiplyScalar(.7)}};const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.2,4,32,1,true),new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+   vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float uT;uniform vec3 uC;varying vec2 vU;void main(){float s=fract(vU.y*2.5-uT*2.4);float a=smoothstep(.0,.15,s)*smoothstep(.45,.15,s);gl_FragColor=vec4(uC*(a*.9+.1)*(1.-vU.y),1.);}'}));
+  beam.position.y=2;tilt.add(beam);root.add(g);anim.push(t=>{U.uT.value=t;chev.forEach((c,i)=>c.material.color.copy(T.trims.o).multiplyScalar(.4+1.2*Math.max(0,Math.sin(t*6-i*1.1))));});}
  // jump pads
- for(const p of D.pads){const g=new THREE.Group();g.position.set(p.x,p.y,p.z);const base=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.3,.14,32),mat('metal'));base.position.y=.07;base.receiveShadow=true;g.add(base);
+ for(const p of D.pads){if(p.cannon)continue;const g=new THREE.Group();g.position.set(p.x,p.y,p.z);const base=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.3,.14,32),mat('metal'));base.position.y=.07;base.receiveShadow=true;g.add(base);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.06,8,40),new THREE.MeshBasicMaterial({color:T.trims.o}));ring.rotation.x=Math.PI/2;ring.position.y=.16;g.add(ring);
   const U={uT:{value:0},uC:{value:T.trims.o.clone().multiplyScalar(.5)}};const beam=new THREE.Mesh(new THREE.CylinderGeometry(.95,1.05,3.2,32,1,true),new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
    vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float uT;uniform vec3 uC;varying vec2 vU;void main(){float s=fract(vU.y*3.-uT*1.6);float a=smoothstep(.0,.15,s)*smoothstep(.45,.15,s);gl_FragColor=vec4(uC*(a*.9+.12)*(1.-vU.y),1.);}'}));
@@ -176,6 +229,7 @@ export function buildScene(D,R,gfx){const def=D.def,TH=THEMES[def.theme],root=ne
  // procedural sky, planet, orbital ring and cloud sea are baked ONCE into a cubemap (per-pixel noise is far too costly to run every frame)
  const skyScene=new THREE.Scene();const sky=new THREE.Mesh(new THREE.SphereGeometry(5000,48,24),skyMat(def.theme,sunDir));sky.frustumCulled=false;skyScene.add(sky);
  if(def.theme==='space'){const pl=planet(sunDir);pl.scale.setScalar(1500);pl.position.set(-900,-1400,-2600);pl.rotation.set(.3,.5,.2);skyScene.add(pl);skyScene.add(ringStructure());}
+ if(def.theme==='ring'){skyScene.add(ringArc(sunDir));const gp=planet(sunDir,true);gp.scale.setScalar(900);gp.position.set(3200,2600,-5200);gp.rotation.set(.35,.2,.4);skyScene.add(gp);}
  if(def.theme==='sky'){const U={uT:{value:0},uSun:{value:sunDir}};const cl=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000,1,1),new THREE.ShaderMaterial({uniforms:U,fog:false,transparent:true,depthWrite:false,
    vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
    fragmentShader:`${NOISE}uniform float uT;uniform vec3 uSun;varying vec3 vW;void main(){vec2 p=vW.xz*.004+vec2(uT*.004,uT*.002);float n=fbm(vec3(p,uT*.01));float n2=fbm(vec3(p*3.1,2.));float d=smoothstep(.38,.72,n*.8+n2*.3);

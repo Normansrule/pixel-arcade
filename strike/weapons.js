@@ -1,4 +1,4 @@
-// STRIKE ZONE — arsenal: nine original weapons, five classes, the gun-ladder order, damage falloff and hit zones.
+// STRIKE ZONE — arsenal: nine original weapons, six classes, the gun-ladder order, damage falloff and hit zones.
 // Spreads are radians (cone half-angle), recoil in degrees per shot, rates in seconds between shots.
 export const WPN={
  ar:{id:'ar',name:'VX-7 RIFLE',cls:'rifle',auto:true,dmg:25,head:1.9,rate:.094,mag:30,res:120,reload:1.95,reloadE:2.35,fall:[28,64,.72],
@@ -24,9 +24,12 @@ export const CLASSES=[
  {id:'rusher',name:'RUSHER',p:'smg',s:'pistol',desc:'MAMBA SMG + speed. Slide in, shred close range.'},
  {id:'brawler',name:'BRAWLER',p:'shotgun',s:'revolver',desc:'MAULER-12 pump + HAMMER .44. One-shot the corners.'},
  {id:'marksman',name:'MARKSMAN',p:'sniper',s:'pistol',desc:'LONGSHOT .50 bolt sniper. Headshots kill in one.'},
- {id:'gunner',name:'GUNNER',p:'lmg',s:'revolver',desc:'ANVIL LMG, 75 rounds. Hold lanes, suppress.'}];
+ {id:'gunner',name:'GUNNER',p:'lmg',s:'revolver',desc:'ANVIL LMG, 75 rounds. Hold lanes, suppress.'},
+ {id:'rocketeer',name:'ROCKETEER',p:'rl',s:'smg',res:7,desc:'COMET RL + MAMBA SMG. Splash the crowds, rocket-jump the gaps.'}];
 export const LADDER=['ar','smg','lmg','shotgun','revolver','sniper','pistol','rl','knife'];
 export const HP=100,REGEN_DELAY=4.5,REGEN_RATE=24;
 export function falloff(w,d){const f=w.fall;if(!f||d<=f[0])return 1;if(d>=f[1])return f[2];return 1-(1-f[2])*(d-f[0])/(f[1]-f[0]);}
 export function zoneMult(w,part){return part==='head'?w.head||1.5:part==='legs'?(w.leg||.8):1;}
-export function newGun(id){const w=WPN[id];return{id,w,mag:w.mag,res:w.res};}
+export function newGun(id,res){const w=WPN[id];return{id,w,mag:w.mag,res:res??w.res};}
+// killstreak rewards: earned at these kill counts in one life (not in gun game)
+export const STREAKS=[{n:3,id:'radar',name:'RADAR SWEEP',desc:'ENEMIES ON YOUR MINIMAP'},{n:5,id:'overdrive',name:'OVERDRIVE',desc:'FASTER, TOUGHER, FAST REGEN'},{n:7,id:'strike',name:'SKY STRIKE',desc:'ROCKET BARRAGE ON YOUR AIM'}];

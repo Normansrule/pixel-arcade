@@ -26,7 +26,9 @@ export const WPN={
  vanta:{id:'vanta',name:'VANTA-7',slot:1,cls:'rifle',price:2700,kill:300,dmg:36,rate:.1,mag:30,res:90,rel:2.5,speed:4.8,ap:.77,rm:.98,pen:.95,sp:SP(.005,.0035,.1,.22,.005,.05),pat:PAT.vanta,snd:'rifle2',side:'atk'},
  sentry:{id:'sentry',name:'SENTRY-4',slot:1,cls:'rifle',price:3100,kill:300,dmg:33,rate:.09,mag:30,res:90,rel:3.0,speed:4.9,ap:.7,rm:.97,pen:.9,sp:SP(.004,.003,.09,.2,.004,.045),pat:PAT.sentry,snd:'rifle',side:'def'},
  longbow:{id:'longbow',name:'LONGBOW .338',slot:1,cls:'sniper',price:4750,kill:100,dmg:115,rate:1.45,semi:true,mag:5,res:30,rel:3.6,speed:4.3,ap:.97,rm:.99,pen:1.7,sp:SP(.075,.07,.14,.3,0,.1),scopeSp:.0012,scope:[38,14],pat:PAT.longbow,snd:'sniper'}};
-export const NADE={frag:{id:'frag',name:'FRAG',price:300,max:1,kill:300},smoke:{id:'smoke',name:'SMOKE',price:300,max:1},flash:{id:'flash',name:'FLASHBANG',price:200,max:2},inc:{id:'inc',name:'INCENDIARY',price:500,max:1,kill:300}};
+export const NADE={frag:{id:'frag',name:'FRAG',price:300,max:1,kill:300},smoke:{id:'smoke',name:'SMOKE',price:300,max:1},flash:{id:'flash',name:'FLASHBANG',price:200,max:2},inc:{id:'inc',name:'INCENDIARY',names:{atk:'MOLOTOV',def:'INCENDIARY'},prices:{atk:400,def:500},price:500,max:1,kill:300}};
+// the fire grenade is a glass molotov for attackers and an incendiary canister for defenders
+export const nadeName=(id,side)=>NADE[id]?(NADE[id].names&&side?NADE[id].names[side]:NADE[id].name):'';
 export const NADE_ORDER=['frag','smoke','flash','inc'],NADE_MAX=4;
 export const GEAR={vest:{id:'vest',name:'KEVLAR VEST',price:650},helm:{id:'helm',name:'VEST + HELMET',price:1000},kit:{id:'kit',name:'DEFUSE KIT',price:400,side:'def'}};
 export const SHOP=[

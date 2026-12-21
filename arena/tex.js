@@ -73,3 +73,11 @@ export function hexTex(){const n=256,c=canvas(n),x=c.getContext('2d');x.fillStyl
 export function glowTex(){const n=128,c=canvas(n),x=c.getContext('2d'),g=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,n,n);return tex(c,false,false);}
 export function decalTex(){const n=128,c=canvas(n),x=c.getContext('2d'),r=rng(4);const g=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);g.addColorStop(0,'rgba(0,0,0,.95)');g.addColorStop(.35,'rgba(10,8,8,.75)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
  for(let i=0;i<14;i++){const a=r()*7,l=20+r()*40;x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=2+r()*3;x.beginPath();x.moveTo(n/2,n/2);x.lineTo(n/2+Math.cos(a)*l,n/2+Math.sin(a)*l);x.stroke();}return tex(c,true,false);}
+/* alien meadow turf: blue-green blades over darker soil, clumped by two noise octaves; strong normal for the blades */
+export function turfSet(seed=13){const n=512,f=fbm(n,seed,5,4),g=fbm(n,seed+50,4,16),r=rng(seed);const A=canvas(n),Hc=canvas(n),a=A.getContext('2d'),h=Hc.getContext('2d');
+ const base=fieldCanvas(n,f,(v,i)=>{const m=g[i];const k=v*.6+m*.4;return[38+60*k*.6,70+70*k,52+40*k*.8];});a.drawImage(base,0,0);h.fillStyle='#555';h.fillRect(0,0,n,n);
+ for(let i=0;i<9000;i++){const x=r()*n,y=r()*n,l=3+r()*9,ang=-Math.PI/2+(r()-.5)*.9,v=f[(y|0)*n+(x|0)];const c=60+r()*90;
+  a.strokeStyle=`rgba(${40+c*.4|0},${90+c*.6|0},${60+c*.35+v*40|0},.55)`;a.lineWidth=1+r();a.beginPath();a.moveTo(x,y);a.lineTo(x+Math.cos(ang)*l,y+Math.sin(ang)*l);a.stroke();
+  h.strokeStyle=`rgba(255,255,255,${.25+r()*.35})`;h.lineWidth=1.2;h.beginPath();h.moveTo(x,y);h.lineTo(x+Math.cos(ang)*l,y+Math.sin(ang)*l);h.stroke();}
+ for(let i=0;i<260;i++){const x=r()*n,y=r()*n;a.fillStyle=r()<.5?'rgba(255,220,120,.7)':'rgba(190,140,255,.6)';a.beginPath();a.arc(x,y,1+r()*1.5,0,7);a.fill();}
+ return{map:tex(A),normalMap:normalFrom(Hc,3)};}

@@ -6,8 +6,8 @@ import {MAPS,Level,MATS,STEP,SOLIDCH} from './maps.js';
 import {makeSupplies,pickSpots,kinds,SUPPLY} from '../js/kit3d/supplies.js';
 import {makeTextures} from './tex.js';
 import {buildWorld} from './world.js';
-import {WPN,NADE,NADE_ORDER,NADE_MAX,GEAR,HIT,ECON,newGun,armorDamage,gunValue} from './weapons.js';
-import {Rig,hitActor} from './actors.js';
+import {WPN,NADE,NADE_ORDER,NADE_MAX,GEAR,HIT,ECON,newGun,armorDamage,gunValue,nadeName} from './weapons.js';
+import {Rig,hitActor,gunGeo,GUNMAT,propMesh,partGeo,PROPPAL} from './actors.js';
 import {FX} from './fx.js';
 import {buildViewmodel} from './viewmodel.js';
 import {Sound} from './sound.js';
@@ -61,15 +61,20 @@ function roster(attract){for(const a of G.agents)if(a.rig)scene.remove(a.rig.roo
 
 /* ================= map loading ================= */
 function loadMap(i){const def=MAPS[i];const mood=def.mood;if(world)scene.remove(world.group);
- if(!TXC[mood])TXC[mood]=makeTextures(mood);TX=TXC[mood];if(!WC[def.id]){const lv=new Level(def);WC[def.id]={L:lv,W:buildWorld(lv,TX,mood,Rr)};}
+ const tk=def.style||mood;if(!TXC[tk])TXC[tk]=makeTextures(mood,def.style);TX=TXC[tk];if(!WC[def.id]){const lv=new Level(def);WC[def.id]={L:lv,W:buildWorld(lv,TX,mood,Rr)};}
  L=WC[def.id].L;world=WC[def.id].W;G.L=L;scene.add(world.group);scene.fog=world.fog;scene.environment=world.env;vmScene.environment=world.env;
  vmHemi.color.set(mood==='noon'?0xfff4e4:0xb8c4e0);vmHemi.intensity=mood==='noon'?1.1:.7;vmKey.color.set(mood==='noon'?0xfff0d8:0xffb070);vmKey.intensity=mood==='noon'?1.8:1.1;
  if(!fx){fx=new FX(scene,TX);G.fx=fx;}fx.dustCol=mood==='noon'?new THREE.Color(.72,.6,.44):new THREE.Color(.45,.46,.48);
  if(!VM){VM=buildViewmodel(TX);vmCam.add(VM.root);}
  hud.buildMini(L);fxStack=null;
  // supply points: ammo crates, med packs and bandages spread over open floor, one set per map
- if(SUP)SUP.dispose();{const c=[];for(let r=1;r<L.H-1;r+=2)for(let q=1;q<L.W-1;q+=2){const ch=L.g[r][q];if(SOLIDCH.includes(ch)||ch==='~')continue;const x=L.cx(q),z=L.cz(r);c.push([x,L.floorH(x,z),z]);}
-  SUP=makeSupplies(THREE,scene,{spots:kinds(pickSpots(c,10,9,def.id.length*97+i))});}
+ if(SUP)SUP.dispose();{const c=[];for(let r=1;r<L.H-1;r+=2)for(let q=1;q<L.W-1;q+=2){const ch=L.g[r][q];if(SOLIDCH.includes(ch)||ch==='~')continue;const x=L.cx(q),z=L.cz(r);c.push([x,L.floorH(x,z),z,q,r]);}
+  // sensible spots: open cells (all 8 neighbours walkable), away from both spawns, reachable from the attacker spawn
+  const open=(q,r)=>{for(let dr=-1;dr<=1;dr++)for(let dq=-1;dq<=1;dq++){const ch=(L.g[r+dr]||'')[q+dq];if(!ch||SOLIDCH.includes(ch)||ch==='~')return false;}return true;};
+  const sp=[...def.spawns.atk,...def.spawns.def].map(s=>L.P(s)),a0=sp[0];
+  const good=c.filter(([x,y,z,q,r])=>{return open(q,r)&&sp.every(s=>Math.hypot(s.x-x,s.z-z)>7)&&L.path(a0.x,a0.z,x,z);});
+  SUP=makeSupplies(THREE,scene,{spots:kinds(pickSpots(good.length>12?good:c,8,9,def.id.length*97+i),['ammo','med','bandage','ammo'])});
+  SUP.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});G.sup=SUP;}
  Rr.shadowMap.needsUpdate=true;applyShadowMode();}
 // walking over a supply: ammo refills every gun's reserve, a med pack or bandage heals (only taken when it helps)
 let SUP=null;
@@ -94,6 +99,7 @@ function startRound(newHalf){if(SUP)SUP.reset();G.phase='freeze';const firstOfHa
   if(!a.alive||newHalf||G.ot){a.slots[1]=null;a.slots[2]=newGun('kestrel');a.nades={frag:0,smoke:0,flash:0,inc:0};a.armor=0;a.helmet=false;a.kit=false;}
   if(G.side(a)!=='def')a.kit=false;if(a.slots[1]&&a.slots[1].def.side&&a.slots[1].def.side!==G.side(a)){}
   a.alive=true;a.hp=100;a.hasBomb=false;a.planting=a.defusing=false;a.plantT=a.defuseT=0;a.blind=0;a.recoil.x=a.recoil.y=0;a.sprayN=0;a.reloadT=0;a.switchT=0;a.crouchV=0;a.zoom=0;a.dmgBy={};a.rk=0;a.roundDmg=0;a.spotT={atk:-9,def:-9};a.killer=null;a.lastHurt=-9;
+  for(const s of[1,2]){const g=a.slots[s];if(g&&g.def.mag){g.mag=g.def.mag;g.res=g.def.res;}}
   a.cur=a.slots[1]?1:2;a.prev=3;spawnAgent(a,k);a.rig.die=0;a.rig.root.rotation.x=0;a.rig.root.visible=true;a.rig.setGun(a.cls());if(a.brain)a.brain.reset();});
  if(newHalf){for(const a of G.agents){a.money=ECON.start;makeRig(a);}G.lossStreak=[0,0];}
  if(G.ot){for(const a of G.agents){a.money=10000;}}
@@ -128,13 +134,13 @@ G.canBuy=a=>a&&a.alive&&(G.phase==='freeze'||(G.phase==='live'&&ROUND_T-G.timer<
 G.buy=(a,id,silent)=>{const side=G.side(a);let price=0,ok=false;
  if(WPN[id]){const d=WPN[id];if(d.side&&d.side!==side)return false;price=d.price;if(id==='kestrel'&&a.slots[2]&&a.slots[2].id==='kestrel')return false;if(a.money<price)return deny(a,silent);
   if(a.slots[d.slot]&&a.slots[d.slot].id===id)return deny(a,silent);if(a.slots[d.slot])dropGun(a,d.slot,true);a.slots[d.slot]=newGun(id);a.money-=price;if(a===G.player||!silent){}switchTo(a,d.slot,true);ok=true;}
- else if(NADE[id]){const n=NADE[id];const tot=NADE_ORDER.reduce((s,k)=>s+a.nades[k],0);if(a.nades[id]>=n.max||tot>=NADE_MAX)return deny(a,silent);if(a.money<n.price)return deny(a,silent);a.money-=n.price;a.nades[id]++;ok=true;}
+ else if(NADE[id]){const n=NADE[id];const tot=NADE_ORDER.reduce((s,k)=>s+a.nades[k],0);const pr=n.prices?n.prices[side]:n.price;if(a.nades[id]>=n.max||tot>=NADE_MAX)return deny(a,silent);if(a.money<pr)return deny(a,silent);a.money-=pr;a.nades[id]++;ok=true;}
  else if(GEAR[id]){const g=GEAR[id];if(g.side&&g.side!==side)return deny(a,silent);
   if(id==='vest'){if(a.armor>=100)return deny(a,silent);price=650;}else if(id==='helm'){if(a.armor>=100&&a.helmet)return deny(a,silent);price=a.armor>=100?350:1000;}else if(id==='kit'){if(a.kit)return deny(a,silent);price=400;}
   if(a.money<price)return deny(a,silent);a.money-=price;if(id==='vest')a.armor=100;if(id==='helm'){a.armor=100;a.helmet=true;}if(id==='kit')a.kit=true;ok=true;}
  if(ok&&a===G.player){snd.buy(true);hud.refreshBuy();}return ok;};
 function deny(a,silent){if(a===G.player&&!silent)snd.buy(false);return false;}
-G.priceOf=(a,id)=>{if(WPN[id])return WPN[id].price;if(NADE[id])return NADE[id].price;if(id==='helm')return a&&a.armor>=100?350:1000;return GEAR[id].price;};
+G.priceOf=(a,id)=>{if(WPN[id])return WPN[id].price;if(NADE[id])return NADE[id].prices&&a?NADE[id].prices[G.side(a)]:NADE[id].price;if(id==='helm')return a&&a.armor>=100?350:1000;return GEAR[id].price;};
 
 /* ================= weapons: switching, reloading, dropping ================= */
 function equipTime(a){const c=a.cls();return c==='sniper'?.95:c==='rifle'?.7:c==='shotgun'||c==='smg'?.6:c==='knife'?.3:c==='nade'?.45:c==='bomb'?.5:.45;}
@@ -147,8 +153,9 @@ function equipVM(a){if(!VM)return;const g=a.gun();const id=g?g.id:a.cur===4?a.na
 function startReload(a){const g=a.gun();if(!g||!g.def.mag||g.mag>=g.def.mag||g.res<=0||a.reloadT>0||a.switchT>0)return;a.zoom=0;a.reloadT=g.def.rel;if(a===G.player){VM.reload(g.def.rel,g.def.shell);snd.reload(g.def.shell?'shell':'out');}a.rig.poseArms(1);}
 function finishReload(a){const g=a.gun();if(!g)return;if(g.def.shell){g.mag++;g.res--;if(a===G.player)snd.reload('shell');if(g.mag<g.def.mag&&g.res>0){a.reloadT=g.def.rel;if(a===G.player)VM.reload(g.def.rel,true);}else if(a===G.player)snd.reload('pump');return;}
  const need=g.def.mag-g.mag,take=Math.min(need,g.res);g.mag+=take;g.res-=take;if(a===G.player)snd.reload(g.def.cls==='sniper'?'bolt':'in');}
-const dropGeo={};function gunMesh(id){const d=WPN[id];const cls=id==='bomb'?'bomb':d.cls;const k=cls;if(!dropGeo[k]){const L2={rifle:.9,smg:.6,sniper:1.15,shotgun:.95,pistol:.28,bomb:.25}[k]||.6;dropGeo[k]=new THREE.BoxGeometry(L2*.1+.04,.1,L2);}
- const m=new THREE.Mesh(dropGeo[k],id==='bomb'?new THREE.MeshStandardMaterial({color:0x6a4426,roughness:.5}):DROPMAT);m.castShadow=true;return m;}const DROPMAT=new THREE.MeshStandardMaterial({color:0x1c1d20,roughness:.5,metalness:.6});
+// dropped weapons use the operator kit's third-person models, laid on their side
+function gunMesh(id){if(id==='bomb'){const m=propMesh('charge');m.material=m.material.clone();m.material.emissive=new THREE.Color(0,0,0);return m;}
+ const d=WPN[id];const g=new THREE.Group();const m=new THREE.Mesh(gunGeo(d.cls,d.side||'atk'),GUNMAT);m.rotation.z=Math.PI/2;m.position.y=.02;m.castShadow=false;g.add(m);g.material=GUNMAT;return g;}
 function dropGun(a,slot,quiet){const g=a.slots[slot];if(!g)return;a.slots[slot]=null;const f=fwd(a);const d={gun:g,owner:a,pos:new V(a.pos.x+f.x*.7,0,a.pos.z+f.z*.7),mesh:gunMesh(g.id),t:G.time,vel:quiet?new V():new V(f.x*3,2,f.z*3)};d.pos.y=a.pos.y+1.1;d.mesh.position.copy(d.pos);d.mesh.rotation.y=a.yaw+Math.PI/2;scene.add(d.mesh);G.drops.push(d);
  if(a.cur===slot)switchTo(a,a.slots[1]?1:a.slots[2]?2:3,true);}
 function dropBomb(a,toss){if(!a.hasBomb)return;a.hasBomb=false;a.rig.pack.visible=false;a.planting=false;const f=fwd(a);const p=new V(a.pos.x+(toss?f.x*.8:0),a.pos.y+(toss?1.1:.1),a.pos.z+(toss?f.z*.8:0));const m=gunMesh('bomb');m.material.emissive=new THREE.Color(.3,0,0);m.position.copy(p);scene.add(m);
@@ -164,7 +171,10 @@ function viewDir(a,out=new V()){const y=a.yaw+a.recoil.x*D2R,p=a.pitch+a.recoil.
 
 /* ================= gunplay ================= */
 function inaccuracy(a,g){const d=g.def,sp=d.sp;if(!sp)return 0;const spd=Math.hypot(a.vel.x,a.vel.z),max=d.speed;const mv=cl((spd-max*.52)/(max*.48),0,1);
- let base=a.crouchV>.6?sp.cr:sp.st;if(d.scope){base=a.zoom>0?d.scopeSp:sp.st;}return base+sp.mv*mv+(a.onGround?0:sp.air)+Math.min(sp.max,sp.spr*a.sprayN);}
+ let base=a.crouchV>.6?sp.cr:sp.st;if(d.scope){base=a.zoom>0?d.scopeSp:sp.st;}
+ // first-shot accuracy: standing still with the spray reset, rifles and pistols tighten to a fraction of their base cone
+ if(a.sprayN<.5&&spd<.6&&a.onGround&&d.cls!=='shotgun'&&d.cls!=='smg')base*=d.cls==='pistol'?.45:.3;
+ return base+sp.mv*mv+(a.onGround?0:sp.air)+Math.min(sp.max,sp.spr*a.sprayN);}
 G.inaccuracy=a=>{const g=a.gun();return g&&g.def.sp?inaccuracy(a,g):0;};
 const tv=new V(),tv2=new V(),tv3=new V(),rayOut={t:0,i:0,exit:0,nx:0,ny:0,nz:0};
 function fire(a){const g=a.gun();if(!g||a.reloadT>0||a.switchT>0||G.time<a.nextFire)return false;const d=g.def;
@@ -197,7 +207,7 @@ function trace(a,o,dir,d,tracer){let power=d.pen,dmg=d.dmg,dist=0,ox=o.x,oy=o.y,
   const p=new V(ox+dir.x*tw,oy+dir.y*tw,oz+dir.z*tw);const nrm=new V(rayOut.nx,rayOut.ny,rayOut.nz);const mat=rayOut.i===-2?'floor':L.boxes[rayOut.i].mat;fx.impact(p,nrm,MATS[mat].snd,1);if(!endP)endP=p;
   if(pass===0)G.events.push({t:G.time,x:p.x,y:p.y,z:p.z,kind:'impact',side});
   if(rayOut.i<0)break;const thick=rayOut.exit-tw,cost=L.pen[rayOut.i]*thick;if(cost>power||thick>2.6)break;power-=cost;dmg*=Math.max(.25,1-cost/(d.pen*1.25));wb=true;
-  const ex=new V(ox+dir.x*rayOut.exit,oy+dir.y*rayOut.exit,oz+dir.z*rayOut.exit);fx.impact(ex,dir.clone(),MATS[mat].snd,.7);dist+=rayOut.exit+.01;ox=ex.x+dir.x*.01;oy=ex.y+dir.y*.01;oz=ex.z+dir.z*.01;skip=rayOut.i;endP=null;}
+  const ex=new V(ox+dir.x*rayOut.exit,oy+dir.y*rayOut.exit,oz+dir.z*rayOut.exit);fx.impact(ex,dir.clone(),MATS[mat].snd,.7);fx.penetrate(ex,dir,MATS[mat].snd);dist+=rayOut.exit+.01;ox=ex.x+dir.x*.01;oy=ex.y+dir.y*.01;oz=ex.z+dir.z*.01;skip=rayOut.i;endP=null;}
  if(tracer&&endP)traceFx(a,endP);return false;}
 function traceFx(a,p){const m=muzzlePos(a);if(a!==G.player||R()<.34)fx.tracers.fire(m,p);}
 function knife(a,heavy){const d=WPN.knife;if(a===G.player){VM.slash();snd.knife(false);}const eye=new V(a.pos.x,a.pos.y+a.eye,a.pos.z),dir=viewDir(a,new V());const side=G.side(a);
@@ -217,14 +227,14 @@ function kill(v,a,wid,hs,wb,dir){v.alive=false;v.hp=0;v.stats.d++;v.killer=a;v.p
  for(const id in v.dmgBy){const as=G.agents[id];if(as&&as!==a&&v.dmgBy[id]>=40&&G.side(as)!==G.side(v)){as.stats.a++;as.stats.score+=40;}}
  // drop the best weapon + the charge
  if(v.slots[1])dropGun(v,1,false);else if(v.slots[2]&&v.slots[2].id!=='kestrel')dropGun(v,2,false);if(v.hasBomb)dropBomb(v,false);
- const ent={k:a?a.name:'',ks:a?G.side(a):null,v:v.name,vs:G.side(v),w:wid&&WPN[wid]?WPN[wid].name:wid&&NADE[wid]?NADE[wid].name:wid==='bomb'?'CHARGE':'WORLD',hs,wb,me:(a===G.player||v===G.player)};hud.feed(ent);G.feedLog.push(ent);
+ const ent={k:a?a.name:'',ks:a?G.side(a):null,v:v.name,vs:G.side(v),w:wid&&WPN[wid]?WPN[wid].name:wid&&NADE[wid]?nadeName(wid,a?G.side(a):null):wid==='bomb'?'CHARGE':'WORLD',hs,wb,me:(a===G.player||v===G.player)};hud.feed(ent);G.feedLog.push(ent);
  // trading info for teammates of the victim
  if(a)for(const t of G.agents){if(t.alive&&t.brain&&G.side(t)===G.side(v)&&Math.hypot(t.pos.x-v.pos.x,t.pos.z-v.pos.z)<22){t.brain.last={x:a.pos.x,z:a.pos.z,y:a.pos.y};t.brain.lastT=G.time;}}
  if(v===G.player){G.spec=null;specNext(1);hud.died(a,wid,hs);VM.root.visible=false;$('scope').hidden=true;}}
 
 /* ================= grenades ================= */
-const nadeGeo={frag:new THREE.SphereGeometry(.05,10,8),smoke:new THREE.CylinderGeometry(.035,.035,.12,10),flash:new THREE.CylinderGeometry(.035,.035,.12,10),inc:new THREE.CylinderGeometry(.035,.035,.12,10)};
-const nadeMat={frag:new THREE.MeshStandardMaterial({color:0x4b5530,roughness:.6}),smoke:new THREE.MeshStandardMaterial({color:0x7a7d80,metalness:.5,roughness:.4}),flash:new THREE.MeshStandardMaterial({color:0xc8cac4,metalness:.5,roughness:.4}),inc:new THREE.MeshStandardMaterial({color:0x8a2a18,roughness:.5})};
+const NADE_TINT={frag:0x4b5a30,smoke:0x8a8e92,flash:0xd8d8cc,inc:0x9a3018};const nadeGeo={};for(const k in NADE_TINT){const p=PROPPAL.charge.map(c=>c.clone());p[2]=new THREE.Color(NADE_TINT[k]).convertSRGBToLinear();nadeGeo[k]=partGeo('gNade',p,'nade'+k);}
+const nadeMat={frag:GUNMAT,smoke:GUNMAT,flash:GUNMAT,inc:GUNMAT};
 function throwNade(a,kind,target,under){if(a.nades[kind]<=0)return;a.nades[kind]--;G.util[kind]=(G.util[kind]||0)+1;const eye=new V(a.pos.x,a.pos.y+a.eye-.05,a.pos.z);let vel;
  if(target){const T=cl(Math.hypot(target.x-eye.x,target.z-eye.z)/12,.55,1.7);vel=new V((target.x-eye.x)/T,(target.y+.2-eye.y)/T+.5*12*T,(target.z-eye.z)/T);if(vel.length()>20)vel.setLength(20);}
  else{const d=viewDir(a,new V());vel=d.multiplyScalar(under?7:15.5);vel.y+=under?1.2:2.2;vel.add(a.vel.clone().multiplyScalar(.6));}
@@ -243,7 +253,7 @@ function stepNades(dt){const g=12.5;for(let i=G.nades.length-1;i>=0;i--){const n
   if(n.vel.length()<.4)n.still+=dt;if(n.t>=n.fuse||(n.kind==='smoke'&&n.still>.6))detonate(n,i);}}
 function detonate(n,i){const p=n.pos.clone(),a=n.owner;const[dd,pan]=spatial(p);scene.remove(n.mesh);G.nades.splice(i,1);
  if(n.kind==='frag'){fx.explosion(p);snd.boom(dd,pan,.8);shakeAt(p,10,.6);for(const e of G.agents){if(!e.alive)continue;const d=e.pos.distanceTo(tv.set(p.x,p.y-.5,p.z));if(d>9.5)continue;if(!L.los(p.x,p.y+.3,p.z,e.pos.x,e.pos.y+1.1,e.pos.z))continue;const friendly=G.side(e)===G.side(a)&&e!==a;const dmg=110*Math.pow(1-d/9.5,1.3)*(friendly?.3:1);if(dmg>1)damage(e,a,dmg,'chest',{id:'frag',ap:.55},{from:p});}G.events.push({t:G.time,x:p.x,y:p.y,z:p.z,kind:'boom',side:G.side(a)});}
- else if(n.kind==='flash'){fx.sparks.burst(p,40,10,[new THREE.Color(4,4,4)],.25,.2);fx.flash(p,0xffffff,220,30);snd.bang(dd,pan);
+ else if(n.kind==='flash'){fx.sparks.burst(p,40,10,[new THREE.Color(4,4,4)],.25,.2);fx.sparks.emit(p.x,p.y,p.z,0,0,0,9,9,8.5,4.5,.2);fx.sparks.emit(p.x,p.y,p.z,0,0,0,4,4,3.6,9,.12);fx.smoke.burst(p,6,1.6,new THREE.Color(.8,.8,.78),.5,1.4,{drag:2,grow:.8,alpha:.45});fx.flash(p,0xffffff,220,30);snd.bang(dd,pan);
   for(const e of G.agents){if(!e.alive)continue;const eye=tv.set(e.pos.x,e.pos.y+e.eye,e.pos.z);const d=eye.distanceTo(p);if(d>38)continue;if(!L.los(p.x,p.y+.15,p.z,eye.x,eye.y,eye.z)||fx.smokeBlocks(p.x,p.y,p.z,eye.x,eye.y,eye.z))continue;
    const to=tv2.subVectors(p,eye).normalize();const f=viewDir(e,tv3).dot(to);let k=f>.6?1:f>.2?.65:f>-.3?.3:.12;k*=Math.pow(1-d/38,.6);if(e===a)k*=.35;else if(G.side(e)===G.side(a))k*=.7;const dur=4.6*k;if(dur<.25)continue;e.blind=Math.max(e.blind,dur);e.blindMax=e.blind;
    if(e===G.player){snd.tinnitus(k);hud.flash(k);}if(e.brain&&k>.4){e.brain.tgt=null;}}}
@@ -252,8 +262,9 @@ function detonate(n,i){const p=n.pos.clone(),a=n.owner;const[dd,pan]=spatial(p);
 
 /* ================= bomb ================= */
 function plantBomb(a){a.planting=false;a.hasBomb=false;a.rig.pack.visible=false;const b=G.bomb;b.state='planted';b.carrier=null;b.planter=a;b.site=L.site(a.pos.x,a.pos.z)||L.nearSite(a.pos.x,a.pos.z)||'A';b.fuse=FUSE;b.beepT=0;
- b.pos.set(a.pos.x,a.pos.y,a.pos.z);if(!b.mesh){b.mesh=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(.36,.16,.26),new THREE.MeshStandardMaterial({color:0x5a3c24,roughness:.7}));body.position.y=.08;const pad=new THREE.Mesh(new THREE.BoxGeometry(.16,.02,.1),new THREE.MeshStandardMaterial({color:0x111111}));pad.position.set(.05,.17,0);
-  const led=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),new THREE.MeshBasicMaterial({color:new THREE.Color(6,.3,.2)}));led.position.set(-.1,.18,.06);b.led=led;b.mesh.add(body,pad,led);b.mesh.traverse(o=>{if(o.isMesh)o.castShadow=true;});b.light=new THREE.PointLight(0xff2010,0,4,2);b.light.position.y=.35;b.mesh.add(b.light);}
+ b.pos.set(a.pos.x,a.pos.y,a.pos.z);if(!b.mesh){b.mesh=new THREE.Group();const body=propMesh('charge');body.scale.setScalar(1.25);
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),new THREE.MeshBasicMaterial({color:new THREE.Color(8,.4,.2)}));led.position.set(.081,.166,.038);b.led=led;
+  const lcd=new THREE.Mesh(new THREE.PlaneGeometry(.07,.034),new THREE.MeshBasicMaterial({color:new THREE.Color(.5,2.2,.7)}));lcd.rotation.x=-Math.PI/2;lcd.position.set(.0375,.1615,-.0125);b.lcd=lcd;b.mesh.add(body,led,lcd);b.mesh.traverse(o=>{if(o.isMesh)o.castShadow=true;});b.light=new THREE.PointLight(0xff2010,0,4,2);b.light.position.y=.35;b.mesh.add(b.light);}
  b.mesh.position.copy(b.pos);b.mesh.rotation.y=a.yaw;scene.add(b.mesh);b.mesh.visible=true;
  G.phase='planted';a.stats.score+=50;pay(a,ECON.plant,'PLANT');G.events.push({t:G.time,x:b.pos.x,y:b.pos.y,z:b.pos.z,kind:'plant',side:'atk'});
  hud.banner('CHARGE PLANTED','SITE '+b.site+' · 40 SECONDS',SIDE.atk.css,2.4);snd.planted();if(a===G.player)switchTo(a,a.slots[1]?1:2,true);}
@@ -381,6 +392,7 @@ function visuals(dt){for(const a of G.agents){const r=a.rig;r.root.position.copy
  fx.update(dt,scene.fog);if(SUP)SUP.update(dt,G.agents.map(a=>a.alive?(a._tk||(a._tk={p:a.pos,take:k=>takeSupply(a,k)})):null).filter(Boolean));world.update(dt,cam,(x,y,z)=>fx.sparks.emit(x,y,z,(R()-.5)*.6,1.2+R(),(R()-.5)*.6,.6,.65,.75,.04,.18,9,1));
  if(G.bomb.mesh&&G.bomb.state!=='planted'&&G.bomb.state!=='defused')G.bomb.mesh.visible=false;
  for(const d of G.drops)if(d.bomb&&d.mesh.material.emissive)d.mesh.material.emissive.setRGB((G.time%1)<.5?.4:0,0,0);
+ for(const a of G.agents)a.rig.setKit(a.alive&&a.kit&&G.side(a)==='def');
  cameras(dt);hud.update(dt);}
 function keepCam(p){const c=cam.position;const d=new V().subVectors(c,new V(p.x,p.y+1.6,p.z));const l=d.length();d.normalize();L.ray(p.x,p.y+1.6,p.z,d.x,d.y,d.z,l+.2,rayOut);if(rayOut.t<l+.2)c.set(p.x,p.y+1.6,p.z).addScaledVector(d,Math.max(.5,rayOut.t-.3));}
 function cameras(dt){shake=Math.max(0,shake-dt*1.8);const P=G.player;vmFlash.intensity*=Math.exp(-dt*30);
@@ -456,5 +468,7 @@ window.BREACH={get state(){return G.app==='match'?G.phase:G.app;},get app(){retu
  plant(site='A'){const c=G.agents.find(a=>a.alive&&a.hasBomb)||aliveOf('atk')[0];if(!c)return false;const p=L.P(L.def.sites[site].plant[0]);c.pos.set(p.x,L.floorH(p.x,p.z),p.z);if(!c.hasBomb){if(G.bomb.carrier)G.bomb.carrier.hasBomb=false;c.hasBomb=true;}G.phase='live';plantBomb(c);return true;},
  setFuse(s){G.bomb.fuse=s;},defuse(){const d=aliveOf('def')[0];if(d&&G.bomb.state==='planted'){d.kit=true;d.pos.copy(G.bomb.pos);defuseBomb(d);}},
  give(id){const P=G.player;if(!P)return;if(WPN[id]){P.slots[WPN[id].slot]=newGun(id);switchTo(P,WPN[id].slot,true);}else if(NADE[id])P.nades[id]++;},
- throwNade:(a,k,t)=>throwNade(a,k,t),fire:a=>fire(a),setQuality:applyQuality,get gfx(){return gfx;},hud,VM:()=>VM,snd,equip:switchTo,
- look(yaw,pitch){if(G.player){G.player.yaw=yaw;G.player.pitch=pitch;}},teleport(x,z){const P=G.player;P.pos.set(x,L.floorH(x,z),z);}};
+ throwNade:(a,k,t)=>throwNade(a,k,t),supplies:()=>SUP?SUP.items.map(it=>({kind:it.kind,x:it.x,y:it.y,z:it.z,ready:it.t<=0})):[],fire:a=>fire(a),setQuality:applyQuality,get gfx(){return gfx;},hud,VM:()=>VM,snd,equip:switchTo,
+ look(yaw,pitch){if(G.player){G.player.yaw=yaw;G.player.pitch=pitch;}},
+ // operator overhaul hooks: operator models, buying, retake state, inaccuracy probe
+ ops:()=>G.agents.map(a=>({name:a.name,side:G.side(a),op:a.rig.op,kit:a.kit,alive:a.alive})),buy:id=>G.player&&G.buy(G.player,id),get retake(){return G.plan&&G.plan.def?!!G.plan.def.retakeGo:false;},inacc:a=>G.inaccuracy(a||G.player),money:a=>(a||G.player).money,teleport(x,z){const P=G.player;P.pos.set(x,L.floorH(x,z),z);}};

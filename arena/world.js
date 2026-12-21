@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {V,Heap,cl} from './util.js';
 
 export const PHY={g:22,walk:7.4,sprint:10.6,accel:13,airAccel:2.4,airMax:.9,friction:10,jump:7.7,djump:7.3,jet:33,jetMax:7.5,fuelUse:.55,fuelRegen:.42,fuelDelay:.9,
- slide:14.5,slideT:.8,slideFric:1.4,r:.38,h:1.8,hSlide:1.05,eye:1.62,eyeSlide:.92,step:.55};
+ slide:14.5,slideT:.8,slideFric:1.4,r:.38,h:1.8,hSlide:1.05,hCrouch:1.3,eye:1.62,eyeSlide:.92,eyeCrouch:1.14,step:.55};
 const CS=4,EPS=1e-4;
 const key=(i,j)=>(i+512)*1024+(j+512);
 // xz overlap of a body (half-size r) with a solid: boxes test the AABB, cylinders the circle
@@ -83,7 +83,7 @@ export class World{
   for(const n of nodes){for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){if(!di&&!dj)continue;const l=byCell.get((n.i+di)*H+n.j+dj);if(!l||n.i+di<0||n.i+di>=W)continue;
     for(const m of l){const dy=m.y-n.y,hd=Math.hypot(m.x-n.x,m.z-n.z);const mx=(n.x+m.x)/2,mz=(n.z+m.z)/2;
      if(Math.abs(dy)<=.6){if(this.free(mx,Math.max(n.y,m.y)+.05,mz,.3,1.7)&&(di===0||dj===0||this.free(n.x+di*cell,Math.max(n.y,m.y)+.05,n.z,.3,1.7)&&this.free(n.x,Math.max(n.y,m.y)+.05,n.z+dj*cell,.3,1.7)))link(n,m,hd*(1+m.edge*.6),0);}
-     else if(dy<-.6&&dy>-16){if(this.free(m.x,n.y+.05,m.z,.3,1.7)&&this.free(mx,n.y+.05,mz,.3,1.7))link(n,m,hd+1,1);}
+     else if(dy<-.6&&dy>-16){if(this.free(m.x,m.y+.05,m.z,.3,n.y-m.y+1.7)&&this.free(mx,n.y+.05,mz,.3,1.7))link(n,m,hd+1,1);}// whole drop column must be open (no dropping 'through' a roof)
      else if(dy>.6&&dy<=1.3){if(this.free(n.x,m.y+.05,n.z,.3,1.7)&&this.free(mx,m.y+.05,mz,.3,1.7))link(n,m,hd+2,2);}
      else if(dy>1.3&&dy<=5.2){if(this.free(n.x,n.y+.05,n.z,.3,dy+1.8)&&this.free(mx,m.y+.05,mz,.3,1.7))link(n,m,hd+dy*1.5+4,3);}}}}
   this.nodes=nodes;this.byCell=byCell;

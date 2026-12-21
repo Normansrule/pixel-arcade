@@ -63,3 +63,21 @@ export class LightPool{constructor(scene,n=5){this.l=[];for(let i=0;i<n;i++){con
  release(s){if(s){s.own=null;s.t=s.life=0;s.L.intensity=0;}}
  clear(){for(const s of this.l){s.own=null;s.t=s.life=0;s.L.intensity=0;}}
  update(dt){for(const s of this.l){if(s.own)continue;if(s.t<s.life){s.t+=dt;const k=Math.max(0,1-s.t/s.life);s.L.intensity=s.base*k*k;}else s.L.intensity=0;}}}
+
+// fading ribbon trails behind projectiles (plasma bolts, ion bolts, shards, grenades): one draw call for all of them,
+// each trail keeps its last M points; width and brightness taper toward the tail; a released trail shrinks away
+export class Trails{constructor(scene,n=96,M=12){this.n=n;this.M=M;this.slots=[];const V2=n*M*2;this.P=new Float32Array(V2*3);this.C=new Float32Array(V2*3);const idx=[];
+  for(let s=0;s<n;s++){for(let i=0;i<M-1;i++){const a=(s*M+i)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}this.slots.push({on:false,pts:[],col:[1,1,1],w:.1,fade:0});}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(this.P,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('color',new THREE.BufferAttribute(this.C,3).setUsage(THREE.DynamicDrawUsage));g.setIndex(idx);this.g=g;
+  this.mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));this.mesh.frustumCulled=false;this.mesh.renderOrder=7;scene.add(this.mesh);this.i=0;}
+ add(col,w=.08,step=.02){for(let k=0;k<this.n;k++){const s=this.slots[(this.i+k)%this.n];if(!s.on&&s.fade<=0){this.i=(this.i+k+1)%this.n;s.on=true;s.pts.length=0;s.col=col;s.w=w;s.fade=1;s.step=step;s.acc=0;return s;}}return null;}
+ push(s,p,dt=0){if(!s)return;s.acc+=dt;if(s.pts.length&&s.acc<s.step){s.pts[0].copy(p);return;}s.acc=0;const q=s.pts.length>=this.M?s.pts.pop():new V();s.pts.unshift(q.copy(p));if(s.pts.length===1)s.pts.unshift(p.clone());}
+ release(s){if(s)s.on=false;}
+ clear(){for(const s of this.slots){s.on=false;s.fade=0;s.pts.length=0;}}
+ update(dt,cam){const P=this.P,C=this.C,M=this.M,cp=cam.position,d=new V(),tc=new V(),sd=new V();
+  this.slots.forEach((s,si)=>{if(!s.on&&s.fade>0){s.fade-=dt*3.5;if(s.pts.length>2&&Math.random()<.6)s.pts.pop();}const live=s.on||s.fade>0;const n=live?s.pts.length:0;
+   for(let i=0;i<M;i++){const o=(si*M+i)*6;if(i>=n){// collapse unused tail onto the last live point so no segment stretches back to the origin
+     if(n){const l=s.pts[n-1];P[o]=P[o+3]=l.x;P[o+1]=P[o+4]=l.y;P[o+2]=P[o+5]=l.z;}else P.fill(0,o,o+6);C.fill(0,o,o+6);continue;}const p=s.pts[i],q=s.pts[Math.min(n-1,i+1)],r=s.pts[Math.max(0,i-1)];
+    d.subVectors(r,q);if(d.lengthSq()<1e-8)d.set(0,1,0);tc.subVectors(cp,p);sd.crossVectors(d,tc).normalize();const k=1-i/(M-1),w=s.w*(.25+.75*k)*(s.on?1:Math.max(0,s.fade)),cd=tc.length(),b=k*k*(s.on?1:Math.max(0,s.fade))*Math.min(1,Math.max(0,(cd-.8)/2.2));// fade out right at the lens
+    P[o]=p.x+sd.x*w;P[o+1]=p.y+sd.y*w;P[o+2]=p.z+sd.z*w;P[o+3]=p.x-sd.x*w;P[o+4]=p.y-sd.y*w;P[o+5]=p.z-sd.z*w;for(let j=0;j<2;j++){C[o+j*3]=s.col[0]*b;C[o+j*3+1]=s.col[1]*b;C[o+j*3+2]=s.col[2]*b;}}});
+  this.g.attributes.position.needsUpdate=this.g.attributes.color.needsUpdate=true;}}

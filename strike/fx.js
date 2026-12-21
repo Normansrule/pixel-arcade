@@ -44,6 +44,15 @@ class Brass{constructor(scene,n=80){this.n=n;this.list=[];const g=new THREE.Cyli
   for(const b of this.list){this.e.set(b.r.x,b.r.y,b.r.z);this.q.setFromEuler(this.e);const s=b.big*(b.t>3?(3.5-b.t)*2:1);this.m.compose(b.p,this.q,this.s.set(s*1.4,s,s));this.mesh.setMatrixAt(k++,this.m);}this.mesh.count=k;this.mesh.instanceMatrix.needsUpdate=true;}
  clear(){this.list.length=0;this.mesh.count=0;}}
 
+// kill shatter: a fighter breaks into a shower of their own coloured blocks that bounce and shrink away
+class Blocks{constructor(scene,n=360){this.n=n;this.list=[];const g=new THREE.BoxGeometry(1,1,1);this.mesh=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({roughness:.5,metalness:.05}),n);this.mesh.count=0;this.mesh.frustumCulled=false;this.mesh.castShadow=true;
+  this.mesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);scene.add(this.mesh);this.m=new THREE.Matrix4();this.q=new THREE.Quaternion();this.e=new THREE.Euler();this.s=new V();this.c=new THREE.Color();}
+ add(p,v,col,size,floor){if(this.list.length>=this.n)this.list.shift();this.list.push({p:p.clone(),v,r:new V(R()*6,R()*6,R()*6),w:new V((R()-.5)*14,(R()-.5)*14,(R()-.5)*14),col:new THREE.Color(col),size,floor,t:0,life:1.5+R()*.9});}
+ update(dt){const L=this.list;for(let i=L.length-1;i>=0;i--){const b=L[i];b.t+=dt;if(b.t>b.life){L.splice(i,1);continue;}b.v.y-=15*dt;b.p.addScaledVector(b.v,dt);b.r.addScaledVector(b.w,dt);
+   if(b.p.y<b.floor+b.size*.5){b.p.y=b.floor+b.size*.5;if(b.v.y<0)b.v.y*=-.38;b.v.x*=.7;b.v.z*=.7;b.w.multiplyScalar(.6);}}
+  const n=Math.min(this.n,L.length);for(let i=0;i<n;i++){const b=L[i];const k=Math.min(1,(b.life-b.t)/.4);this.s.setScalar(b.size*k);this.q.setFromEuler(this.e.set(b.r.x,b.r.y,b.r.z));this.m.compose(b.p,this.q,this.s);this.mesh.setMatrixAt(i,this.m);this.mesh.setColorAt(i,b.col);}
+  this.mesh.count=n;this.mesh.instanceMatrix.needsUpdate=true;if(this.mesh.instanceColor)this.mesh.instanceColor.needsUpdate=true;}
+ clear(){this.list.length=0;this.mesh.count=0;}}
 class Rings{constructor(scene){this.list=[];this.scene=scene;this.geo=new THREE.RingGeometry(.86,1,48);this.geo.rotateX(-Math.PI/2);}
  add(p,col,r0,r1,life,o={}){const m=new THREE.Mesh(this.geo,new THREE.MeshBasicMaterial({color:new THREE.Color(col),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.position.set(p.x,p.y+.06,p.z);if(o.face){m.lookAt(o.face);m.rotateX(Math.PI/2);}this.scene.add(m);const r={m,r0,r1,life,t:0,col:m.material.color.clone()};this.list.push(r);return r;}
  update(dt){for(let i=this.list.length-1;i>=0;i--){const r=this.list[i];r.t+=dt;const k=r.t/r.life;if(k>=1){this.scene.remove(r.m);r.m.material.dispose();this.list.splice(i,1);continue;}const rad=r.r0+(r.r1-r.r0)*(1-Math.pow(1-k,3));r.m.scale.set(rad,1,rad);r.m.material.color.copy(r.col).multiplyScalar(1-k*k);}}
@@ -52,7 +61,7 @@ class Rings{constructor(scene){this.list=[];this.scene=scene;this.geo=new THREE.
 const DUST={concrete:[.62,.6,.56],concrete2:[.45,.46,.5],brick:[.55,.36,.28],stone:[.8,.74,.62],plaster:[.86,.82,.76],cobble:[.6,.56,.5],cobble2:[.78,.72,.62],asphalt:[.35,.35,.36],wood:[.5,.36,.22],crate:[.55,.4,.24],deck:[.45,.34,.24],tile:[.7,.7,.68],terracotta:[.62,.36,.24],membrane:[.3,.32,.3],fabric:[.5,.5,.5]};
 const METAL={metal:1,steel:1,plate:1,container:1,painted:1,glass:1,barrel:1};
 export class FX{
- constructor(scene){this.scene=scene;this.sparks=new Points(scene,2600,true);this.smoke=new Points(scene,1000,false,fxTex('puff'));this.tracers=new Streaks(scene);this.holes=new Decals(scene,fxTex('hole'),160,.13);this.scorch=new Decals(scene,fxTex('scorch'),24,3.2);this.brass=new Brass(scene);this.rings=new Rings(scene);
+ constructor(scene){this.scene=scene;this.sparks=new Points(scene,2600,true);this.smoke=new Points(scene,1000,false,fxTex('puff'));this.tracers=new Streaks(scene);this.holes=new Decals(scene,fxTex('hole'),160,.13);this.scorch=new Decals(scene,fxTex('scorch'),24,3.2);this.brass=new Brass(scene);this.rings=new Rings(scene);this.blocks=new Blocks(scene);
   this.lights=[0,1].map(()=>{const l=new THREE.PointLight(0xffb060,0,12,1.8);scene.add(l);return l;});this.trails=[];}
  flash(p,col,int,dist=12){let bi=0,best=1e9;for(let i=0;i<this.lights.length;i++){const v=this.lights[i].intensity;if(v<best){best=v;bi=i;}}const l=this.lights[bi];l.position.copy(p);l.color.set(col);l.intensity=int;l.distance=dist;return l;}
  impact(p,n,mat,big=1){const metal=METAL[mat];const d=DUST[mat]||[.55,.52,.5];
@@ -65,7 +74,11 @@ export class FX{
   this.smoke.burst(p,16*big,4*big,[new THREE.Color(.16,.14,.13),new THREE.Color(.26,.22,.2)],1.5*big,2.4,{up:true,drag:1.6,grow:1.3,alpha:.75});this.flash(p,0xff8a30,70*big,18*big);this.rings.add({x:p.x,y:p.y-.3,z:p.z},0xff7a30,.5,5*big,.35);}
  rocketTrail(p,d){this.smoke.emit(p.x,p.y,p.z,(R()-.5)*.4,(R()-.5)*.4+.2,(R()-.5)*.4,.55,.53,.5,.35,1.4,0,1.2,.9,.55);this.sparks.emit(p.x,p.y,p.z,-d.x*3,-d.y*3,-d.z*3,3,1.6,.4,.18,.12,0,2);}
  spawnFx(p,col){this.rings.add(p,col,.2,1.6,.6);this.sparks.burst({x:p.x,y:p.y+1,z:p.z},24,4,[new THREE.Color(col).multiplyScalar(2.5)],.08,.6,{up:true,drag:2});}
+ // a kill: a burst of accent-coloured sparks, a bright shock ring and a flash where the fighter fell
+ killBurst(p,col,head){const c=new THREE.Color(col).convertSRGBToLinear();this.sparks.burst(p,head?40:28,7,[c.clone().multiplyScalar(3),new THREE.Color(3,3,3)],.09,.55,{drag:2.2,grav:4});this.rings.add({x:p.x,y:p.y-.9,z:p.z},col,.3,head?3.2:2.4,.45);this.flash(p,col,head?14:9,7);}
+ shatter(pts,cols,floor){for(const p of pts)for(let k=0;k<4;k++){const v=new V((R()-.5)*4.5,2+R()*4,(R()-.5)*4.5);this.blocks.add(p.clone().add(new V((R()-.5)*.25,(R()-.5)*.25,(R()-.5)*.25)),v,cols[(R()*cols.length)|0],.07+R()*.1,floor);}
+  const c=pts[1]||pts[0];if(c){this.sparks.burst(c,26,5,[new THREE.Color(cols[4]||'#fff').convertSRGBToLinear().multiplyScalar(2.6)],.08,.5,{up:true,drag:2});this.smoke.burst(c,5,1.6,new THREE.Color(.9,.9,.95),.45,.8,{up:true,drag:2,grow:1.2,alpha:.4});}}
  padFx(p,col){this.rings.add(p,col,.4,2.2,.4);this.sparks.burst({x:p.x,y:p.y+.3,z:p.z},14,6,[new THREE.Color(col).multiplyScalar(2.5)],.06,.4,{up:true,drag:2});}
- update(dt,fog,L){this.sparks.update(dt);this.smoke.update(dt);this.tracers.update(dt);this.brass.update(dt,L);this.rings.update(dt);if(fog){this.smoke.U.uFog.value.copy(fog.color);this.smoke.U.uFogD.value=fog.density;this.sparks.U.uFogD.value=fog.density*.6;}
+ update(dt,fog,L){this.sparks.update(dt);this.smoke.update(dt);this.tracers.update(dt);this.brass.update(dt,L);this.rings.update(dt);this.blocks.update(dt);if(fog){this.smoke.U.uFog.value.copy(fog.color);this.smoke.U.uFogD.value=fog.density;this.sparks.U.uFogD.value=fog.density*.6;}
   for(const l of this.lights)l.intensity*=Math.exp(-dt*20);}
- clear(){this.sparks.clear();this.smoke.clear();this.tracers.clear();this.holes.clear();this.scorch.clear();this.brass.clear();this.rings.clear();for(const l of this.lights)l.intensity=0;}}
+ clear(){this.sparks.clear();this.smoke.clear();this.tracers.clear();this.holes.clear();this.scorch.clear();this.brass.clear();this.rings.clear();this.blocks.clear();for(const l of this.lights)l.intensity=0;}}

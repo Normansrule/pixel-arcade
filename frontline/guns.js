@@ -1,7 +1,15 @@
-// FRONTLINE OPS — weapon stats, recoil patterns, attachments and the first-person viewmodel
-// (extruded-profile rifles with moving parts, gloved hands and sleeves, ejected brass).
+// FRONTLINE OPS — weapon stats, recoil patterns, attachments, the first-person viewmodel (Blender-modelled guns from
+// js/chars3d/guns.js with moving mags, bolts, pumps and slides, gloved hands and sleeves, ejected brass) and world gun models.
 import * as THREE from '../vendor/three.module.min.js';
 import {merge,prof} from './world.js';
+import {GUNS} from '../js/chars3d/guns.js';
+import {geo as kitGeo} from '../js/head3d.js';
+export const GM=GUNS.meta;
+// decoded Blender part with box-projected UVs so the gun finish textures (wear, stipple) can tile over it
+const GC=new Map();
+export function gunGeo(name){if(GC.has(name))return GC.get(name);const d=GUNS[name];if(!d){GC.set(name,null);return null;}const g=kitGeo(d,'acc').clone(),p=g.attributes.position,n=g.attributes.normal,uv=new Float32Array(p.count*2);
+ for(let i=0;i<p.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));let a,b;if(ax>=ay&&ax>=az){a=p.getZ(i);b=p.getY(i);}else if(ay>=az){a=p.getX(i);b=p.getZ(i);}else{a=p.getX(i);b=p.getY(i);}uv[i*2]=a*4;uv[i*2+1]=b*4;}
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2));GC.set(name,g);return g;}
 const V=THREE.Vector3,PI=Math.PI,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const M4=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V(sx,sy,sz));
 
@@ -65,80 +73,39 @@ export function buildViewmodel(TX){const std=o=>new THREE.MeshStandardMaterial(o
  const add=(p,geo,m,mat)=>{const o=new THREE.Mesh(geo,m);if(mat)o.applyMatrix4(mat);p.add(o);return o;};
  const parts=(p,list)=>{for(const[m,geos]of list)if(geos.length)add(p,merge(geos),m);};
  const guns={};
- const mkGun=(id,fn)=>{const g=new THREE.Group();g.visible=false;root.add(g);const u={slots:{}};fn(g,u);
+ // Blender guns (js/chars3d/guns.js): each gun sits in an inner group turned to face -z; moving parts hang off their pivots
+ const VC={};for(const k of['blk','poly','fde','od','steel']){VC[k]=M[k].clone();VC[k].vertexColors=true;}
+ const FUR={ar:VC.fde,smg:VC.poly,lmg:VC.od,sniper:VC.od,shotgun:VC.poly,pistol:VC.poly},MAGM={ar:VC.poly,smg:VC.blk,lmg:VC.od,sniper:VC.blk,pistol:VC.blk};
+ const HANDS={ar:[[0,-.06,.035],[0,-.012,-.3]],smg:[[0,-.065,.035],[0,-.03,-.16]],lmg:[[0,-.065,.035],[0,-.006,-.33]],sniper:[[0,-.07,.035],[0,-.04,-.32]],shotgun:[[0,-.065,.035],[0,-.0,-.3]],pistol:[[0,-.06,.03],[-.012,-.075,.035]]};
+ const gm=(par,name,mat,pos)=>{const geo=gunGeo(name);if(!geo)return null;const o=new THREE.Mesh(geo,mat);if(pos)o.position.set(pos[0],pos[1],pos[2]);par.add(o);return o;};
+ const grp=(par,p=[0,0,0])=>{const o=new THREE.Group();o.position.set(p[0],p[1],p[2]);par.add(o);return o;};
+ const optic=(par,kind,pos)=>{const o=grp(par,pos);gm(o,kind,VC.blk);const L=GM[kind].lens;
+  if(kind==='reddot'){add(o,new THREE.CircleGeometry(.0165,20),M.lens,M4(0,.031,.024));add(o,new THREE.SphereGeometry(.0011,6,4),M.dot,M4(0,.031,.03));}
+  else if(kind==='holo'){add(o,new THREE.PlaneGeometry(.03,.032),M.coat,M4(0,.032,.026));add(o,new THREE.TorusGeometry(.0042,.0004,4,24),M.dot,M4(0,.032,.03));add(o,new THREE.SphereGeometry(.0005,4,3),M.dot,M4(0,.032,.03));}
+  else{add(o,new THREE.CircleGeometry(.0195,20),M.coat,M4(0,.038,.081));add(o,new THREE.CircleGeometry(.0155,20),M.lens,M4(0,.038,-.079,0,PI,0));add(o,new THREE.ConeGeometry(.0014,.0034,3),M.dot,M4(0,.0366,.07,0,0,PI));}
+  void L;return o;};
+ const mkGun=id=>{const g=new THREE.Group();g.visible=false;root.add(g);const u={slots:{}},m=GM[id],inn=grp(g);inn.rotation.y=PI;u.inner=inn;
+  for(const k of['m','p','s'])gm(inn,id+'_'+k,k==='p'?FUR[id]:k==='m'?VC.blk:VC.steel);
+  if(GUNS[id+'_irons']){u.slots.iron=grp(inn);gm(u.slots.iron,id+'_irons',VC.blk);}
+  if(m.mag){u.mag=grp(inn,m.mag);u.magMesh=gm(u.mag,id+'_mag',MAGM[id]);u.magHome=new V(...m.mag);}
+  if(m.bolt){u.bolt=grp(inn,m.bolt);u.boltHome=new V(...m.bolt);gm(u.bolt,id+'_bolt',id==='pistol'||id==='lmg'?VC.blk:VC.steel);if(id==='sniper')u.bolt.children[0].scale.x=-1;if(id==='pistol')u.slide=u.bolt;}
+  if(m.pump){u.pump=grp(inn,m.pump);u.pumpHome=new V(...m.pump);gm(u.pump,id+'_pump',VC.poly);}
+  if(m.optic){const base=id==='lmg'?u.bolt:inn,o=id==='lmg'?m.bolt:[0,0,0];
+   u.slots.reddot=optic(base,'reddot',[0,m.rail-o[1],m.optic[0]-o[2]]);u.slots.holo=optic(base,'holo',[0,m.rail-o[1],m.optic[0]-o[2]]);if(id!=='smg'&&id!=='shotgun'&&id!=='sniper')u.slots.acog=optic(base,'acog',[0,m.rail-o[1],m.optic[1]-o[2]]);
+   u.sight={iron:m.sight,reddot:m.rail+GM.reddot.sight,holo:m.rail+GM.holo.sight,acog:m.rail+GM.acog.sight};}else u.sight={iron:m.sight};
+  if(m.scope){u.sight={scope:m.sight};add(inn,new THREE.CircleGeometry(.024,20),M.lens,M4(0,.13,.311));add(inn,new THREE.CircleGeometry(.02,20),M.lens,M4(0,.13,-.176,0,PI,0));}
+  u.slots.supp=grp(inn,[0,m.muzzle[0],m.mdev]);gm(u.slots.supp,'supp',VC.blk);if(id==='pistol')u.slots.supp.scale.setScalar(.85);
+  if(id!=='sniper'&&id!=='pistol'){u.slots.comp=grp(inn,[0,m.muzzle[0],m.mdev]);gm(u.slots.comp,'comp',VC.steel);}
+  if(m.under){u.slots.grip=grp(inn,[0,m.under[0],m.under[1]]);gm(u.slots.grip,'vgrip',VC.poly);if(id!=='lmg'&&id!=='sniper'){u.slots.agrip=grp(inn,[0,m.under[0],m.under[1]-.04]);gm(u.slots.agrip,'agrip',VC.poly);}}
+  u.slots.laser=grp(inn,[-m.laser[0],m.laser[1],m.laser[2]]);if(id==='pistol')u.slots.laser.position.set(0,-.022,.1);gm(u.slots.laser,'laser',VC.blk);u.slots.laser.userData.tip=add(u.slots.laser,new THREE.SphereGeometry(.0028,8,6),M.beam,M4(0,.004,.031));
+  if(id==='shotgun'){u.slots.extTube=add(inn,ZC(.0135,.12,14),M.blk,M4(0,.022,.66));}
+  u.muzzle=new THREE.Object3D();u.muzzle.position.set(0,m.muzzle[0],-m.muzzle[1]);g.add(u.muzzle);u.mz={base:m.muzzle[1],dev:m.mdev};
+  u.hand=HANDS[id].map(h=>new V(...h));u.eject=new V(m.eject[0],m.eject[1],-m.eject[2]);
   const fl=new THREE.Group();u.muzzle.add(fl);add(fl,new THREE.PlaneGeometry(.2,.2),M.flash);for(const r of[0,PI/2]){const s=add(fl,new THREE.PlaneGeometry(.26,.1),M.flashS);s.geometry.translate(-.13,0,0);s.rotation.set(0,PI/2,r);}
-  fl.visible=false;u.flash=fl;u.flash2=fl;g.userData=u;guns[id]=g;};
- const redDot=(p,u0,v)=>{const r=new THREE.Group();r.position.set(0,v,-u0);p.add(r);parts(r,[[M.blk,[{geo:rbox(.026,.014,.05,.003),m:at(0,.007)},{geo:(()=>{const g=new THREE.CylinderGeometry(.019,.019,.055,20,1,true);g.rotateX(PI/2);return g;})(),m:at(0,.031)},{geo:new THREE.TorusGeometry(.0195,.0028,6,20),m:at(.026,.031)},{geo:new THREE.TorusGeometry(.0195,.0028,6,20),m:at(-.026,.031)},{geo:rbox(.012,.012,.016,.003),m:at(0,.055)},{geo:rbox(.01,.012,.012,.003),m:at(0,.031,.022)}]]]);
-  add(r,new THREE.CircleGeometry(.016,18),M.lens,at(.024,.031));add(r,new THREE.SphereGeometry(.0011,6,4),M.dot,at(.03,.031));r.userData.h=v+.031;return r;};
- const supp=(p,u0,v,r=.019,len=.17)=>{const s=new THREE.Group();s.position.set(0,v,-u0);p.add(s);parts(s,[[M.blk,[{geo:ZC(r,len,18),m:at(len/2,0)},{geo:ZC(r*1.08,.012,18),m:at(.006,0)},{geo:ZC(r*1.04,.008,18),m:at(len-.004,0)}]]]);return s;};
- const vgrip=(p,u0,v)=>{const s=new THREE.Group();s.position.set(0,v,-u0);p.add(s);parts(s,[[M.poly,[{geo:CY(.013,.015,.085,12),m:M4(0,-.045,0,.12)},{geo:rbox(.024,.012,.04,.004),m:at(0,-.004)}]]]);return s;};
- // holographic sight: hooded window with a projected ring reticle
- const holo=(p,u0,v)=>{const r=new THREE.Group();r.position.set(0,v,-u0);p.add(r);parts(r,[[M.blk,[{geo:rbox(.03,.012,.07,.003),m:at(0,.006)},{geo:rbox(.005,.036,.046,.0015),m:at(.006,.03,.0175)},{geo:rbox(.005,.036,.046,.0015),m:at(.006,.03,-.0175)},{geo:rbox(.04,.005,.05,.0015),m:at(.006,.05)},
-   {geo:rbox(.036,.006,.006,.0015),m:at(.03,.012)},{geo:rbox(.012,.01,.02,.002),m:at(-.026,.017,.012)},{geo:rbox(.012,.01,.02,.002),m:at(-.026,.017,-.012)}]]]);
-  add(r,new THREE.PlaneGeometry(.03,.032),M.coat,at(.026,.032));add(r,new THREE.TorusGeometry(.0042,.0004,4,24),M.dot,at(.03,.032));add(r,new THREE.SphereGeometry(.0005,4,3),M.dot,at(.03,.032));r.userData.h=v+.032;return r;};
- // 3x combat scope: tube, objective bell, eyepiece, fibre strip, chevron reticle
- const acog=(p,u0,v)=>{const r=new THREE.Group();r.position.set(0,v,-u0);p.add(r);parts(r,[[M.blk,[{geo:rbox(.026,.016,.07,.003),m:at(0,.008)},{geo:ZC(.0165,.1,18),m:at(0,.038)},{geo:ZC(.022,.034,18,.0165),m:at(.064,.038)},{geo:ZC(.0175,.03,18),m:at(-.064,.038)},
-   {geo:rbox(.007,.006,.07,.002),m:at(0,.058)},{geo:rbox(.012,.012,.02,.003),m:at(.0,.038,.019)},{geo:rbox(.014,.014,.014,.003),m:at(0,.058,0)}]],[M.dark,[{geo:ZC(.0205,.002,18),m:at(.081,.038)}]]]);
-  add(r,new THREE.CircleGeometry(.019,20),M.coat,at(.08,.038));add(r,new THREE.CircleGeometry(.0155,20),M.lens,at(-.079,.038,0,0,PI,0));const ch=new THREE.ConeGeometry(.0014,.0034,3);add(r,ch,M.dot,at(.07,.0366));r.userData.h=v+.038;return r;};
- const comp=(p,u0,v,rr=.0125)=>{const s=new THREE.Group();s.position.set(0,v,-u0);p.add(s);parts(s,[[M.steel,[{geo:ZC(rr*1.25,.06,14),m:at(.03,0)}]],[M.dark,[...[.012,.026,.04].map(q=>({geo:BX(.004,.006,.008),m:at(q,rr*1.2)})),...[.012,.026,.04].flatMap(q=>[{geo:BX(.006,.004,.008),m:at(q,0,rr*1.2)},{geo:BX(.006,.004,.008),m:at(q,0,-rr*1.2)}])]]]);return s;};
- const agrip=(p,u0,v)=>{const s=new THREE.Group();s.position.set(0,v,-u0);p.add(s);parts(s,[[M.poly,[{geo:P([[-.035,0],[.03,0],[.05,-.032],[.035,-.036],[-.012,-.012]],.024,.004)},{geo:rbox(.024,.01,.07,.003),m:at(.005,.002)}]]]);return s;};
- const laser=(p,u0,v,x)=>{const s=new THREE.Group();s.position.set(x,v,-u0);p.add(s);parts(s,[[M.blk,[{geo:rbox(.02,.024,.052,.004),m:at(0,0)},{geo:rbox(.008,.012,.02,.002),m:at(-.01,0,x>0?.012:-.012)}]],[M.dark,[{geo:ZC(.005,.006,10),m:at(.027,.004)}]]]);
-  const tip=add(s,new THREE.SphereGeometry(.0028,8,6),M.beam,at(.03,.004));s.userData.tip=tip;return s;};
- const grip=(u0,v0,w=.03,c=M.poly)=>[c,[{geo:P([[u0-.032,v0],[u0+.02,v0],[u0+.004,v0-.098],[u0-.05,v0-.104],[u0-.053,v0-.09]],w,.004)}]];
-
- // ---- HAVOC-4 assault rifle
- mkGun('ar',(g,u)=>{parts(g,[[M.blk,[{geo:P([[-.05,0],[.165,0],[.165,.034],[.12,.04],[-.05,.04]],.03)},{geo:P([[.068,.0],[.135,.0],[.13,-.045],[.072,-.045]],.034)},{geo:P([[-.062,.04],[.2,.04],[.2,.078],[-.04,.08],[-.062,.07]],.032)},
-    ...rail(-.05,.2,.078),{geo:ZC(.0085,.17),m:at(.555,.058)},{geo:rbox(.026,.02,.03,.003),m:at(.5,.07)},{geo:rbox(.012,.012,.03,.002),m:at(-.075,.07)},{geo:rbox(.05,.008,.012,.002),m:at(-.075,.072)},
-    {geo:BX(.005,.03,.006),m:at(.038,-.016)},{geo:BX(.004,.004,.064),m:at(.03,-.034)},{geo:ZC(.009,.02,10),m:at(.02,.055,.017,0,PI/2,0)}]],
-   [M.dark,[{geo:BX(.002,.016,.06),m:at(.075,.06,.0165)},...[.25,.29,.33,.37,.41].flatMap(q=>[{geo:BX(.003,.012,.026),m:at(q,.056,.027)},{geo:BX(.003,.012,.026),m:at(q,.056,-.027)}])]],
-   [M.poly,[{geo:P([[.2,.026],[.47,.026],[.48,.036],[.48,.082],[.2,.086]],.052,.006)},...rail(.2,.47,.086),{geo:ZC(.016,.2,12),m:at(-.165,.056)},{geo:P([[-.12,.028],[-.305,.016],[-.322,.024],[-.326,.092],[-.31,.1],[-.16,.088],[-.12,.078]],.04,.006)}]],
-   grip(0,.004),[M.steel,[{geo:ZC(.012,.05,12),m:at(.64,.058)},{geo:ZC(.0135,.012,12),m:at(.612,.058)}]]]);
-  u.mag=add(g,merge([{geo:P([[-.031,0],[.028,0],[.05,-.17],[-.006,-.18]],.03,.004)},{geo:rbox(.034,.014,.064,.004),m:at(.025,-.176,0,-.12)}]),M.poly,at(.1,-.03));u.magY=-.03;u.magZ=-.1;
-  u.ext=add(u.mag,rbox(.032,.06,.062,.005),M.poly,at(.03,-.2,0,-.12));
-  u.slots.iron=new THREE.Group();g.add(u.slots.iron);parts(u.slots.iron,[[M.blk,[...rearAp(-.02,.113,.086),...frontPost(.455,.113,.094)]]]);
-  u.slots.reddot=redDot(g,.04,.086);u.slots.holo=holo(g,.04,.086);u.slots.acog=acog(g,.02,.086);u.slots.supp=supp(g,.64,.058);u.slots.comp=comp(g,.64,.058);u.slots.fh=new THREE.Group();g.add(u.slots.fh);u.slots.grip=vgrip(g,.36,.026);u.slots.agrip=agrip(g,.3,.026);u.slots.laser=laser(g,.4,.056,.032);
-  u.sight={iron:.113,reddot:.117,holo:.118,acog:.124};u.muzzle=new THREE.Object3D();u.muzzle.position.set(0,.058,-.67);g.add(u.muzzle);u.hand=[new V(0,-.06,.035),new V(0,-.012,-.3)];
-  u.bolt=add(g,rbox(.012,.012,.03,.003),M.steel,at(-.075,.07,0));u.eject=new V(.02,.06,-.07);});
- // ---- WASP-9 SMG
- mkGun('smg',(g,u)=>{parts(g,[[M.poly,[{geo:P([[-.07,-.004],[.2,-.004],[.21,.02],[.21,.075],[-.06,.078],[-.07,.06]],.046,.006)},{geo:P([[.09,-.004],[.2,-.004],[.2,-.03],[.1,-.03]],.044,.004)},...rail(-.05,.17,.078,.02)]],
-   grip(0,-.002),[M.blk,[{geo:ZC(.017,.07,14),m:at(.245,.04)},{geo:ZC(.009,.05),m:at(.3,.04)},{geo:ZC(.006,.24,8),m:at(-.17,.064,.016)},{geo:ZC(.006,.24,8),m:at(-.17,.064,-.016)},{geo:rbox(.04,.08,.012,.003),m:at(-.29,.04)},{geo:rbox(.012,.014,.04,.003),m:at(-.03,.068,.026)}]],
-   [M.dark,[{geo:BX(.002,.018,.05),m:at(.06,.05,.0235)}]]]);
-  u.mag=add(g,merge([{geo:P([[-.022,0],[.02,0],[.03,-.18],[-.012,-.185]],.026,.004)}]),M.blk,at(.07,-.02));u.magY=-.02;u.magZ=-.07;u.ext=add(u.mag,rbox(.026,.07,.04,.004),M.blk,at(.012,-.21));
-  u.slots.iron=new THREE.Group();g.add(u.slots.iron);parts(u.slots.iron,[[M.blk,[...rearAp(-.03,.094,.078),...frontPost(.172,.094,.078)]]]);
-  u.slots.reddot=redDot(g,-.0,.078);u.slots.holo=holo(g,-.0,.078);u.slots.supp=supp(g,.32,.04,.018,.15);u.slots.comp=comp(g,.32,.04,.011);u.slots.fh=new THREE.Group();g.add(u.slots.fh);u.slots.grip=vgrip(g,.16,-.03);u.slots.agrip=agrip(g,.14,-.03);u.slots.laser=laser(g,.17,.042,.03);
-  u.sight={iron:.094,reddot:.109,holo:.11};u.muzzle=new THREE.Object3D();u.muzzle.position.set(0,.04,-.33);g.add(u.muzzle);u.hand=[new V(0,-.065,.035),new V(0,-.03,-.16)];u.eject=new V(.025,.05,-.06);});
- // ---- MAULER-60 LMG
- mkGun('lmg',(g,u)=>{parts(g,[[M.blk,[{geo:P([[-.1,-.004],[.26,-.004],[.27,.03],[.26,.092],[-.08,.1],[-.1,.08]],.062,.006)},{geo:P([[-.05,.092],[.22,.092],[.21,.112],[-.04,.118]],.058,.004)},...rail(-.04,.2,.118,.024),
-    {geo:ZC(.0125,.36),m:at(.47,.05)},{geo:ZC(.017,.05,12),m:at(.66,.05)},{geo:CY(.004,.004,.2,6),m:at(.42,.022,.012,PI/2-.1)},{geo:CY(.004,.004,.2,6),m:at(.42,.022,-.012,PI/2-.1)},
-    {geo:P([[.05,.118],[.07,.16],[.2,.16],[.22,.118],[.2,.118],[.19,.145],[.08,.145],[.07,.118]],.014,.003)}]],
-   [M.od,[{geo:P([[.27,.02],[.45,.026],[.45,.08],[.27,.09]],.056,.006)},{geo:P([[-.1,.02],[-.36,.0],[-.37,.1],[-.12,.096]],.05,.008)},{geo:rbox(.1,.13,.13,.012),m:at(.11,-.07,-.03)}]],
-   [M.dark,[...[.3,.34,.38,.42].flatMap(q=>[{geo:BX(.003,.014,.024),m:at(q,.054,.029)},{geo:BX(.003,.014,.024),m:at(q,.054,-.029)}])]],grip(0,-.002)]);
-  u.mag=add(g,merge([{geo:rbox(.012,.03,.1,.003),m:at(0,.0,0)},{geo:rbox(.016,.008,.1,.002),m:at(0,.018,0)}]),M.brass,at(.11,.06,-.04));u.magY=.06;u.magZ=-.11;u.ext=add(u.mag,BX(.001,.001,.001),M.brass);u.belt=u.mag;
-  u.slots.iron=new THREE.Group();g.add(u.slots.iron);parts(u.slots.iron,[[M.blk,[...rearAp(-.01,.135,.118),{geo:BX(.01,.072,.012),m:at(.59,.098)},...frontPost(.59,.135,.122)]]]);
-  u.slots.reddot=redDot(g,.03,.118);u.slots.holo=holo(g,.03,.118);u.slots.acog=acog(g,.02,.118);u.slots.supp=supp(g,.66,.05,.022,.18);u.slots.comp=comp(g,.66,.05,.0135);u.slots.fh=new THREE.Group();g.add(u.slots.fh);u.slots.grip=vgrip(g,.36,.02);u.slots.laser=laser(g,.38,.05,.036);
-  u.sight={iron:.135,reddot:.149,holo:.15,acog:.156};u.muzzle=new THREE.Object3D();u.muzzle.position.set(0,.05,-.69);g.add(u.muzzle);u.hand=[new V(0,-.065,.035),new V(0,-.006,-.33)];u.eject=new V(.03,.06,-.04);
-  u.cover=g.children[0];});
- // ---- LONGBOW sniper
- mkGun('sniper',(g,u)=>{parts(g,[[M.od,[{geo:P([[-.08,-.012],[.43,-.012],[.44,.012],[.43,.05],[-.06,.052]],.054,.008)},{geo:P([[-.08,.0],[-.42,-.022],[-.44,.095],[-.4,.1],[-.24,.098],[-.2,.11],[-.12,.11],[-.1,.06]],.042,.008)}]],grip(0,-.006,.032,M.od),
-   [M.blk,[{geo:ZC(.022,.22,16),m:at(.05,.066)},{geo:ZC(.0125,.52),m:at(.69,.06)},{geo:ZC(.019,.07,12),m:at(.97,.06)},{geo:rbox(.034,.05,.08,.006),m:at(.07,-.03)},
-    {geo:ZC(.018,.3,18),m:at(.06,.13)},{geo:ZC(.029,.07,18,.018),m:at(.24,.13)},{geo:ZC(.023,.08,18),m:at(-.12,.13)},{geo:CY(.012,.012,.03,12),m:at(.07,.153)},{geo:CY(.012,.012,.03,12),m:at(.07,.13,.025,0,0,PI/2)},
-    {geo:rbox(.03,.03,.016,.004),m:at(-.01,.105)},{geo:rbox(.03,.03,.016,.004),m:at(.15,.105)},...rail(-.05,.22,.086,.022),{geo:CY(.005,.005,.24,6),m:at(.33,-.01,.014,PI/2+.08)},{geo:CY(.005,.005,.24,6),m:at(.33,-.01,-.014,PI/2+.08)}]]]);
-  add(g,new THREE.CircleGeometry(.024,18),M.lens,at(.275,.13));add(g,new THREE.CircleGeometry(.02,18),M.lens,at(-.161,.13,0,0,PI,0));
-  u.mag=add(g,rbox(.03,.03,.07,.004),M.blk,at(.07,-.06));u.magY=-.06;u.magZ=-.07;u.ext=add(u.mag,rbox(.03,.03,.07,.004),M.blk,at(0,-.025));
-  u.bolt=add(g,merge([{geo:CY(.005,.005,.05,8),m:M4(.03,.07,.0,0,0,PI/2)},{geo:new THREE.SphereGeometry(.011,10,8),m:M4(.056,.07,0)}]),M.steel);
-  u.slots.supp=supp(g,1.0,.06,.024,.2);u.slots.grip=vgrip(g,.34,-.012);u.slots.laser=laser(g,.3,.02,.034);u.sight={scope:.13};u.muzzle=new THREE.Object3D();u.muzzle.position.set(0,.06,-1.01);g.add(u.muzzle);u.hand=[new V(0,-.07,.035),new V(0,-.04,-.32)];u.eject=new V(.03,.07,-.05);});
- // ---- BREACHER-12 pump shotgun
- mkGun('shotgun',(g,u)=>{parts(g,[[M.blk,[{geo:P([[-.05,0],[.17,0],[.175,.03],[.17,.07],[-.04,.072],[-.05,.06]],.046,.006)},{geo:ZC(.0145,.5,14),m:at(.42,.055)},{geo:ZC(.0135,.4,14),m:at(.37,.022)},{geo:rbox(.03,.02,.02,.004),m:at(.62,.04)},{geo:new THREE.SphereGeometry(.0035,8,6),m:at(.66,.072)}]],
-   [M.poly,[{geo:P([[-.05,.01],[-.37,-.035],[-.38,.062],[-.36,.068],[-.05,.07]],.042,.008)}]],grip(0,.004)]);
-  u.pump=add(g,merge([{geo:rbox(.05,.046,.17,.012),m:at(0,0)},...[-.06,-.03,0,.03,.06].map(q=>({geo:BX(.052,.004,.008),m:at(q,-.022)}))]),M.poly,at(.3,.02));u.pumpZ=-.3;u.mag=null;
-  u.slots.iron=new THREE.Group();g.add(u.slots.iron);parts(u.slots.iron,[[M.blk,[...rearAp(.08,.082,.07),{geo:BX(.006,.012,.008),m:at(.645,.074)}]],[M.steel,[{geo:new THREE.SphereGeometry(.0032,8,6),m:at(.645,.0815)}]]]);
-  u.slots.reddot=redDot(g,.03,.072);u.slots.holo=holo(g,.03,.072);u.slots.grip=vgrip(g,.3,-.01);u.slots.agrip=agrip(g,.3,-.01);u.slots.laser=laser(g,.5,.05,.03);u.slots.extTube=add(g,ZC(.0135,.12,14),M.blk,at(.63,.022));
-  u.sight={iron:.082,reddot:.103,holo:.104};u.muzzle=new THREE.Object3D();u.muzzle.position.set(0,.055,-.67);g.add(u.muzzle);u.hand=[new V(0,-.065,.035),new V(0,-.0,-.3)];u.eject=new V(.03,.05,-.05);});
- // ---- P-11 pistol
- mkGun('pistol',(g,u)=>{u.slide=add(g,merge([{geo:P([[-.03,.034],[.15,.034],[.152,.06],[.145,.066],[-.022,.068],[-.03,.06]],.028,.004)},{geo:BX(.0035,.013,.005),m:at(.14,.0725)},{geo:BX(.006,.013,.007),m:at(-.016,.0725,.0065)},{geo:BX(.006,.013,.007),m:at(-.016,.0725,-.0065)},...[0,.008,.016,.024].map(q=>({geo:BX(.029,.02,.003),m:at(-.02+q,.05)}))]),M.blk);
-  parts(g,[[M.poly,[{geo:P([[-.025,0],[.15,0],[.15,.034],[-.025,.034]],.026,.004)},{geo:P([[-.036,.004],[.018,.004],[.002,-.096],[-.055,-.094],[-.056,-.08]],.03,.005)},{geo:P([[.0,0],[.07,0],[.07,-.006],[.05,-.03],[.0,-.03]],.024,.002)}]],[M.dark,[{geo:ZC(.0055,.004,10),m:at(.152,.05)}]]]);
-  u.mag=add(g,rbox(.024,.02,.04,.004),M.blk,at(-.02,-.1,0,.25));u.magY=-.1;u.magZ=.02;
-  u.slots.supp=supp(g,.15,.05,.016,.12);u.slots.laser=laser(g,.09,.012,0);u.sight={iron:.0785};u.muzzle=new THREE.Object3D();u.muzzle.position.set(0,.05,-.16);g.add(u.muzzle);u.hand=[new V(0,-.06,.03),new V(-.012,-.075,.035)];u.eject=new V(.02,.06,-.03);});
+  fl.visible=false;u.flash=fl;g.userData=u;guns[id]=g;};
+ for(const id of['ar','smg','lmg','sniper','shotgun','pistol'])mkGun(id);
+ // 12-gauge shell held by the support hand during shotgun reloads
+ const shell=new THREE.Group();shell.visible=false;root.add(shell);gm(shell,'shell_p',std({color:0xb8262a,roughness:.5,vertexColors:true}));gm(shell,'shell_s',(()=>{const b=M.brass.clone();b.vertexColors=true;return b;})());
  // ---- knife + grenade
  const knife=new THREE.Group();knife.visible=false;root.add(knife);parts(knife,[[M.steel,[{geo:P([[0,-.01],[.17,-.004],[.19,.006],[.16,.014],[0,.014]],.004,.0008)}]],[M.poly,[{geo:rbox(.024,.03,.11,.008),m:at(-.055,.002)},{geo:rbox(.034,.04,.008,.003),m:at(-.003,.002)}]]]);
  const nade=new THREE.Group();nade.visible=false;root.add(nade);parts(nade,[[M.od,[{geo:new THREE.SphereGeometry(.032,14,12),m:M4(0,0,0,0,0,0,1,1.15,1)}]],[M.blk,[{geo:CY(.012,.014,.025,10),m:M4(0,.042,0)},{geo:BX(.012,.05,.008),m:M4(.028,.02,0,0,0,-.25)},{geo:new THREE.TorusGeometry(.011,.002,6,14),m:M4(-.006,.058,0,0,PI/2,0)}]]]);
@@ -157,10 +124,24 @@ export function buildViewmodel(TX){const std=o=>new THREE.MeshStandardMaterial(o
  cs.add=(p,v)=>{if(cs.list.length>=16)cs.list.shift();cs.list.push({p:p.clone(),v:v.clone(),r:new THREE.Euler(Math.random()*3,Math.random()*3,0),w:new V(rnd(15),rnd(15),rnd(15)),t:0});};
  const rnd=k=>(Math.random()-.5)*k*2,mm=new THREE.Matrix4(),qq=new THREE.Quaternion(),one=new V(1,1,1);
  cs.update=(dt)=>{let n=0;for(let i=cs.list.length-1;i>=0;i--){const c=cs.list[i];c.t+=dt;if(c.t>.7){cs.list.splice(i,1);continue;}}for(const c of cs.list){c.v.y-=6*dt;c.p.addScaledVector(c.v,dt);c.r.x+=c.w.x*dt;c.r.y+=c.w.y*dt;c.r.z+=c.w.z*dt;mm.compose(c.p,qq.setFromEuler(c.r),one);casings.setMatrixAt(n++,mm);}casings.count=n;casings.instanceMatrix.needsUpdate=true;};
- return{root,guns,knife,nade,arms,pose,M,casings:cs};}
+ return{root,guns,knife,nade,arms,pose,M,casings:cs,shell};}
 
 // toggle attachment meshes for a weapon + loadout attachments
 export function applyAttachments(g,id,att){const u=g.userData,s=u.slots;for(const k in s)s[k].visible=false;const opt=att.acog&&s.acog?'acog':att.holo&&s.holo?'holo':att.reddot&&s.reddot?'reddot':null;
- if(s.iron)s.iron.visible=!opt;if(opt)s[opt].visible=true;if(s.supp)s.supp.visible=!!att.supp;if(s.comp)s.comp.visible=!!att.comp&&!att.supp;if(s.fh)s.fh.visible=!att.supp&&!att.comp;
- if(s.grip)s.grip.visible=!!att.grip;if(s.agrip)s.agrip.visible=!!att.agrip&&!att.grip;if(s.laser)s.laser.visible=!!att.laser;if(s.extTube)s.extTube.visible=!!att.ext;if(u.ext)u.ext.visible=!!att.ext;
- u.sightY=u.sight.scope??(opt&&u.sight[opt]?u.sight[opt]:u.sight.iron);u.optic=opt;u.muzzle.position.z=u.muzzle.userData.z0??(u.muzzle.userData.z0=u.muzzle.position.z);if(att.supp&&s.supp)u.muzzle.position.z-=.16;else if(att.comp&&s.comp)u.muzzle.position.z-=.055;}
+ if(s.iron)s.iron.visible=!opt;if(opt)s[opt].visible=true;if(s.supp)s.supp.visible=!!att.supp;if(s.comp)s.comp.visible=!!att.comp&&!att.supp;
+ if(s.grip)s.grip.visible=!!att.grip;if(s.agrip)s.agrip.visible=!!att.agrip&&!att.grip;if(s.laser)s.laser.visible=!!att.laser;if(s.extTube)s.extTube.visible=!!att.ext;
+ if(u.magMesh)u.magMesh.scale.y=att.ext&&id!=='lmg'&&id!=='sniper'?1.32:1;
+ u.sightY=u.sight.scope??(opt&&u.sight[opt]?u.sight[opt]:u.sight.iron);u.optic=opt;
+ u.muzzle.position.z=-(att.supp&&s.supp?u.mz.dev+GM.supp.len*(id==='pistol'?.85:1):att.comp&&s.comp?u.mz.dev+GM.comp.len:u.mz.base);}
+
+/* ================= world models (pickups, racks) ================= */
+// one merged mesh per material: body, irons, mag and bolt in place (+z = muzzle, grip at the origin)
+const WM=new Map();
+export function gunModel(id,o={}){const m=GM[id];const key=id;let geos=WM.get(key);
+ if(!geos){const at=(name,p)=>{const g=gunGeo(name);return g?{geo:g,m:p?new THREE.Matrix4().makeTranslation(p[0],p[1],p[2]):null}:null;};
+  const metal=[at(id+'_m'),at(id+'_irons'),m.bolt&&id!=='pistol'?at(id+'_bolt',m.bolt):null].filter(Boolean),furn=[at(id+'_p'),m.pump?at(id+'_pump',m.pump):null,m.mag?at(id+'_mag',m.mag):null,id==='pistol'?at('pistol_bolt'):null].filter(Boolean),steel=[at(id+'_s')].filter(Boolean);
+  geos=[merge(metal),merge(furn),steel.length?merge(steel):null];WM.set(key,geos);}
+ const grp=new THREE.Group(),mats=o.mats||defaultMats();const cols=[mats.metal,id==='ar'?mats.tan:id==='lmg'||id==='sniper'?mats.od:mats.poly,mats.steel];
+ geos.forEach((g,i)=>{if(!g)return;const me=new THREE.Mesh(g,cols[i]);me.castShadow=true;grp.add(me);});return grp;}
+let DM=null;function defaultMats(){if(DM)return DM;const s=(c,r,mt)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt,vertexColors:true});
+ DM={metal:s(0x3a3c40,.45,.6),poly:s(0x2c2e30,.7,.05),tan:s(0x9c8a66,.72,.03),od:s(0x56603e,.7,.04),steel:s(0x8a8e94,.4,.8)};return DM;}

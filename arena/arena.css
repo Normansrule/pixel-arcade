@@ -137,3 +137,13 @@ body.playing a.back{display:none}body.playing{cursor:none}
 #omedals .medal i{width:32px;height:32px;font-size:.85rem}#omedals{gap:8px 12px;margin:14px 0 10px}
 @media (max-height:700px){#over .rk>b{font-size:4rem}#over .res{font-size:2.6rem}#stats td{padding:4px 8px}#over .eye{margin-bottom:4px}}
 #stats{display:block;overflow-x:auto;max-width:92vw}
+/* power weapon timers (under the radar) */
+#ptimers{position:absolute;left:22px;bottom:256px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+#ptimers span{font:700 .58rem var(--mono);letter-spacing:.12em;padding:4px 9px;border-radius:999px;background:rgba(8,10,16,.66);border:1px solid rgba(255,255,255,.14);color:#c8d0dc}
+#ptimers span.up{color:#ffcf3f;border-color:#ffcf3f}#ptimers span b{color:#fff;margin-left:6px}
+/* flag markers */
+#tags .flag{font:800 .62rem var(--mono);letter-spacing:.14em;text-align:center;text-shadow:0 0 8px rgba(0,0,0,.8)}
+#tags .flag i{display:block;margin:0 auto 3px;width:14px;height:14px;border:2px solid currentColor;transform:rotate(45deg);background:rgba(0,0,0,.35)}
+#tags .flag span{display:block;font-size:.55rem;opacity:.8}
+@media (max-height:880px){#menu h1{font-size:clamp(3rem,10vh,6rem)}#menu .how{font-size:.8rem;margin:8px 0 10px;line-height:1.45}#menu .opts{gap:5px 12px;margin-bottom:8px}#menu .seg button{padding:6px 11px;font-size:.62rem}#menu .mapdesc{margin:0 0 8px;font-size:.66rem}#menu .eye{margin-bottom:6px}}
+@media (max-height:700px){#menu h1{font-size:3.4rem}#menu .how{display:none}}

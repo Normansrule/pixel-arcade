@@ -5,7 +5,7 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nova Arena · Pixel Arcade</title>
-<meta name="description" content="Nova Arena: a fast sci-fi arena shooter in full 3D. Energy shields, jetpacks, slides, power weapons and three orbital-to-sky arenas against CPU fighters. Free-for-all, Team Slayer and King of the Hill.">
+<meta name="description" content="Nova Arena: a fast sci-fi arena shooter in full 3D. Power armour, energy shields, jetpacks, alien raiders, buggies, man cannons and power weapons on timers across four arenas against CPU squads. Free-for-all, Team Slayer, King of the Hill and Capture the Flag.">
 <link rel="stylesheet" href="arena.css">
 </head>
 <body>
@@ -22,6 +22,7 @@
   <div id="streak"><b></b><span></span></div>
   <div id="medals"></div>
   <div id="prompt"></div>
+  <div id="ptimers"></div>
   <div id="cd"></div>
   <div id="vit">
     <div class="bar sh"><em id="shb"></em><s id="ovb"></s></div>
@@ -42,10 +43,11 @@
 <div id="menu" class="scr">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · SCI-FI ARENA SHOOTER</p>
   <h1>NOVA<br>ARENA<em>.</em></h1>
-  <p class="how">Shields up, jets hot. Fight CPU fighters across an orbital ring, a neon canyon and a citadel above the clouds. Grab power weapons, stack medals, own the hill.</p>
+  <p class="how">Shields up, jets hot. Fight alien raiders and armoured CPU squads across an orbital station, a neon canyon, a sky citadel and the meadows of a ring world. Grab power weapons, drive the Skiff, take their flag.</p>
   <div class="opts">
-    <label>MODE</label><div class="seg" id="o-mode"><button data-v="ffa">FREE-FOR-ALL</button><button data-v="team">TEAM SLAYER 4V4</button><button data-v="koth">KING OF THE HILL</button></div>
-    <label>ARENA</label><div class="seg" id="o-map"><button data-v="0">MERIDIAN STATION</button><button data-v="1">SCARLET RIFT</button><button data-v="2">AETHER CITADEL</button></div>
+    <label>MODE</label><div class="seg" id="o-mode"><button data-v="ffa">FREE-FOR-ALL</button><button data-v="team">TEAM SLAYER 4V4</button><button data-v="koth">KING OF THE HILL</button><button data-v="ctf">CAPTURE THE FLAG</button></div>
+    <label>ARENA</label><div class="seg" id="o-map"><button data-v="0">MERIDIAN STATION</button><button data-v="1">SCARLET RIFT</button><button data-v="2">AETHER CITADEL</button><button data-v="3">HALCYON ARC</button></div>
+    <label>FOES</label><div class="seg" id="o-foes"><button data-v="xeno">ALIEN HOST</button><button data-v="mirror">AEGIS MIRROR</button></div>
     <label>BOTS</label><div class="seg" id="o-diff"><button data-v="0">RECRUIT</button><button data-v="1">VETERAN</button><button data-v="2">LEGEND</button></div>
     <label>CLOCK</label><div class="seg" id="o-time"><button data-v="5">5 MIN</button><button data-v="8">8 MIN</button><button data-v="10">10 MIN</button></div>
     <label>SCORE CAP</label><div class="seg" id="o-cap"><button data-v="0">SHORT</button><button data-v="1">STANDARD</button><button data-v="2">LONG</button></div>
@@ -60,14 +62,14 @@
     <tr><td>Move · aim</td><td><kbd>WASD</kbd> <kbd>Mouse</kbd></td></tr>
     <tr><td>Fire (hold or spam) · zoom</td><td><kbd>LMB</kbd> <kbd>RMB</kbd></td></tr>
     <tr><td>Jump · double jump · hold = jetpack</td><td><kbd>Space</kbd></td></tr>
-    <tr><td>Sprint · slide</td><td><kbd>Shift</kbd> <kbd>C</kbd>/<kbd>Ctrl</kbd></td></tr>
+    <tr><td>Sprint · slide (sprinting) · crouch (hold)</td><td><kbd>Shift</kbd> <kbd>C</kbd>/<kbd>Ctrl</kbd></td></tr>
     <tr><td>Reload · swap weapon</td><td><kbd>R</kbd> <kbd>1</kbd><kbd>2</kbd>/<kbd>Wheel</kbd></td></tr>
     <tr><td>Melee lunge</td><td><kbd>F</kbd> / <kbd>V</kbd></td></tr>
     <tr><td>Grenade · switch type</td><td><kbd>Q</kbd> <kbd>X</kbd></td></tr>
-    <tr><td>Pick up / swap weapon (hold)</td><td><kbd>E</kbd></td></tr>
+    <tr><td>Pick up / swap weapon (hold) · drive / exit Skiff</td><td><kbd>E</kbd></td></tr>
     <tr><td>Scores · pause · graphics</td><td><kbd>Tab</kbd> <kbd>Esc</kbd> <kbd>G</kbd></td></tr>
   </table>
-  <p>Shields recharge after a few seconds out of fire; health does not — find health packs. Precision weapons headshot only once shields are down. Plasma launcher splash can rocket-jump you. Gamepad supported.</p>
+  <p>Shields recharge after a few seconds out of fire; health does not — find med packs and bandages. Ammo crates restock every gun you carry. Power weapons come online on timers. Precision weapons headshot only once shields are down. Plasma launcher splash can rocket-jump you. Gamepad supported.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1>HOLD<br>FIRE<em>.</em></h1><p class="how">Click resume to lock the mouse again.</p>
   <div class="opts"><label>MOUSE</label><div class="seg" id="o-sens"><button data-v="0.5">LOW</button><button data-v="0.75">MED-</button><button data-v="1">MED</button><button data-v="1.4">HIGH</button><button data-v="2">MAX</button></div>

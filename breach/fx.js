@@ -44,6 +44,9 @@ export class FX{
   this.smoke.burst(p,3,1.4*big,dust,.35*big,.9,{dir:n,spread:.8,drag:3,grow:.9,alpha:.55});
   if(mat==='metal'||Math.random()<.4)this.sparks.burst(p,mat==='metal'?7:3,6,[new THREE.Color(3,2.2,1),new THREE.Color(2.4,1.4,.5)],.05,.25,{dir:n,spread:.9,grav:9,drag:1});
   if(mat!=='water')this.holes.add(p,n,.7+Math.random()*.5);}
+ // a round punching through a wall: hot sparks spraying out of the exit, chips and a dust jet, a brief glow
+ penetrate(p,d,mat){const hot=mat==='metal'?1.4:1;this.sparks.burst(p,Math.round(10*hot),9,[new THREE.Color(3.4,2.6,1.4),new THREE.Color(3,1.6,.5)],.05,.32,{dir:d,spread:.45,grav:9,drag:1.2});
+  this.sparks.emit(p.x,p.y,p.z,0,0,0,3*hot,2.2*hot,1.2,.35,.07);this.smoke.burst(p,4,2.6,this.dustCol||new THREE.Color(.6,.52,.4),.3,.8,{dir:d,spread:.35,drag:3,grow:1.1,alpha:.6});this.flash(p,0xffc080,3,5);}
  blood(p,d){this.sparks.burst(p,6,3,new THREE.Color(.5,.02,.02),.09,.35,{dir:d,spread:.6,grav:8});this.smoke.burst(p,3,1.2,new THREE.Color(.4,.03,.03),.25,.5,{dir:d,spread:.5,drag:3,grow:.6,alpha:.7});}
  muzzle(p,d,big=1){this.sparks.burst(p,4,5*big,[new THREE.Color(3,2,.8)],.06,.08,{dir:d,spread:.5,drag:4});this.smoke.emit(p.x,p.y,p.z,d.x*.6,d.y*.6+.15,d.z*.6,.62,.6,.58,.18*big,.6,0,2,.7,.32);this.flash(p,0xffb060,6*big,9);}
  explosion(p){this.sparks.burst(p,90,20,[new THREE.Color(3.4,2.2,.8),new THREE.Color(2.8,1.2,.3),new THREE.Color(3,3,2.4)],.4,.55,{drag:2.6,grav:3});

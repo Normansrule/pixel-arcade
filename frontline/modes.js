@@ -8,16 +8,19 @@ export const MISSIONS=[
  {id:'coldopen',name:'COLD OPEN',map:'northwatch',time:480,tag:'RAID',when:'06:40 · NORTHWATCH RADAR STATION',desc:'Dawn raid on a snowbound radar station. Breach the fence, blow the radar, clear the bunker and get to the bird.'},
  {id:'deadcalm',name:'DEAD CALM',map:'harbor',time:480,tag:'RECON · DEFEND',when:'18:55 · HARBOR 9 CONTAINER TERMINAL',desc:'Golden hour at a smuggling port. Inspect three flagged containers, upload the manifest from the warehouse and hold until it is sent.'},
  {id:'highnoon',name:'HIGH NOON',map:'sandgate',time:480,tag:'ESCORT',when:'12:10 · SANDGATE MARKET TOWN',desc:'Pull a defector out of a walled desert town at midday, through the market ambush and up the main street to the north gate.'}];
-export const MODE_INFO={campaign:'Three short story missions with objectives, checkpoints and a squad at your side.',tdm:'You and five squadmates against six enemy operators. First to 75 kills or most kills when the clock hits zero.',
+export const MODE_INFO={campaign:'Three short story missions with objectives, checkpoints and a squad at your side.',tdm:'You and five squadmates against an enemy squad that grows with difficulty (5, 6 or 8). First to 75 kills or most kills at the buzzer.',
  dom:'Capture and hold three flags. Each flag you own ticks points. First to 150, or the leader at the buzzer.',
  hp:'One hardpoint at a time, and it moves every minute. Hold it alone to score a point a second. First to 200 wins.',survival:'Hold out alone against 10 escalating waves. Each wave has its own timer. Ammo restocks between waves.'};
 export function makeMode(G,opt){if(opt.mode==='tdm')return tdm(G,opt);if(opt.mode==='dom')return dom(G,opt);if(opt.mode==='hp')return hardpoint(G,opt);if(opt.mode==='survival')return survival(G,opt);return campaign(G,opt);}
 const yawTo=(x,z,tx=0,tz=0)=>Math.atan2(tx-x,tz-z);
 const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
 // fill both sides with squads (player squad = 0/1, enemies = 2/3)
-function teams(G,role,o={}){const L=G.level,s=L.spawns.a[0];G.makePlayer(s[0],s[1],yawTo(s[0],s[1]));const an=G.names(0,5),en=G.names(1,6);
+// CPU squads scale with difficulty: recruit 5v5 with bare rifles, regular 5v6, veteran 5v8 with optics, suppressors and grips
+export const SQUAD=[{foes:5,att:.15},{foes:6,att:.35},{foes:8,att:.7}];
+const foeAtt=q=>{const a={};if(Math.random()<q)a.supp=1;if(Math.random()<q)a.reddot=1;if(Math.random()<q*.6)a.grip=1;return a;};
+function teams(G,role,o={}){const L=G.level,s=L.spawns.a[0],SQ=SQUAD[G.diffI]||SQUAD[1];G.makePlayer(s[0],s[1],yawTo(s[0],s[1]));const an=G.names(0,5),en=G.names(1,SQ.foes);
  an.forEach((n,i)=>{const p=L.spawns.a[(i+1)%L.spawns.a.length];G.spawnBot({team:0,x:p[0]+rr(-1,1),z:p[1]+rr(-1,1),yaw:yawTo(p[0],p[1]),role,squad:i<2?0:1,weapon:G.pickWeapon(0),name:n});});
- en.forEach((n,i)=>{const p=L.spawns.b[i%L.spawns.b.length];G.spawnBot({team:1,x:p[0]+rr(-1,1),z:p[1]+rr(-1,1),yaw:yawTo(p[0],p[1]),role,squad:i<3?2:3,weapon:G.pickWeapon(1),name:n,att:Math.random()<.3?{supp:1}:{}});});void o;}
+ en.forEach((n,i)=>{const p=L.spawns.b[i%L.spawns.b.length];G.spawnBot({team:1,x:p[0]+rr(-1,1),z:p[1]+rr(-1,1),yaw:yawTo(p[0],p[1]),role,squad:i<Math.ceil(SQ.foes/2)?2:3,weapon:G.pickWeapon(1),name:n,att:foeAtt(SQ.att)});});void o;}
 function respawnLoop(G,M,dt){const sp=t=>M.fwd?fwdSpawn(G,t):G.spawnPoint(t);for(const a of G.actors){if(a.alive||a.isPlayer)continue;a.respT=(a.respT??(M.resp||4))-dt;if(a.respT<=0){a.respT=undefined;const s=sp(a.team);G.respawnActor(a,s.x,s.z,yawTo(s.x,s.z));}}
  const P=G.player;if(P&&!P.alive){M.pT-=dt;if(M.pT<=0){const s=sp(0);G.respawnPlayer(s.x,s.z,yawTo(s.x,s.z));}}}
 // forward spawns: base points plus the map's hot spots, picking one ~M.fwd metres from the nearest enemy (never closer than 24 m) so respawns rejoin the fight instead of walking across the whole map

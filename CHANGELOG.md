@@ -4,6 +4,16 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46` and `round47`)
 
+### Round 47, batch 4 (v152): five shooters and a creature adventure, with Blender casts
+
+- Nova Arena: new armoured soldiers and two alien species built in Blender (tools/blender/novakit.py), shields that recharge over your health, sticky shards and ion bolts with trails, Capture the Flag and drivable Skiff buggies with twin guns. A new ring-world map, Halcyon Arc, adds man cannons, med packs and power weapons on timers, and CPU players fight in fireteams that get sharper with difficulty.
+- Frontline Ops: a new dawn battleground, Ashfall, a shelled town with smoke columns, burning wrecks and tracer fire on the skyline. Six new guns built in Blender (tools/blender/gunkit.py) with optics, suppressors and grips get full reloads with the mag pulled and the bolt worked. Cover can be shot apart, and ammo crates, med kits, dropped guns (hold E to swap) and a new sentry gun killstreak keep every match moving. Enemy squads grow with difficulty, and the loadout screen shows each gun's recoil pattern.
+- Breach Point: new operators for both sides built in Blender (tools/blender/opkit.py), with breach charges and defuse kits you can see, and a new sunlit harbour map, Porto Vela. CPU teams vary their attacks and retake sites with utility, attackers throw molotovs and defenders incendiaries, rifles and pistols have tighter first shots, bullets through walls throw sparks, and every map has ammo crates, med packs and bandages that CPU operators also use.
+- Harbor Pals is reborn as a creature adventure: befriend 12 original pals built in Blender (tools/blender/palkit.py) hiding in rustling tall grass with a thrown Shellcap. Battle trainers by day and night with type matchups, burns and stuns, evolve your team of three, swap pals at the Pal Centre, and take the Beacon Badge from Keeper Isolde before the clock runs out. The harbour town has a lighthouse, boats, lit windows at night and three routes.
+- Strike Zone: six new blocky fighters built in Blender (tools/blender/blockkit.py; pick one on the title screen) who slide, bunny-hop and break into blocks when they fall, a sunny new map, Prism, and brighter maps with bevelled edges. Land holding crouch to slide-hop, try the new Rocketeer class, earn radar, overdrive and sky strike killstreaks, and grab ammo and med pickups; elite bots slide-hop too.
+- New posters for all five worlds.
+
+
 ### Round 47, batch 3 (v151): Blender mechs, heroes, drivers, crew and a quest cast
 
 - Wild Quest: a new adventurer built in Blender (tools/blender/questkit.py), Thornhide brutes and archers, bog slimes that split in two and a Stone Sentinel with glowing runes. Weapons now wear out and shatter, so grab spares from camps, chests and fallen brutes and switch between three with X. Slime jelly and brute horns brew elixirs (one stops you slipping on rain-wet rock), supply caches restock arrows, hearts and food, and butterflies drift over the meadows. Close-up stone no longer looks blocky.

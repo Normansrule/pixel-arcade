@@ -14,6 +14,7 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 |---|---|---|---|
 | [Summit Rush](https://normansrule.github.io/pixel-arcade/summit/) | SSX | Sports | v71 |
 | [Swell Guard](https://normansrule.github.io/pixel-arcade/surf/) | Tony Hawk's Pro Surfer | Sports | v47 |
+| [Harbor Pals](https://normansrule.github.io/pixel-arcade/critters/) | Pokemon | Action | v47 |
 | [Silent Contract](https://normansrule.github.io/pixel-arcade/shadow/) | Hitman | Action | v47 |
 | [Dustwater](https://normansrule.github.io/pixel-arcade/west/) | Red Dead Redemption 2 | Action | v47 |
 | [Hollow Manor](https://normansrule.github.io/pixel-arcade/manor/) | Resident Evil 7 | Action | v47 |
@@ -21,19 +22,22 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Dropzone](https://normansrule.github.io/pixel-arcade/dropzone/) | Warzone | Action | v47 |
 | [Hardfall](https://normansrule.github.io/pixel-arcade/titans/) | Titanfall | Action | v47 |
 | [Sideways](https://normansrule.github.io/pixel-arcade/drift/) | Drift Hunters | Sports | v47 |
+| [Nova Arena](https://normansrule.github.io/pixel-arcade/arena/) | Halo | Action | v47 |
 | [Ironclad](https://normansrule.github.io/pixel-arcade/tanks/) | World of Tanks | Action | v47 |
 | [Nightfall](https://normansrule.github.io/pixel-arcade/zombies/) | CoD Zombies | Action | v47 |
 | [Abyss Diver](https://normansrule.github.io/pixel-arcade/abyss/) | Subnautica | Action | v47 |
 | [Wild Quest](https://normansrule.github.io/pixel-arcade/quest/) | Zelda: BotW | Action | v47 |
 | [Storm Royale](https://normansrule.github.io/pixel-arcade/royale/) | Fortnite | Action | v47 |
 | [Kart Grand Prix](https://normansrule.github.io/pixel-arcade/gp/) | Mario Kart | Retro 3D | v47 |
+| [Frontline Ops](https://normansrule.github.io/pixel-arcade/frontline/) | Call of Duty | Action | v47 |
 | [Orbit Lab](https://normansrule.github.io/pixel-arcade/orbit/) | Kerbal Space Program | Sim | v47 |
+| [Breach Point](https://normansrule.github.io/pixel-arcade/breach/) | CS:GO | Action | v47 |
 | [Critter Kart](https://normansrule.github.io/pixel-arcade/kart/) | Diddy Kong Racing | Retro 3D | v47 |
+| [Strike Zone](https://normansrule.github.io/pixel-arcade/strike/) | Krunker | Action | v47 |
 | [Cubeholm](https://normansrule.github.io/pixel-arcade/voxel/) | Minecraft | Retro 3D | v46 |
 | [Press Again](https://normansrule.github.io/pixel-arcade/pressagain/) | Time-travel platformer | Action | v45 |
 | [Rivertown](https://normansrule.github.io/pixel-arcade/rivertown/) | City builder | Sim | v37 |
 | [Lantern Street](https://normansrule.github.io/pixel-arcade/festival/) | Costume Quest | Action | v31 |
-| [Harbor Pals](https://normansrule.github.io/pixel-arcade/critters/) | Pokemon | Action | v31 |
 | [Tideway Courier](https://normansrule.github.io/pixel-arcade/courier/) | Mario Kart 8 | Sports | v31 |
 | [Beacon Rescue](https://normansrule.github.io/pixel-arcade/rescue/) | Portal 2 | Puzzle | v31 |
 | [Fairway Legends](https://normansrule.github.io/pixel-arcade/links/) | PGA Tour 2K | Sports | v30 |
@@ -52,17 +56,13 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Exfil](https://normansrule.github.io/pixel-arcade/extract/) | Escape from Tarkov | Action | v29 |
 | [Runline](https://normansrule.github.io/pixel-arcade/parkour/) | Mirror's Edge | Action | v29 |
 | [Long Shot](https://normansrule.github.io/pixel-arcade/scope/) | Sniper Elite | Action | v29 |
-| [Nova Arena](https://normansrule.github.io/pixel-arcade/arena/) | Halo | Action | v29 |
 | [Longbow Keep](https://normansrule.github.io/pixel-arcade/bow/) | Narrow One | Action | v29 |
 | [Sky Lancers](https://normansrule.github.io/pixel-arcade/sky/) | War Thunder | Action | v29 |
 | [Neon Bay](https://normansrule.github.io/pixel-arcade/city/) | GTA | Action | v29 |
 | [Starship Suspects](https://normansrule.github.io/pixel-arcade/suspects/) | Among Us | Party | v29 |
 | [Platform Brawl](https://normansrule.github.io/pixel-arcade/brawl/) | Smash Bros | Versus | v29 |
-| [Frontline Ops](https://normansrule.github.io/pixel-arcade/frontline/) | Call of Duty | Action | v29 |
-| [Strike Zone](https://normansrule.github.io/pixel-arcade/strike/) | Krunker | Action | v29 |
 | [Rocket Arena](https://normansrule.github.io/pixel-arcade/rocket/) | Rocket League | Sports | v28 |
 | [Fortress Breach](https://normansrule.github.io/pixel-arcade/siege/) | Rainbow Six Siege | Action | v28 |
-| [Breach Point](https://normansrule.github.io/pixel-arcade/breach/) | CS:GO | Action | v28 |
 | [Block Beasts](https://normansrule.github.io/pixel-arcade/monsters/) | Pokémon / Pixelmon | Sim | v28 |
 | [Skate City](https://normansrule.github.io/pixel-arcade/skate/) | Tony Hawk | Sports | v27 |
 | [Striker 11](https://normansrule.github.io/pixel-arcade/striker/) | FIFA | Sports | v27 |

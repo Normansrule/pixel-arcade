@@ -1,90 +1,107 @@
-// BREACH POINT — procedural operator rigs (articulated limbs, IK arms, run/walk/crouch/plant/death) + hit volumes.
+// BREACH POINT — operators built from the Blender operator kit (js/chars3d/operators.js): rigid sculpted parts on
+// joint pivots (hips, torso, head, arms with IK, legs), per-operator colourways, third-person weapons, the breach charge
+// on the carrier's back and the defuse kit on a defender's belt. Also the hit volumes used by hitscan.
 import * as THREE from '../vendor/three.module.min.js';
 import {sTo,opLife,fallEase} from '../js/anim/loose.js';
+import {OPS,OP_FITS,OP_SKEL} from '../js/chars3d/operators.js';
 const V=THREE.Vector3;
-const BX=(w,h,d)=>new THREE.BoxGeometry(w,h,d),CY=(r1,r2,h,s=8)=>new THREE.CylinderGeometry(r1,r2,h,s),SP=(r,a=12,b=10)=>new THREE.SphereGeometry(r,a,b);
-const UA=.29,LA=.27,TH=.45,SH=.45;
-function merge(parts){const pos=[],nor=[],idx=[];let off=0;for(const{g,m}of parts){const G=g.index?g:g;if(m)G.applyMatrix4(m);const p=G.attributes.position.array,n=G.attributes.normal.array;pos.push(...p);nor.push(...n);const ix=G.index?G.index.array:[...Array(p.length/3).keys()];for(const i of ix)idx.push(i+off);off+=p.length/3;}
- const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));out.setIndex(idx);return out;}
-// merge with per-part vertex colours (one draw call per bone); parts: [geometry, THREE.Color, optional Matrix4]
-function cmerge(parts){const pos=[],nor=[],col=[],idx=[];let off=0;const v=new V(),n=new V(),nm=new THREE.Matrix3();for(const[g,c,m]of parts){const p=g.attributes.position.array,q=g.attributes.normal.array;if(m)nm.getNormalMatrix(m);
-  for(let i=0;i<p.length;i+=3){v.set(p[i],p[i+1],p[i+2]);n.set(q[i],q[i+1],q[i+2]);if(m){v.applyMatrix4(m);n.applyMatrix3(nm).normalize();}pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);col.push(c.r,c.g,c.b);}
-  const ix=g.index?g.index.array:[...Array(p.length/3).keys()];for(const i of ix)idx.push(i+off);off+=p.length/3;}
- const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));out.setAttribute('color',new THREE.Float32BufferAttribute(col,3));out.setIndex(idx);return out;}
-const SETS={};
-function rigSet(side,variant){const k=side+variant;if(SETS[k])return SETS[k];const{G}=kit();const C=h=>new THREE.Color(h).convertSRGBToLinear();const atk=side==='atk';
- const uni=C(atk?0x8a7356:0x56698a),vest=C(atk?0x4a3b2a:0x34404e),skin=C([0xb48468,0x7a5440,0xd8aa88][variant%3]),helm=C(atk?0x2c2a26:0x45505e),mask=C(atk?0x1a1a1a:0x0a0c10),band=C(atk?0xff6a1a:0x3fa9ff),glove=C(0x1e1c18),boot=C(0x2a2018);
- const T=(x,y,z)=>new THREE.Matrix4().makeTranslation(x,y,z);
- SETS[k]={spine:cmerge([[G.torso,uni],[G.vest,vest]]),neck:cmerge([[G.head,skin],[atk?G.cap:G.helmet,helm],[atk?G.mask:G.visor,mask]]),upperR:cmerge([[G.upper,uni],[G.band,band]]),upperL:cmerge([[G.upper,uni]]),
-  lower:cmerge([[G.lower,uni],[G.hand,glove,T(0,-LA,0)]]),thigh:cmerge([[G.thigh,uni]]),shin:cmerge([[G.shin,uni],[G.boot,boot,T(0,-SH,0)]])};return SETS[k];}
-const RIGMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.04});
-const M4=(x=0,y=0,z=0,rx=0,ry=0,rz=0)=>new THREE.Matrix4().compose(new V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V(1,1,1));
+const UA=OP_SKEL.UA,LA=OP_SKEL.LA,TH=OP_SKEL.TH,SH=OP_SKEL.SH,SHX=OP_SKEL.shoulder[0],SHY=OP_SKEL.shoulder[1],NECK=OP_SKEL.neck;
 
-let KIT=null;
-function kit(){if(KIT)return KIT;const std=o=>new THREE.MeshStandardMaterial(o);
- const G={torso:merge([{g:BX(.38,.5,.22),m:M4(0,.27,0)},{g:BX(.3,.12,.2),m:M4(0,.02,0)}]),
-  vest:merge([{g:BX(.44,.38,.3),m:M4(0,.3,.01)},{g:BX(.1,.12,.07),m:M4(-.12,.17,.17)},{g:BX(.1,.12,.07),m:M4(0,.17,.17)},{g:BX(.1,.12,.07),m:M4(.12,.17,.17)},{g:BX(.28,.32,.14),m:M4(0,.32,-.21)}]),
-  head:merge([{g:SP(.105),m:M4(0,.11,.01)},{g:CY(.05,.055,.1),m:M4(0,0,0)}]),
-  helmet:merge([{g:new THREE.SphereGeometry(.13,14,8,0,Math.PI*2,0,Math.PI*.52),m:M4(0,.14,0)},{g:BX(.2,.05,.03),m:M4(0,.13,.12)}]),
-  visor:merge([{g:BX(.2,.07,.03),m:M4(0,.13,.115)}]),
-  cap:merge([{g:new THREE.SphereGeometry(.118,12,8,0,Math.PI*2,0,Math.PI*.55),m:M4(0,.12,0)},{g:BX(.18,.02,.11),m:M4(0,.13,.12,-.15)}]),
-  mask:merge([{g:BX(.2,.1,.05),m:M4(0,.06,.09)}]),
-  upper:(()=>{const g=CY(.058,.05,UA);g.translate(0,-UA/2,0);return g;})(),lower:(()=>{const g=CY(.05,.042,LA);g.translate(0,-LA/2,0);return g;})(),
-  hand:(()=>{const g=BX(.07,.09,.09);g.translate(0,-.03,0);return g;})(),thigh:(()=>{const g=CY(.085,.07,TH);g.translate(0,-TH/2,0);return g;})(),shin:(()=>{const g=CY(.068,.055,SH);g.translate(0,-SH/2,0);return g;})(),
-  boot:(()=>{const g=BX(.11,.1,.26);g.translate(0,-.05,.05);return g;})(),band:(()=>{const g=CY(.062,.062,.06,8);g.translate(0,-.08,0);return g;})(),
-  pack:merge([{g:BX(.26,.3,.12),m:M4(0,.3,-.23)},{g:CY(.02,.02,.2),m:M4(.08,.45,-.24)}]),
-  guns:{rifle:merge([{g:BX(.06,.1,.5),m:M4(0,0,.1)},{g:CY(.016,.016,.34),m:M4(0,.02,.5,Math.PI/2)},{g:BX(.045,.16,.07),m:M4(0,-.11,.13,.25)},{g:BX(.05,.09,.22),m:M4(0,-.01,-.22)}]),
-   smg:merge([{g:BX(.06,.1,.36),m:M4(0,0,.06)},{g:CY(.016,.016,.16),m:M4(0,.02,.3,Math.PI/2)},{g:BX(.04,.18,.05),m:M4(0,-.12,.1)},{g:BX(.04,.06,.16),m:M4(0,-.01,-.17)}]),
-   sniper:merge([{g:BX(.06,.1,.6),m:M4(0,0,.1)},{g:CY(.015,.015,.46),m:M4(0,.02,.6,Math.PI/2)},{g:CY(.03,.03,.28),m:M4(0,.1,.1,Math.PI/2)},{g:BX(.05,.11,.26),m:M4(0,-.02,-.28)}]),
-   shotgun:merge([{g:BX(.06,.09,.5),m:M4(0,0,.1)},{g:CY(.022,.022,.4),m:M4(0,.02,.5,Math.PI/2)},{g:CY(.02,.02,.3),m:M4(0,-.04,.42,Math.PI/2)},{g:BX(.05,.1,.24),m:M4(0,-.02,-.24)}]),
-   pistol:merge([{g:BX(.04,.06,.2),m:M4(0,0,.06)},{g:BX(.035,.11,.05),m:M4(0,-.07,0,.2)}]),
-   knife:merge([{g:BX(.02,.04,.2),m:M4(0,0,.12)},{g:BX(.03,.03,.1),m:M4(0,0,-.02)}]),
-   nade:merge([{g:SP(.045,8,6),m:M4(0,0,.03)}]),bomb:merge([{g:BX(.22,.12,.16),m:M4(0,0,.06)}])}};
- const M={skin:[std({color:0xb48468,roughness:.7}),std({color:0x7a5440,roughness:.7}),std({color:0xd8aa88,roughness:.7})],gun:std({color:0x1a1b1e,roughness:.45,metalness:.7}),glove:std({color:0x1e1c18,roughness:.85}),boot:std({color:0x2a2018,roughness:.85}),
-  atkUni:std({color:0x8a7356,roughness:.9}),atkVest:std({color:0x4a3b2a,roughness:.85}),atkCap:std({color:0x2c2a26,roughness:.9}),atkBand:std({color:0xff6a1a,emissive:0x501800,roughness:.6}),
-  defUni:std({color:0x3a4658,roughness:.85}),defVest:std({color:0x252b33,roughness:.8}),defHelm:std({color:0x2e3540,roughness:.55,metalness:.25}),defBand:std({color:0x3fa9ff,emissive:0x0a2a50,roughness:.6}),
-  visor:std({color:0x0a0c10,roughness:.1,metalness:.9}),mask:std({color:0x1a1a1a,roughness:.9}),bomb:std({color:0x5a3a22,roughness:.7}),
-  shadow:new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.38,depthWrite:false})};
- KIT={G,M};return KIT;}
+/* ---------- decoding + colouring */
+const raw=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
+const DEC=new Map();
+function decode(name){let d=DEC.get(name);if(d)return d;const k=OPS[name];if(!k)return null;const n=k.n,q=new Int16Array(raw(k.p).buffer),N=new Int8Array(raw(k.N).buffer),P=new Float32Array(n*3),NN=new Float32Array(n*3);
+ for(let i=0;i<n*3;i++){const c=i%3;P[i]=k.lo[c]+(q[i]+32768)/65535*(k.hi[c]-k.lo[c]);NN[i]=N[i]/127;}
+ d={n,P,N:NN,A:raw(k.a),S:raw(k.s),I:new Uint16Array(raw(k.i).buffer)};DEC.set(name,d);return d;}
+const GEOS=new Map();
+// geometry for a kit part in a palette (array of 14 THREE.Color, linear); cached per part + palette key
+export function partGeo(name,pal,key){const id=name+'|'+key;if(GEOS.has(id))return GEOS.get(id);const d=decode(name);if(!d)return null;
+ const C=new Float32Array(d.n*3);for(let i=0;i<d.n;i++){const c=pal[d.S[i]]||pal[0],ao=.42+.58*Math.pow(d.A[i]/255,.7);C[i*3]=c.r*ao;C[i*3+1]=c.g*ao;C[i*3+2]=c.b*ao;}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.P,3));g.setAttribute('normal',new THREE.BufferAttribute(d.N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(new THREE.BufferAttribute(d.I,1));g.computeBoundingSphere();GEOS.set(id,g);return g;}
 
+// palette slots: top pants gear skin hair accent boot metal dark white lip pouch mask lens
+const SKINS=[0xb88466,0x7a5440,0xdcae8c,0x9c6a4c];
+const LOOKS={
+ cinA:{top:0x6d7178,pants:0x4b6894,gear:0x2a2a2a,hair:0x2a1d14,accent:0xff7a1a,boot:0x3a3a40,pouch:0x8e7a56,mask:0x2a2a2d,lens:0x30404c},
+ cinB:{top:0x6a7a4c,pants:0x8c8164,gear:0x5c5c4e,hair:0x2a1d14,accent:0xe07020,boot:0x60442e,pouch:0x767056,mask:0x303032,lens:0x30404c},
+ cinC:{top:0xa0342a,pants:0x2e3038,gear:0xa8966e,hair:0x2a1d14,accent:0xeeeae2,boot:0x303034,pouch:0x80724e,mask:0x383838,lens:0xd0922a},
+ aegA:{top:0x36425e,pants:0x38404f,gear:0x2b3039,hair:0x2a1d14,accent:0x3f8fff,boot:0x1e1e22,pouch:0x323844,mask:0x18191c,lens:0x2a3646},
+ aegB:{top:0x2e3548,pants:0x2e3548,gear:0x444a55,hair:0x1a120c,accent:0x3f8fff,boot:0x1e1e22,pouch:0x363b46,mask:0x18191c,lens:0x5c8ea6},
+ aegC:{top:0x55688e,pants:0x363d4c,gear:0x2e333c,hair:0x4a3020,accent:0x3f8fff,boot:0x1e1e22,pouch:0x343a44,mask:0x18191c,lens:0x14161a}};
+const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+function palette(look,skin){const s=lin(skin);return[lin(look.top),lin(look.pants),lin(look.gear),s,lin(look.hair),lin(look.accent),lin(look.boot),lin(0x8a8c90),lin(0x141416),lin(0xe4e6e8),s.clone().lerp(lin(0x8a4a44),.35),lin(look.pouch),lin(look.mask),lin(look.lens)];}
+const GUNPAL={atk:palette({top:0x2a2d30,pants:0xc9b98e,gear:0x34383c,hair:0,accent:0xd0301c,boot:0,pouch:0x6e5634,mask:0,lens:0x3a6a8a},0),def:palette({top:0x2a2d30,pants:0xc9b98e,gear:0x30343a,hair:0,accent:0xd0301c,boot:0,pouch:0x26282c,mask:0,lens:0x3a6a8a},0)};
+GUNPAL.atk[8]=lin(0x1a1b1e);GUNPAL.def[8]=lin(0x17181b);
+// props: breach charge (putty bricks, dark tape, red/blue wires) and the defuse kit (navy pouch, yellow cutters)
+export const PROPPAL={charge:palette({top:0x2a62d0,pants:0xc6b68c,gear:0x2c2f33,hair:0,accent:0xd2281a,boot:0,pouch:0,mask:0,lens:0x58d070},0),
+ kit:palette({top:0,pants:0,gear:0x22324c,hair:0,accent:0xe6b422,boot:0,pouch:0,mask:0,lens:0},0)};
+PROPPAL.charge[8]=lin(0x2e2e2a);PROPPAL.kit[9]=lin(0xe8e8e8);
+
+const RIGMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:.03,envMapIntensity:.7});
+const GUNMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.55,envMapIntensity:1});
+const PROPMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.15});
+export function propMesh(name){const g=partGeo(name,PROPPAL[name]||PROPPAL.charge,'prop');const m=new THREE.Mesh(g,PROPMAT);m.castShadow=true;return m;}
+export function gunGeo(cls,side='atk'){const n=GUN_PART[cls];return n?partGeo(n,GUNPAL[side],'gun'+side):null;}
+export {GUNMAT};
+const GUN_PART={rifle:'gRifle',smg:'gSmg',sniper:'gSniper',shotgun:'gShotgun',pistol:'gPistol',knife:'gKnife',nade:'gNade',bomb:'charge'};
+// where the support hand grips each weapon (gun space), muzzle distance, and the gun's carry offset in the torso
+const HOLD={rifle:{l:[0,.0,.26],mz:.66,two:true},smg:{l:[0,-.01,.19],mz:.39,two:true},sniper:{l:[0,.0,.28],mz:.84,two:true},shotgun:{l:[0,.0,.3],mz:.62,two:true},
+ pistol:{l:[.0,-.05,.01],mz:.16},knife:{mz:.2},nade:{mz:.05},bomb:{mz:.1}};
+
+/* ---------- two-bone IK (bones hang along -y) */
 const _a=new V(),_e=new V(),_d=new V(),_p=new V(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),DOWN=new V(0,-1,0);
 function ik(up,lo,S,T,pole){_d.subVectors(T,S);let d=_d.length();d=Math.min(d,UA+LA-.005);_d.normalize();const x=(UA*UA-LA*LA+d*d)/(2*d),h=Math.sqrt(Math.max(0,UA*UA-x*x));
  _p.copy(pole).addScaledVector(_d,-pole.dot(_d)).normalize();_e.copy(S).addScaledVector(_d,x).addScaledVector(_p,h);
  _a.subVectors(_e,S).normalize();up.quaternion.setFromUnitVectors(DOWN,_a);_a.subVectors(T,_e).normalize();_q.setFromUnitVectors(DOWN,_a);_q2.copy(up.quaternion).invert();lo.quaternion.copy(_q2.multiply(_q));}
 
 const blobGeo=(()=>{const g=new THREE.CircleGeometry(.42,16);g.rotateX(-Math.PI/2);return g;})();
+const blobMat=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.34,depthWrite:false});
+export const OPERATOR_NAMES={cinA:'CINDER · HOODIE',cinB:'CINDER · BOMBER',cinC:'CINDER · RUNNER',aegA:'AEGIS · POINTMAN',aegB:'AEGIS · BREACHER',aegC:'AEGIS · PATROL'};
+export function opFor(side,variant){return(side==='atk'?['cinA','cinB','cinC']:['aegA','aegB','aegC'])[variant%3];}
+
 export class Rig{
- constructor(side,variant=0){const{G,M}=kit();this.root=new THREE.Group();this.side=side;const S=rigSet(side,variant);const mk=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
-  this.hips=new THREE.Group();this.hips.position.y=.95;this.root.add(this.hips);
-  this.spine=new THREE.Group();this.spine.position.y=.05;this.hips.add(this.spine);mk(S.spine,RIGMAT,this.spine);
-  this.pack=mk(G.pack,M.bomb,this.spine);this.pack.visible=false;
-  this.neck=new THREE.Group();this.neck.position.set(0,.55,0);this.spine.add(this.neck);mk(S.neck,RIGMAT,this.neck);
-  this.arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*.23,.47,0);this.spine.add(sh);const up=new THREE.Group();sh.add(up);mk(s>0?S.upperR:S.upperL,RIGMAT,up);
-   const lo=new THREE.Group();lo.position.y=-UA;up.add(lo);mk(S.lower,RIGMAT,lo);this.arms.push({sh,up,lo,s});}
-  this.legs=[];for(const s of[-1,1]){const th=new THREE.Group();th.position.set(s*.11,0,0);this.hips.add(th);mk(S.thigh,RIGMAT,th);const kn=new THREE.Group();kn.position.y=-TH;th.add(kn);mk(S.shin,RIGMAT,kn);this.legs.push({th,kn});}
-  this.gun=new THREE.Group();this.gun.position.set(-.1,.36,.2);this.spine.add(this.gun);this.gunMeshes={};for(const k in G.guns){const m=mk(G.guns[k],k==='bomb'?M.bomb:M.gun,this.gun);m.visible=false;this.gunMeshes[k]=m;}
+ constructor(side,variant=0,skin){this.root=new THREE.Group();this.side=side;this.op=opFor(side,variant);const fit=OP_FITS[this.op];const sk=skin??(variant*7+(side==='atk'?1:2))%SKINS.length;
+  const pal=palette(LOOKS[this.op],SKINS[sk]),key=this.op+sk;
+  const mk=(name,p,x=0,y=0,z=0,mir=false)=>{const g=partGeo(name,pal,key);if(!g)return null;const o=new THREE.Mesh(g,RIGMAT);o.position.set(x,y,z);if(mir)o.scale.x=-1;o.castShadow=true;p.add(o);return o;};
+  this.hips=new THREE.Group();this.hips.position.y=.95;this.root.add(this.hips);mk(fit.hips,this.hips);
+  this.spine=new THREE.Group();this.spine.position.y=.05;this.hips.add(this.spine);mk(fit.torso,this.spine);
+  this.neck=new THREE.Group();this.neck.position.set(0,NECK,0);this.spine.add(this.neck);mk(fit.head,this.neck);
+  // breach charge strapped to the back (hidden unless this operator carries it)
+  this.pack=propMesh('charge');this.pack.rotation.set(-Math.PI/2,0,Math.PI/2);this.pack.position.set(0,.3,-.16);this.pack.scale.setScalar(1.1);this.spine.add(this.pack);this.pack.visible=false;
+  // defuse kit on the belt
+  this.kit=propMesh('kit');this.kit.position.set(.12,-.04,-.13);this.kit.rotation.y=Math.PI*.8;this.hips.add(this.kit);this.kit.visible=false;
+  this.arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*SHX,SHY,0);this.spine.add(sh);const up=new THREE.Group();sh.add(up);mk(fit.armU,up,0,0,0,s<0);
+   const lo=new THREE.Group();lo.position.y=-UA;up.add(lo);mk(fit.armF,lo,0,0,0,s<0);this.arms.push({sh,up,lo,s});}
+  this.legs=[];for(const s of[-1,1]){const th=new THREE.Group();th.position.set(s*.1,0,0);this.hips.add(th);mk(fit.thigh,th,0,0,0,s<0);const kn=new THREE.Group();kn.position.y=-TH;th.add(kn);mk(fit.shin,kn,0,0,0,s<0);
+   const an=new THREE.Group();an.position.y=-SH;kn.add(an);mk(fit.boot,an,0,0,0,s<0);this.legs.push({th,kn,an});}
+  this.gun=new THREE.Group();this.spine.add(this.gun);this.gunMeshes={};for(const k in GUN_PART){const g=k==='bomb'?partGeo('charge',PROPPAL.charge,'prop'):gunGeo(k,side);const m=new THREE.Mesh(g,k==='bomb'?PROPMAT:GUNMAT);m.castShadow=true;this.gun.add(m);m.visible=false;this.gunMeshes[k]=m;}
+  this.gunMeshes.bomb.scale.setScalar(.9);this.gunMeshes.bomb.rotation.x=-.4;
   this.muzzle=new THREE.Object3D();this.gun.add(this.muzzle);
-  this.blob=new THREE.Mesh(blobGeo,M.shadow);this.blob.renderOrder=1;this.blob.position.y=.02;this.root.add(this.blob);
+  this.blob=new THREE.Mesh(blobGeo,blobMat);this.blob.renderOrder=1;this.blob.position.y=.02;this.root.add(this.blob);
   this.phase=Math.random()*6;this.die=0;this.dieDir=1;this.flinch=0;this._s=new V();this._t=new V();this._pole=new V();this.kneel=0;this.throwT=0;this.cls='rifle';this.setGun('rifle');}
- setGun(cls){if(this.cls===cls&&this._set)return;this._set=true;this.cls=cls;for(const k in this.gunMeshes)this.gunMeshes[k].visible=k===cls;const L={rifle:.62,smg:.4,sniper:.78,shotgun:.66,pistol:.28,knife:.22,nade:.05,bomb:.12}[cls]||.5;this.muzzle.position.set(0,.02,L);
-  const one=cls==='pistol'||cls==='knife'||cls==='nade'||cls==='bomb';this.gun.position.set(one?-.02:-.1,one?.34:.36,one?.36:.2);this.poseArms(0);}
- poseArms(reload){const g=this.gun.position,one=this.cls==='pistol'||this.cls==='knife'||this.cls==='nade'||this.cls==='bomb';
+ setGun(cls){if(this.cls===cls&&this._set)return;this._set=true;this.cls=cls;for(const k in this.gunMeshes)this.gunMeshes[k].visible=k===cls;const H=HOLD[cls]||HOLD.rifle;this.muzzle.position.set(0,.04,H.mz);
+  const one=!H.two;this.gun.position.set(one?-.05:-.085,one?.3:.31,one?.4:.2);this.gun.rotation.set(0,0,0);this.poseArms(0);}
+ setKit(on){this.kit.visible=!!on;}
+ poseArms(reload){const g=this.gun.position,H=HOLD[this.cls]||HOLD.rifle,one=!H.two;
   for(const a of this.arms){const S=this._s.copy(a.sh.position);const T=this._t;
-   if(this.throwT>0&&a.s>0){T.set(a.sh.position.x,a.sh.position.y+.35,a.sh.position.z-.1+this.throwT*.5);}
-   else if(one){if(a.s<0)T.set(g.x-.02,g.y-.06,g.z-.02);else T.set(g.x+.05,g.y-.08,g.z-.04);}
-   else if(a.s<0)T.set(g.x,g.y-.07,g.z+.02);else if(reload>0)T.set(g.x+.02,g.y-.2,g.z+.1+Math.sin(reload*9)*.04);else T.set(g.x+.01,g.y-.03,g.z+.27);
-   ik(a.up,a.lo,S,T,this._pole.set(a.s*.9,-.6,-.2));}}
- // st: {speed, crouch, pitch, dead, reload, kneel, hidden}
+   if(this.throwT>0&&a.s>0){T.set(a.sh.position.x,a.sh.position.y+.3,a.sh.position.z-.12+this.throwT*.55);}
+   else if(a.s<0)T.set(g.x,g.y-.045,g.z);                                   // trigger hand on the grip
+   else if(one){if(this.cls==='pistol')T.set(g.x+.035,g.y-.06,g.z+.0);else T.set(SHX*.6,g.y-.2,g.z-.12);}
+   else if(reload>0)T.set(g.x+.04,g.y-.18,g.z+.12+Math.sin(reload*9)*.04);else T.set(g.x+H.l[0]+.012,g.y+H.l[1]-.035,g.z+H.l[2]);
+   ik(a.up,a.lo,S,T,this._pole.set(a.s*.9,-.6,-.25));}}
+ // st: {speed, crouch, pitch, dead, reload, kneel}
  update(dt,st){const r=this.root;if(st.dead){this.die=Math.min(1,this.die+dt*2.4);const e=fallEase(this.die);r.rotation.x=-e*1.5*this.dieDir;this.hips.position.y=.95-e*.68;this.spine.rotation.x=e*.25;for(const l of this.legs){l.th.rotation.x=-e*.4;l.kn.rotation.x=e*.8;}this.arms[0].up.rotation.z=-e*.6;this.blob.visible=false;return;}
   this.die=0;r.rotation.x=0;this.blob.visible=true;this.hips.position.x=0;this.spine.rotation.z=0;const sp=st.speed,cr=Math.max(st.crouch,st.kneel||0);this.phase+=dt*(sp>.2?(2.6+sp*1.25):0);const amp=Math.min(1,sp/3.5)*(sp>4?.7:.5),ph=this.phase;
   const hy=.95-cr*.38+(sp>.3?Math.abs(Math.sin(ph))*.035:0);this.hips.position.y=sTo(this.V||(this.V={}),'hp',this.hips.position.y,hy,14,.45,dt);
   this.legs.forEach((l,i)=>{const p=ph+i*Math.PI;let th=Math.sin(p)*amp,kn=Math.max(0,Math.sin(p+1.2))*amp*1.4+.05;th=th*(1-cr)+(-1.15+Math.sin(p)*amp*.4)*cr;kn=kn*(1-cr)+(1.55+Math.max(0,Math.sin(p+1.2))*.3)*cr;if(cr>.5&&i===0){th=-1.25;kn=1.6;}if(cr>.5&&i===1&&sp<.3){th=-.4;kn=2.3;}
-   l.th.rotation.x=sTo(this.V,'t'+i,l.th.rotation.x,th,16,.6,dt);l.kn.rotation.x=sTo(this.V,'k'+i,l.kn.rotation.x,kn,15,.55,dt);});
+   l.th.rotation.x=sTo(this.V,'t'+i,l.th.rotation.x,th,16,.6,dt);l.kn.rotation.x=sTo(this.V,'k'+i,l.kn.rotation.x,kn,15,.55,dt);
+   // keep the sole roughly flat: the ankle undoes the leg's pitch (toes pointed when kneeling on that knee)
+   l.an.rotation.x=-(l.th.rotation.x+l.kn.rotation.x)*(cr>.5&&i===1&&sp<.3?.2:.85);});
   this.flinch=Math.max(0,this.flinch-dt*4);const lean=(sp>4.5?.12:sp>.3?.05:0)+cr*.1+(st.kneel||0)*.35;
   this.spine.rotation.x=sTo(this.V,'sx',this.spine.rotation.x,-st.pitch*.75+lean+this.flinch*.35,10,.5,dt);this.spine.rotation.y=Math.sin(ph)*amp*.07;this.neck.rotation.x=-st.pitch*.25-lean*.6;
   if(this.throwT>0)this.throwT=Math.max(0,this.throwT-dt*2.5);
   opLife(this,dt,st,sp,amp,ph,cr,this.gun,()=>this.poseArms(st.reload||0));}
- dispose(){this.root.traverse(o=>{if(o.isMesh&&o.geometry!==blobGeo&&!Object.values(KIT.G.guns).includes(o.geometry)){}});}
+ dispose(){}
 }
 
 // ray vs operator hit volumes. a: {pos, crouchV}; returns {t, part} or null. Parts: head chest stomach legs

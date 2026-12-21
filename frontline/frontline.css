@@ -163,3 +163,6 @@ body.results .back{left:auto;right:18px;top:16px;bottom:auto}
 /* medals + world kill marks */
 #kc div.md{gap:10px}#kc div.md em{font:400 15px var(--disp);letter-spacing:.08em;font-style:normal;color:#fff;padding:2px 9px;border:1px solid rgba(255,210,63,.65);background:rgba(40,30,4,.55)}
 #marks div.kx i{width:12px;height:12px;border:none;background:none;transform:none;position:relative;margin:0}#marks div.kx i:before,#marks div.kx i:after{content:'';position:absolute;left:5px;top:-2px;width:2px;height:16px;background:#ff3b30;box-shadow:0 0 6px rgba(255,59,48,.8)}#marks div.kx i:before{transform:rotate(45deg)}#marks div.kx i:after{transform:rotate(-45deg)}
+
+#ldetail .recoil{display:flex;align-items:center;gap:14px;margin:8px 0 4px;font-size:10px;letter-spacing:.18em;color:rgba(255,255,255,.55)}
+#ldetail .recoil svg{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1)}

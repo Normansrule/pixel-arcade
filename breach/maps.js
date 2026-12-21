@@ -23,6 +23,57 @@ function painter(W,H){const g=Array.from({length:H},()=>Array(W).fill('#'));
   t tunnel (roof 3m)   u indoor (roof 5.6m)   1 2 3 raised floor 0.6/1.2/1.8m   r ramp (see ramps)
   c crate   C crate stack   o barrels   L low wall   k container   | - thin walls   d door (lintel)            */
 export const MAPS=[
+{id:'portovela',name:'PORTO VELA',sub:'HARBOUR OLD TOWN · MORNING SUN',mood:'noon',style:'med',W:46,H:40,
+ paint(P){
+  // the harbour (east edge)
+  P.rect(43,1,44,38,'~');
+  // defender spawn: church piazza (north); lanes west to B and east to A
+  P.rect(17,2,28,6,'K');P.rect(13,3,16,5,',');P.rect(29,3,32,5,',');
+  // A site: fountain square by the harbour, a raised terrace at the back
+  P.rect(33,2,42,13,'a');P.rect(38,2,42,4,'2');P.rect(38,5,42,6,'r');
+  // harbour road (A long) with an arch, then the quay to the attacker side
+  P.rect(39,14,42,31,';');P.hline(21,39,42,'#');P.pts('d',[40,21],[41,21]);P.rect(29,29,38,31,';');P.rect(29,32,32,33,',');
+  // mid: stepped street, raised in the middle (steps up from both ends), doors on the defender side
+  P.rect(21,7,24,32,',');P.hline(8,21,24,'%');P.pts('d',[22,8],[23,8]);
+  P.rect(21,9,24,10,'r');P.rect(21,11,24,14,'1');P.rect(21,15,24,16,'r');
+  // A short: alley off the raised steps, through an arch into the square
+  P.rect(25,11,26,12,'1');P.rect(27,11,27,12,'r');P.rect(28,11,32,12,'.');P.pts('d',[30,11],[30,12]);
+  // fish market: mid to the harbour road, stalls and a plank screen
+  P.rect(25,18,38,19,'.');P.set(31,18,'|');
+  // attacker spawn (south) with exits west, mid and east
+  P.rect(17,33,28,37,'T');P.rect(12,32,16,34,',');
+  // B site: chapel courtyard (west) with a balcony; an arcade on its south side
+  P.rect(3,2,14,12,'b');P.rect(3,2,6,4,'1');P.rect(7,2,7,4,'r');P.rect(3,13,10,14,'u');
+  // cistern tunnels from the attacker side up into the arcade
+  P.rect(5,15,8,30,'t');P.rect(6,28,16,30,'t');P.rect(14,31,16,31,'t');
+  // B lane from mid, through the chapel doors
+  P.rect(11,17,20,19,'.');P.rect(12,13,13,16,'.');P.pts('d',[12,13],[13,13]);
+  // courtyard south of the lane down to the attacker side
+  P.rect(15,20,19,26,';');P.rect(17,27,20,32,';');
+  // cover — A
+  P.pts('L',[36,8],[37,8],[36,9],[37,9],[33,9],[33,10]);P.pts('c',[34,5],[40,11],[41,11],[35,11]);P.pts('C',[34,4],[42,8]);P.pts('o',[42,13]);
+  // cover — B
+  P.pts('c',[10,5],[10,6],[4,9],[12,10],[8,11]);P.pts('C',[11,5],[5,10]);P.pts('L',[9,9],[10,9]);P.pts('o',[13,3]);
+  // cover — mid, market, harbour, courtyard
+  P.pts('c',[21,20],[24,23],[22,28],[28,19],[35,18],[40,17],[42,24],[39,26],[16,22],[30,30],[14,18]);P.pts('C',[42,18],[19,24]);P.pts('o',[41,28],[18,21],[26,4]);
+  P.pts('%',[21,25],[22,25],[23,29],[24,29]);P.pts('L',[39,23],[40,23]);
+  // landmarks: bell tower, house blocks
+  P.rect(28,7,31,9,'*');P.rect(15,8,18,11,'@');P.rect(33,22,36,25,'@');P.rect(8,19,10,24,'@');
+ },
+ ramps:[[38,5,42,6,'N',0,1.2],[21,9,24,10,'S',0,.6],[21,15,24,16,'N',0,.6],[27,11,27,12,'W',0,.6],[7,2,7,4,'W',0,.6]],
+ spawns:{atk:[[19,35],[21,34],[23,35],[25,34],[27,35]],def:[[19,4],[21,3],[23,5],[25,3],[26,5]]},
+ sites:{A:{c:[38,7],plant:[[36,6],[38,10],[35,12],[40,9]]},B:{c:[8,7],plant:[[8,6],[7,9],[11,8],[6,7]]}},
+ callouts:[['A SITE',37,7],['TERRACE',40,3],['HARBOUR',41,16],['ARCH',41,21],['QUAY',35,30],['A SHORT',30,12],['STEPS',23,12],['MID',23,21],['MID DOORS',23,8],['LOWER MID',23,27],
+  ['PIAZZA',23,4],['ATK SPAWN',23,35],['B SITE',8,7],['B BALCONY',4,3],['ARCADE',6,14],['CISTERN',6,22],['LOWER CISTERN',11,29],['B LANE',15,18],['B DOORS',13,14],['COURTYARD',17,23],['FISH MARKET',32,19]],
+ holds:{A:[[41,3,41,15],[35,4,29,11],[40,12,40,20],[34,12,28,12]],B:[[4,3,6,14],[12,6,13,15],[4,11,6,16],[13,10,12,16]],mid:[[22,11,22,24],[24,7,23,20]]},
+ stage:{A:[[40,25],[41,27],[39,28],[42,29],[37,30]],B:[[6,24],[7,25],[5,26],[8,27],[6,22]]},
+ stage2:{A:[[23,19],[26,18]],B:[[16,18],[18,18]]},
+ util:{A:[{k:'smoke',to:[38,7]},{k:'flash',to:[40,13]},{k:'smoke',to:[33,11]}],B:[{k:'smoke',to:[11,8]},{k:'flash',to:[7,13]},{k:'smoke',to:[13,11]}]},
+ post:{A:[[40,15],[34,12],[41,3]],B:[[6,14],[12,14],[4,3]]},
+ retake:{A:[[31,4],[27,12],[40,16]],B:[[15,4],[13,16],[6,16]]},
+ fountain:[36.5,8.5],bunting:[[20,14,25,14],[20,22,25,22],[20,26,25,26],[28,17,28,20],[34,17,34,20],[11,16,14,16]],
+ mmBg:'#d6cdb8'},
+
 {id:'sandgate',name:'SANDGATE',sub:'DESERT TOWN · NOON',mood:'noon',W:48,H:38,
  paint(P){
   // defender spawn + routes to sites

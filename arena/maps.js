@@ -4,12 +4,15 @@ import {World,PHY} from './world.js';
 import {V,rng} from './util.js';
 
 export function buildMap(def){const W=new World();W.bounds=def.bounds;W.killY=def.killY??-60;
- const D={def,W,solids:[],ramps:[],deco:[],pads:[],teles:[],low:[],spawns:[],racks:[],powers:[],health:[],nades:[],hills:[],lights:[]};
+ const D={def,W,solids:[],ramps:[],deco:[],pads:[],teles:[],low:[],spawns:[],racks:[],powers:[],health:[],nades:[],hills:[],lights:[],flags:[],cars:[],ammo:[]};
  const B={
   box(cx,y0,cz,w,h,d,mat='wall',o={}){const s=W.box(cx-w/2,y0,cz-d/2,cx+w/2,y0+h,cz+d/2,o);s.mat=mat;D.solids.push(s);return s;},
   cyl(cx,y0,cz,r,h,mat='metal',o={}){const s=W.cyl(cx,y0,cz,r,y0+h,o);s.mat=mat;D.solids.push(s);return s;},
   ramp(x0,z0,x1,z1,axis,dir,y0,y1,mat='deck',o={}){const r=W.ramp(x0,z0,x1,z1,axis,dir,y0,y1);r.mat=mat;r.o=o;D.ramps.push(r);return r;},
-  pad(x,y,z,tx,ty,tz,apex=2.5){const top=Math.max(y,ty)+apex,g=PHY.g,vy=Math.sqrt(2*g*(top-y)),T=vy/g+Math.sqrt(2*(top-ty)/g);const p={x,y,z,vx:(tx-x)/T,vy,vz:(tz-z)/T,tx,ty,tz};W.pads.push(p);D.pads.push(p);return p;},
+  pad(x,y,z,tx,ty,tz,apex=2.5,cannon=false){const top=Math.max(y,ty)+apex,g=PHY.g,vy=Math.sqrt(2*g*(top-y)),T=vy/g+Math.sqrt(2*(top-ty)/g);const p={x,y,z,vx:(tx-x)/T,vy,vz:(tz-z)/T,tx,ty,tz,cannon};W.pads.push(p);D.pads.push(p);return p;},
+  // man cannon: a long, flat launch along a lane (bigger gantry, louder boom)
+  cannon(x,y,z,tx,ty,tz,apex=5){return B.pad(x,y,z,tx,ty,tz,apex,true);},
+  flag(x,y,z,team){D.flags[team]=new V(x,y,z);},car(x,y,z,yaw,team=-1){D.cars.push({p:new V(x,y,z),yaw,team});},ammo(x,y,z){D.ammo.push({x,y,z});},
   tele(x,y,z,tx,ty,tz,yaw,col='c'){const t={x,y,z,tx,ty,tz,yaw,col};W.teles.push(t);D.teles.push(t);return t;},
   low(ax,ay,az,bx,by,bz,k=.3){const z={a:[ax,ay,az],b:[bx,by,bz],k};W.low.push(z);D.low.push(z);},
   spawn(x,y,z,team=-1,yaw){D.spawns.push({p:new V(x,y,z),team,yaw:yaw??Math.atan2(x-(def.look?.[0]??0),z-(def.look?.[1]??0))});},
@@ -60,6 +63,7 @@ export const MAPS=[
    B.light(s*20,6,s*0,s>0?0xff6a20:0x2f8cff,24,26);});
   B.rack(0,8,0,'rail');B.rack(0,-7,5.5,'scatter');B.rack(0,4,19,'plasma');B.rack(0,4,-19,'blade');
   B.power(0,-7,-4.5,'over');B.power(-31,0,0,'camo');B.power(31,0,0,'speed');
+  B.flag(-33.5,4,0,0);B.flag(33.5,4,0,1);B.ammo(-30,4,-12);B.ammo(30,4,12);
   B.hill(0,-7,0,4.6);B.hill(31.5,4,0);B.hill(-31.5,4,0);B.hill(0,0,23);B.hill(0,0,-23);
   for(const[x,z]of[[0,9.2],[0,-9.2],[9.2,0],[-9.2,0]])B.link(x,0,z,x*.15,8,z*.15);
   B.deco('holo',{x:0,y:-3.5,z:0,col:0x6fd8ff});B.light(0,-4,0,0x55c8ff,40,22);}},
@@ -100,6 +104,7 @@ export const MAPS=[
    B.deco('sign',{x:s*32,y:6.8,z:0,face:s,text:t?'EMBER':'AZURE',col:t?0xff5a1a:0x2f8cff});
    B.light(s*36,3,s*0,t?0xff5a1a:0x2f8cff,26,20);});
   B.rack(0,5,0,'rail');B.rack(0,-3,13,'plasma');B.rack(0,-3,-13,'blade');B.power(0,-3,0,'over');B.power(-24,0,12,'camo');B.power(24,0,-12,'speed');
+  B.flag(-41,0,0,0);B.flag(41,0,0,1);B.sym(s=>{B.cannon(s*30,0,s*2,s*12,0,s*-6,5);B.car(s*27,0,s*15,s>0?Math.PI/2:-Math.PI/2,s>0?1:0);});
   B.hill(0,5,0,3.6);B.hill(0,-3,-6);B.hill(-21,7,16.5,3.6);B.hill(21,7,-16.5,3.6);B.hill(-21,0,2);B.hill(21,0,-2);
   B.deco('mesas',{});B.light(0,-1,0,0xff2aa0,30,22);}},
 
@@ -133,6 +138,44 @@ export const MAPS=[
   B.rack(-34,0,0,'pulse');B.rack(34,0,0,'pulse');for(const[a,b]of pods)B.rack(a*25.5,2.4,b*28.5,'carbine');
   B.power(0,1.2,0,'over');B.power(-27,2.4,27,'camo');B.power(27,2.4,-27,'speed');
   for(const[a,b]of[[1,0],[0,1],[-1,0],[0,-1]])B.health(a*28+b*4,0,b*28-a*4);B.nade(27,2.4,27);B.nade(-27,2.4,-27);B.nade(0,0,11);B.nade(0,0,-11);
+  B.flag(-32,0,0,0);B.flag(32,0,0,1);
   B.hill(0,1.2,0,4.4);B.hill(31,0,0);B.hill(-31,0,0);B.hill(0,0,31);B.hill(0,0,-31);B.hill(0,9.2,0,3.2);
-  B.light(0,6,0,0xbfe8ff,30,26);}}
+  B.light(0,6,0,0xbfe8ff,30,26);}},
+
+{id:'arc',name:'HALCYON ARC',sub:'RING WORLD · BUGGIES · MAN CANNONS',theme:'ring',seed:41,bounds:[-62,62,-36,36],killY:-30,mirrorY:-99,look:[0,0],supplies:12,
+ desc:'Open meadows on the inner face of a vast ring world. Man cannons fling you to the central mesa, buggies race the flanks, the far side of the ring hangs overhead.',
+ build(B,R){
+  B.box(0,-6,0,128,6,76,'turf');
+  // edges: cliffs on the long sides, base back walls at the ends, a ceiling to keep jetpacks in the arena
+  for(const s of[-1,1]){B.box(0,-6,s*37,128,18,2,'rock');B.box(s*63,-6,0,2,18,76,'rock');}
+  for(let i=0;i<26;i++){const s=i%2?1:-1,x=-58+i*4.6+R()*2,d=1.5+R()*3,h=2+R()*7;B.box(x,-1,s*(36-d/2),3+R()*3,h+1,d,'rock');}
+  B.box(0,22,0,128,1,76,'none',{novis:true,nowalk:true});
+  // central mesa (the hill) with two ramps, a rock arch bridge across it north-south
+  B.cyl(0,0,0,7,2.6,'rock',{trim:'c'});B.ramp(7,-2.2,13,2.2,'x',-1,0,2.6,'deck',{trim:'c'});B.ramp(-13,-2.2,-7,2.2,'x',1,0,2.6,'deck',{trim:'c'});
+  B.cyl(0,2.6,0,2.6,.5,'plat',{trim:'o'});
+  for(const s of[-1,1]){B.box(0,0,s*17,5,8,4,'rock');B.box(0,8,s*9.5,4.4,.7,11,'deck',{trim:'m'});B.box(s*2.4,8.7,s*9.5,.15,.9,11,'rail');B.box(s*-2.4,8.7,s*9.5,.15,.9,11,'rail');}
+  B.box(0,8,0,4.4,.7,8,'deck',{trim:'m'});B.pad(0,0,-21,0,8.7,-13,2);B.pad(0,0,21,0,8.7,13,2);
+  B.sym(s=>{const t=s>0?1:0,bx=s*51;
+   // base: a raised hall with a roof deck, open to the field, a ramp to the roof
+   B.box(bx,0,0,16,.4,26,'floor2',{trim:t?'o':'b'});B.box(s*59.5,0,0,1,7,26,'base');B.box(bx,0,s*-13,16,7,1,'base');B.box(bx,0,s*13,16,7,1,'base');
+   B.box(bx+s*2,6.5,0,12,.6,26,'deck',{trim:t?'o':'b'});B.box(s*47.2,7.1,0,.4,1,26,'barrier');
+   B.box(s*43,0,s*-9,1,5,6,'base',{trim:t?'o':'b'});B.box(s*43,0,s*9,1,5,6,'base',{trim:t?'o':'b'});
+   B.box(s*47,.4,s*5,1.4,1.4,1.4,'crate',{trim:'k'});B.box(s*55,.4,s*-6,3,1.15,1,'barrier');
+   B.flag(s*54,.4,0,t);
+   B.cannon(s*40,0,s*-3,s*4,2.6,s*-1.5,6);B.pad(s*40,0,s*6,s*51,7.1,s*4,2.2);
+   B.car(s*44,0,s*24,s>0?Math.PI/2:-Math.PI/2,t);B.car(s*36,0,s*-25,s>0?Math.PI/2:-Math.PI/2,t);
+   // field cover: rock clusters, low walls, alien trees (trunks collide)
+   B.box(s*28,0,s*-10,5,3.2,3,'rock');B.box(s*26,0,s*-7,2,1.8,2,'rock');B.box(s*22,0,s*14,3,2.2,6,'rock');B.box(s*31,0,s*18,6,1.2,1,'barrier',{trim:'m'});
+   B.box(s*16,0,s*-24,4,4,4,'rock');B.box(s*12,0,s*-27,2.5,2.2,2.5,'rock');B.box(s*34,0,s*6,1,1.2,5,'barrier',{trim:'m'});B.crate(s*20,0,s*-3,1.5,2);B.crate(s*18.5,0,s*-5,1.1,1);
+   for(const[x,z,h]of[[24,26,9],[40,-18,8],[14,22,10],[30,-28,9],[8,-30,11]]){B.cyl(s*x,0,s*z,.45,h,'bark');B.deco('tree',{x:s*x,z:s*z,h});}
+   // spawns
+   for(const[x,y,z]of[[54,.4,8],[54,.4,-8],[48,.4,0],[53,7.1,9],[53,7.1,-9],[46,0,18]])B.spawn(s*x,y,s*z,t);
+   for(const[x,y,z]of[[26,0,0],[18,0,24],[34,0,-20],[12,0,-14],[0,8.7,12]])B.spawn(s*x,y,s*z,-1);
+   // items
+   B.rack(s*56,.4,s*10,'pulse');B.rack(s*53,7.1,s*-6,'carbine');B.rack(s*24,0,s*-26,'shard');B.rack(s*30,0,s*24,'carbine');B.rack(s*14,0,s*8,'scatter',60);
+   B.health(s*49,.4,s*-10);B.nade(s*38,0,s*0);B.nade(s*16,0,s*-18);B.ammo(s*45,.4,s*-4);
+   B.light(s*51,4,s*0,t?0xff6a20:0x2f8cff,30,24);});
+  B.rack(0,8.7,0,'rail');B.rack(0,3.1,0,'plasma');B.power(0,0,26,'camo');B.power(0,0,-26,'speed');B.power(0,3.1,2,'over');
+  B.hill(0,2.6,0,4.8);B.hill(0,8.7,0,3.2);B.hill(-28,0,-14,4.5);B.hill(28,0,14,4.5);B.hill(0,0,-27,4.5);
+  B.deco('vista',{});B.light(0,6,0,0xffe0b0,24,30);}}
 ];

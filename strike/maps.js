@@ -1,4 +1,4 @@
-// STRIKE ZONE — three original arenas authored from boxes: interiors, storeys, stairs, catwalks, cover and sightlines.
+// STRIKE ZONE — four original arenas authored from boxes: interiors, storeys, stairs, catwalks, cover and sightlines.
 // Coordinates in metres, y up, north = -z. Materials are keys resolved by world.js.
 
 // a building shell: walls with door/window gaps per storey, floors with a stair hole, interior stairs, roof, balcony, ceiling lamps
@@ -193,7 +193,51 @@ function meridian(K){
  const sp=[[-30,0,-12,0],[-30,0,8.5,0],[-25,0,-25,0],[-25,0,25,0],[-14,0,0,0],[-8,0,-16,0],[-2,0,-26,0],[30,2.4,6,1],[30,2.4,-12,1],[24,2.4,30,1],[24,2.4,-31,1],[17,2.4,10,1],[20,2.4,-8,1],[2,0,26,1]];
  for(const[x,y,z,tm]of sp)K.spawn(x,y,z,yawTo(x,z),tm);}
 
+
+/* ===================================================================== PRISM — bright block park */
+// a compact symmetric arena of candy-coloured blocks: a central tower with two stairways and bridges to two halls,
+// raised corner bastions, cover lanes north and south, and jump pads that throw you onto the roofs.
+function prism(K){
+ const T={coral:[1.06,.56,.48],teal:[.46,.92,.9],sun:[1.08,.86,.42],lilac:[.8,.7,1.06],mint:[.6,1.02,.72],sky:[.54,.78,1.1],white:[1,1,1],rose:[1.06,.66,.84]};
+ const blk=(x0,z0,x1,z1,y0,y1,t,m='plaster',kind='block')=>K.box(x0,y0,z0,x1,y1,z1,m,{kind,tint:T[t]});
+ for(const[x0,z0,x1,z1]of[[-30,-30,30,-29.4],[-30,29.4,30,30],[-30,-29.4,-29.4,29.4],[29.4,-29.4,30,29.4]])K.box(x0,0,z0,x1,5,z1,'plaster',{kind:'perimeter',tint:T.lilac});
+ // central tower: four pillars, a deck at 4.4 m with parapets, stairs north and south, a waist-high block underneath
+ for(const[x,z,t]of[[-5,-5,'coral'],[4,-5,'teal'],[-5,4,'sky'],[4,4,'sun']])blk(x,z,x+1,z+1,0,4,t,'plaster','column');
+ K.slab(-5,-5,5,5,4.4,.4,'tile',{kind:'deck'});K.zone('TOWER TOP',-5,-5,5,5,3.5,99);K.zone('UNDER THE TOWER',-5,-5,5,5,-1,3.5);
+ const par=(x0,z0,x1,z1,g)=>K.wall(x0,z0,x1,z1,4.4,5.35,'plaster',g,{kind:'parapet',tint:T.rose});
+ par(-5,-5,5,-4.7,[[-1.5,1.5,0,2]]);par(-5,4.7,5,5,[[-1.5,1.5,0,2]]);par(-5,-4.7,-4.7,4.7,[[-1.6,1.6,0,2]]);par(4.7,-4.7,5,4.7,[[-1.6,1.6,0,2]]);
+ K.stairs(-1.5,-15,1.5,-5,0,4.4,'+z','concrete');K.stairs(-1.5,5,1.5,15,0,4.4,'-z','concrete');
+ blk(-1.6,-1.6,1.6,1.6,0,1.25,'sun','plaster','barrier');K.light(0,3.75,0,0x7ae0ff,9,11,{fixture:'ceil',real:true});
+ // halls east and west, bridged to the tower deck
+ for(const s of[-1,1]){const x0=s<0?-20:12,x1=s<0?-12:20;
+  building(K,{x0,x1,z0:-10,z1:10,h:4,floors:1,wm:'plaster',fm:'tile',rm:'concrete',cm:'plaster',tint:s<0?T.teal:T.coral,doors:{n:[[x0+3,x1-3]],s:[[x0+3,x1-3]],w:[[-2,2]],e:[[-2,2]]},win:{w:[[-8,-4],[4,8]],e:[[-8,-4],[4,8]]},
+   parapet:{h:.95,gaps:[{on:s<0?'e':'w',a:-1.6,b:1.6}]},lc:s<0?0x7affe0:0xffa0d0,li:8,real:true});
+  const bx0=s<0?-12:5,bx1=s<0?-5:12;K.slab(bx0,-1.5,bx1,1.5,4.4,.3,'plate',{kind:'bridge'});K.rail(bx0,-1.6,bx1,-1.5,4.4);K.rail(bx0,1.5,bx1,1.6,4.4);
+  K.box(x0+2,0,-6,x0+4,1.1,-5,'wood',{kind:'bar'});K.crate((x0+x1)/2+1.5,4,1.2);K.crate((x0+x1)/2-2,-3,1.2);blk(x1-3,-1,x1-2,1,0,1.3,'white','plaster','barrier');
+  K.zone(s<0?'WEST HALL':'EAST HALL',x0,-10,x1,10,-1,3.6);K.zone(s<0?'WEST ROOF':'EAST ROOF',x0,-10,x1,10,3.6,99);}
+ // corner bastions with stairs, a crate on top and a coloured lamp
+ for(const[sx,sz,t,lc]of[[-1,-1,'coral',0xff6ab0],[1,-1,'teal',0x5af0ff],[-1,1,'mint',0x8aff6a],[1,1,'sky',0xffd060]]){const xa=sx*28,xb=sx*22,za=sz*28,zb=sz*22;
+  blk(Math.min(xa,xb),Math.min(za,zb),Math.max(xa,xb),Math.max(za,zb),0,2.2,t,'concrete','tower');
+  K.stairs(Math.min(xb,xb-sx*4),sz*23-1.5,Math.max(xb,xb-sx*4),sz*23+1.5,0,2.2,sx<0?'-x':'+x','concrete');
+  K.crate(sx*26,sz*26,1.3,2.2);K.light(sx*22.6,6,sz*27.4,lc,16,20,{fixture:'pole'});K.zone('BASTION',Math.min(xa,xb),Math.min(za,zb),Math.max(xa,xb),Math.max(za,zb),1.5,99);}
+ // north and south lanes: colourful cover blocks
+ for(const sz of[-1,1]){const z=sz*19;
+  blk(-9,z-1,-7,z+1,0,1.35,'coral');blk(-3,z-2.5,-1.6,z+.5,0,2.6,'sky');blk(3,z-1,5,z+1,0,1.35,'mint');blk(8,z-.5,9.4,z+2.5,0,2.6,'sun');
+  K.crate(-5,z+sz*3,1.2);K.crate(6.5,z-sz*3,1.2);K.crate(-12,z,1.3);K.crate(12,z,1.3);blk(-17,z-.4,-13.5,z+.4,0,1.2,'lilac','plaster','lowwall');blk(13.5,z-.4,17,z+.4,0,1.2,'lilac','plaster','lowwall');
+  K.zone(sz<0?'NORTH LANE':'SOUTH LANE',-22,sz<0?-29:12,22,sz<0?-12:29);}
+ // spawn shields and mid cover
+ for(const sx of[-1,1]){K.wall(sx*24-.3,-9,sx*24+.3,9,0,2.6,'plaster',[[-2,2,0,2.6]],{kind:'blockwall',tint:T.lilac});K.crate(sx*8.5,-8,1.2);K.crate(sx*8.5,8,1.2);blk(sx*9-.6,-.6,sx*9+.6,.6,0,2.4,'rose','plaster','column');
+  K.zone(sx<0?'WEST YARD':'EAST YARD',sx<0?-29:20,-12,sx<0?-20:29,12);}
+ for(const[x,z]of[[-9,-26],[9,26],[-26,9],[26,-9]]){K.box(x-.25,0,z-.25,x+.25,3,z+.25,'wood',{kind:'trunk',vis:false});K.dec({k:'tree',x,z,y:0,s:1.05});}
+ for(const[x,y,z,c]of[[-29.2,3,0,0xff6ab0],[29.2,3,0,0x5af0ff],[0,3,-29.2,0xffd060],[0,3,29.2,0x8aff6a]])K.light(x,y,z,c,9,14,{fixture:'neon',real:false});
+ K.pad(-9,0,-11,-2.5,4.4,-2.5);K.pad(9,0,11,2.5,4.4,2.5);K.pad(-25,0,-14,-16,4.35,-6);K.pad(25,0,14,16,4.35,6);
+ K.pickup('hp',-25,2.2,-25);K.pickup('hp',25,2.2,25);K.pickup('hp',-16,0,-7);K.pickup('hp',16,0,7);K.pickup('hp',0,0,-22);K.pickup('hp',0,0,22);
+ K.pickup('ammo',-16,0,6);K.pickup('ammo',16,0,-6);K.pickup('ammo',-25,2.2,25);K.pickup('ammo',25,2.2,-25);K.pickup('rl',0,4.4,0);
+ const sp=[[-26,0,-12,0],[-26,0,12,0],[-25,2.2,-25,0],[-25,2.2,25,0],[-16,0,0,0],[-27,0,0,0],[-16,4.35,-6,0],[26,0,12,1],[26,0,-12,1],[25,2.2,25,1],[25,2.2,-25,1],[16,0,0,1],[27,0,0,1],[16,4.35,6,1]];
+ for(const[x,y,z,tm]of sp)K.spawn(x,y,z,yawTo(x,z),tm);}
+
 export const MAPS=[
- {id:'foundry',name:'FOUNDRY',sub:'STEELWORKS · DUSK',mood:'dusk',bounds:[-36,-36,36,36],ground:true,floor:'asphalt',build:foundry},
+ {id:'foundry',name:'FOUNDRY',sub:'STEELWORKS · GOLDEN HOUR',mood:'dusk',bounds:[-36,-36,36,36],ground:true,floor:'asphalt',build:foundry},
  {id:'skyline',name:'SKYLINE',sub:'NEON ROOFTOPS · NIGHT',mood:'night',bounds:[-35,-25,35,25],ground:false,killY:-12,build:skyline},
- {id:'meridian',name:'MERIDIAN',sub:'HILL TOWN · NOON',mood:'noon',bounds:[-34,-34,34,34],ground:true,floor:'cobble',build:meridian}];
+ {id:'meridian',name:'MERIDIAN',sub:'HILL TOWN · NOON',mood:'noon',bounds:[-34,-34,34,34],ground:true,floor:'cobble',build:meridian},
+ {id:'prism',name:'PRISM',sub:'BLOCK PARK · SUNNY',mood:'candy',bounds:[-30,-30,30,30],ground:true,floor:'concrete',build:prism}];

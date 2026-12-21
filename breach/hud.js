@@ -38,9 +38,9 @@ export class HUD{
   const Q=P.alive||!G.spec?P:G.spec;
   this.set($('hp'),Math.max(0,Math.ceil(Q.hp)),'hp');this.set($('ar'),Math.ceil(Q.armor),'ar');$('vitals').classList.toggle('low',Q.hp<=25);$('helm').style.display=Q.helmet&&Q.armor>0?'':'none';$('kit').style.display=Q.kit?'':'none';
   this.set($('cash'),'$'+P.money,'cash');
-  const g=Q.gun();let nm='',am,rs;if(Q.cur===4){nm=X.NADE[Q.nadeSel].name;am=Q.nades[Q.nadeSel];rs='';}else if(Q.cur===5){nm='BREACH CHARGE';am='';rs=G.L.site(Q.pos.x,Q.pos.z)?'HOLD E ON SITE':'FIND A SITE';}else if(g){nm=Q===P?'':g.def.name;am=g.def.mag?g.mag:'';rs=g.def.mag?'/ '+g.res:'';}
+  const g=Q.gun();let nm='',am,rs;if(Q.cur===4){const nd=X.NADE[Q.nadeSel];nm=nd.names?nd.names[G.side(Q)]:nd.name;am=Q.nades[Q.nadeSel];rs='';}else if(Q.cur===5){nm='BREACH CHARGE';am='';rs=G.L.site(Q.pos.x,Q.pos.z)?'HOLD E ON SITE':'FIND A SITE';}else if(g){nm=Q===P?'':g.def.name;am=g.def.mag?g.mag:'';rs=g.def.mag?'/ '+g.res:'';}
   this.set($('wname'),nm||'','wn');this.set($('amag'),am,'am');this.set($('ares'),rs,'ar2');$('amag').classList.toggle('low',g&&g.def.mag&&g.mag<=Math.ceil(g.def.mag*.2));
-  const sl=[[1,P.slots[1]?P.slots[1].def.name:''],[2,P.slots[2]?P.slots[2].def.name:''],[3,'KNIFE'],[4,X.NADE_ORDER.filter(k=>P.nades[k]>0).map(k=>({frag:'FR',smoke:'SM',flash:'FL',inc:'IN'}[k]+(P.nades[k]>1?'×'+P.nades[k]:''))).join(' ')],[5,P.hasBomb?'CHARGE':'']];
+  const sl=[[1,P.slots[1]?P.slots[1].def.name:''],[2,P.slots[2]?P.slots[2].def.name:''],[3,'KNIFE'],[4,X.NADE_ORDER.filter(k=>P.nades[k]>0).map(k=>({frag:'FR',smoke:'SM',flash:'FL',inc:G.side(P)==='atk'?'MO':'IN'}[k]+(P.nades[k]>1?'×'+P.nades[k]:''))).join(' ')],[5,P.hasBomb?'CHARGE':'']];
   $('slots').style.display=P.alive?'':'none';$('money').style.visibility=P.alive||G.phase==='freeze'?'':'hidden';
   this.html($('slots'),sl.filter(s=>s[1]).map(s=>`<span class="${P.cur===s[0]?'on':''}${s[0]===5?' bomb':''}"><kbd>${s[0]}</kbd>${s[1]}</span>`).join(''),'slots');
   // crosshair spread
@@ -91,7 +91,7 @@ export class HUD{
  /* ---------------- buy menu ---------------- */
  buildBuy(){const X=this.X,el=$('buylist');const SHOP=[['PISTOLS',['kestrel','wasp','hawk']],['SMG · HEAVY',['mako','bulwark']],['RIFLES',['lynx','vanta','sentry','longbow']],['GEAR',['vest','helm','kit']],['GRENADES',['frag','smoke','flash','inc']]];
   el.innerHTML=SHOP.map(([cat,items])=>`<div class="cat"><h4>${cat}</h4>${items.map(id=>{const w=X.WPN[id],n=X.NADE[id],g=X.GEAR[id];const name=(w||n||g).name;let sub='';
-   if(w)sub=`${w.pellets?w.pellets+'×':''}${w.dmg} DMG · ${Math.round(60/w.rate)} RPM · ${w.mag} RD · KILL $${w.kill}`;else if(n)sub={frag:'Lethal blast · 9 m',smoke:'18 s cloud · blocks vision',flash:'Blinds anyone facing it',inc:'7 s fire · area denial'}[id];else sub={vest:'100 armour · body',helm:'100 armour + headshot protection',kit:'Defuse in 5 s instead of 10'}[id];
+   if(w)sub=`${w.pellets?w.pellets+'×':''}${w.dmg} DMG · ${Math.round(60/w.rate)} RPM · ${w.mag} RD · KILL $${w.kill}`;else if(n)sub={frag:'Lethal blast · 9 m',smoke:'18 s cloud · blocks vision',flash:'Blinds anyone facing it',inc:'7 s fire · area denial · $400 molotov for attackers'}[id];else sub={vest:'100 armour · body',helm:'100 armour + headshot protection',kit:'Defuse in 5 s instead of 10'}[id];
    const tag=w&&w.side?`<em class="${w.side}">${w.side==='atk'?'ATTACK':'DEFENCE'}</em>`:g&&g.side?'<em class="def">DEFENCE</em>':'';return`<button data-id="${id}"><b>${name}${tag}</b><span>${sub}</span><i data-p="${id}">$${(w||n||g).price}</i></button>`;}).join('')}</div>`).join('');
   el.querySelectorAll('button').forEach(b=>{b.onclick=()=>{X.buy(b.dataset.id);this.refreshBuy();};b.onmouseenter=()=>this.preview(b.dataset.id);});
   $('autobuy').onclick=()=>{X.autobuy();this.refreshBuy();};$('buyclose').onclick=()=>{this.closeBuy();};}
@@ -100,7 +100,7 @@ export class HUD{
  refreshBuy(){const G=this.G,P=G.player,X=this.X;if(!P)return;const side=G.side(P);$('buy').dataset.side=side;
   $('buylist').querySelectorAll('button').forEach(b=>{const id=b.dataset.id;const w=X.WPN[id],g=X.GEAR[id],n=X.NADE[id];const sideLock=(w&&w.side&&w.side!==side)||(g&&g.side&&g.side!==side);const price=G.priceOf(P,id);
    const owned=(w&&P.slots[w.slot]&&P.slots[w.slot].id===id)||(id==='kit'&&P.kit)||(id==='vest'&&P.armor>=100)||(id==='helm'&&P.armor>=100&&P.helmet)||(n&&P.nades[id]>=n.max);
-   b.querySelector('i').textContent=owned?'OWNED':'$'+price;b.classList.toggle('lock',!!sideLock);b.classList.toggle('poor',!owned&&P.money<price);b.classList.toggle('own',!!owned);b.style.display=sideLock?'none':'';});
+   b.querySelector('i').textContent=owned?'OWNED':'$'+price;if(n&&n.names){const nb=b.querySelector('b');if(nb)nb.textContent=n.names[side];}b.classList.toggle('lock',!!sideLock);b.classList.toggle('poor',!owned&&P.money<price);b.classList.toggle('own',!!owned);b.style.display=sideLock?'none':'';});
   this.set($('buycash'),'$'+P.money,'bc');}
  preview(id){const w=this.X.WPN[id];const c=$('spray'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const info=$('sprayi');
   if(!w||!w.pat){info.textContent=w?w.name:'';return;}info.innerHTML=`<b>${w.name}</b> SPRAY PATTERN · pull against it`;x.strokeStyle='rgba(255,255,255,.15)';x.beginPath();x.moveTo(c.width/2,0);x.lineTo(c.width/2,c.height);x.stroke();

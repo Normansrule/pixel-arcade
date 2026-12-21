@@ -9,8 +9,13 @@ const mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padSta
 let R=null;const st={banT:0,annT:0,hitT:0,hurtT:0,promptT:0,dmg:[],tagCache:new Map(),tagT:0,c:{},base:null,baseHalf:60,sweep:0,flashT:0};
 const txt=(el,v,k)=>{if(st.c[k]!==v){st.c[k]=v;el.textContent=v;}},html=(el,v,k)=>{if(st.c[k]!==v){st.c[k]=v;el.innerHTML=v;}};
 const V=THREE.Vector3,pv=new V();
-const SKYDOT={sandgate:'#e8c890',harbor:'#ff9a5a',northwatch:'#cfe0f4',oldquarter:'#8a7ac8'};
+const SKYDOT={ashfall:'#ff9a78',sandgate:'#e8c890',harbor:'#ff9a5a',northwatch:'#cfe0f4',oldquarter:'#8a7ac8'};
 
+// recoil pattern preview: where 20 rounds of sustained fire walk the sights (the pattern is fixed, so it can be learned)
+function recoilSvg(w,h){if(!R.pattern)return'';const n=w.auto?20:6,pts=[[0,0]];let x=0,y=0;for(let i=0;i<n;i++){const[pv,ph]=R.pattern(w.id,i);x+=w.recoil[1]*ph*h.rec*h.recH;y-=w.recoil[0]*pv*h.rec*h.recV;pts.push([x,y]);}
+ let mx=0,my=0;for(const[px,py]of pts){mx=Math.max(mx,Math.abs(px));my=Math.max(my,Math.abs(py));}const k=Math.min(52/Math.max(mx,.01),92/Math.max(my,.01),26),W=120,H=104;
+ const P=pts.map(([px,py])=>[(W/2+px*k).toFixed(1),(H-6+py*k).toFixed(1)]);
+ return`<div class="recoil"><span>RECOIL PATTERN</span><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><line x1="${W/2}" y1="4" x2="${W/2}" y2="${H}" stroke="rgba(255,255,255,.12)"/><polyline points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#ff4d00" stroke-width="1.4" opacity=".75"/>${P.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i?2:3}" fill="${i?'#ffd23f':'#fff'}"/>`).join('')}</svg></div>`;}
 export function init(G,refs){R=refs;
  const seg=(id,get,set,cast=x=>x)=>{const el=$(id);const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(get())===b.dataset.v));el.onclick=e=>{const b=e.target.closest('button');if(!b||b.classList.contains('lock'))return;set(cast(b.dataset.v));upd();G.saveOpt();menuDesc(G);G.snd.play('ui');};upd();return upd;};
  const o=G.opt;st.updMode=seg('o-mode',()=>o.mode,v=>{o.mode=v;buildSub(G);G.menuMap&&G.menuMap();});seg('o-diff',()=>o.diff,v=>o.diff=v,Number);
@@ -20,7 +25,7 @@ export function init(G,refs){R=refs;
  addEventListener('keydown',e=>{if(G.app==='menu'&&e.code==='Enter'&&!$('menu').hidden)G.start();});}
 function buildSub(G){const o=G.opt,el=$('o-sub');let items;
  if(o.mode==='campaign'){items=R.MISSIONS.map((m,i)=>[String(i),`${i+1} · ${m.name}`,m.tag,SKYDOT[m.map]]);el.classList.add('three');}
- else{items=MAP_LIST.map(m=>[m.id,m.name,m.tag,SKYDOT[m.id]]);el.classList.remove('three');if(!MAP_LIST.some(m=>m.id===o.map))o.map='sandgate';}
+ else{items=MAP_LIST.map(m=>[m.id,m.name,m.tag,SKYDOT[m.id]]);el.classList.remove('three');if(!MAP_LIST.some(m=>m.id===o.map))o.map='ashfall';}
  const cur=()=>o.mode==='campaign'?String(o.mission||0):o.map;
  el.innerHTML=items.map(([v,n,t,c])=>`<button data-v="${v}"><b>${n}</b><small>${t}</small><i style="background:${c}"></i></button>`).join('');const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur()));
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(o.mode==='campaign')o.mission=+b.dataset.v;else o.map=b.dataset.v;upd();G.saveOpt();menuDesc(G);G.snd.play('ui');G.menuMap&&G.menuMap();};upd();menuDesc(G);}
@@ -41,7 +46,7 @@ function buildLoadout(G){const L=G.load,W=R.WEAPONS,rank=R.rankOf(G.prog.xp)+1;
  const bar=(n,v0,v1)=>{v0=cl(v0,.04,1);v1=cl(v1,.04,1);const lo=Math.min(v0,v1),hi=Math.max(v0,v1);return`<div class="stat">${n}<div><i style="width:${Math.round(lo*100)}%"></i>${hi>lo+.005?`<u class="${v1>v0?'up':'dn'}" style="left:${Math.round(lo*100)}%;width:${Math.round((hi-lo)*100)}%"></u>`:''}</div></div>`;};
  const rng=x=>w.range[1]*x.range/140,ctl=x=>1-w.recoil[0]*x.rec*x.recV/3.6,hand=x=>1-(w.ads*x.ads-.12)/.36,acc=x=>1-w.hip*x.hip/8;
  const groups=R.SLOTS.map(sl=>[sl,w.att.filter(k=>R.ATT[k].slot===sl)]).filter(g=>g[1].length);
- $('ldetail').innerHTML=`<h4>${w.name}</h4><p class="cls">${w.cls} · ${Math.round(w.mag*(att.ext?1.5:1))} ROUNDS · ${w.rpm} RPM${h.zoom>1.6&&!w.scope?' · '+h.zoom.toFixed(1)+'X':''}</p>${bar('DAMAGE',(w.dmg[0]*(w.pellets||1)*.6)/110,(w.dmg[0]*(w.pellets||1)*.6)/110)}${bar('FIRE RATE',w.rpm/950,w.rpm/950)}${bar('RANGE',rng(hb),rng(h))}${bar('CONTROL',ctl(hb),ctl(h))}${bar('HANDLING',hand(hb),hand(h))}${bar('HIP FIRE',acc(hb),acc(h))}${bar('MOBILITY',(w.speed-.85)/.25,(w.speed-.85)/.25)}
+ $('ldetail').innerHTML=`<h4>${w.name}</h4><p class="cls">${w.cls} · ${Math.round(w.mag*(att.ext?1.5:1))} ROUNDS · ${w.rpm} RPM${h.zoom>1.6&&!w.scope?' · '+h.zoom.toFixed(1)+'X':''}</p>${bar('DAMAGE',(w.dmg[0]*(w.pellets||1)*.6)/110,(w.dmg[0]*(w.pellets||1)*.6)/110)}${bar('FIRE RATE',w.rpm/950,w.rpm/950)}${bar('RANGE',rng(hb),rng(h))}${bar('CONTROL',ctl(hb),ctl(h))}${bar('HANDLING',hand(hb),hand(h))}${bar('HIP FIRE',acc(hb),acc(h))}${bar('MOBILITY',(w.speed-.85)/.25,(w.speed-.85)/.25)}${recoilSvg(w,h)}
   <div class="atts">${groups.map(([sl,ks])=>`<p class="slot">${sl}</p>`+ks.map(k=>{const a=R.ATT[k],lock=rank<a.rank;return`<button data-a="${k}" class="${att[k]&&!lock?'on':''} ${lock?'lock':''}">${a.name}<small>${lock?'UNLOCKS AT RANK '+a.rank:a.desc}</small></button>`;}).join('')).join('')}</div>`;
  $('ldetail').onclick=e=>{const b=e.target.closest('button');if(!b||b.classList.contains('lock'))return;const k=b.dataset.a,on=!att[k];for(const o of w.att)if(R.ATT[o].slot===R.ATT[k].slot)att[o]=0;att[k]=on?1:0;G.snd.play('ui');buildLoadout(G);};}
 
@@ -103,7 +108,7 @@ export function update(G,dt){if(st.banT>0){st.banT-=dt;if(st.banT<=0)$('banner')
  html($('efrag'),'<i'+(P.frags>0?'':' class="x"')+'></i><i'+(P.frags>1?'':' class="x"')+'></i>','ef');html($('esmoke'),'<u'+(P.smokes?'':' class="x"')+'></u>','es');txt($('watt'),Object.keys(s.att).filter(k=>s.att[k]).map(k=>R.ATT[k].name).join(' · '),'wa');
  const hpw=Math.round(cl(P.hp/P.maxHp,0,1)*100);if(st.c.hp!==hpw){st.c.hp=hpw;$('hp').firstChild.style.width=hpw+'%';$('hp').classList.toggle('low',hpw<35);}
  // streak cards
- const ks=P.ks||{},sk=[['uav',3,'UAV',3],['air',5,'AIRSTRIKE',4],['drone',7,'DRONE',5]];html($('streaks'),sk.map(([k,n,nm,key])=>{const v=ks[k];const on=(k==='uav'&&G.streak.uav>0)||(k==='drone'&&G.streak.drone)||(k==='air'&&(G.streak.air||G.streak.designate));
+ const ks=P.ks||{},sk=[['uav',3,'UAV',3],['sentry',4,'SENTRY',4],['air',6,'AIRSTRIKE',5],['drone',8,'DRONE',6]];html($('streaks'),sk.map(([k,n,nm,key])=>{const v=ks[k];const on=(k==='uav'&&G.streak.uav>0)||(k==='sentry'&&G.streak.sentry)||(k==='drone'&&G.streak.drone)||(k==='air'&&(G.streak.air||G.streak.designate));
   return`<div class="${v===1?'rdy':on?'on':''}"><kbd>${key}</kbd>${nm}<em><i style="width:${v===1||on?100:Math.round(100*Math.min(P.streak,n)/n)}%"></i></em></div>`;}).join(''),'sk');
  // crosshair spread
  const moving=Math.min(1,Math.hypot(P.vel.x,P.vel.z)/5);const spread=(w.hip*(s.h?s.h.hip:1)*(1+moving*w.move*.35+(P.onGround?0:.8))*(P.crouchV>.5?.75:1)+P.bloom);const px=Math.tan(spread*Math.PI/180)/Math.tan(cam.fov*Math.PI/360)*innerHeight/2;

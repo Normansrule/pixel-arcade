@@ -2,6 +2,7 @@
 // procedural rig: walk/run/strafe cycles, crouch, aim pitch, two-bone arm IK onto the weapon, reload, recoil, flinch, topple deaths.
 import * as THREE from '../vendor/three.module.min.js';
 import * as TR from '../js/trooper3d.js';
+import {gunGeo,GM} from './guns.js';
 const V=THREE.Vector3,PI=Math.PI,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const UA=.28,LA=.26,TH=.45,SH=.45;
 const M4=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V(sx,sy,sz));
@@ -28,7 +29,7 @@ export function makeKit(TX){KIT={TX,mats:{},det:1};
 // ---------- geometry assembly ----------
 // det: 0 = LOW (lean segment counts), 1 = MEDIUM/HIGH (full kit detail)
 const lathe=(pts,seg)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg);
-function buildBody(type,rnd,det=1){const parts=[];const ally=type==='ally',vip=type==='vip',hi=det>0;
+function buildBody(type,rnd,det=1,wid=null){const parts=[];const ally=type==='ally',vip=type==='vip',hi=det>0;
  // add(bone, geo, matrix(bone-local), colour, camo?)
  const add=(bone,geo,m,col,camo=false)=>parts.push({b:BI[bone],geo,m:m||new THREE.Matrix4(),col:new THREE.Color(col),camo});
  const RB=(w,h,d,r)=>rbox(w,h,d,r,hi?(Math.min(w,h,d)<.05?1:Math.min(w,h,d)<.1?2:3):1),CP=(r,l)=>cap(r,l,hi?10:7),C=(a,b,h,s)=>CY(a,b,h,hi?s:Math.max(5,s*.6|0)),S=(r,a,b,...x)=>SP(r,hi?a:Math.max(6,a*.6|0),hi?b:Math.max(4,b*.6|0),...x);
@@ -90,6 +91,11 @@ function buildBody(type,rnd,det=1){const parts=[];const ally=type==='ally',vip=t
  if(!balac)add('head',S(.108,10,6,PI,PI,PI*.28,PI*.42),M4(0,.1,.008,0,0,0,1,1.08,1.04),hairC);// short hair, back of head
  /* rifle on the gun bone (+z forward): lower/upper receiver, rail, handguard, curved mag, stock, optic, muzzle */
  const gc=ally?0x2a2b2d:0x202122,fur=ally?(rnd()<.5?0x8a7a5a:0x2a2b2d):0x2a2420;
+ // Blender gun (js/chars3d/guns.js) at MEDIUM+ detail, placed so its pistol grip sits in the right hand
+ if(hi&&wid&&GM[wid]&&wid!=='pistol'){const o=M4(0,-.02,.12),m=GM[wid],tr=p=>M4(p[0],p[1]-.02,p[2]+.12);const f2=wid==='ar'?(ally?0x9c8a66:0x2a2b2d):wid==='lmg'||wid==='sniper'?0x56603e:0x2c2e30;
+  add('gun',gunGeo(wid+'_m'),o,gc);add('gun',gunGeo(wid+'_p'),o,f2);if(gunGeo(wid+'_s'))add('gun',gunGeo(wid+'_s'),o,0x3a3c40);if(gunGeo(wid+'_irons'))add('gun',gunGeo(wid+'_irons'),o,gc);
+  if(m.mag)add('gun',gunGeo(wid+'_mag'),tr(m.mag),0x26282a);if(m.bolt)add('gun',gunGeo(wid+'_bolt'),tr(m.bolt),gc);if(m.pump)add('gun',gunGeo(wid+'_pump'),tr(m.pump),f2);
+  if(m.optic&&wid!=='shotgun'&&rnd()<.6)add('gun',gunGeo('reddot'),wid==='lmg'?tr([0,m.rail,m.optic[0]]):tr([0,m.rail,m.optic[0]]),0x1c1d1e);return parts;}
  add('gun',RB(.045,.06,.24,.008),M4(0,.0,.04),gc);add('gun',RB(.05,.035,.26,.008),M4(0,.045,.06),gc);add('gun',RB(.055,.065,.27,.012),M4(0,.02,.3),fur);
  add('gun',C(.011,.011,.24,8),M4(0,.035,.55,PI/2),0x121314);add('gun',C(.016,.016,.06,8),M4(0,.035,.68,PI/2),0x18191a);
  add('gun',RB(.034,.13,.065,.01),M4(0,-.09,.11,.28),0x1c1d1e);add('gun',RB(.034,.1,.04,.01),M4(0,-.075,-.04,-.3),fur);
@@ -112,9 +118,9 @@ function ik(up,lo,S,T,pole,l1=UA,l2=LA){_d.subVectors(T,S);let d=_d.length();d=c
 
 const tq=new THREE.Quaternion(),tq2=new THREE.Quaternion(),tE=new THREE.Euler(),tv=new V(),tv2=new V(),tPole=new V(),HANDQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(PI/2,0,0));
 export class Rig{
- constructor(type,seed=Math.random()){const{mats}=KIT;const det=KIT.det??1;let s=seed*2147483646+1|0;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+ constructor(type,seed=Math.random(),wid=null){const{mats}=KIT;const det=KIT.det??1;let s=seed*2147483646+1|0;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
   this.type=type;this.root=new THREE.Group();const bones=BONES.map(b=>{const o=new THREE.Bone();o.name=b[0];o.position.set(b[2],b[3],b[4]);return o;});BONES.forEach((b,i)=>{if(b[1]>=0)bones[b[1]].add(bones[i]);});
-  const geo=assemble(buildBody(type,rnd,det));const mesh=new THREE.SkinnedMesh(geo,type==='ally'?mats.A:type==='vip'?mats.V:mats.B);mesh.add(bones[0]);mesh.castShadow=true;mesh.receiveShadow=true;
+  const geo=assemble(buildBody(type,rnd,det,wid));const mesh=new THREE.SkinnedMesh(geo,type==='ally'?mats.A:type==='vip'?mats.V:mats.B);mesh.add(bones[0]);mesh.castShadow=true;mesh.receiveShadow=true;
   this.root.add(mesh);mesh.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones));mesh.boundingSphere=new THREE.Sphere(new V(0,.9,0),2.3);this.mesh=mesh;
   this.b={};for(const o of bones)this.b[o.name]=o;
   this.flash=new THREE.Mesh(new THREE.PlaneGeometry(.45,.45),KIT.flash);this.flash.position.set(0,.01,.82);this.flash.visible=false;const f2=new THREE.Mesh(new THREE.PlaneGeometry(.55,.3),KIT.flash);f2.rotation.y=PI/2;f2.position.z=.12;this.flash.add(f2);if(type!=='vip')this.b.gun.add(this.flash);else this.b.gun.visible=false;

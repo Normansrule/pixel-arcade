@@ -66,6 +66,15 @@ export class Level{
   this.box(b.x0-e,b.z0-e,b.x1+e,b.z1+e,.16,{...o,y0});this.box(b.x0-e,b.z0-e,b.x1+e,b.z1+e,.14,{...o,y0:y0+H-.12});void fc;return b;}
  jersey(x0,z0,x1,z1){const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),n=Math.max(1,Math.round(l/3)),r=Math.abs(dx)>Math.abs(dz)?0:PI/2;for(let i=0;i<n;i++){const t=(i+.5)/n;this.prop('barrier',x0+dx*t,z0+dz*t,r);}}
  wire(a,b,y=7){this.wires.push({a,b,y});}
+ // destructible cover piece (frontline/cover.js draws it): invisible collision box sized from DCOVER
+ dest(kind,x,z,rot=0){const S={sandbag:[2.4,1.1,.75],crates:[2.5,1.3,1.2],barrier:[3,.95,.66],drums:[1.5,.95,1.5]}[kind];let[w,h,d]=S;const q=Math.round(rot/(PI/2))&3;if(q&1)[w,d]=[d,w];
+  const b=this.box(x-w/2,z-d/2,x+w/2,z+d/2,h,{vis:false,mat:kind==='crates'?'crate':kind==='drums'?'barrel':kind==='barrier'?'concrete':'sandbag'});(this.dests=this.dests||[]).push({kind,x,z,rot:q*PI/2,box:b,h});return b;}
+ // drop a solid box's top (rubble) and re-mark the nav cells under it; restoreDests() puts every piece back for a new match
+ breakBox(si,top){if(si<0)return;const b=this.solid[si];if(b._top==null)b._top=b.y1;b.y1=Math.max(b.y0+.01,top);this.B[si*6+4]=b.y1;this.remark(b);}
+ restoreDests(){for(const d of this.dests||[]){const b=d.box;if(b._top!=null){b.y1=b._top;const si=this.solid.indexOf(b);if(si>=0)this.B[si*6+4]=b.y1;this.remark(b);}}}
+ remark(b){const N=this.N,off=this.half,i0=Math.max(1,Math.floor(b.x0-1+off)),i1=Math.min(N-2,Math.floor(b.x1+1+off)),j0=Math.max(1,Math.floor(b.z0-1+off)),j1=Math.min(N-2,Math.floor(b.z1+1+off));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cx=i-off+.5,cz=j-off+.5,c=j*N+i;let blk=0,hi=0;for(const k of this.near(cx,cz,1.6)){const o=this.solid[k];if(o.y0>1.8||o.y1<.35)continue;const rx=Math.max(.31,(1.02-(o.x1-o.x0))/2),rz=Math.max(.31,(1.02-(o.z1-o.z0))/2);
+   if(cx>o.x0-rx&&cx<o.x1+rx&&cz>o.z0-rz&&cz<o.z1+rz){blk=1;if(o.y1>1&&!o.pass)hi=Math.max(hi,o.y1>1.7?2:1);}}this.blk[c]=blk;this.high[c]=hi;}}
  rnd(){this._s=((this._s||12345)*16807)%2147483647;return this._s/2147483647;}
 
  /* ---------- finalize: arrays for raycasts, nav grid, cover ---------- */

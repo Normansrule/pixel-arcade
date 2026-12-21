@@ -30,7 +30,7 @@ export function withContact(m,tex,k=1){const prev=m.onBeforeCompile;m.onBeforeCo
 
 /* ---------- the dressing itself ---------- */
 export function buildDressing(L,TX,q,look){const G=new THREE.Group();let s=(L._s||7)*31+17;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
- const id=L.id,snow=id==='northwatch',desert=id==='sandgate',town=id==='oldquarter',port=id==='harbor';const hi=q>=2;
+ const id=L.id,snow=id==='northwatch',desert=id==='sandgate',town=id==='oldquarter'||id==='ashfall',port=id==='harbor';const hi=q>=2;
  const inst=(geo,mat,list,cast=true)=>{if(!list.length)return null;const im=new THREE.InstancedMesh(geo,mat,list.length),c=new THREE.Color();list.forEach((p,i)=>{im.setMatrixAt(i,p.m);if(p.c!=null)im.setColorAt(i,c.set(p.c));else im.setColorAt(i,c.set(0xffffff));});im.castShadow=cast;im.receiveShadow=true;G.add(im);return im;};
  // wall frame: local +z is out of the wall, origin on the wall centre line at the window's sill height
  const onWall=(w,dx,dy,dz,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const r=ROT[w.side];const m=M4(w.x,w.y,w.z,0,r,0);return m.multiply(M4(dx,dy,dz,rx,ry,rz,sx,sy,sz));};

@@ -8,6 +8,7 @@ export const LOOK={
  noon:{name:'HIGH NOON',sky:{top:0x3a7ccc,mid:0x8cb8e6,hor:0xe8dfcf,cloud:0xffffff,clouds:.32,sunK:1.1,ground:0xd8c8a8},sun:{dir:[.42,.84,.34],c:0xfff0dc,i:3.3},hemi:{s:0xc8def6,g:0xc8a878,i:1.2},fog:{c:0xe4d8c4,d:.0042},exp:.9,tint:0xfff8f0,sat:1.08,env:.75,amb:'wind',grime:0x6a5236,dust:1.1,kk:1.22,hk:.68,haze:.9,fin:{sh:[.95,.97,1.05],hi:[1.08,1.0,.87],con:.3,lift:[.012,.008,0],gam:1.05}},
  golden:{name:'GOLDEN HOUR',sky:{top:0x30508e,mid:0xc28a78,hor:0xffc28a,cloud:0xffd2b0,clouds:.42,sunK:1.5,ground:0x8a6a58,sunSize:.0013},sun:{dir:[-.72,.3,-.62],c:0xffb27a,i:3.4},hemi:{s:0xb8cae8,g:0x8a6a56,i:1.75},fog:{c:0xe6b896,d:.0045},exp:1.05,tint:0xfff2e6,sat:1.08,env:.85,amb:'harbor',grime:0x4a3a30,dust:.9,kk:1.18,hk:.7,haze:1,fin:{sh:[.88,.92,1.12],hi:[1.1,.99,.86],con:.3,lift:[.01,0,.016],gam:1.06}},
  snow:{name:'COLD MORNING',sky:{top:0x3a76c4,mid:0x9ec2e8,hor:0xe8eff7,cloud:0xffffff,clouds:.5,sunK:1.05,ground:0xdfe8f2},sun:{dir:[.58,.44,-.68],c:0xffe6c8,i:2.9},hemi:{s:0xd4e4ff,g:0x9ea8b8,i:1.05},fog:{c:0xdde6f0,d:.0045},exp:.78,tint:0xf2f6ff,sat:.97,env:.8,amb:'snow',grime:0x3a3c40,dust:.7,kk:1.2,hk:.75,haze:1.1,fin:{sh:[.9,.97,1.13],hi:[.99,1.01,1.05],con:.28,lift:[0,.006,.016],gam:1.03}},
+ dawn:{name:'DAWN',sky:{top:0x2a3c68,mid:0xa88290,hor:0xffae78,cloud:0xffc0a0,clouds:.55,sunK:1.7,ground:0x5a4c46,sunSize:.0017},sun:{dir:[.8,.17,-.57],c:0xffa66a,i:3.1},hemi:{s:0x98a6d2,g:0x6e5a50,i:1.95},fog:{c:0xc29a8c,d:.0064},exp:1.2,tint:0xfff0e6,sat:1.04,env:.9,amb:'wind',grime:0x2e2620,dust:.95,kk:1.2,hk:.74,haze:1.25,bounce:1.2,fin:{sh:[.85,.91,1.15],hi:[1.13,1.0,.85],con:.32,lift:[.012,.004,.012],gam:1.06}},
  dusk:{name:'BLUE HOUR',sky:{top:0x22305e,mid:0x6c5e94,hor:0xff9c6a,cloud:0xb090b0,clouds:.38,sunK:1.3,ground:0x3a3040,sunSize:.0016},sun:{dir:[.86,.12,.42],c:0xffa068,i:2.2},hemi:{s:0xa4b0e6,g:0x54444c,i:1.55},fog:{c:0x84769a,d:.0072},exp:1.3,tint:0xf6eeff,sat:1.06,env:.65,lampsOn:true,amb:'town',grime:0x3a3a34,dust:.6,kk:1.1,hk:.82,haze:1.15,fin:{sh:[.84,.9,1.18],hi:[1.15,1.0,.86],con:.32,lift:[.004,0,.016],gam:1.08}}};
 
 // splat map (R = path texture, G = alt texture) painted in world space
@@ -19,6 +20,10 @@ function scatter(L,kind,n,x0,z0,x1,z1,avoid=[],o={}){for(let i=0;i<n;i++){for(le
  L.prop(kind,x,z,L.rnd()*6.28,{free:true,s:o.s?o.s[0]+L.rnd()*(o.s[1]-o.s[0]):1,solid:o.solid,col:o.col});break;}}}
 function crates(L,x,z,n=3){const k=['crate','crate','crateS','crateL','barrel'];for(let i=0;i<n;i++){const t=k[(L.rnd()*k.length)|0];L.prop(t,x+(i%2)*1.35-(n>2?.6:0),z+((i/2)|0)*1.35,0,{jit:(L.rnd()-.5)*.25,col:t==='barrel'?[0x4a6a3a,0xa83a2a,0x2a5a8a][i%3]:undefined});}
  if(n>2&&L.rnd()<.6)L.prop('crateS',x,z,0,{y0:1.2,jit:.3});}
+// destructible cover dropped onto open ground near the fighting spots, clear of walls, props and spawn lanes
+function autoCover(L,n,kinds=['sandbag','crates','barrier','sandbag','drums']){let k=0;const ok=(x,z,w,d)=>Math.abs(x)<L.half-6&&Math.abs(z)<L.half-8&&!L.boxes.some(b=>(b.solid||b.vis)&&b.y1>.1&&x+w/2>b.x0-1.4&&x-w/2<b.x1+1.4&&z+d/2>b.z0-1.4&&z-d/2<b.z1+1.4)&&!L.flags.some(f=>Math.hypot(f.x-x,f.z-z)<3);
+ for(let i=0;i<n*14&&k<n;i++){const h=L.hot[i%L.hot.length],x=h[0]+(L.rnd()-.5)*22,z=h[1]+(L.rnd()-.5)*22,rot=L.rnd()<.5?0:H,kind=kinds[k%kinds.length],S={sandbag:[2.4,.75],crates:[2.5,1.2],barrier:[3,.66],drums:[1.5,1.5]}[kind];
+  const w=rot?S[1]:S[0],d=rot?S[0]:S[1];if(!ok(x,z,w,d))continue;L.dest(kind,x,z,rot);k++;}}
 const lane=(L,cx,cz,len,w,rot=0,kind='asphalt',lines=null)=>L.roads.push({x:cx,z:cz,w,len,rot,kind,lines});
 
 /* ===================== SANDGATE — walled desert market town, high noon ===================== */
@@ -71,6 +76,7 @@ function sandgate(){const L=new Level({id:'sandgate',name:'SANDGATE',half:60,loo
  L.flags=[{id:'A',x:-38,z:8},{id:'B',x:0,z:7},{id:'C',x:40,z:-1}];
  L.pts={start:{x:-44,z:50,yaw:PI},safe:{x:-44,z:38},vip:{x:-44,z:40},plaza:{x:0,z:3},lz:{x:0,z:-50},gate:{x:0,z:-56}};L.pads.push({x:0,z:-50,r:5});
  L.hot=[[0,0],[0,26],[0,-27],[-38,8],[40,0],[-25,0],[25,0],[-36,-27],[36,27],[-24,27],[24,-27],[0,40],[0,-40]];
+ autoCover(L,10);
  L.finalize();return L;}
 
 /* ===================== HARBOR 9 — container port at golden hour ===================== */
@@ -122,6 +128,7 @@ function harbor(){const L=new Level({id:'harbor',name:'HARBOR 9',half:60,look:LO
  L.flags=[{id:'A',x:-44,z:4},{id:'B',x:0,z:-5},{id:'C',x:42,z:-18}];
  L.pts={start:{x:-46,z:50,yaw:PI},c1:{x:-37.5,z:16.4},c2:{x:22.6,z:-6},c3:{x:-18.5,z:25},up:{x:42,z:-18},lz:{x:0,z:42}};L.pads.push({x:0,z:42,r:5});
  L.hot=[[0,0],[-44,4],[42,-18],[-27,0],[27,0],[0,40],[0,-40],[-27,-22],[27,22],[-40,-22],[40,22],[0,-22],[0,22]];
+ autoCover(L,10);
  L.finalize();return L;}
 
 /* ===================== NORTHWATCH — snowbound radar station, cold morning ===================== */
@@ -164,6 +171,7 @@ L.signs.push({text:'NW-3 RADAR',bg:'#b83a2a',fg:'#fff',x:0,y:5.4,z:-3.33,w:5,ry:
  L.flags=[{id:'A',x:-44,z:10},{id:'B',x:0,z:6},{id:'C',x:35,z:-3}];
  L.pts={start:{x:0,z:57.5,yaw:PI},gate:{x:0,z:54},radar:{x:0,z:-2},bunker:{x:40,z:-21},lz:{x:-30,z:-20},hang:{x:-44,z:4}};L.pads.push({x:-30,z:-20,r:5});
  L.hot=[[0,6],[-44,10],[35,-3],[0,30],[0,-34],[-20,-10],[20,10],[-30,40],[30,-40],[-20,26],[20,-34]];
+ autoCover(L,10);
  L.finalize();return L;}
 
 /* ===================== OLD QUARTER — European old town at blue hour ===================== */
@@ -204,7 +212,71 @@ function oldquarter(){const L=new Level({id:'oldquarter',name:'OLD QUARTER',half
  L.flags=[{id:'A',x:-32,z:25},{id:'B',x:0,z:4},{id:'C',x:32,z:-25}];
  L.pts={start:{x:-30,z:25,yaw:-H},plaza:{x:0,z:2},lz:{x:47,z:-37}};
  L.hot=[[0,0],[0,-25],[0,25],[-30,-25],[30,25],[-30,25],[30,-25],[-45,0],[45,0],[0,-45],[0,45],[47,-37]];
+ autoCover(L,10);
  L.finalize();return L;}
 
-export const MAPS={sandgate,harbor,northwatch,oldquarter};
-export const MAP_LIST=[{id:'sandgate',name:'SANDGATE',tag:'DESERT · NOON'},{id:'harbor',name:'HARBOR 9',tag:'PORT · GOLDEN HOUR'},{id:'northwatch',name:'NORTHWATCH',tag:'SNOW · MORNING'},{id:'oldquarter',name:'OLD QUARTER',tag:'TOWN · BLUE HOUR'}];
+
+/* ===================== ASHFALL — shelled market town at dawn: ruins, burning wrecks, smoke on the skyline ===================== */
+function ruin(L,x0,z0,x1,z1,h,o={}){const t=.34,col=o.col??0xb8a890,mo={mat:o.mat||'plaster',col},gaps=o.doors||{};
+ const side=(ax,az,bx,bz,gp)=>{const horiz=Math.abs(bz-az)<Math.abs(bx-ax),a=horiz?ax:az,b=horiz?bx:bz,len=b-a;let u=0;
+  while(u<len-.05){const sl=Math.min(len-u,1.1+L.rnd()*1.3),c=u+sl/2,end=u<.1||u+sl>len-.1;const door=gp.some(([g,w])=>Math.abs(g-c)<w/2+sl/2-.2);
+   let hh=end?h*(.75+L.rnd()*.25):h*(.18+L.rnd()*.85);if(!end&&L.rnd()<.14)hh=0;if(door)hh=Math.max(0,hh-2.4);const y0=door?2.4:0;
+   if(hh>.25){if(horiz)L.box(a+u,az-t/2,a+u+sl,az+t/2,hh,{...mo,y0});else L.box(ax-t/2,a+u,ax+t/2,a+u+sl,hh,{...mo,y0});}u+=sl;}};
+ side(x0,z0,x1,z0,gaps.n||[]);side(x0,z1,x1,z1,gaps.s||[]);side(x0,z0,x0,z1,gaps.w||[]);side(x1,z0,x1,z1,gaps.e||[]);
+ L.box(x0+.2,z0+.2,x1-.2,z1-.2,.05,{mat:'tile',solid:false,col:0x8a8278,ao:false});
+ if(h>4&&L.rnd()<.7){const hx=(x0+x1)/2;L.box(x0+.2,z0+.2,hx,z1-.2,.22,{y0:3.2,mat:'concrete',col:0x9a948a});}// half a floor left hanging
+ const n=2+(L.rnd()*3|0);for(let i=0;i<n;i++){const x=x0+1.2+L.rnd()*(x1-x0-2.4),z=z0+1.2+L.rnd()*(z1-z0-2.4);L.props.push({kind:'rock',x,z,y:0,rot:L.rnd()*6,s:.6+L.rnd()*.5,col:0x8a7866});L.box(x-.45,z-.45,x+.45,z+.45,.5,{vis:false,mat:'stone'});}
+ L.blds.push({x0,z0,x1,z1,h:h*.6});}
+function ashfall(){const L=new Level({id:'ashfall',name:'ASHFALL',half:60,look:LOOK.dawn,terrain:{base:'dirt',alt:'gravel',path:'cobble',pathScale:2.6,altK:.5,height:22,ramp:60,far:{h:36,c:0x6a5a5a}},leafCol:0x6a6a42,rockCol:0x8a7a6a,grassCol:0x8a8a5a,bushCol:0x6a7048});L._s=4747;
+ const C=[0xd8c8b0,0xc8b098,0xb8a890,0xd0bca0,0xc0b4a4,0xa89880],R=[0x8a5a48,0x7a4a3a,0x6a5048];let ci=0;
+ const b=(x0,z0,x1,z1,h,doors,o={})=>{ci++;return L.building(x0,z0,x1,z1,h,{mat:o.mat||(ci%3===1?'brick':'plaster'),col:o.col??(ci%3===1?0xd8c8c0:C[ci%C.length]),doors,roof:o.roof??'pitched',rcol:R[ci%3],trim:0xcfc4b0,shut:[1,2][ci%2],lit:.06,dens:.7,plinth:0x6a625a,...o});};
+ const r=(x0,z0,x1,z1,h,doors,o={})=>{ci++;ruin(L,x0,z0,x1,z1,h,{mat:o.mat||(ci%2?'brick':'plaster'),col:o.col??(ci%2?0xc8b0a8:C[ci%C.length]),doors});};
+ // west: church ruin (flag A in front of it), its fallen bell tower and the old school
+ r(-54,-6,-40,12,8.5,{e:[[9,3.2]],s:[[7,2.2]]},{mat:'stone',col:0xcdbfa4});L.boxC(-47,-11,4.2,4.2,13,{mat:'stone',col:0xc8b89a});L.boxC(-47,-11,4.6,4.6,.4,{y0:13,mat:'trim',col:0xb8a88a,solid:false});
+ L.box(-43,-12,-37,-10,1.1,{mat:'stone',col:0xb8a88a});L.box(-40,-13.5,-38,-9,.7,{mat:'stone',col:0xb0a084});
+ b(-54,30,-42,44,7,{e:[[7,1.8]],n:[[6,1.8]]});r(-38,28,-26,40,6,{n:[[5,2]],e:[[6,2]]});b(-22,30,-10,42,8,{n:[[6,1.8]],w:[[6,1.8]]},{roof:'flat'});
+ r(-28,12,-16,22,5.5,{s:[[6,2]],e:[[5,2]]});
+ r(-54,-44,-40,-30,7,{s:[[7,2]],e:[[6,2]]});b(-36,-44,-24,-32,6.5,{s:[[6,1.8]],e:[[6,1.8]]});r(-20,-42,-10,-30,5,{s:[[5,2]]});
+ b(-28,-22,-16,-12,7,{s:[[6,1.8]],e:[[5,1.8]],n:[[6,1.8]]},{roof:'flat'});
+ // east: brick factory (flag C in its yard), houses
+ L.building(42,-10,56,14,8.5,{mat:'brick',col:0xc8a090,doors:{w:[[12,5]],n:[[7,1.8]]},dh:4.2,trim:0x6a5a50,lit:0,dens:.5,plinth:0x5a524a,parapet:false,clutter:false,roof:'flat'});
+ L.boxC(52,18,2.4,2.4,18,{mat:'brick',col:0xb08070});L.boxC(52,18,2.8,2.8,.6,{y0:18,mat:'trim',col:0x3a3430,solid:false});
+ L.signs.push({text:'KESSLER WORKS',bg:'#3a3430',fg:'#e8dcc8',x:41.8,y:6.6,z:2,w:9,ry:-H});
+ r(10,28,22,40,6,{n:[[6,2]],w:[[6,2]]});b(26,30,38,44,7,{n:[[6,1.8]],w:[[6,1.8]]});r(42,28,54,42,5,{n:[[6,2]]});
+ b(16,12,28,22,6,{s:[[6,1.8]],w:[[5,1.8]],n:[[6,1.8]]},{awn:[['n',6,6,0x6a3a2a]]});
+ b(10,-44,22,-32,7,{s:[[6,1.8]],e:[[6,1.8]]});r(26,-42,38,-30,6,{s:[[6,2]],w:[[6,2]]});b(42,-44,54,-32,8,{s:[[6,1.8]]},{roof:'flat'});
+ r(16,-22,28,-12,5,{n:[[6,2]],w:[[5,2]],s:[[6,2]]});
+ // town square (flag B): toppled statue on its plinth, burnt bus, craters
+ L.boxC(0,0,3.4,3.4,1.3,{mat:'stone',col:0xb8ae9c});L.boxC(0,0,2.6,2.6,.3,{y0:1.3,mat:'trim',col:0xa89e8c,solid:false});L.box(-.5,-.5,.5,.5,.9,{y0:1.6,mat:'stone',col:0x8a8478});
+ L.box(1.5,-2.2,4.2,-1.2,.7,{mat:'stone',col:0x9a9284});
+ L.prop('truck',-8,15,H+.15,{col:0x2c2a28});L.prop('wreck',8,-15,-.2,{col:0x2a2624});
+ // streets: burnt-out cars, a truck across the main road, barricades
+ for(const[x,z,rot,c]of[[-3.4,36,.05,0x2a2826],[3.6,-38,PI+.1,0x3a2a24],[-3.6,-20,-.06,0x4a3a30],[24,3.2,H+.1,0x2c2a28],[-22,-3,-H,0x3a3634],[38,-24,.3,0x2a2624],[-40,24,H,0x30302e]])L.prop(c===0x2a2826||c===0x2c2a28?'wreck':'car',x,z,rot,{col:c});
+ L.prop('truck',2.5,24,.25,{col:0x4a4a3c});L.prop('jeep',-14,48,H,{col:0x5a5a44});L.prop('truck',14,-49,-H,{col:0x4a4a3c});L.prop('jeep',-14,-48,-H+.2,{col:0x3a3c34});
+ L.jersey(-8,46,-2,46);L.jersey(2,-46,8,-46);
+ // destructible cover across the fighting lanes
+ for(const[k,x,z,rot]of[['sandbag',-6,6,0],['sandbag',6,-6,0],['barrier',0,12.5,0],['barrier',0,-12.5,0],['crates',-9.5,-4,H],['crates',9.5,4,H],['drums',-4,-8.5,0],['drums',5,8.5,0],
+  ['sandbag',-1.5,26,0],['sandbag',1.8,-26,0],['barrier',-24,1.5,H],['barrier',24,-1.6,H],['crates',-12,-26,0],['crates',12,26,0],
+  ['sandbag',-30,-1,H],['crates',-35,9,0],['drums',-27,8,0],['barrier',-36,-4,0],['sandbag',31,-3,H],['crates',36,8,0],['barrier',30,7,0],['drums',37,-6,0],
+  ['sandbag',-46,22,0],['sandbag',46,-22,0],['crates',-30,46,0],['crates',30,-46,0],['drums',-46,-24,0],['drums',46,24,0],['barrier',-14,8,0],['barrier',14,-8,0]])L.dest(k,x,z,rot);
+ crates(L,-44,18,2);crates(L,44,-18,2);crates(L,20,48,2);crates(L,-20,-48,2);
+ for(const[x,z]of[[-34,-16],[34,16],[-8,-34],[8,34],[-50,24],[50,-26]])L.prop('barrel',x,z,0,{col:0x4a4a3a});
+ L.sandbags(-8,48,-4,48);L.sandbags(4,-48,8,-48);
+ for(const[x,z,r_]of[[-5.4,-30,0],[5.4,30,PI],[-5.4,20,0],[5.4,-18,PI]])L.lamp(x,z,r_,false);
+ L.wire([-10,30],[10,28],6.5);L.wire([-16,-22],[16,-22],6.2);
+ for(const[x,z]of[[-12,-10],[12,10],[-34,40],[34,-40],[-6,52],[6,-52]])L.prop('tree',x,z,L.rnd()*6,{s:.8,free:true});
+ for(let i=0;i<46;i++){const a=L.rnd()*6.28,rr_=68+L.rnd()*70;L.props.push({kind:L.rnd()<.6?'tree':'rock',x:Math.cos(a)*rr_,z:Math.sin(a)*rr_,y:0,rot:L.rnd()*6,s:.9+L.rnd()*.6,col:null});}
+ scatter(L,'shrub',18,-55,-55,55,55,[[-12,-12,12,12],[-6,-56,6,56],[-56,-5,56,5]],{s:[.4,.8]});
+ // fires feeding the smoke columns (x, z, size) and shell craters (x, z, r)
+ L.fires=[[-3.4,36,1],[8,-15,1.3],[-47,-11,1.6,13],[22,34,1.2],[-30,-36,1.5],[48,-38,1.1,8.5],[38,-24,.9],[-8,15,1.1],[-120,-80,4],[110,-100,4.5],[130,40,3.2],[-115,95,3.6],[20,-140,3.8]];
+ L.craters=[[6,-20,2.4],[-9,19,2],[18,2,2.2],[-17,-6,2],[0,32,2.4],[30,-27,2.2],[-38,24,2],[40,18,1.8],[-24,-48,2.2],[0,-36,2]];
+ splat(L,x=>{R_(x,0,0,10,120,'#f00');R_(x,0,0,120,8,'#f00');C_(x,0,0,14,'#f00');R_(x,-34,2,14,16,'#f00');R_(x,34,2,14,16,'#f00');for(const[cx,cz,cr]of L.craters)C_(x,cx,cz,cr*1.3,'#0f0');});
+ L.spawns.a=[[0,51],[-8,51],[8,51],[-16,52],[16,52],[-26,51],[26,51],[-34,52],[36,52],[-46,51],[46,51]];
+ L.spawns.b=[[0,-51],[-8,-51],[8,-51],[-16,-52],[16,-52],[-26,-51],[26,-51],[-34,-52],[36,-52],[-46,-51],[46,-51]];
+ L.flags=[{id:'A',x:-32,z:3},{id:'B',x:0,z:6},{id:'C',x:34,z:1}];
+ L.pts={start:{x:0,z:52,yaw:PI},lz:{x:0,z:-48}};
+ L.hot=[[0,0],[0,26],[0,-26],[-32,3],[34,1],[-24,0],[24,0],[-34,-24],[34,24],[-24,24],[24,-24],[0,40],[0,-40],[-14,-36],[14,36]];
+ L.finalize();return L;}
+
+export const MAPS={ashfall,sandgate,harbor,northwatch,oldquarter};
+export const MAP_LIST=[{id:'ashfall',name:'ASHFALL',tag:'RUINED TOWN · DAWN'},{id:'sandgate',name:'SANDGATE',tag:'DESERT · NOON'},{id:'harbor',name:'HARBOR 9',tag:'PORT · GOLDEN HOUR'},{id:'northwatch',name:'NORTHWATCH',tag:'SNOW · MORNING'},{id:'oldquarter',name:'OLD QUARTER',tag:'TOWN · BLUE HOUR'}];

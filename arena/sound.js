@@ -4,7 +4,7 @@ export class Sound extends SpatialSound{
  // recorded CC0 takes layered on the synth (see samples() in js/kit3d/audio.js)
  constructor(){super();this.layer({pulse:['repeater',.35],carbine:['repeater',.45,.85],scatter:['blaster',.6,.8],plasma:['blaster',.35,1.3],rail:['thrust',.4,1.6],hitShield:['clank',.3]});}
  init(){boot(this,ac=>{this.bus(ac);this.room(ac);this.beds(ac,900);});}
- ambience(theme){if(!this.ac)return;this.amb({space:[260,.05,46,.03],canyon:[520,.07,0,0],sky:[900,.06,0,0]}[theme]||[300,0,0,0]);}
+ ambience(theme){if(!this.ac)return;this.amb({space:[260,.05,46,.03],canyon:[520,.07,0,0],sky:[900,.06,0,0],ring:[1400,.07,0,0]}[theme]||[300,0,0,0]);}
  jet(on,k=1){if(!this.ac)return;const t=this.ac.currentTime;this.jg.gain.setTargetAtTime(on?.13*k:0,t,.05);this.jf.frequency.setTargetAtTime(on?700+Math.random()*300:500,t,.05);}
  play(k,pos=null,vol=1,a=0){if(!this.ac)return;try{const r=1+(Math.random()-.5)*.08;let d;
   const D=(v,range)=>(d=this._dst(pos,v*vol,range));
@@ -12,6 +12,11 @@ export class Sound extends SpatialSound{
   case'pulse':if(!D(.5,70))return;this._o(d,'square',1300*r,260,.07,.14);this._o(d,'sawtooth',520*r,90,.09,.12);this._n(d,.06,6000,1500,.8,.22,'bandpass');break;
   case'carbine':if(!D(.55,90))return;this._o(d,'triangle',820*r,150,.11,.3);this._n(d,.09,3200,500,.9,.3,'bandpass');this._o(d,'sine',150,50,.12,.25);break;
   case'scatter':if(!D(.8,90))return;this._n(d,.42,4200,140,.6,.6);this._o(d,'sine',120,36,.35,.55);this._n(d,.08,9000,3000,.6,.25,'highpass');break;
+  case'ion':if(!D(.45,70))return;this._o(d,'sine',900*r,380,.09,.2);this._o(d,'triangle',1800*r,700,.06,.08);this._n(d,.05,4500,2000,3,.12,'bandpass');break;
+  case'shard':if(!D(.4,60))return;this._o(d,'triangle',3200*r,2600,.06,.12);this._o(d,'sine',5200*r,4800,.05,.05);this._n(d,.04,9000,5000,4,.1,'highpass');break;
+  case'cannon':if(!D(.8,70))return;this._o(d,'sine',90,420,.5,.5);this._n(d,.6,600,3000,1,.35,'bandpass');this._o(d,'sawtooth',220,880,.4,.08);break;
+  case'flag':D(.6);[523,784,1046].forEach((f,i)=>this._o(d,'square',f,f,.16,.08,i*.09));break;
+  case'engine':if(!D(.25,40))return;this._o(d,'sawtooth',60+a*6,60+a*6,.2,.08);break;
   case'charge':if(!D(.45,40))return;this._o(d,'sine',220,1500,.42,.12,0,.2);this._o(d,'triangle',110,750,.42,.08,0,.2);break;
   case'rail':if(!D(.9,160))return;this._n(d,.25,12000,2000,.7,.45,'highpass');this._o(d,'sawtooth',2400,70,.5,.28);this._o(d,'sine',1210,1180,.9,.12,.02);this._o(d,'sine',1820,1790,.7,.08,.02);this._o(d,'sine',90,30,.4,.5);break;
   case'plasma':if(!D(.7,90))return;this._o(d,'sine',360*r,70,.35,.45);this._n(d,.3,1600,200,1,.35,'bandpass');this._o(d,'triangle',900,200,.2,.12);break;
