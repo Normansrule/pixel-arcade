@@ -7,7 +7,7 @@ import {SPEAK} from './missions.js';
 
 const $=id=>document.getElementById(id);
 export class HUD{
- constructor(G){this.G=G;this.c={};const ids=['objt','clock','mname','prog','shb','hpb','boss','bossS','bossH','bossn','squad','radio','rwho','rtxt','tags','cross','hitm','dmg','scope','prompt','toast','title','tt1','tt2','tt3','radar','wname','mag','res','heat','walt','rl','nf','np','veh','vname','vhp','vinfo','dead','dtxt','vig','flash'];
+ constructor(G){this.G=G;this.c={};const ids=['objt','clock','mname','prog','shb','hpb','boss','bossS','bossH','bossn','squad','radio','rwho','rtxt','tags','cross','hitm','dmg','scope','prompt','toast','title','tt1','tt2','tt3','radar','wname','mag','res','heat','walt','rl','nf','np','na','order','ordm','veh','vname','vhp','vinfo','dead','dtxt','vig','flash'];
   this.el={};for(const k of ids)this.el[k]=$(k);this.rc=this.el.radar.getContext('2d');this.tagPool=[];this.hitT=0;this.flashV=0;this.vigV=0;this.sweep=0;this.prm='';this.radarT=0;this.rq=[];this.rT=0;this.toastT=0;this.titleT=0;}
  set(el,k,v,prop='textContent'){if(this.c[k]!==v){this.c[k]=v;el[prop]=v;}}
  reset(){this.el.dmg.innerHTML='';this.c={};this.rq=[];this.rT=0;this.el.radio.classList.remove('on');this.el.dead.hidden=true;this.el.boss.hidden=true;this.el.title.classList.remove('on');this.el.toast.classList.remove('on');this.prompt('');}
@@ -46,7 +46,8 @@ export class HUD{
    E.rl.classList.toggle('on',me.reloadT>0);E.rl.firstChild.style.width=me.reloadT>0?(1-me.reloadT/d.reload)*100+'%':'0';
    const cls=(V0?'veh':w.id)+(G.aimFoe?' foe':G.aimAlly?' ally':'');this.set(E.cross,'cc',cls,'className');const sp=V0?.02:d.pel?d.spr:me.spread;E.cross.style.setProperty('--s',Math.round(6+sp*innerHeight*1.1)+'px');
    E.scope.hidden=!(d.scope&&me.zoom>.6&&me.alive&&!V0);E.cross.style.display=E.scope.hidden?'':'none';}
-  this.set(E.nf,'nf','◆ FRAG '+me.nades.frag);this.set(E.np,'np','● PULSE '+me.nades.stick);E.nf.classList.toggle('on',me.nadeSel==='frag');E.np.classList.toggle('on',me.nadeSel==='stick');
+  this.set(E.nf,'nf','◆ FRAG '+me.nades.frag);this.set(E.np,'np','● PULSE '+me.nades.stick);this.set(E.na,'na','✦ ARC '+(me.nades.arc||0));E.nf.classList.toggle('on',me.nadeSel==='frag');E.np.classList.toggle('on',me.nadeSel==='stick');E.na.classList.toggle('on',me.nadeSel==='arc');
+  const om=G.order.mode;this.set(E.ordm,'om',om==='follow'?'FOLLOW':om==='hold'?'HOLD POSITION':G.order.target&&G.order.target.alive?'ASSAULT · FOCUS':'ASSAULT');E.order.className=om;E.order.hidden=!sq.some(a=>a.alive);
   E.dead.hidden=me.alive||G.phase!=='play';
   // projected tags + objective marker
   let ti=0;const W=innerWidth,H=innerHeight,p=new V();const put=(pos,html,cls,clamp)=>{p.copy(pos).project(cam);let behind=p.z>1;if(behind&&!clamp)return;if(behind){p.x=-p.x;p.y=-p.y;}
@@ -54,6 +55,7 @@ export class HUD{
   for(const a of G.actors){if(a===me||!a.alive||a.hidden)continue;const hp=(a.veh?a.veh.pos:a.pos).clone();hp.y+=(a.veh?3.2:a.K.h+.45);const d=hp.distanceTo(cam.position);
    if(a.squad&&d<70)put(hp,a.name,'ally');else if(a===G.aimTarget&&a.team&&d<90)put(hp,a.K.name,'foe');}
   for(const v of G.vehicles)if(!v.dead&&v!==me.veh){const hp=v.pos.clone();hp.y+=3.6;if(hp.distanceTo(cam.position)<60&&G.step&&G.mark&&G.mark.distanceTo(v.pos)>3)put(hp,v.S.name,'veh');}
+  if(G.order.mode!=='follow'&&G.phase==='play'){const t=G.order.target&&G.order.target.alive?G.order.target:null;const op=t?(t.veh?t.veh.pos:t.pos).clone():G.order.p?G.order.p.clone():null;if(op){op.y+=t?(t.veh?3.6:t.K.h+1.1):1.4;put(op,G.order.mode==='hold'?'HOLD':'ATTACK','ord');}}
   if(G.mark&&G.phase==='play'){const hp=G.mark.clone();hp.y+=3;const d=Math.round(G.mark.distanceTo(me.veh?me.veh.pos:me.pos));put(hp,`<i></i>${d}M`,'obj',true);}
   for(let i=ti;i<this.tagPool.length;i++)if(this.tagPool[i].style.display!=='none')this.tagPool[i].style.display='none';
   this.radarT-=dt;if(this.radarT<=0){this.radarT=1/20;this.drawRadar();}}
@@ -63,7 +65,7 @@ export class HUD{
   const g=x.createConicGradient?x.createConicGradient(this.sweep*Math.PI*2-Math.PI/2,c,c):null;if(g){g.addColorStop(0,'rgba(159,232,106,.22)');g.addColorStop(.12,'rgba(159,232,106,0)');g.addColorStop(1,'rgba(159,232,106,0)');x.fillStyle=g;x.beginPath();x.arc(c,c,c-3,0,7);x.fill();}
   const mp=me.veh?me.veh.pos:me.pos,yaw=G.camYaw;const cy=Math.cos(yaw),sy=Math.sin(yaw),k=(c-8)/R;const P=(px,pz)=>{const dx=px-mp.x,dz=pz-mp.z;const rx=dx*cy-dz*sy,ry=dx*sy+dz*cy;return[c+rx*k,c+ry*k,Math.hypot(rx,ry)];};
   if(G.mark){let[px,py,d]=P(G.mark.x,G.mark.z);if(d>R){px=c+(px-c)*R/d;py=c+(py-c)*R/d;}x.save();x.translate(px,py);x.rotate(Math.PI/4);x.strokeStyle='#ffb03a';x.lineWidth=2;x.strokeRect(-5,-5,10,10);x.restore();}
-  for(const v of G.vehicles){if(v.dead||v===me.veh)continue;const[px,py,d]=P(v.pos.x,v.pos.z);if(d>R)continue;x.fillStyle='#ffd080';x.fillRect(px-4,py-4,8,8);}
+  for(const v of G.vehicles){if(v.dead||v===me.veh)continue;const[px,py,d]=P(v.pos.x,v.pos.z);if(d>R)continue;x.fillStyle=v.team===1?'#ff3d9a':'#ffd080';x.fillRect(px-4,py-4,8,8);}
   for(const a of G.actors){if(a===me||!a.alive||a.hidden)continue;const ap=a.veh?a.veh.pos:a.pos;const sp=Math.hypot(a.vel.x,a.vel.z);const loud=a.team===0||a.lastFire>G.time-1.2||sp>2.2||a.K.fixed;if(!loud)continue;const[px,py,d]=P(ap.x,ap.z);if(d>R)continue;
    x.fillStyle=a.team===0?'#9fe86a':'#ff3d2e';x.beginPath();x.arc(px,py,a.K.boss||a.kind==='ravager'?7:a.kind==='skitter'?3.5:5,0,7);x.fill();}
   x.fillStyle='#fff';x.beginPath();x.moveTo(c,c-8);x.lineTo(c+5,c+6);x.lineTo(c,c+3);x.lineTo(c-5,c+6);x.fill();}}

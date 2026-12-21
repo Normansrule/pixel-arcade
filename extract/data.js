@@ -73,8 +73,9 @@ export const ITEMS={
  stkx:I('Stoker tube extension (+2)','TUBE +2','mod',1,1,.2,6000,0,{slot:'mag',fits:['stk'],mag:8}),
  // meds (hp = heal pool, u = uses, t = use time s)
  band:I('Bandage','BANDAGE','med',1,1,.05,2500,0,{med:'band',u:2,t:2}),
+ tq:I('Tourniquet','TOURNIQUET','med',1,1,.08,6500,1,{med:'tq',u:1,t:2.5}),
  kit:I('Field kit','FIELD KIT','med',1,1,.25,9000,1,{med:'kit',hp:300,t:3}),
- trauma:I('Trauma kit','TRAUMA','med',2,1,.6,26000,2,{med:'kit',hp:1100,t:4}),
+ trauma:I('Trauma kit','TRAUMA','med',2,1,.6,26000,2,{med:'kit',hp:1100,t:4,heavy:true}),
  splint:I('Splint','SPLINT','med',1,1,.1,3000,0,{med:'splint',u:1,t:3.5}),
  pills:I('Painkillers','PILLS','med',1,1,.05,4000,0,{med:'pills',u:4,t:2}),
  stim:I('Adrenal shot','ADRENAL','med',1,1,.05,20000,3,{med:'stim',u:1,t:1.5}),
@@ -106,6 +107,8 @@ export const ITEMS={
  k_dir:I("Director's office key",'DIRECTOR','key',1,1,.02,40000,3,{door:'dir'}),
  card:I('Blue gate keycard','KEYCARD','card',1,1,.01,60000,3),
  flare:I('Green signal flare','FLARE','flare',1,1,.3,25000,2),
+ fuse:I('Breaker fuse','FUSE','loot',1,1,.3,12000,2),
+ ledger:I('Crew ledger','LEDGER','quest',1,1,.2,0,3,{quest:true}),
  cash:I('Credits','CREDITS','cash',1,1,0,1,0,{stack:100000}),
  manifest:I('Shipping manifest','MANIFEST','quest',1,1,.1,0,3,{quest:true}),
  codebook:I('Radio codebook','CODEBOOK','quest',1,1,.2,0,3,{quest:true}),
@@ -129,10 +132,10 @@ export const LOOT={
  crate:[['9fmj',10,20,45],['556f',8,20,45],['762f',5,10,25],['12b',7,8,16],['12s',3,5,10],['9ap',3,15,30],['556ap',2,10,30],['762ap',1,8,16],['bolts',8],['tape',7],['wire',6],['grip',2],['comp',1.5],['dot',1.5],['p9x',2],['stkx',1.5],['hrn20',1],['battery',3],['toolset',2],['fuel',2]],
  weaponbox:[['p9',5],['vx9',4],['stk',4],['ark',2.2],['hrn',1],['dot',3],['x4',1],['sup9',2],['sup556',1],['sup762',.5],['grip',3],['comp',3],['ark60',1],['vx50',1],['556f',5,30,60],['762f',3,20,40],['9fmj',5,30,60],['hlm2',2],['hlm3',1.2],['vest2',2],['vest3',1.2]],
  cabinet:[['docs',3],['hdd',4],['board',3],['coin',3],['k_pharm',2],['k_harbor',2],['k_cage',2],['k_dir',.8],['cash',8,800,4000],['lighter',4],['tape',4],['battery',2],['card',.35]],
- jacket:[['cash',10,300,2500],['band',6],['pills',4],['lighter',4],['k_pharm',1.6],['k_harbor',1.6],['k_cage',1.6],['k_dir',.6],['9fmj',4,6,15],['coin',2],['chain',1],['watch',.7],['flare',.7]],
+ jacket:[['cash',10,300,2500],['band',6],['tq',2],['fuse',.8],['pills',4],['lighter',4],['k_pharm',1.6],['k_harbor',1.6],['k_cage',1.6],['k_dir',.6],['9fmj',4,6,15],['coin',2],['chain',1],['watch',.7],['flare',.7]],
  safe:[['cash',10,5000,25000],['watch',4],['chain',5],['gem',1],['owl',1],['docs',4],['coin',4],['card',1.3],['gpu',.6],['k_dir',.8]],
- medcase:[['band',10],['kit',6],['splint',6],['pills',6],['trauma',2],['surg',1.5],['stim',1]],
- toolbox:[['bolts',10],['tape',8],['wire',8],['battery',4],['toolset',4],['fuel',1],['lens',2]],
+ medcase:[['band',10],['tq',5],['kit',6],['splint',6],['pills',6],['trauma',2],['surg',1.5],['stim',1]],
+ toolbox:[['bolts',10],['fuse',2.5],['tape',8],['wire',8],['battery',4],['toolset',4],['fuel',1],['lens',2]],
  pc:[['hdd',8],['board',8],['battery',3],['gpu',1.3],['docs',2]],
  duffel:[['9fmj',4,15,40],['556f',3,15,40],['band',4],['kit',2],['brandy',2],['lighter',3],['cash',4,500,3000],['radio',1.5],['fuel',1.5],['flare',1],['coin',2],['hlm2',1],['bag1',1]],
  loose:[['bolts',6],['tape',6],['lighter',4],['coin',3],['band',5],['pills',4],['9fmj',4,10,25],['556f',3,10,25],['battery',4],['radio',2],['brandy',2],['watch',1],['chain',1.2],['gpu',.35],['flare',.8],['wire',5],['hdd',3],['owl',.4]],
@@ -143,7 +146,7 @@ export const TRADERS=[
  {id:'marta',n:'MARTA KELL',role:'Quartermaster',col:'#ff7a3d',blurb:'Ex-harbour security. Sells guns, rounds, plates. Buys gear.',
   buys:['weapon','ammo','armor','helmet','mod'],stock:[['p9',1],['9fmj',1],['vx9',1],['stk',1],['12b',1],['vest2',1],['hlm2',1],['grip',1],['ark',2],['556f',2],['vest3',2],['hlm3',2],['dot',2],['p9x',2],['stkx',2],['9ap',3],['comp',3],['12s',3],['sup9',3],['hrn',4],['762f',4],['vest4',4],['hlm4',4],['x4',4],['hrn20',4],['vx50',4],['556ap',5],['sup556',5],['ark60',5],['762ap',6],['sup762',6],['vest5',7],['hlm5',7],['vest6',9]]},
  {id:'doc',n:'DOC IVER',role:'Field Medic',col:'#5fe08a',blurb:'Patches people up behind the old cannery. Meds, bags, flares.',
-  buys:['med','bag','flare'],stock:[['band',1],['splint',1],['pills',1],['kit',1],['bag1',1],['bag2',2],['flare',3],['trauma',3],['surg',4],['bag3',4],['stim',5],['bag4',6]]},
+  buys:['med','bag','flare'],stock:[['band',1],['tq',1],['splint',1],['pills',1],['kit',1],['bag1',1],['bag2',2],['flare',3],['trauma',3],['surg',4],['bag3',4],['stim',5],['bag4',6]]},
  {id:'pike',n:'PIKE',role:'The Fence',col:'#ffc53d',blurb:'Buys anything that glitters. Sells keys nobody should have.',
   buys:['*'],stock:[['k_pharm',2],['k_harbor',2],['k_cage',3],['k_dir',5],['card',6]]},
 ];
@@ -162,6 +165,11 @@ export const QUESTS=[
  {id:'q8',tr:'doc',n:'Long Haul',d:'Survive 3 raids in a row.',type:'streak',n_:3,req:'q1',rw:{cr:20000,xp:2000,items:[['trauma',1],['stim',1]]}},
  {id:'q9',tr:'pike',n:'Through the Gate',d:'Extract through the Gatehouse.',type:'extract',ex:'gate',n_:1,req:'q6',rw:{cr:50000,xp:1500,items:[['gem',1]]}},
  {id:'q10',tr:'marta',n:'Headhunter',d:'Score 5 headshot kills.',type:'kill',fac:'*',head:true,n_:5,req:'q2',rw:{cr:25000,xp:1400,items:[['sup556',1]]}},
+ {id:'q12',tr:'marta',n:'Rival Crews',d:'Neutralise 3 rival raiders.',type:'kill',fac:'raider',n_:3,req:'q2',rw:{cr:45000,xp:1600,items:[['vest4',1]]}},
+ {id:'q13',tr:'doc',n:'Last Train Out',d:'Extract on the freight train at the rail platform.',type:'extract',ex:'train',n_:1,rw:{cr:22000,xp:900,items:[['tq',2]]}},
+ {id:'q14',tr:'pike',n:'Power Play',d:'Throw the signal-box breaker and extract through the culvert.',type:'extract',ex:'culvert',n_:1,req:'q3',rw:{cr:35000,xp:1200,items:[['fuse',1],['coin',1]]}},
+ {id:'q15',tr:'pike',n:'Silicon',d:'Hand over a graphics card found in raid.',type:'hand',item:'gpu',n_:1,req:'q6',rw:{cr:90000,xp:2000,items:[['card',1]]}},
+ {id:'q16',tr:'marta',n:'Paper Crew',d:'Take the crew ledger off a rival raider and extract with it.',type:'carry',item:'ledger',n_:1,req:'q12',rw:{cr:60000,xp:1800,items:[['hlm4',1]]}},
  {id:'q11',tr:'doc',n:'Dead Air',d:'Find the radio codebook in the tower shack and extract with it.',type:'carry',item:'codebook',n_:1,req:'q4',rw:{cr:45000,xp:1800,items:[['bag3',1]]}},
 ];
 
@@ -181,11 +189,13 @@ export const VARIANTS=[
  {id:'overcast',n:'OVERCAST',clock:'12:10',sun:[.3,.85,.4],sunC:0xf2f0ea,sunI:1.35,sky:0xa8b4c0,gnd:0x4c4840,hemiI:1.1,fog:0x8f9aa4,fogD:.0115,top:0x5d6c7c,hor:0x9ea9b2,exp:1,rain:0,cloud:1},
  {id:'golden',n:'GOLDEN HOUR',clock:'17:55',sun:[.75,.2,-.35],sunC:0xffb06a,sunI:2.4,sky:0x8ca0bd,gnd:0x5a4636,hemiI:.8,fog:0xbca08a,fogD:.0085,top:0x41608a,hor:0xe8a878,exp:1,rain:0,cloud:.45},
  {id:'drizzle',n:'DRIZZLE',clock:'15:20',sun:[-.2,.9,.3],sunC:0xd8dde2,sunI:.8,sky:0x8b959e,gnd:0x3c3a36,hemiI:1.05,fog:0x737d86,fogD:.017,top:0x4a545e,hor:0x7d878f,exp:1,rain:1,cloud:1},
-];
+ {id:'night',n:'NIGHT',clock:'01:30',sun:[-.4,.6,-.5],sunC:0x8aa4d8,sunI:.22,sky:0x2a3648,gnd:0x121418,hemiI:.32,fog:0x0e1420,fogD:.02,top:0x05080e,hor:0x1a2232,exp:1.15,rain:0,cloud:.55,night:true},
+ {id:'storm',n:'STORM',clock:'19:40',sun:[.2,.7,.3],sunC:0xb8c4d0,sunI:.45,sky:0x4a5560,gnd:0x26262a,hemiI:.7,fog:0x3e4852,fogD:.024,top:0x262e38,hor:0x4e5862,exp:1.05,rain:2,cloud:1,storm:true}];
 export const RAID_MIN=[10,15,20];
 
 /* ================= bot gear ================= */
 export const NAMES={drifter:['Rook','Gristle','Skiff','Mudlark','Tallow','Barnacle','Crane','Fennel','Wick','Ratchet','Peat','Brine','Sorrel','Grub','Kettle','Tinker','Slate','Moss','Flint','Hook'],
+ raider:['Ash','Vesper','Kite','Shrike','Ronin','Halberd','Dune','Cipher','Wren','Basalt','Jackal','Talon','Brisk','Marrow','Sable','Quarry'],
  patrol:['Venn','Okafor','Lisle','Marek','Daw','Ilsa','Corran','Brask','Teague','Holm','Varga','Quill','Strand','Ryker']};
 export const GEAR={
  drifter:[{w:[['p9',4],['stk',3],['vx9',3],['ark',.6]],a:[[null,6],['vest2',3],['vest3',.6]],h:[[null,6],['hlm2',3]],b:[[null,4],['bag1',5],['bag2',1]],ap:0},
@@ -197,6 +207,10 @@ export const GEAR={
   {w:[['vx9',2],['ark',5],['hrn',2.5]],a:[['vest3',2],['vest4',5],['vest5',1]],h:[['hlm3',3],['hlm4',4]],b:[['bag2',4],['bag3',3]],ap:.5,mods:.65},
   {w:[['ark',5],['hrn',3],['vx9',1]],a:[['vest4',5],['vest5',3],['vest6',.4]],h:[['hlm4',5],['hlm5',1.5]],b:[['bag3',4],['bag4',1]],ap:.7,mods:.8}],
 };
+GEAR.raider=[{w:[['vx9',4],['ark',4],['stk',2]],a:[['vest2',2],['vest3',5],['vest4',1]],h:[[null,2],['hlm2',3],['hlm3',3]],b:[['bag1',3],['bag2',5]],ap:.2,mods:.4},
+ {w:[['vx9',3],['ark',5],['hrn',1.5]],a:[['vest3',4],['vest4',4]],h:[['hlm3',4],['hlm4',3]],b:[['bag2',5],['bag3',3]],ap:.4,mods:.6},
+ {w:[['ark',5],['hrn',2.5],['vx9',2]],a:[['vest4',5],['vest5',2]],h:[['hlm4',5],['hlm5',1]],b:[['bag2',3],['bag3',4],['bag4',1]],ap:.6,mods:.75},
+ {w:[['ark',5],['hrn',3]],a:[['vest4',3],['vest5',4],['vest6',.6]],h:[['hlm4',4],['hlm5',2.5]],b:[['bag3',4],['bag4',2]],ap:.8,mods:.9}];
 export const AMMO_OF={'9':['9fmj','9ap'],'556':['556f','556ap'],'762':['762f','762ap'],'12':['12b','12s']};
 
 /* ================= helpers ================= */

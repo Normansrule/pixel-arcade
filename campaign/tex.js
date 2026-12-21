@@ -90,8 +90,8 @@ export function groundNormal(seed=3){const n=512,f=fbm(n,seed,5,4),g=fbm(n,seed+
 /* stratified cliff rock albedo + normal */
 export function cliffSet(c1,c2,seed=9){const n=512,f=fbm(n,seed,5,4),g=fbm(n,seed+100,4,8),h=fbm(n,seed+200,4,16),N=6;
  const st=new Float32Array(n*n),fr=new Float32Array(n*n),bd=new Float32Array(n*n),ck=new Float32Array(n*n);
- for(let i=0;i<n*n;i++){const y=(i/n|0)/n,w=y*N+(f[i]-.5)*2.2+(g[i]-.5)*.5;const b=Math.floor(w),q=w-b;const bm=((b%N)+N)%N;const hs=Math.sin(bm*12.9898+seed*7.1)*43758.5453;bd[i]=hs-Math.floor(hs);fr[i]=q;const r=1-Math.abs(g[i]*2-1);ck[i]=Math.pow(r,9);st[i]=Math.min(1,q/.12);}
- const A=fieldCanvas(n,f,(v,i)=>{const k=cl01(bd[i]*.55+h[i]*.45+(v-.5)*.3);const m=(.62+.38*st[i])*(1-ck[i]*.55)*(.82+h[i]*.36);return[(c2[0]+(c1[0]-c2[0])*k)*m,(c2[1]+(c1[1]-c2[1])*k)*m,(c2[2]+(c1[2]-c2[2])*k)*m];});
+ for(let i=0;i<n*n;i++){const y=(i/n|0)/n,w=y*N+(f[i]-.5)*2.2+(g[i]-.5)*.5;const b=Math.floor(w),q=w-b;const bm=((b%N)+N)%N;const hs=Math.sin(bm*12.9898+seed*7.1)*43758.5453;bd[i]=hs-Math.floor(hs);fr[i]=q;const r=1-Math.abs(g[i]*2-1);ck[i]=Math.pow(r,18)*(.4+.6*h[i]);st[i]=Math.min(1,q/.12);}
+ const A=fieldCanvas(n,f,(v,i)=>{const k=cl01(bd[i]*.55+h[i]*.45+(v-.5)*.3);const m=(.6+.4*st[i])*(1-ck[i]*.3)*(.8+h[i]*.4)*(.92+.16*Math.sin((y=>y)((i/n|0)/n*N*7.3+f[i]*9)));return[(c2[0]+(c1[0]-c2[0])*k)*m,(c2[1]+(c1[1]-c2[1])*k)*m,(c2[2]+(c1[2]-c2[2])*k)*m];});
  const Hc=fieldCanvas(n,f,(v,i)=>{const q=cl01(fr[i]*.45+h[i]*.35+bd[i]*.2-ck[i]*.5)*255;return[q,q,q];});
  return{map:tex(A),normalMap:normalFrom(Hc,6)};}
 function cl01(x){return x<0?0:x>1?1:x;}

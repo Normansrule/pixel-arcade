@@ -28,7 +28,7 @@ export function planRound(G,C){const L=C.L,s=G.site;const bots=G.agents.filter(a
   const side=siteSideOf(C,op.panel,s);work.push({k:'bar',op,stand:standFor(L,op.panel,mu,side,.85),look:ax?{x:mu,z:op.c}:{x:op.c,z:mu},f:s.f});}
  work.sort((p,q)=>(p.k==='bar')-(q.k==='bar'));
  defs.forEach((a,i)=>{const T=[];const mine=[];for(let j=i;j<work.length;j+=Math.max(1,defs.length))mine.push(work[j]);const g=a.op.gad;
-  const gpos=g==='wire'?s.traps.slice(0,a.gn).map(p=>({x:p[0],z:p[1]})):g==='trap'?s.traps.slice(1,1+a.gn).map(p=>({x:p[0]+.4,z:p[1]+.3})):g==='shield'?s.shield.map(p=>({x:p[0],z:p[1],yaw:p[2]?Math.PI/2:0})):g==='jammer'?s.jam.map(p=>({x:p[0],z:p[1]})):[];
+  const gpos=g==='wire'?s.traps.slice(0,a.gn).map(p=>({x:p[0],z:p[1]})):g==='trap'?s.traps.slice(1,1+a.gn).map(p=>({x:p[0]+.4,z:p[1]+.3})):g==='shield'?s.shield.map(p=>({x:p[0],z:p[1],yaw:p[2]?Math.PI/2:0})):g==='jammer'?s.jam.map(p=>({x:p[0],z:p[1]})):g==='pod'?podSpots(G,s):[];
   for(const p of gpos.slice(0,a.gn))T.push({k:'place',pos:p,f:s.f,yaw:p.yaw});T.push(...mine.filter(t=>t.k!=='bar'));
   // shotgun defenders open a murder hole in a soft site wall that overlooks an approach
   if(a.slots[1].def.brk&&R()<.7){const cand=s.breachP.filter(b=>!b.p.rein);if(cand.length){const b=cand[R()*cand.length|0];const side=-Math.sign(b.stand[b.p.axis==='x'?1:0]-b.p.c)||1;T.push({k:'murder',pn:b.p,u:b.u+(R()-.5)*.8,y:b.p.y0+1.3,stand:standFor(L,b.p,b.u,side,1.6),f:s.f});}}
@@ -38,6 +38,9 @@ export function planRound(G,C){const L=C.L,s=G.site;const bots=G.agents.filter(a
  const droneGoals=SITES.map(x=>({x:x.c[0],z:x.c[1],f:x.f})).sort(()=>R()-.5).concat(ROAM.map(r=>({x:r[0],z:r[1],f:r[2]})).sort(()=>R()-.5));
  atks.forEach((a,i)=>{a.brain.set([{k:'drone',goal:droneGoals[i%droneGoals.length]},{k:'wait'}]);a.brain.role=null;});}
 
+// watch pods: ceiling corners of nearby rooms on the site's floor, looking back along the approach
+function podSpots(G,s){const c=s.c;return ROAM.filter(r=>r[2]===s.f&&Math.hypot(r[0]-c[0],r[1]-c[1])>4&&Math.hypot(r[0]-c[0],r[1]-c[1])<13).sort(()=>R()-.5).map(r=>{const yaw=Math.atan2(-(r[0]-c[0]),-(r[1]-c[1]))+Math.PI;
+ return{x:r[0],z:r[1],at:{x:r[0],y:s.f*FH+2.55,z:r[1]},yaw};});}
 // action-phase attacker plan (called at action start and when the objective is found)
 function planAttack(G,C){const L=C.L,s=G.siteKnown?G.site:(G.plan.guess||(G.plan.guess=SITES[R()*SITES.length|0]));G.plan.target=s;G.plan.actionPlanned=true;
  const atks=G.agents.filter(a=>a.brain&&a.alive&&C.side(a)==='atk');if(!atks.length)return;
@@ -45,6 +48,7 @@ function planAttack(G,C){const L=C.L,s=G.siteKnown?G.site:(G.plan.guess||(G.plan
  let used=new Set();const assign={};
  if(volt){const b=bps.find(b=>b.p.rein)||bps[0];if(b){assign[volt.id]=b;used.add(b);}}
  if(forge){const b=bps.find(b=>!b.p.rein&&!used.has(b))||bps.find(b=>!used.has(b));if(b&&!b.p.rein){assign[forge.id]=b;used.add(b);}}
+ const talon=atks.find(a=>a.op.gad==='ram'&&a.gn>0);if(talon){const b=bps.find(b=>!b.p.rein&&!used.has(b));if(b){assign[talon.id]=b;used.add(b);}}
  const sc=G.site.c;atks.forEach((a,i)=>{const T=[];const b=assign[a.id];
   if(b){T.push({k:'goto',x:b.stand[0],z:b.stand[1],f:b.f,bar:true});T.push({k:'breach',b});}
   else if(a.op.gad==='emp'&&a.gn>0){const tb=Object.values(assign)[0]||bps[0];if(tb){T.push({k:'goto',x:tb.stand[0]+(R()-.5),z:tb.stand[1]+(R()-.5),f:tb.f,bar:true});const pn=tb.p,ax=pn.axis==='x',side=ax?Math.sign(tb.stand[1]-pn.c):Math.sign(tb.stand[0]-pn.c);T.push({k:'emp',to:ax?{x:tb.u,y:tb.f*FH+1,z:pn.c-side*1.5}:{x:pn.c-side*1.5,y:tb.f*FH+1,z:tb.u}});}}
@@ -59,6 +63,11 @@ export function teamTick(G,C){if(G.phase==='prep')return;
   if(G.opt.mode==='secure'){const car=G.defuser.state==='carried'?G.defuser.carrier:null;if(car&&car.brain&&C.inSite(car.pos)&&car.brain.task&&car.brain.task.k!=='plant'&&!car.brain.tgt)car.brain.tasks.unshift({k:'plant',site:G.site});
    if(G.defuser.state==='dropped'){const n=atks.slice().sort((p,q)=>p.pos.distanceTo(G.defuser.pos)-q.pos.distanceTo(G.defuser.pos))[0];if(n&&(!n.brain.task||n.brain.task.k!=='pickup'))n.brain.tasks.unshift({k:'pickup'});}}
   // capture mode: defenders contest
+  if(G.opt.mode==='hostage'&&G.hostage&&G.hostage.alive){const H=G.hostage;
+   if(H.state!=='escort'){if(!atks.some(a=>a.brain.task&&a.brain.task.k==='grab')){const n=atks.filter(a=>!a.brain.tgt).sort((p,q)=>p.pos.distanceTo(H.pos)-q.pos.distanceTo(H.pos))[0];if(n&&(G.siteKnown||n.pos.distanceTo(H.pos)<14||G.timer<120))n.brain.tasks.unshift({k:'grab'});}}
+   else{const e=H.escort;if(e.brain&&(!e.brain.task||e.brain.task.k!=='extract'))e.brain.tasks.unshift({k:'extract'});
+    // defenders chase the escort: the two closest cut them off
+    defs.slice().sort((p,q)=>p.pos.distanceTo(e.pos)-q.pos.distanceTo(e.pos)).slice(0,2).forEach(d=>{const t=d.brain.task;if(t&&t.k==='retake'){t.x=e.pos.x;t.z=e.pos.z;t.f=e.pos.y>2?1:0;}else d.brain.tasks.unshift({k:'retake',x:e.pos.x,z:e.pos.z,f:e.pos.y>2?1:0});});}}
   if(G.opt.mode==='capture'&&G.contested===false&&G.cap>.05)for(const d of defs)if(!d.brain.task||d.brain.task.k!=='retake')d.brain.tasks.unshift({k:'retake',x:G.site.c[0],z:G.site.c[1],f:G.site.f});}
  if(G.phase==='post'){const d=G.defuser;defs.sort((p,q)=>p.pos.distanceTo(d.pos)-q.pos.distanceTo(d.pos));defs.forEach((a,i)=>{if(!a.brain.task||a.brain.task.k!=='disarm')a.brain.set([{k:'disarm'}]);});
   for(const a of atks){if(a.brain.task&&(a.brain.task.k==='hold'||a.brain.task.k==='guard'))continue;const h=G.site.holds[a.id%G.site.holds.length];a.brain.set([{k:'hold',x:h[0],z:h[1],f:G.site.f,look:{x:h[2],z:h[3]}}]);}}
@@ -87,7 +96,7 @@ export function think(G,C,a,dt){const b=a.brain,c=a.ctl,L=C.L;b.taskT+=dt;c.fire
    if(!follow(G,C,a,b,t.stand.x,t.stand.z,t.f,{tol:.3}))break;moveHold(c);const lk=t.look||{x:t.stand.x,z:t.stand.z};if(t.k==='hrein'){a.pitch+=(-1.25-a.pitch)*Math.min(1,dt*6);}else{faceXZ(a,lk.x,lk.z,dt*8);a.pitch+=((t.k==='bar'?-.05:0)-a.pitch)*Math.min(1,dt*6);}
    c.use=b.taskT>.3;if(b.taskT>9)b.next();break;}
   case'place':{if(a.gn<=0){b.next();break;}if(!follow(G,C,a,b,t.pos.x+.8,t.pos.z,t.f,{tol:.6}))break;moveHold(c);if(a.cur!==3){C.switchTo(a,3);break;}if(a.switchT>0)break;
-   if(!c.fireLock){a.ctl.gadOpt={pos:{x:t.pos.x,z:t.pos.z},yaw:t.yaw};c.fire=true;}else{a.ctl.gadOpt=null;b.next();}if(b.taskT>8)b.next();break;}
+   if(!c.fireLock){a.ctl.gadOpt=t.pos.at?{at:t.pos.at,yaw:t.pos.yaw,pitch:-.32}:{pos:{x:t.pos.x,z:t.pos.z},yaw:t.yaw};c.fire=true;}else{a.ctl.gadOpt=null;b.next();}if(b.taskT>8)b.next();break;}
   case'murder':{if(!follow(G,C,a,b,t.stand.x,t.stand.z,t.f,{tol:.4}))break;moveHold(c);const p=t.pn.world(t.u,t.y,0);const err=aimAt(a,b,p,dt,G);if(a.cur!==1){C.switchTo(a,1);break;}
    if(err<.04&&a.reloadT<=0)c.fire=R()<.5;let open=0;for(let k=-2;k<=2;k++)for(let j=-2;j<=2;j++)if(!t.pn.solidAt(t.u+k*CELL,t.y+j*CELL))open++;if(open>12||b.taskT>6)b.next();break;}
   case'hold':{if(!follow(G,C,a,b,t.x,t.z,t.f,{tol:.4}))break;moveHold(c);
@@ -97,7 +106,9 @@ export function think(G,C,a,dt){const b=a.brain,c=a.ctl,L=C.L;b.taskT+=dt;c.fire
   case'breach':{const bp=t.b,pn=bp.p,g2=a.op.gad;if(a.gn<=0&&!t.placed){b.next();break;}
    const ax=pn.axis==='x';const side=ax?Math.sign(bp.stand[1]-pn.c):Math.sign(bp.stand[0]-pn.c);
    if(!t.placed){if(!follow(G,C,a,b,bp.stand[0],bp.stand[1],bp.f,{tol:.4,bar:true}))break;moveHold(c);faceXZ(a,ax?bp.u:pn.c,ax?pn.c:bp.u,dt*8);a.pitch+=(-.1-a.pitch)*Math.min(1,dt*6);
-    if(a.cur!==3){C.switchTo(a,3);break;}if(a.switchT>0)break;const surf={kind:'panel',pn,u:bp.u,y:pn.y0+1.05,side};if(GX(C).deploy(a,{surf})){t.placed=true;t.pt=G.time;t.back=ax?{x:bp.u+(R()<.5?-2.2:2.2),z:pn.c+side*2.4}:{x:pn.c+side*2.4,z:bp.u+(R()<.5?-2.2:2.2)};C.switchTo(a,1);}else{b.next();}break;}
+    if(a.cur!==3){C.switchTo(a,3);break;}if(a.switchT>0)break;const surf={kind:'panel',pn,u:bp.u,y:pn.y0+1.05,side};
+    if(g2==='ram'){if(pn.rein||!pn.active){b.next();break;}if(GX(C).deploy(a,{surf})){G.plan.breachDone=true;C.switchTo(a,1);}b.next();break;}
+    if(GX(C).deploy(a,{surf})){t.placed=true;t.pt=G.time;t.back=ax?{x:bp.u+(R()<.5?-2.2:2.2),z:pn.c+side*2.4}:{x:pn.c+side*2.4,z:bp.u+(R()<.5?-2.2:2.2)};C.switchTo(a,1);}else{b.next();}break;}
    // step back, then detonate (charge) or wait for the cutter
    follow(G,C,a,b,t.back.x,t.back.z,bp.f,{tol:.5});faceXZ(a,ax?bp.u:pn.c,ax?pn.c:bp.u,dt*6);
    if(g2==='charge'&&G.time-t.pt>2.2){const ok=GX(C).detonate(a);if(ok){G.plan.breachDone=true;b.next();}else if(G.time-t.pt>9)b.next();}
@@ -115,6 +126,10 @@ export function think(G,C,a,dt){const b=a.brain,c=a.ctl,L=C.L;b.taskT+=dt;c.fire
   case'util':{if(a.un<=0||b.taskT>3){b.next();break;}moveHold(c);faceXZ(a,t.to.x,t.to.z,dt*8);if(a.cur!==4){C.switchTo(a,4);break;}if(a.switchT>0)break;
    if(!c.fireLock){c.throwTarget=new V(t.to.x,t.to.y,t.to.z);c.fire=true;}else{b.next();b.utilT=G.time+12;}break;}
   case'retake':{if(follow(G,C,a,b,t.x,t.z,t.f,{tol:1.2}))b.next();break;}
+  // hostage mode: free the hostage (hold use beside them), then walk them out of the nearest exit
+  case'grab':{const H=G.hostage;if(G.opt.mode!=='hostage'||G.phase!=='action'||!H||!H.alive||H.state==='escort'){b.next();break;}if(!follow(G,C,a,b,H.pos.x+.5,H.pos.z,H.pos.y>2?1:0,{tol:.6,bar:true}))break;moveHold(c);c.use=true;faceXZ(a,H.pos.x,H.pos.z,dt*6);break;}
+  case'extract':{const H=G.hostage;if(!H||!H.alive||H.escort!==a){b.next();break;}if(!t.set){t.set=1;let best=null,bd=1e9;for(const e of G.exits){const d=Math.hypot(e[0]-a.pos.x,e[1]-a.pos.z);if(d<bd){bd=d;best=e;}}t.x=best[0];t.z=best[1];}
+   if(follow(G,C,a,b,t.x,t.z,0,{tol:.8,bar:true})){t.x=t.x*1.15;t.z=t.z*1.15;}break;}
   default:b.next();}}
 const GX=C=>C.GX;
 function moveHold(c){c.mx=0;c.mz=0;}

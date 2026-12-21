@@ -162,3 +162,12 @@ body.playing a.back{display:none}body.playing{cursor:none}
  #stats{margin:6px 0 2px}#stats th{padding:3px 8px}#stats td{padding:4px 8px}#over .lh{margin:6px 0 4px}#oloot{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));max-width:900px;gap:5px}#oloot .itm{padding:6px 8px 6px 11px;min-height:54px}
  #over .tok{margin:6px 0 8px}#over .row button{padding:11px 24px}}
 @media (max-width:520px){#obj{top:86px;left:16px}}
+/* round 47: class ability, public event panel, status words, ammo types */
+#abil .ab.cab i{background:#e8ecf4}#abil .ab.cab.rdy{border-color:#e8ecf4;box-shadow:0 0 12px rgba(232,236,244,.35)}
+#ev{position:absolute;left:22px;top:112px;width:300px;padding:8px 12px 9px;background:linear-gradient(90deg,rgba(40,14,60,.62),transparent);border-left:3px solid #b86bff;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+#ev p{margin:0 0 3px;font-size:.5rem;letter-spacing:.26em;color:#c9a2ff}#ev b{display:block;font:400 1rem/1.1 var(--disp);letter-spacing:.06em;color:#f0e6ff}
+#ev .pb{height:3px;background:rgba(255,255,255,.14);margin:6px 0 5px}#ev .pb em{display:block;height:100%;width:0;background:#b86bff;box-shadow:0 0 10px #b86bff;transition:width .2s}
+#ev span{font-size:.55rem;letter-spacing:.12em;color:#d4c8e4}#ev.hero{border-left-color:#ffcf3f;background:linear-gradient(90deg,rgba(70,46,8,.62),transparent)}#ev.hero .pb em{background:#ffcf3f;box-shadow:0 0 10px #ffcf3f}#ev.hero p{color:#ffcf3f}
+#nums b.t{font-size:.62rem;letter-spacing:.2em;color:#ffd9a8}
+#wpns .w em{border-bottom:2px solid var(--ac,transparent);padding-bottom:1px}
+@media (max-width:640px){#ev{top:96px;width:220px}}

@@ -2,7 +2,7 @@
 // bars and elemental shield pips, damage numbers, abilities (super ring, grenade, melee), vitals, weapon stack, radar, loot toasts.
 import * as THREE from '../vendor/three.module.min.js';
 import {V,fmt,cl} from './util.js';
-import {EL,RAR,ARCH} from './loot.js';
+import {EL,RAR,ARCH,AMMO,ammoOf} from './loot.js';
 import {CLS} from './actors.js';
 import {toast} from '../js/kit3d/ui.js';
 
@@ -10,12 +10,12 @@ const $=id=>document.getElementById(id);
 const ELC={kin:'#e9e4d8',solar:'#ff8a2a',arc:'#5fd8ff',void:'#b46bff'};
 export class HUD{
  constructor(G){this.G=G;this.c={};this.el={objT:$('objT'),objP:$('objP'),objS:$('objS'),sn:$('strikeName'),clock:$('clock'),pl:$('pl'),boss:$('boss'),bossN:$('bossN'),bossP:$('bossP'),bossH:$('bossH'),bossD:$('bossD'),team:$('team'),tags:$('tags'),nums:$('nums'),
-  cross:$('cross'),hitm:$('hitm'),banner:$('banner'),prompt:$('prompt'),toasts:$('toasts'),feed:$('feed'),sup:$('sup'),supC:$('supC'),supI:$('supI'),supN:$('supN'),abG:$('abG'),abM:$('abM'),abGn:$('abGn'),abMn:$('abMn'),
+  cross:$('cross'),hitm:$('hitm'),banner:$('banner'),prompt:$('prompt'),toasts:$('toasts'),feed:$('feed'),sup:$('sup'),supC:$('supC'),supI:$('supI'),supN:$('supN'),abG:$('abG'),abM:$('abM'),abGn:$('abGn'),abMn:$('abMn'),abC:$('abC'),abCn:$('abCn'),ev:$('ev'),evT:$('evT'),evN:$('evN'),evP:$('evP'),evS:$('evS'),
   shb:$('shb'),hpb:$('hpb'),wpns:$('wpns'),radar:$('radar'),down:$('down'),downT:$('downT'),downS:$('downS'),dmg:$('dmg'),scope:$('scope'),vig:$('vig'),flash:$('flash'),supfx:$('supfx')};
   this.rc=this.el.radar.getContext('2d');this.tagPool=[];this.numPool=[];this.hitT=0;this.banT=0;this.flashV=0;this.vigV=0;this.prm='';this.radarT=0;this.bossShow=1;}
  set(el,k,v,prop='textContent'){if(this.c[k]!==v){this.c[k]=v;el[prop]=v;}}
  reset(){const G=this.G,E=this.el;E.feed.innerHTML='';E.toasts.innerHTML='';E.dmg.innerHTML='';this.c={};E.down.hidden=true;E.boss.hidden=true;const C=CLS[G.me.cls];
-  E.sn.textContent=G.dest.strike+' · '+G.dest.name;document.documentElement.style.setProperty('--sc',ELC[C.el]);E.supI.textContent={strider:'ϟ',bulwark:'☀',seer:'◉'}[G.me.cls];E.supN.textContent=C.sup;E.abGn.textContent=C.gren;E.abMn.textContent=C.mel;
+  E.sn.textContent=G.dest.strike+' · '+G.dest.name;document.documentElement.style.setProperty('--sc',ELC[C.el]);E.supI.textContent={strider:'ϟ',bulwark:'☀',seer:'◉'}[G.me.cls];E.supN.textContent=C.sup;E.abGn.textContent=C.gren;E.abMn.textContent=C.mel;E.abCn.textContent=C.cab||'ABILITY';E.ev.hidden=true;
   E.team.innerHTML=G.team.map((f,i)=>`<div style="--c:${ELC[CLS[f.cls].el]}"><span>${f.name}</span><i id="tm${i}">${CLS[f.cls].n}</i><s><em id="tb${i}"></em></s></div>`).join('');
   E.wpns.innerHTML=[0,1,2].map(i=>`<div class="w" id="w${i}"><p><span id="wr${i}"></span><b id="wn${i}"></b></p><em id="wa${i}"></em></div>`).join('')+'<div class="rl" id="wrl"><em></em></div>';}
  feed(html){toast(this.el.feed,html,4500,5);}
@@ -39,13 +39,15 @@ export class HUD{
   G.team.forEach((f,i)=>{const e=$('tb'+i);if(!e)return;e.style.width=f.alive&&!f.downed?cl((f.health+f.shield)/(f.maxSh+100),0,1)*100+'%':'0';const st=$('tm'+i);const txt=!f.alive?'RESPAWN '+Math.ceil(f.respawnT):f.downed?'DOWN '+Math.ceil(f.bleedT):CLS[f.cls].n;this.set(st,'tm'+i,txt);st.className=f.downed||!f.alive?'dn':'';});
   // abilities
   const sk=cl(me.superK,0,1);E.supC.style.strokeDasharray=(sk*276.5).toFixed(1)+' 300';E.sup.classList.toggle('rdy',sk>=1);
-  const ab=(e,v)=>{e.firstElementChild.style.height=(cl(v,0,1)*100)+'%';e.classList.toggle('rdy',v>=1);};ab(E.abG,1-me.nadeT/me.nadeMax);ab(E.abM,1-me.meleeCD2/me.meleeMax);
+  const ab=(e,v)=>{e.firstElementChild.style.height=(cl(v,0,1)*100)+'%';e.classList.toggle('rdy',v>=1);};ab(E.abG,1-me.nadeT/me.nadeMax);ab(E.abM,1-me.meleeCD2/me.meleeMax);ab(E.abC,1-(me.cabT||0)/(me.cabMax||1));
+  // public event
+  const ev=G.ev;E.ev.hidden=!ev;if(ev){this.set(E.evN,'evn',(ev.name||'RIFT SURGE')+(ev.heroic?' · HEROIC':''));E.ev.classList.toggle('hero',!!ev.heroic);E.evP.style.width=cl(ev.prog,0,1)*100+'%';this.set(E.evS,'evs',(ev.heroic?'CLOSE THE RIFT':'DEFEAT RIFTSPAWN · SHATTER THE CRYSTALS'));this.set(E.evT,'evt','PUBLIC EVENT · '+fmt(Math.max(0,ev.t)));}
   // vitals
   E.shb.style.width=cl(me.shield/me.maxSh,0,1)*100+'%';E.hpb.style.width=cl(me.health,0,100)+'%';E.hpb.parentNode.classList.toggle('low',me.health<40);
   const hurt=me.alive&&!me.downed?cl((1-me.health/100)*.8,0,1)*(me.shield<=0?1:.3):0;this.vigV+=(Math.max(hurt,G.hurtFx)-this.vigV)*Math.min(1,dt*8);E.vig.style.opacity=this.vigV;
   // weapons
   me.weapons.forEach((w,i)=>{if(!w)return;const it=w.it;const on=i===me.wi&&!(me.superT>0);const row=$('w'+i);row.className='w'+(on?' on':'');row.style.setProperty('--ec',ELC[it.el]);row.style.setProperty('--rc',RAR[it.r].c);
-   this.set($('wr'+i),'wr'+i,RAR[it.r].n+' · '+EL[it.el].n);this.set($('wn'+i),'wn'+i,it.n);const a=$('wa'+i);const v=`${w.mag}<small>${w.res}</small>`;this.set(a,'wa'+i,v,'innerHTML');a.classList.toggle('low',w.mag<=Math.max(1,w.st.mag*.25));});
+   const am=AMMO[ammoOf(it.a)];row.style.setProperty('--ac',am.c);this.set($('wr'+i),'wr'+i,RAR[it.r].n+' · '+EL[it.el].n+' · '+am.n);this.set($('wn'+i),'wn'+i,it.n);const a=$('wa'+i);const v=`${w.mag}<small>${w.res}</small>`;this.set(a,'wa'+i,v,'innerHTML');a.classList.toggle('low',w.mag<=Math.max(1,w.st.mag*.25));});
   const cw=me.weapons[me.wi];const rl=$('wrl');if(rl){rl.classList.toggle('on',me.reloadT>0);rl.firstChild.style.width=me.reloadT>0&&cw?(1-me.reloadT/cw.st.reload/me.reloadMul)*100+'%':'0';}
   // crosshair
   if(cw){const A=cw.st;this.set(E.cross,'cc',(me.superT>0?'sup':cw.it.a)+(G.aimFoe?' foe':''),'className');const sp=A.pel?A.spr:me.spread;E.cross.style.setProperty('--s',Math.round(6+sp*H*1.1)+'px');
@@ -65,7 +67,7 @@ export class HUD{
   for(let i=ti;i<this.tagPool.length;i++)if(this.tagPool[i].style.display!=='none')this.tagPool[i].style.display='none';
   // damage numbers
   let ni=0;for(const n of G.nums){p.copy(n.p).project(cam);if(p.z>1)continue;let e=this.numPool[ni];if(!e){e=document.createElement('b');E.nums.appendChild(e);this.numPool[ni]=e;}ni++;e.style.display='';
-   const cls=n.crit?'c':n.sh?'s':'';if(e._c!==cls){e._c=cls;e.className=cls;}const tx=String(n.v);if(e._t!==tx){e._t=tx;e.textContent=tx;}const k=n.t/1;e.style.opacity=cl(1-k*k,0,1);
+   const cls=n.txt?'t':n.crit?'c':n.sh?'s':'';if(e._c!==cls){e._c=cls;e.className=cls;}const tx=n.txt||String(n.v);if(e._t!==tx){e._t=tx;e.textContent=tx;}const k=n.t/1;e.style.opacity=cl(1-k*k,0,1);
    e.style.transform=`translate(${(p.x*.5+.5)*W+n.ox}px,${(-p.y*.5+.5)*H-k*36}px) translate(-50%,-50%) scale(${1+Math.max(0,.25-k)*2})`;}
   for(let i=ni;i<this.numPool.length;i++)if(this.numPool[i].style.display!=='none')this.numPool[i].style.display='none';
   this.radarT-=dt;if(this.radarT<=0){this.radarT=1/15;this.drawRadar();}}

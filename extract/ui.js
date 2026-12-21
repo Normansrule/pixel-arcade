@@ -21,6 +21,7 @@ export class UI{
  /* ---------- RAID ---------- */
  raidPane(){const lo=this.p.lo;const it=s=>lo[s]?ITEMS[lo[s].id].s+(ITEMS[lo[s].id].c==='weapon'?' ('+lo[s].ammo+')':''):'—';
   $('r-kit').innerHTML=`<span>PRIMARY <b>${it('primary')}</b></span><span>PISTOL <b>${it('secondary')}</b></span><span>ARMOUR <b>${lo.armor?ITEMS[lo.armor.id].s+' C'+ITEMS[lo.armor.id].cls:'—'}</b></span><span>HELMET <b>${lo.helmet?ITEMS[lo.helmet.id].s:'—'}</b></span><span>BAG <b>${it('bag')}</b></span><span>AT RISK <b class="v">${money(loValue(lo)-this.pouchVal())}</b></span><span>WEIGHT <b>${loKg(lo).toFixed(1)} KG</b></span>`;
+  {const c=this.G.insCost?this.G.insCost():0;const b=document.getElementById('ins-on');if(b)b.textContent='INSURE GEAR · '+money(c);}
   const noGun=!lo.primary&&!lo.secondary;$('freekit').hidden=!noGun;$('r-warn').textContent=noGun?'You have no weapon. Buy one from Marta, equip one from the stash, or request the free basic kit.':this.ammoWarn();}
  ammoWarn(){const lo=this.p.lo;for(const s of['primary','secondary']){const w=lo[s];if(!w)continue;const cal=WPN[ITEMS[w.id].wid].cal;const n=countId([lo.pockets,lo.pouch,...(lo.bag?[lo.bag.g]:[])],AMMO_OF[cal][0])+countId([lo.pockets,lo.pouch,...(lo.bag?[lo.bag.g]:[])],AMMO_OF[cal][1]);if(w.ammo===0&&n===0)return `${ITEMS[w.id].s} has no ammo loaded or carried.`;}return '';}
  pouchVal(){let v=0;for(const e of this.p.lo.pouch.items)v+=itemValue(e.it);return v;}
@@ -79,7 +80,7 @@ export class UI{
   if(s.s==='active'){const b=document.createElement('button');b.textContent=q.type==='hand'?'HAND OVER':'CLAIM REWARD';b.disabled=!ready;b.onclick=()=>{const r=completeQuest(p,q);if(r){this.G.snd.quest();this.save();this.questPane();this.meta();if(r.lost.length)this.G.toast('STASH FULL · SOME REWARDS LOST');}};c.appendChild(b);}
   el.appendChild(c);}}
  /* ---------- RECORD ---------- */
- recPane(){const p=this.p,s=p.stats,el=$('rec');const rate=s.raids?Math.round(s.survived/s.raids*100):0;const cards=[['LEVEL',level(p)],['EXPERIENCE',p.xp.toLocaleString()],['RAIDS',s.raids],['SURVIVAL RATE',rate+'%'],['EXTRACTED',s.survived],['KILLED IN ACTION',s.kia],['MISSING IN ACTION',s.mia],['CURRENT STREAK',s.streak],['BEST STREAK',s.best],['DRIFTERS NEUTRALISED',s.kills.drifter],['PATROL NEUTRALISED',s.kills.patrol],['HEADSHOTS',s.heads],['VALUE EXTRACTED',money(s.extracted)],['BEST RAID',money(s.bestRaid)],['CREDITS',money(p.credits)]];
+ recPane(){const p=this.p,s=p.stats,el=$('rec');const rate=s.raids?Math.round(s.survived/s.raids*100):0;const cards=[['LEVEL',level(p)],['EXPERIENCE',p.xp.toLocaleString()],['RAIDS',s.raids],['SURVIVAL RATE',rate+'%'],['EXTRACTED',s.survived],['KILLED IN ACTION',s.kia],['MISSING IN ACTION',s.mia],['CURRENT STREAK',s.streak],['BEST STREAK',s.best],['DRIFTERS NEUTRALISED',s.kills.drifter],['RAIDERS NEUTRALISED',s.kills.raider||0],['PATROL NEUTRALISED',s.kills.patrol],['HEADSHOTS',s.heads],['VALUE EXTRACTED',money(s.extracted)],['BEST RAID',money(s.bestRaid)],['CREDITS',money(p.credits)]];
   el.innerHTML=cards.map(([a,b])=>`<div class="rc"><span>${a}</span><b>${b}</b></div>`).join('')+`<div class="rbtn"><button class="ghost" id="rst">RESET PROFILE</button></div>`;
   $('rst').onclick=()=>{if(!confirm('Wipe your EXFIL profile (stash, level, tasks)?'))return;this.G.prof=resetProfile();this.save();this.show('rec');};}
 

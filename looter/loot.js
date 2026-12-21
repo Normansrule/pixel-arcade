@@ -3,6 +3,9 @@
 export const EL={kin:{n:'KINETIC',c:'#e9e4d8',hex:0xe9e4d8,tr:[2.4,2.2,1.9]},solar:{n:'SOLAR',c:'#ff8a2a',hex:0xff8a2a,tr:[3.4,1.3,.25]},arc:{n:'ARC',c:'#5fd8ff',hex:0x5fd8ff,tr:[.5,1.8,3.6]},void:{n:'VOID',c:'#b46bff',hex:0xb46bff,tr:[2,.6,3.6]}};
 export const ELS=['solar','arc','void'];
 export const RAR=[{n:'COMMON',c:'#c9cdd4',k:1,pw:[-5,0]},{n:'RARE',c:'#4f9dff',k:2,pw:[-2,3]},{n:'LEGENDARY',c:'#b45cff',k:3,pw:[1,5]},{n:'EXOTIC',c:'#ffcf3f',k:2,pw:[3,7]}];
+// ammo: primary (white) for the rifles and sidearms, special (green) for shotguns, snipers and fusions, heavy (purple) for rockets
+export const AMMO={pri:{n:'PRIMARY',c:'#f2f0e8',hex:0xf2f0e8},spe:{n:'SPECIAL',c:'#5cff8a',hex:0x5cff8a},hvy:{n:'HEAVY',c:'#b86bff',hex:0xb86bff}};
+export const ammoOf=a=>a==='rocket'?'hvy':['shot','snipe','fusion'].includes(a)?'spe':'pri';
 export const SLOT={kin:{n:'KINETIC',ix:0},en:{n:'ENERGY',ix:1},pow:{n:'POWER',ix:2}};
 export const SLOTS=['kin','en','pow'];
 // dmg at power parity; rate = s between shots (bursts: between bursts); fall=[start,end,min]
@@ -29,7 +32,11 @@ export const PERKS={
  drain:{n:'SOULDRAIN',d:'Kills restore 35 shield and health.'},
  breaker:{n:'SHIELDBREAKER',d:'+60% damage to elemental shields.'},
  steady:{n:'STEADY BARREL',d:'35% tighter spread, 15% more range.',no:['rocket']},
- spark:{n:'CHAIN SPARK',d:'Every 6th hit arcs lightning to two foes.',no:['rocket']}};
+ spark:{n:'CHAIN SPARK',d:'Every 6th hit arcs lightning to two foes.',no:['rocket']},
+ incand:{n:'INCANDESCENT',d:'Kills scorch nearby foes, burning them over time.'},
+ volt:{n:'VOLTSHOT',d:'Reload after a kill: your next hits jolt, arcing to nearby foes.',no:['rocket']},
+ destab:{n:'DESTABILIZING',d:'Kills make nearby foes volatile: their next hit detonates them.'},
+ surplus:{n:'SCAVENGER',d:'Ammo bricks refill 50% more for this weapon.'}};
 export const PERK_IDS=Object.keys(PERKS);
 export const EXO={
  sunspire:{n:'SUNSPIRE',a:'hand',s:'en',el:'solar',ip:'SOLAR FLARE',d:'Every third hit in a row erupts in solar flame.'},

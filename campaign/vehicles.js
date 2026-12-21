@@ -2,10 +2,12 @@
 // BASTION hover tank (cannon + coaxial gun). Procedural models, arcade terrain physics (suspension, air time, slip, hover spring).
 import * as THREE from '../vendor/three.module.min.js';
 import {V,cl,damp,wrapA,merge,M4,ctex} from './util.js';
+import {VK,kitMats,partGroup} from './vkit.js';
 
 export const VSPEC={
  buggy:{name:'JACKRABBIT LRV',hp:650,r:1.9,max:27,acc:15,rev:8,turn:1.9,grip:5.5,mass:1,seats:[{k:'driver',p:[-.45,.95,-.15]},{k:'gunner',p:[0,1.75,1.55]},{k:'passenger',p:[.48,.95,-.15]}],cam:[8.5,2.6]},
- tank:{name:'BASTION HOVER TANK',hp:2400,r:3.1,max:15,acc:9,rev:8,turn:1.05,grip:3.2,mass:3,hover:1.15,seats:[{k:'driver',p:[0,1.9,0]}],cam:[13,4.2]}};
+ tank:{name:'BASTION HOVER TANK',hp:2400,r:3.1,max:15,acc:9,rev:8,turn:1.05,grip:3.2,mass:3,hover:1.15,seats:[{k:'driver',p:[0,1.9,0]}],cam:[13,4.2]},
+ skiff:{name:'KYRR SKIFF',hp:900,r:2.4,max:21,acc:12,rev:8,turn:1.6,grip:3,mass:2,hover:1.1,seats:[{k:'driver',p:[0,1.6,.2]}],cam:[10,3.4],alien:1}};
 
 let MS=null;
 function mats(){if(MS)return MS;const std=o=>new THREE.MeshStandardMaterial(o);
@@ -20,34 +22,25 @@ function build(parts){const g=new THREE.Group(),by=new Map();for(const[geo,mat,x
 const B=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Cy=(r,l,s=14,r2)=>new THREE.CylinderGeometry(r,r2??r,l,s);
 const CyX=(r,l,s=14)=>{const g=Cy(r,l,s);g.rotateZ(Math.PI/2);return g;},CyZ=(r,l,s=12)=>{const g=Cy(r,l,s);g.rotateX(Math.PI/2);return g;};
 
-export function buggyModel(){const M=mats(),root=new THREE.Group(),body=new THREE.Group();root.add(body);
- const P=[[B(2.1,.5,4.2),M.paint,0,.85,0],[B(1.9,.35,1.4),M.paint,0,1.15,-1.55,-.15],[B(2.2,.12,1.2),M.paint,0,1.12,-1.75],[B(2.2,.25,.3),M.dark,0,.75,-2.2],[B(1.6,.18,.2),M.steel,0,.72,-2.38],
-  [B(.5,.5,.6),M.seat,-.45,1.2,.1],[B(.5,.5,.6),M.seat,.48,1.2,.1],[B(.5,.7,.15),M.seat,-.45,1.5,.38],[B(.5,.7,.15),M.seat,.48,1.5,.38],[B(2,.35,1.6),M.paint,0,1.15,1.45],[B(2.25,.12,.9),M.paint,0,1.05,1.95],
-  [Cy(.06,1.2),M.dark,-.95,1.6,-.6,0,0,0],[Cy(.06,1.2),M.dark,.95,1.6,-.6],[CyX(.06,1.9),M.dark,0,2.2,-.6],[Cy(.06,1.4),M.dark,-.95,1.7,.6,.2],[Cy(.06,1.4),M.dark,.95,1.7,.6,.2],[CyX(.06,1.9),M.dark,0,2.35,.75],
-  [B(.08,.05,1.4),M.dark,-.95,2.3,.1],[B(.08,.05,1.4),M.dark,.95,2.3,.1],[B(.1,.5,.06),M.glass,-.45,1.75,-.75,-.3],[Cy(.12,.3),M.dark,0,1.35,1.55],
-  [B(.32,.12,.06),M.glowA,-.75,1.0,-2.12],[B(.32,.12,.06),M.glowA,.75,1.0,-2.12],[B(.3,.1,.06),M.glowR,-.8,1.05,2.4],[B(.3,.1,.06),M.glowR,.8,1.05,2.4]];
- body.add(build(P));
- // steering wheel
- const sw=new THREE.Mesh(new THREE.TorusGeometry(.17,.025,6,16),M.dark);sw.position.set(-.45,1.55,-.45);sw.rotation.x=-1.1;body.add(sw);
- // turret: post + yaw ring + triple-barrel gun
- const tY=new THREE.Group();tY.position.set(0,1.55,1.55);body.add(tY);const tP=new THREE.Group();tP.position.y=.55;tY.add(tP);
- tY.add(build([[Cy(.22,.5),M.dark,0,.25,0],[B(1.0,.5,.08),M.steel,0,.75,-.45]]));tP.add(build([[B(.4,.36,.9),M.dark,0,0,-.2],[B(.1,.3,.5),M.paint,-.28,0,.0],[B(.1,.3,.5),M.paint,.28,0,0],[CyZ(.2,.12),M.steel,0,0,-.7]]));
- const spin=new THREE.Group();spin.position.set(0,0,-.75);tP.add(spin);spin.add(build([[CyZ(.05,1.1),M.steel,.09,0,-.55],[CyZ(.05,1.1),M.steel,-.09,0,-.55],[CyZ(.05,1.1),M.steel,0,.11,-.55],[CyZ(.16,.08),M.dark,0,.03,-1.05]]));
- // wheels
- const wheels=[];for(const[x,z]of[[-1.15,-1.45],[1.15,-1.45],[-1.15,1.45],[1.15,1.45]]){const w=new THREE.Group();w.position.set(x,.55,z);const t=build([[CyX(.55,.5,18),M.tire,0,0,0],[CyX(.3,.52,10),M.hub,0,0,0]]);w.add(t);root.add(w);wheels.push({g:w,t,x,z,y:.55});}
- const lights=[];return{root,body,tY,tP,spin,wheels,muzzle:new V(0,0,-1.9)};}
-
-export function tankModel(){const M=mats(),root=new THREE.Group(),body=new THREE.Group();root.add(body);
- const P=[[B(3.6,.9,6.2),M.paint,0,1.35,0],[B(3.0,.55,5.2),M.paint,0,2.0,.1],[B(3.8,.35,1.8),M.paint,0,1.25,-3.1,.35],[B(3.8,.35,1.4),M.paint,0,1.35,3.2,-.3],[B(.5,.6,5.6),M.dark,-2.05,1.3,0],[B(.5,.6,5.6),M.dark,2.05,1.3,0],
-  [B(.4,.12,.06),M.glowA,-1.4,1.55,-3.85],[B(.4,.12,.06),M.glowA,1.4,1.55,-3.85],[B(1.2,.3,.6),M.dark,0,2.2,2.4],[B(.3,.15,.08),M.glowR,-1.5,1.6,3.9],[B(.3,.15,.08),M.glowR,1.5,1.6,3.9]];
- for(const[x,z]of[[-1.6,-2.2],[1.6,-2.2],[-1.6,2.2],[1.6,2.2]]){P.push([Cy(.75,.5,18),M.dark,x,.75,z],[Cy(.6,.08,18),M.glowB,x,.48,z]);}
- body.add(build(P));
- const tY=new THREE.Group();tY.position.set(0,2.3,.2);body.add(tY);tY.add(build([[Cy(1.4,.6,8),M.paint,0,.3,0],[B(2.2,.7,2.6),M.paint,0,.55,.2],[B(.6,.3,.5),M.dark,-.7,1.0,.8],[B(.08,.06,.6),M.glowB,.9,.7,-1.12],[B(.08,.06,.6),M.glowB,-.9,.7,-1.12]]));
- const tP=new THREE.Group();tP.position.set(0,.55,-1);tY.add(tP);tP.add(build([[CyZ(.2,4.2),M.steel,0,0,-2.1],[CyZ(.3,.9),M.dark,0,0,-.3],[CyZ(.26,.6),M.dark,0,0,-4.1],[CyZ(.07,1.2),M.dark,.6,-.15,-.4]]));
- return{root,body,tY,tP,wheels:[],muzzle:new V(0,0,-4.5),mg:new V(.6,-.15,-1.1)};}
+// models assembled from the Blender kit parts (tools/blender/vanguardkit.py): chassis/hull, turret yaw + pitch groups, wheels
+const VPAL={buggy:[0x5d6a42,0x1c1e20,0x8a9098,0xffc070,0x30302a,0x203040],tank:[0x56603e,0x1a1c1e,0x7a8088,0x7ad8ff,0x30302a,0x203040],skiff:[0x4a2a7a,0x1a1424,0x9a8ab8,0xd080ff,0x3a2a50,0x60d0ff]};
+let VMS={};const vmats=k=>VMS[k]||(VMS[k]=kitMats(k==='skiff'?{rough:.2,metal:.85,glow:0xffffff,glowK:2.4}:{rough:.5,metal:.45,glow:0xffffff,glowK:2.4}));
+const vpart=(kind,name,parent,x=0,y=0,z=0)=>{const g=partGroup(VK.vehicles[kind][name],VPAL[kind],vmats(kind));g.position.set(x,y,z);parent.add(g);return g;};
+export function buggyModel(){const root=new THREE.Group(),body=new THREE.Group();root.add(body);vpart('buggy','chassis',body);
+ const tY=new THREE.Group();tY.position.set(0,1.55,1.55);body.add(tY);vpart('buggy','post',tY);const tP=new THREE.Group();tP.position.y=.55;tY.add(tP);vpart('buggy','cradle',tP);
+ const spin=new THREE.Group();spin.position.set(0,0,-.75);tP.add(spin);vpart('buggy','barrels',spin);
+ const wheels=[];for(const[x,z]of[[-1.15,-1.45],[1.15,-1.45],[-1.15,1.45],[1.15,1.45]]){const w=new THREE.Group();w.position.set(x,.55,z);const t=vpart('buggy','wheel',w);if(x<0)t.scale.x=-1;root.add(w);wheels.push({g:w,t,x,z,y:.55});}
+ return{root,body,tY,tP,spin,wheels,muzzle:new V(0,0,-1.9)};}
+export function tankModel(){const root=new THREE.Group(),body=new THREE.Group();root.add(body);vpart('tank','hull',body);
+ const tY=new THREE.Group();tY.position.set(0,2.3,.2);body.add(tY);vpart('tank','turret',tY);const tP=new THREE.Group();tP.position.set(0,.55,-1);tY.add(tP);vpart('tank','cannon',tP);
+ const pads=[];for(const[x,z]of[[-1.6,-2.2],[1.6,-2.2],[-1.6,2.2],[1.6,2.2]])pads.push(new V(x,.5,z));
+ return{root,body,tY,tP,wheels:[],pads,muzzle:new V(0,0,-4.5),mg:new V(.6,-.15,-1.1)};}
+export function skiffModel(){const root=new THREE.Group(),body=new THREE.Group();root.add(body);vpart('skiff','hull',body);
+ const tY=new THREE.Group();tY.position.set(0,.85,-1.2);body.add(tY);const tP=new THREE.Group();tY.add(tP);vpart('skiff','cannon',tP);
+ return{root,body,tY,tP,wheels:[],pads:[new V(0,.85,.3)],muzzle:new V(0,0,-1.15)};}
 
 export class Vehicle{
- constructor(kind,scene){this.kind=kind;this.S=VSPEC[kind];this.m=kind==='buggy'?buggyModel():tankModel();scene.add(this.m.root);this.pos=new V();this.vel=new V();this.yaw=0;this.pitch=0;this.roll=0;
+ constructor(kind,scene){this.kind=kind;this.S=VSPEC[kind];this.m=kind==='buggy'?buggyModel():kind==='skiff'?skiffModel():tankModel();scene.add(this.m.root);this.pos=new V();this.vel=new V();this.yaw=0;this.pitch=0;this.roll=0;
   this.hp=this.S.hp;this.dead=false;this.air=0;this.vy=0;this.ground=true;this.seats={};this.tYaw=0;this.tPitch=0;this.spin=0;this.fireCD=0;this.mgCD=0;this.heat=0;this.boostT=0;this.engine=0;this.hitT=0;this.ph=0;this.grip=1;}
  place(x,y,z,yaw){this.pos.set(x,y,z);this.yaw=yaw;this.vel.set(0,0,0);this.vy=0;this.tYaw=yaw;this.ground=true;}
  fwd(o=new V()){return o.set(-Math.sin(this.yaw),0,-Math.cos(this.yaw));}
@@ -74,14 +67,14 @@ export class Vehicle{
   const h0=W.H(ox,oz),h1=W.H(this.pos.x,this.pos.z),dd=Math.hypot(this.pos.x-ox,this.pos.z-oz);const nS=W.normal(this.pos.x,this.pos.z);if(dd>1e-3&&((h1-h0)/dd>1.1&&h1>this.pos.y+.3||nS.y<.68&&h1>h0+.01)){this.pos.x=ox;this.pos.z=oz;const n=W.normal(ox,oz);const vn=this.vel.x*n.x+this.vel.z*n.z;if(vn<0){this.vel.x-=n.x*vn*1.4;this.vel.z-=n.z*vn*1.4;}this.impact=Math.max(this.impact,-vn);}
   const b=W.bounds;this.pos.x=cl(this.pos.x,b[0]+3,b[1]-3);this.pos.z=cl(this.pos.z,b[2]+3,b[3]-3);
   // vertical
-  const gh=this._groundH(W);if(this.kind==='tank'){const tgt=gh+S.hover+Math.sin(this.ph+=dt*2)*.06;this.vy+=((tgt-this.pos.y)*18-this.vy*5)*dt;this.pos.y+=this.vy*dt;if(this.pos.y<gh+.3){this.pos.y=gh+.3;this.vy=Math.max(0,this.vy);}this.ground=true;}
+  const gh=this._groundH(W);if(this.kind!=='buggy'){const tgt=gh+S.hover+Math.sin(this.ph+=dt*2)*.06;this.vy+=((tgt-this.pos.y)*18-this.vy*5)*dt;this.pos.y+=this.vy*dt;if(this.pos.y<gh+.3){this.pos.y=gh+.3;this.vy=Math.max(0,this.vy);}this.ground=true;}
   else{if(this.ground){if(gh<this.pos.y-.35&&vf>8){this.ground=false;this.vy=Math.max(this.vy,0);}else{this.vy=cl((gh-this.pos.y)/Math.max(dt,1e-3),-30,30);this.pos.y=gh;}}
    if(!this.ground){this.vy-=22*dt;this.pos.y+=this.vy*dt;this.air+=dt;if(this.pos.y<=gh){this.landV=-this.vy;this.pos.y=gh;this.vy=0;this.ground=true;this.air=0;}}}
   // orientation from terrain
   const n=W.normal(this.pos.x,this.pos.z),cy=Math.cos(this.yaw),sy=Math.sin(this.yaw);const tp=Math.atan2(-(n.x*-sy+n.z*-cy),n.y),tr=Math.atan2(n.x*cy-n.z*sy,n.y);
   if(this.ground){this.pitch=damp(this.pitch,cl(-tp,-.55,.55),8,dt);this.roll=damp(this.roll,cl(-tr,-.5,.5)+(this.kind==='buggy'?-(this.steerV||0)*Math.min(1,Math.abs(vf)/20)*.06:0),8,dt);}else{this.pitch=damp(this.pitch,-.08,1.5,dt);}
   this.speed=Math.abs(vf);this.vf=vf;this.boostT-=dt;this.fireCD-=dt;this.mgCD-=dt;this.heat=Math.max(0,this.heat-dt*.35);this.hitT-=dt;}
- _groundH(W){if(this.kind==='tank'){let m=-1e9;for(const[x,z]of[[-1.6,-2.4],[1.6,-2.4],[-1.6,2.4],[1.6,2.4],[0,0]]){const p=this.local(x,0,z);m=Math.max(m,W.H(p.x,p.z));}return m;}return W.H(this.pos.x,this.pos.z);}
+ _groundH(W){if(this.kind==='skiff')return W.H(this.pos.x,this.pos.z);if(this.kind==='tank'){let m=-1e9;for(const[x,z]of[[-1.6,-2.4],[1.6,-2.4],[-1.6,2.4],[1.6,2.4],[0,0]]){const p=this.local(x,0,z);m=Math.max(m,W.H(p.x,p.z));}return m;}return W.H(this.pos.x,this.pos.z);}
  local(x,y,z,o=new V()){const cy=Math.cos(this.yaw),sy=Math.sin(this.yaw);return o.set(this.pos.x+x*cy+z*sy,this.pos.y+y,this.pos.z-x*sy+z*cy);}
  // world position of a seat
  seatPos(k,o=new V()){const s=this.S.seats.find(s=>s.k===k);const p=s.p;this.m.root.updateMatrixWorld(true);return o.set(p[0],p[1],p[2]).applyMatrix4(this.m.body.matrixWorld);}

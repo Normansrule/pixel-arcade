@@ -48,7 +48,7 @@
 /* screens */
 .scr{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 5vw 7vh;background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.35) 55%,rgba(0,0,0,0) 80%)}
 .eye{font-size:.72rem;color:var(--mut);letter-spacing:.16em;margin:0 0 10px}
-h1{font:400 clamp(4rem,13vw,10.5rem)/.85 var(--disp);margin:0}h1 em,h2 em{color:var(--o);font-style:normal}
+h1{font:400 clamp(3.4rem,min(13vw,15.5vh),10.5rem)/.85 var(--disp);margin:0}h1 em,h2 em{color:var(--o);font-style:normal}
 h2{font:400 clamp(2.6rem,6vw,4.6rem)/.88 var(--disp);margin:0}
 .how{font-size:.92rem;margin:16px 0 18px;max-width:48ch;line-height:1.7;color:#d8d8dc}
 .opts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin-bottom:20px;max-width:640px}
@@ -72,7 +72,7 @@ button.go:hover{filter:brightness(1.12)}button.ghost:hover{border-color:var(--o)
 #select{justify-content:flex-start;padding-top:5vh;background:linear-gradient(180deg,rgba(4,5,9,.92),rgba(4,5,9,.8));overflow:auto}
 .selhead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:22px;flex-wrap:wrap}
 .selside{text-align:right}#selscore{font:400 2rem var(--disp);margin:0 0 10px}
-#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}@media (max-width:1300px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .dist h4{margin:0 0 4px;font:400 1.35rem var(--disp);letter-spacing:.04em}.dist p{margin:0 0 10px;font-size:.6rem;letter-spacing:.16em;color:var(--mut)}
 .lv{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px 12px;margin-bottom:8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);cursor:pointer;transition:border-color .15s,background .15s}
 .lv:hover{border-color:var(--o);background:rgba(255,77,0,.08)}.lv.lock{cursor:not-allowed;opacity:.42}.lv.lock:hover{border-color:rgba(255,255,255,.09);background:rgba(255,255,255,.05)}
@@ -94,5 +94,17 @@ a.back{position:fixed;right:18px;bottom:16px;font:.75rem var(--mono);color:var(-
 body.playing a.back{display:none}
 @media (max-width:1100px){.card{display:none}}@media (max-width:760px){#grid{grid-template-columns:1fr}}
 @media (max-height:640px){.lv{padding:7px 10px;margin-bottom:6px}.lv .n{font-size:1.3rem}.selhead{margin-bottom:12px}h2{font-size:2.4rem}}
-@media (max-height:700px){h1{font-size:4.4rem}.how{display:none}}
+@media (max-height:700px){h1{font-size:4.4rem}.how{display:none}}@media (max-height:820px){.how{margin:10px 0 12px;font-size:.82rem;line-height:1.55}.opts{gap:6px 14px;margin-bottom:14px}}
 @media (max-width:520px){#tc{min-width:0;padding:8px 14px 7px}#timer{font-size:2.3rem}#tl{top:122px;left:10px;padding:8px 12px}#tr{top:122px;right:10px;padding:8px 12px}}
+
+/* modes, stars, chase danger */
+#mode{margin:0 0 6px;font:700 .56rem var(--mono);letter-spacing:.22em;color:#ffb38a}
+.modeh{margin:0;font-size:.62rem;letter-spacing:.12em;color:var(--mut);align-self:center}
+#danger{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(255,190,20,.28) 85%,rgba(255,60,20,.5));transition:opacity .2s}
+#rivald.warn{animation:blink .4s infinite}
+.lv .m{align-items:center}.lv .stars{font-style:normal;margin-left:6px;display:flex;gap:1px}.lv .stars u{text-decoration:none;font-size:.8rem;color:rgba(255,255,255,.2)}.lv .stars u.on{color:#ffcf3f;text-shadow:0 0 8px rgba(255,190,40,.6)}
+#dstars{display:flex;gap:12px;margin:0 0 14px}
+#dstars .st{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:96px;padding:8px 10px;border-radius:12px;background:rgba(8,10,16,.62);border:1px solid rgba(255,255,255,.08)}
+#dstars .st b{font-size:2.1rem;line-height:1;color:rgba(255,255,255,.16)}#dstars .st span{font-size:.54rem;letter-spacing:.12em;color:var(--mut)}
+#dstars .st.on b{color:#ffcf3f;text-shadow:0 0 16px rgba(255,190,40,.7);animation:starpop .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:inherit}#dstars .st.on span{color:#fff}
+@keyframes starpop{from{transform:scale(0) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}

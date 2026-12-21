@@ -47,7 +47,7 @@ function skyScene(T,sunDir){const S=new THREE.Scene(),k=T.sky,v3=a=>new THREE.Ve
    float st=step(.985,h3(floor(d*400.)))*smoothstep(.3,.8,y)*smoothstep(.5,.15,length(uH)*.6);c+=st*.8;
    float sd=max(dot(d,uSun),0.);c+=uS*(pow(sd,1400.)*50.+pow(sd,40.)*.6+pow(sd,5.)*.2);gl_FragColor=vec4(c,1.);}`})));
  // the ring arch: inner face = land/sea/cloud bands, edges = bright walls, haze toward the horizon
- const R=3000,ring=new THREE.Mesh(new THREE.CylinderGeometry(R,R,380,512,1,true),new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,transparent:true,depthWrite:false,
+ const R=3000,ring=new THREE.Mesh(new THREE.CylinderGeometry(R,R,640,720,1,true),new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,transparent:true,depthWrite:false,
   vertexShader:'varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader:`${NOISE}uniform vec3 uSun,uZ,uH;varying vec2 vU;varying vec3 vW;void main(){vec3 d=normalize(vW);float a=vU.x*30.,w=vU.y;
    float n=fbm(vec3(a*1.1,w*2.5,1.)),n2=fbm(vec3(a*3.5,w*8.,4.));vec3 land=mix(vec3(.12,.24,.4),mix(vec3(.25,.42,.18),vec3(.55,.48,.32),n2),smoothstep(.45,.5,n));
@@ -62,6 +62,12 @@ function skyScene(T,sunDir){const S=new THREE.Scene(),k=T.sky,v3=a=>new THREE.Ve
   fragmentShader:`${NOISE}uniform vec3 uSun,uH;varying vec3 vP,vN,vW;void main(){float b=vP.y*7.+fbm(vP*3.)*1.6;vec3 c=mix(vec3(.85,.62,.42),vec3(.55,.36,.3),.5+.5*sin(b*3.1));c=mix(c,vec3(.95,.9,.8),smoothstep(.6,.9,sin(b*1.3+1.)));
    float l=smoothstep(-.15,.5,dot(vN,uSun));c*=l;c+=vec3(.4,.55,.9)*pow(1.-abs(dot(vN,vW)),3.)*.6*l;c=mix(c,uH,.35*exp(-max(vW.y,0.)*3.));gl_FragColor=vec4(c,smoothstep(-.01,.04,vW.y));}`}));
  gg.scale.setScalar(620);gg.position.set(-2600,1300,-3200);gg.rotation.z=.4;S.add(gg);
+ // a cratered moon and the ring's shadow line: more depth for the vista
+ const mo=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),new THREE.ShaderMaterial({uniforms:U,depthWrite:false,transparent:true,
+  vertexShader:'varying vec3 vP,vN,vW;void main(){vP=position;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=normalize(w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:`${NOISE}uniform vec3 uSun,uH;varying vec3 vP,vN,vW;void main(){float n=fbm(vP*4.),cr=smoothstep(.62,.66,fbm(vP*9.+3.))*.35;vec3 c=vec3(.62,.6,.58)*(.7+n*.5)-cr*.3;
+   float l=smoothstep(-.05,.35,dot(vN,uSun));c*=l;c+=uH*.08;c=mix(c,uH,.45*exp(-max(vW.y,0.)*4.));gl_FragColor=vec4(c,smoothstep(-.01,.04,vW.y));}`}));
+ mo.scale.setScalar(170);mo.position.set(2300,1500,2900);S.add(mo);
  return S;}
 
 /* ---------- materials ---------- */

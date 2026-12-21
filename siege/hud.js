@@ -19,14 +19,14 @@ export class HUD{
  toast(m){if(!m)return;$('toast').textContent=m;$('toast').classList.add('on');this.toastT=2.2;}
  toast2(m){this.toast(m);}
  clearFeed(){$('feed').innerHTML='';}
- feed(e){const S=this.X.SIDE;const d=toast($('feed'),`${e.k?`<b style="color:${S[e.ks].css}">${e.k}</b>`:''}<i>${e.w}${e.hs?' <em>◉</em>':''}${e.wb?' <em>⫽</em>':''}</i><b style="color:${S[e.vs].css}">${e.v}</b>`,6500,6);if(e.me)d.className='me';}
+ feed(e){const S=this.X.SIDE;const d=toast($('feed'),`${e.k?`<b style="color:${S[e.ks].css}">${e.k}</b>`:''}<i>${e.w}${e.hs?' <em>◉</em>':''}${e.wb?' <em>⫽</em>':''}</i><b style="color:${(S[e.vs]||{css:'#ffd04a'}).css}">${e.v}</b>`,6500,6);if(e.me)d.className='me';}
  hitmark(kind,kill){const h=$('hit');h.className=kind+(kill?' kill':'');h.style.opacity=1;this.hitT=kill?.45:.22;}
  hurt(ang,yaw,dmg){const a=this.arcs.find(x=>x.t<=0)||this.arcs[0];a.t=1.4;a.ang=ang;a.el.style.opacity=Math.min(1,.4+dmg/40);$('hurtov').style.opacity=Math.min(.75,dmg/60);}
  died(k,w,hs){$('dead').hidden=false;$('deadby').innerHTML=k&&k!==this.G.player?`ELIMINATED BY <b>${k.name}</b> · ${w}${hs?' · HEADSHOT':''}${k.hp>0?' · '+Math.ceil(k.hp)+' HP LEFT':''}`:'ELIMINATED · '+w;setTimeout(()=>{$('dead').hidden=true;},3500);}
  board(on){this.boardOn=on;$('board').hidden=!on;if(on)this.drawBoard();}
  drawBoard(){const G=this.G,S=this.X.SIDE;const me=G.player;const my=me?G.side(me):'atk';const rows=s=>G.agents.filter(a=>a.squad===s).sort((p,q)=>q.stats.score-p.stats.score).map(a=>`<tr class="${a.alive?'':'dead'}${a.human?' me':''}"><td><i style="background:${S[G.side(a)].css}"></i>${a.name} <em>${a.op?a.op.n:''}</em></td><td>${a.stats.k}</td><td>${a.stats.d}</td><td>${a.stats.a}</td><td>${a.stats.breach||0}</td><td>${a.stats.score}</td></tr>`).join('');
   const hist=G.history.map(h=>`<i class="${h.squad===0?'w':'l'}">${h.win==='atk'?'A':'D'}</i>`).join('');
-  $('board').innerHTML=`<div class="bh"><b style="color:${S[my].css}">YOUR TEAM · ${G.score[0]}</b><span>BEST OF ${G.len().target*2-1} · ROUND ${G.round+1}<br>${G.opt.mode==='secure'?'SECURE THE OBJECTIVE':'CAPTURE THE AREA'}</span><b style="color:${S[my==='atk'?'def':'atk'].css}">${G.score[1]} · ENEMY</b></div><div class="hist">${hist}</div>
+  $('board').innerHTML=`<div class="bh"><b style="color:${S[my].css}">YOUR TEAM · ${G.score[0]}</b><span>BEST OF ${G.len().target*2-1} · ROUND ${G.round+1}<br>${({secure:'SECURE THE OBJECTIVE',capture:'CAPTURE THE AREA',hostage:'RESCUE THE HOSTAGE'})[G.opt.mode]||''}</span><b style="color:${S[my==='atk'?'def':'atk'].css}">${G.score[1]} · ENEMY</b></div><div class="hist">${hist}</div>
    <table><tr><th>OPERATOR</th><th>K</th><th>D</th><th>A</th><th>BREACH</th><th>SCORE</th></tr>${rows(0)}</table><table><tr><th>OPERATOR</th><th>K</th><th>D</th><th>A</th><th>BREACH</th><th>SCORE</th></tr>${rows(1)}</table>`;}
  /* ---------------- pick + ban screens ---------------- */
  opCard(k,o={}){const op=this.X.OPS[k],G=this.X.GAD[op.gad],W=this.X.WPN;const st=n=>'●'.repeat(n)+'○'.repeat(3-n);
@@ -60,6 +60,7 @@ export class HUD{
   for(const h of L.hatches){x.strokeStyle=h.state==='open'?'#ff4d00':h.rein?'#9ab':'#a07040';x.lineWidth=1.5;x.strokeRect(X(h.x)+1,Z(h.z)+1,s-2,s-2);}
   // objective
   if(G.site&&(G.side(P)==='def'||G.siteKnown)&&G.site.f===f){x.fillStyle='#ff4d00';x.font='700 9px JetBrains Mono, monospace';x.textAlign='center';x.fillText('◆',X(G.site.c[0]),Z(G.site.c[1])+3);}
+  {const Hh=G.hostage;if(Hh&&Hh.alive&&(G.side(P)==='def'||G.siteKnown||Hh.escort)){x.fillStyle='#ffd04a';x.strokeStyle='#000';x.lineWidth=1.5;x.beginPath();x.arc(X(Hh.pos.x),Z(Hh.pos.z),4.5,0,7);x.fill();x.stroke();}}
   if(G.defuser.state==='planted'){x.fillStyle=(G.time*3%1)<.5?'#ff2a10':'#ffd04a';x.beginPath();x.arc(X(G.defuser.pos.x),Z(G.defuser.pos.z),4,0,7);x.fill();}
   // agents
   const my=G.side(P);for(const a of G.agents){if(!a.alive)continue;const mine=G.side(a)===my;if(!mine&&!G.spotted(a,my))continue;const af=a.pos.y>2?1:0;x.globalAlpha=af===f?1:.35;const px=Math.max(4,Math.min(W-4,X(a.pos.x))),pz=Math.max(4,Math.min(H-4,Z(a.pos.z)));
@@ -75,7 +76,8 @@ export class HUD{
    for(const a of G.agents){if(!a.alive||a===P)continue;const p=new V(a.pos.x,a.pos.y+(a.proneV>.5?.6:2.05),a.pos.z);const d=p.distanceTo(cam.position)|0;
     if(G.side(a)===my){if(d<40)put(p,'tm '+my,d<14?`<i></i><span>${a.name}</span>`:'<i></i>');}else if(G.spotted(a,my))put(new V(a.pos.x,a.pos.y+1.2,a.pos.z),'en',`<i></i><span>${d}m</span>`);}
    for(const h of G.scanHits){if(G.time-h.t>1.2||!h.v.alive)continue;put(new V(h.v.pos.x,h.v.pos.y+1.2,h.v.pos.z),'hb','<i></i>');}
-   const showObj=my==='def'||G.siteKnown;if(showObj&&G.site&&G.defuser.state!=='planted')put(new V(G.site.c[0],G.site.f*FH+1.4,G.site.c[1]),'obj',`<i>◆</i><span>${G.site.n}</span>`);
+   const showObj=(my==='def'||G.siteKnown)&&G.opt.mode!=='hostage';if(showObj&&G.site&&G.defuser.state!=='planted')put(new V(G.site.c[0],G.site.f*FH+1.4,G.site.c[1]),'obj',`<i>◆</i><span>${G.site.n}</span>`);
+   {const Hh=G.hostage;if(Hh&&Hh.alive&&(my==='def'||G.siteKnown||Hh.escort))put(Hh.pos.clone().add(new V(0,Hh.state==='escort'?2:1.4,0)),'obj host',`<i>✚</i><span>HOSTAGE ${Math.ceil(Hh.hp)}</span>`);}
    if(G.defuser.state==='planted')put(G.defuser.pos.clone().add(new V(0,.8,0)),'obj def',`<i>⬢</i><span>DEFUSER ${Math.ceil(G.defuser.t)}s</span>`);
    if(G.defuser.state==='dropped'&&my==='atk')put(G.defuser.pos.clone().add(new V(0,.5,0)),'obj',`<i>⬢</i><span>DEFUSER</span>`);
    for(const o of this.C.GX.list){if(!o.alive||o.owner!==P)continue;if(o.type==='charge'||o.type==='cutter')put(o.pos,'gd',`<i>${o.type==='charge'?'✱':'◎'}</i>`);}}
@@ -89,9 +91,10 @@ export class HUD{
   let clk,lab;if(G.phase==='prep'){clk=fmt(G.timer);lab='PREP PHASE';}else if(G.phase==='action'){clk=fmt(G.timer);lab='ROUND '+(G.round+1);}else if(G.phase==='post'){clk=fmt(G.defuser.t);lab='DEFUSER RUNNING';}else{clk=fmt(G.endT);lab='ROUND OVER';}
   this.set($('clock'),clk,'clk');this.set($('phase'),lab,'ph');$('clock').classList.toggle('low',G.phase==='action'&&G.timer<=20);$('clock').classList.toggle('bomb',G.phase==='post');
   // objective strip
-  let ob='';const s=G.site;if(G.phase==='prep')ob=my==='def'?`DEFEND <b>${s.n}</b> · ${s.f?'2F':'1F'} · REINFORCEMENTS <b>${G.rein}</b>`:G.siteKnown?`OBJECTIVE FOUND · <b>${s.n}</b> · ${s.f?'2F':'1F'}`:'LOCATE THE OBJECTIVE WITH YOUR DRONE';
+  let ob='';const s=G.site;if(G.phase==='prep')ob=my==='def'?`${G.opt.mode==='hostage'?'HOLD THE HOSTAGE IN':'DEFEND'} <b>${s.n}</b> · ${s.f?'2F':'1F'} · REINFORCEMENTS <b>${G.rein}</b>`:G.siteKnown?`OBJECTIVE FOUND · <b>${s.n}</b> · ${s.f?'2F':'1F'}`:'LOCATE THE OBJECTIVE WITH YOUR DRONE';
   else if(G.phase==='post')ob=my==='atk'?`PROTECT THE DEFUSER · <b>${Math.ceil(G.defuser.t)}s</b>`:`DISABLE THE DEFUSER · <b>${Math.ceil(G.defuser.t)}s</b>`;
-  else if(G.phase==='action'){if(G.opt.mode==='capture')ob=`${my==='atk'?'SECURE':'HOLD'} <b>${(my==='def'||G.siteKnown)?s.n:'???'}</b> · ${Math.round(G.cap*100)}%${G.contested?' · CONTESTED':''}`;else ob=my==='atk'?(G.siteKnown?`PLANT THE DEFUSER IN <b>${s.n}</b> · ${s.f?'2F':'1F'}`:'OBJECTIVE UNKNOWN · SCOUT'):`DEFEND <b>${s.n}</b>`;
+  else if(G.phase==='action'){const Hh=G.hostage;if(G.opt.mode==='hostage'&&Hh)ob=my==='atk'?(Hh.escort===P?'ESCORT THE HOSTAGE <b>OUT OF THE BUILDING</b> · STAY CLOSE':Hh.escort?`COVER <b>${Hh.escort.name}</b> · HOSTAGE ON THE MOVE`:G.siteKnown?`FREE THE HOSTAGE IN <b>${s.n}</b> · ${s.f?'2F':'1F'}`:'HOSTAGE LOCATION UNKNOWN · SCOUT'):(Hh.escort?'<b>STOP THE ESCORT</b> · DO NOT HIT THE HOSTAGE':`GUARD THE HOSTAGE IN <b>${s.n}</b>`);
+   else if(G.opt.mode==='capture')ob=`${my==='atk'?'SECURE':'HOLD'} <b>${(my==='def'||G.siteKnown)?s.n:'???'}</b> · ${Math.round(G.cap*100)}%${G.contested?' · CONTESTED':''}`;else ob=my==='atk'?(G.siteKnown?`PLANT THE DEFUSER IN <b>${s.n}</b> · ${s.f?'2F':'1F'}`:'OBJECTIVE UNKNOWN · SCOUT'):`DEFEND <b>${s.n}</b>`;
    if(my==='atk'&&G.defuser.carrier===P)ob+=' · <b style="color:#ffd04a">YOU CARRY THE DEFUSER</b>';}
   this.html($('obj'),ob,'ob');
   // vitals
@@ -114,7 +117,7 @@ export class HUD{
   if(!prog&&G.opt.mode==='capture'&&G.phase==='action'&&G.cap>0)prog=[G.contested?'CONTESTED':'SECURING AREA',G.cap];
   $('prog').hidden=!prog;if(prog){this.set($('progt'),prog[0],'pt');$('progb').style.width=(Math.min(1,prog[1])*100).toFixed(1)+'%';}
   // hints
-  let hint='';if(P.alive&&G.view==='body'&&!P.act){const it=G.interactTarget(P);if(it)hint=`HOLD <kbd>F</kbd> ${({rein:'REINFORCE ('+G.rein+' LEFT)',hrein:'REINFORCE HATCH ('+G.rein+' LEFT)',bar:'BARRICADE',plant:'PLANT DEFUSER',disarm:'DISABLE DEFUSER'})[it.kind]}`;
+  let hint='';if(P.alive&&G.view==='body'&&!P.act){const it=G.interactTarget(P);if(it)hint=`HOLD <kbd>F</kbd> ${({rein:'REINFORCE ('+G.rein+' LEFT)',hrein:'REINFORCE HATCH ('+G.rein+' LEFT)',bar:'BARRICADE',plant:'PLANT DEFUSER',disarm:'DISABLE DEFUSER',grab:'FREE THE HOSTAGE'})[it.kind]}`;
    else if(charges)hint='<kbd>X</kbd> DETONATE CHARGES';else if(P.cur===3&&P.op.gad==='scan')hint='HOLD <kbd>LMB</kbd> SCAN FOR HEARTBEATS';else if(P.cur===3)hint='<kbd>LMB</kbd> DEPLOY '+X.GAD[P.op.gad].n;
    else if(G.phase==='prep'&&my==='atk')hint='<kbd>5</kbd> BACK TO DRONE';}
   else if(G.view==='drone')hint='<kbd>WASD</kbd> DRIVE · <kbd>SPACE</kbd> HOP · <kbd>LMB</kbd> PING · <kbd>5</kbd> EXIT';else if(G.view==='cam')hint='<kbd>A</kbd>/<kbd>D</kbd> SWITCH · <kbd>LMB</kbd> PING · <kbd>5</kbd> EXIT';

@@ -53,7 +53,7 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
     if(p.door!==undefined&&!p.nodoor)door(p.ax,p.at,p.a+p.door,p.w||1.05,fy+.1,p.lock,p.open??R()<.5,p.kind);}
    if(st&&st.f===f){st.fp=stairs(st.x,st.z,st.ax,st.dir,st.w||1.2,fy+.1,fy+h+.1,'conc',0xa8a49c);}
    // ceiling lights
-   if(d.lights!==false){const nl=Math.max(1,Math.round((x1-x0)*(z1-z0)/60));for(let i=0;i<nl;i++){const lx=x0+(x1-x0)*(i+.5)/nl,lz=(z0+z1)/2;if(d.lightsAx==='z'){const lz2=z0+(z1-z0)*(i+.5)/nl;Vb((x0+x1)/2-.08,top-.08,lz2-.6,(x0+x1)/2+.08,top-.02,lz2+.6,'glow',0xffffff);}else Vb(lx-.6,top-.08,lz-.08,lx+.6,top-.02,lz+.08,'glow',0xffffff);}}}
+   if(d.lights!==false){const nl=Math.max(1,Math.round((x1-x0)*(z1-z0)/60));for(let i=0;i<nl;i++){const lx=x0+(x1-x0)*(i+.5)/nl,lz=(z0+z1)/2;if(d.lightsAx==='z'){const lz2=z0+(z1-z0)*(i+.5)/nl;Vb((x0+x1)/2-.08,top-.08,lz2-.6,(x0+x1)/2+.08,top-.02,lz2+.6,'glow',0xffffff);bulbs.push({x:(x0+x1)/2,y:top-.3,z:lz2,i:1});}else{Vb(lx-.6,top-.08,lz-.08,lx+.6,top-.02,lz+.08,'glow',0xffffff);bulbs.push({x:lx,y:top-.3,z:lz,i:1});};}}}
   const ry=by+fl*h;
   if(d.roof==='gable'){S(x0-.1,ry,z0-.1,x1+.1,ry+.2,z1+.1,'conc',0x8a8680,{});const ax=(x1-x0)>(z1-z0)?'x':'z';const span=ax==='x'?(z1-z0):(x1-x0),pitch=.5,rise=span/2*Math.tan(pitch),sl=span/2/Math.cos(pitch)+.4;
    if(ax==='x'){const zc=(z0+z1)/2;for(const sg of[-1,1])geo.box(x0-.4,ry+rise/2-.1,zc+sg*span/4-sl/2,x1+.4,ry+rise/2+.1,zc+sg*span/4+sl/2,'roof',d.rt??0x7a4a3a,{m:new THREE.Matrix4().makeRotationX(sg*pitch)});
@@ -97,7 +97,7 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
   if(loot)cont(loot,sw?x:x0+.9,y+.12,sw?z0+.9:z,sw?0:1);if(R()<.7)loose.push({x,y:y+.12,z});}
  function barrier(x,z,q){const sw=q%2;S(x-(sw?.3:1),0,z-(sw?1:.3),x+(sw?.3:1),.82,z+(sw?1:.3),'conc',0xb0aca2);}
  function sandbags(x0,z0,x1,z1,h=1){S(x0,0,z0,x1,h,z1,'fabric',0x8a7a5a,{s:.6});}
- function lamp(x,z,y=0){geo.cyl(x,y,z,.09,7,'steel',0x5a5e60,8);Vb(x-.1,y+6.8,z-.1,x+1.2,y+7,z+.1,'steel',0x5a5e60);Vb(x+.7,y+6.7,z-.15,x+1.3,y+6.8,z+.15,'glow',0x999999);W.add(x-.1,y,z-.1,x+.1,y+7,z+.1,3,1);}
+ function lamp(x,z,y=0){geo.cyl(x,y,z,.09,7,'steel',0x5a5e60,8);Vb(x-.1,y+6.8,z-.1,x+1.2,y+7,z+.1,'steel',0x5a5e60);Vb(x+.7,y+6.7,z-.15,x+1.3,y+6.8,z+.15,'glow',0x999999);bulbs.push({x:x+1,y:y+6.4,z,i:2});W.add(x-.1,y,z-.1,x+.1,y+7,z+.1,3,1);}
  function pole(x,z){const y=H(x,z);geo.cyl(x,y-.5,z,.13,9.5,'wood',0x5a4a3a,8);Vb(x-1.1,y+8.4,z-.06,x+1.1,y+8.55,z+.06,'wood',0x5a4a3a);W.add(x-.13,y,z-.13,x+.13,y+9,z+.13,3,2);}
  function tree(x,z,s=1){const y=H(x,z);geo.cyl(x,y-.3,z,.2*s,3.4*s,'wood',0x5a4636,7,'y',{r2:.1*s});
   // five overlapping needle tiers, lighter toward the sunlit top; the hue comes from the position (no draw from the map's seeded stream)
@@ -112,9 +112,11 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
  function walk(x0,z0,x1,z1){S(x0,-.2,z0,x1,.14,z1,'conc',0xa8a49e,{s:1.2,f:3});}
 
  /* ---------- loot containers ---------- */
- const CD={crate:[.9,.62,.62],weaponbox:[1.25,.45,.5],cabinet:[.5,1.32,.6],safe:[.72,.86,.7],medcase:[.56,.3,.38],toolbox:[.56,.28,.26],pc:[.22,.46,.46],duffel:[.86,.36,.38],jacket:[.5,.8,.14]};
+ const CD={crate:[.9,.62,.62],weaponbox:[1.14,.18,.42],cabinet:[.5,1.32,.6],safe:[.64,.82,.58],medcase:[.54,.32,.36],toolbox:[.56,.28,.26],pc:[.22,.46,.46],duffel:[.86,.36,.38],jacket:[.5,.8,.14]};
  function cont(type,x,y,z,q=0,o={}){let[w,h,d]=CD[type];if(q%2)[w,d]=[d,w];const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2;const fx=[0,1,0,-1][q],fz=[1,0,-1,0][q];
-  if(type==='crate'){S(x0,y,z0,x1,y+h,z1,'wood',0xb08a5a,{f:3});Vb(x0-.02,y+h*.42,z0-.02,x1+.02,y+h*.58,z1+.02,'wood',0x7a5a38);}
+  const prop={weaponbox:'pWeaponCase',safe:'pSafe',medcase:'pMedCase',duffel:'pDuffel'}[type];
+  if(prop){Cb(x0,y,z0,x1,y+h,z1,3,type==='duffel'?5:1);}
+  else if(type==='crate'){S(x0,y,z0,x1,y+h,z1,'wood',0xb08a5a,{f:3});Vb(x0-.02,y+h*.42,z0-.02,x1+.02,y+h*.58,z1+.02,'wood',0x7a5a38);}
   else if(type==='weaponbox'){S(x0,y,z0,x1,y+h,z1,'steel',0x4a5536,{f:3});Vb(x0-.01,y+h-.06,z0-.01,x1+.01,y+h-.02,z1+.01,'steel',0x2a2e22);for(const k of[-.3,.3])Vb(x+(q%2?0:k*w)-.04,y+h*.4,z+(q%2?k*d:0)-.04,x+(q%2?0:k*w)+.04,y+h*.75,z+(q%2?k*d:0)+.04,'steel',0xc8a028);}
   else if(type==='cabinet'){S(x0,y,z0,x1,y+h,z1,'steel',0x8a9096,{f:3});for(let k=0;k<4;k++){const yy=y+.08+k*.31;const px=x+fx*(q%2?w/2:0),pz=z+fz*(q%2?0:d/2);if(q%2)Vb(px-.01,yy+.25,z-.08,px+fx*.03,yy+.28,z+.08,'steel',0x333);else Vb(x-.08,yy+.25,pz-.01,x+.08,yy+.28,pz+fz*.03,'steel',0x333);}}
   else if(type==='safe'){S(x0,y,z0,x1,y+h,z1,'steel',0x2a2c30,{f:3});geo.cyl(x+fx*(w/2+.02),y+h*.55,z+fz*(d/2+.02),.07,.04,'steel',0xc8c8c0,12,q%2?'x':'z');}
@@ -123,7 +125,7 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
   else if(type==='pc'){S(x0,y,z0,x1,y+h,z1,'steel',0x26282c,{f:3});}
   else if(type==='duffel'){geo.cyl(x,y+.18,z,.18,w>d?w:d,'fabric',pick([0x3c4a3a,0x2a3442,0x4a3a2a]),10,w>d?'x':'z');W.add(x0,y,z0,x1,y+.36,z1,1,5);}
   else if(type==='jacket'){Vb(x0,y,z0,x1,y+h,z1,'fabric',pick([0x4a4a3a,0x2a3040,0x5a4030,0x3a3a3a]),{rot:[0,0,(R()-.5)*.1]});Vb(x-.05,y+h,z-.05,x+.05,y+h+.08,z+.05,'steel',0x777);}
-  const c={type,x,y,z,q,top:y+h,id:conts.length,...o};conts.push(c);return c;}
+  const c={type,x,y,z,q,top:y+h,id:conts.length,prop,...o};conts.push(c);return c;}
 
  /* ================= LAYOUT ================= */
  // roads + sidewalks
@@ -266,6 +268,8 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
  // signal box + platform
  bld({x0:-100,z0:46,x1:-92,z1:54,h:3,ext:'brick',et:0x9a6a5a,roof:'gable',rt:0x4a4a4e,doors:[{s:'n',o:3}],win:[{s:'w',o:2,w:4,lo:.9},{s:'e',o:3}],fill:(y)=>{desk(-96,52.5,2,.8,y,false);cont('cabinet',-92.6,y,49,3);cont('jacket',-99.7,y+1.1,51,1);loose.push({x:-96,y:y+.78,z:52.5});}});
  S(-103,0,-10,-100,.6,10,'conc',0xa09c94);
+ S(-99.95,.85,47.6,-99.7,1.75,48.4,'steel',0x3a4044);Vb(-99.72,1.45,47.9,-99.62,1.62,48.1,'paint',0xd83a2a);Vb(-99.72,1.0,47.75,-99.68,1.3,48.25,'paint',0xc8a028);named.push({id:'switch',x:-99.55,y:1.3,z:48});
+ for(const z of[-8,8])lamp(-101.5,z);
  // ===== RAIL TUNNEL portal (north) =====
  S(-118,0,-102,-109.6,13,-100,'conc',0x8a8680,{s:2});S(-102.4,0,-102,-94,13,-100,'conc',0x8a8680,{s:2});S(-109.6,5.6,-102,-102.4,13,-100,'conc',0x8a8680,{s:2});
  Vb(-118.5,12.6,-102.2,-93.5,13.4,-99.6,'conc',0x7a7670);S(-109.6,0,-110,-109.2,5.6,-102,'dark',0xffffff);S(-102.8,0,-110,-102.4,5.6,-102,'dark',0xffffff);S(-109.6,5.6,-110,-102.4,6,-102,'dark',0xffffff);S(-109.6,0,-110,-102.4,5.6,-109.6,'dark',0xffffff);
@@ -316,7 +320,7 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
   if(d.ax==='x'){dg.box(.02,0,-.03,.02+w,2.13,.03,m,t);dg.box(w-.12,.95,.03,w-.05,1.05,.09,'steel',0xc8c8c0);dg.box(w-.12,.95,-.09,w-.05,1.05,-.03,'steel',0xc8c8c0);}else{dg.box(-.03,0,.02,.03,2.13,.02+w,m,t);dg.box(.03,.95,w-.12,.09,1.05,w-.05,'steel',0xc8c8c0);dg.box(-.09,.95,w-.12,-.03,1.05,w-.05,'steel',0xc8c8c0);}
   dg.build(mats,g);g.position.set(d.ax==='x'?d.a:d.at,d.y,d.ax==='x'?d.at:d.a);d.mesh=g;group.add(g);}
  const gateMesh=new THREE.Group();{const dg=new Geo();dg.uvs=UVS;for(let x=0;x<8;x+=.5)dg.box(x,0,-.04,x+.08,2.5,.04,'steel',0x4a5058);dg.box(0,.2,-.06,8,.35,.06,'steel',0x4a5058);dg.box(0,2.2,-.06,8,2.35,.06,'steel',0x4a5058);dg.box(3.6,1,-.07,4.4,1.5,.07,'paint',0xc8a028);dg.build(mats,gateMesh);gateMesh.position.set(31,0,-97);group.add(gateMesh);}
- return{W,group,doors,conts,loose,foot,roads,named,gateMesh};}
+ return{W,group,doors,conts,loose,foot,roads,named,gateMesh,bulbs};}
 
 /* ================= static raid metadata ================= */
 export const EXTRACTS=[
@@ -324,6 +328,8 @@ export const EXTRACTS=[
  {id:'boat',n:'PIER BOAT',kind:'pay',cost:6000,x:124,z:21,r:4.2,ix:121,iz:16,desc:'Pay the boatman 6,000 CR in cash at the radio post.'},
  {id:'gate',n:'GATEHOUSE',kind:'card',x:35,z:-104,r:4.5,ix:40.5,iz:-94.1,desc:'Swipe a blue gate keycard at the booth panel.'},
  {id:'flare',n:'TOWER FLARE',kind:'flare',x:-34,z:-78,r:5,ix:-29.6,iz:-78,desc:'Fire a green flare at the helipad beacon, then hold for pickup.'},
+ {id:'train',n:'FREIGHT TRAIN',kind:'timed',x:-101,z:0,r:4.6,desc:'Boards at the rail platform while the freight train is in.'},
+ {id:'culvert',n:'CULVERT',kind:'switch',x:-116,z:-40,r:4,ix:-99.55,iz:48,desc:'Throw the breaker in the signal box, then wait for the grate to lift.'},
 ];
 export const SPAWNS=[{x:10,z:94,yaw:0,n:'SOUTH ROAD'},{x:-98,z:82,yaw:-Math.PI*.6,n:'RAIL YARD'},{x:62,z:-80,yaw:Math.PI*.78,n:'NORTH BEACH'}];
 export const POI=[

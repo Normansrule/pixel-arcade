@@ -42,8 +42,8 @@ class Decals{constructor(scene,tex,n,size,o={}){this.n=n;this.i=0;const m=new TH
 class Debris{constructor(scene,L,n=520){this.L=L;this.n=n;this.i=0;const g=new THREE.BoxGeometry(1,1,1);this.mesh=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({roughness:.9,metalness:0}),n);this.mesh.castShadow=false;this.mesh.receiveShadow=true;this.mesh.frustumCulled=false;this.mesh.count=n;
   this.d=Array.from({length:n},()=>({life:0,p:new V(),v:new V(),r:new THREE.Euler(),w:new V(),s:new V(),rest:0}));this.m=new THREE.Matrix4();this.q=new THREE.Quaternion();this.c=new THREE.Color();this.zero=new THREE.Matrix4().makeScale(0,0,0);
   for(let i=0;i<n;i++){this.mesh.setMatrixAt(i,this.zero);this.mesh.setColorAt(i,this.c.setRGB(1,1,1));}scene.add(this.mesh);this.active=0;}
- spawn(p,v,size,col,life=9){const i=this.i;this.i=(i+1)%this.n;const d=this.d[i];d.life=life;d.p.copy(p);d.v.copy(v);d.r.set(Math.random()*6,Math.random()*6,Math.random()*6);d.w.set((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14);
-  d.s.set(size*(.6+Math.random()*.8),size*(.3+Math.random()*.5),size*(.5+Math.random()*.8));d.rest=0;d.floor=this.L.groundAt(p.x,p.z,p.y);this.mesh.setColorAt(i,this.c.setRGB(col[0],col[1],col[2]));this.mesh.instanceColor.needsUpdate=true;}
+ spawn(p,v,size,col,life=9,shape){const i=this.i;this.i=(i+1)%this.n;const d=this.d[i];d.life=life;d.p.copy(p);d.v.copy(v);d.r.set(Math.random()*6,Math.random()*6,Math.random()*6);d.w.set((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14);
+  if(shape)d.s.set(shape[0],shape[1],shape[2]);else d.s.set(size*(.6+Math.random()*.8),size*(.3+Math.random()*.5),size*(.5+Math.random()*.8));d.rest=0;d.floor=this.L.groundAt(p.x,p.z,p.y);this.mesh.setColorAt(i,this.c.setRGB(col[0],col[1],col[2]));this.mesh.instanceColor.needsUpdate=true;}
  update(dt){let any=false;for(let i=0;i<this.n;i++){const d=this.d[i];if(d.life<=0)continue;any=true;d.life-=dt;
    if(d.rest<1){d.v.y-=13*dt;d.p.addScaledVector(d.v,dt);d.r.x+=d.w.x*dt;d.r.y+=d.w.y*dt;d.r.z+=d.w.z*dt;const fl=d.floor+d.s.y*.5;if(d.p.y<fl){d.p.y=fl;d.v.y*=-.28;d.v.x*=.55;d.v.z*=.55;d.w.multiplyScalar(.5);if(Math.abs(d.v.y)<.6){d.rest+=dt*4;d.v.set(0,0,0);d.w.set(0,0,0);d.r.x=Math.round(d.r.x/1.57)*1.57;d.r.z=Math.round(d.r.z/1.57)*1.57;}}}
    const k=d.life<1.2?d.life/1.2:1;this.q.setFromEuler(d.r);this.m.compose(d.p,this.q,new V(d.s.x*k,d.s.y*k,d.s.z*k));this.mesh.setMatrixAt(i,d.life<=0?this.zero:this.m);}
@@ -52,7 +52,7 @@ class Debris{constructor(scene,L,n=520){this.L=L;this.n=n;this.i=0;const g=new T
 
 export class FX{
  constructor(scene,TX,L){this.scene=scene;this.L=L;this.sparks=new Points(scene,2600,true);this.smoke=new Points(scene,1800,false,TX.puff);this.tracers=new Tracers(scene);
-  this.holes=new Decals(scene,TX.decal,360,.11);this.scorch=new Decals(scene,TX.scorch,30,2.6);this.debris=new Debris(scene,L);
+  this.holes=new Decals(scene,TX.decal,360,.11);this.scorch=new Decals(scene,TX.scorch,30,2.6);this.debris=new Debris(scene,L);this.splinters=new Debris(scene,L,300);this.trickles=[];
   this.lights=[0,1,2].map(()=>{const l=new THREE.PointLight(0xffb060,0,14,1.8);scene.add(l);return l;});this.li=0;this.clouds=[];}
  flash(p,col,int,dist=14){const l=this.lights[this.li];this.li=(this.li+1)%this.lights.length;l.position.copy(p);l.color.set(col);l.intensity=int;l.distance=dist;}
  impact(p,n,mat,big=1,owner){const dust=mat==='wood'?new THREE.Color(.42,.33,.22):mat==='metal'?new THREE.Color(.35,.35,.37):mat==='plaster'?new THREE.Color(.7,.68,.64):mat==='glass'?new THREE.Color(.6,.65,.7):new THREE.Color(.45,.42,.38);
@@ -62,8 +62,18 @@ export class FX{
  blood(p,d){this.sparks.burst(p,6,3,new THREE.Color(.45,.02,.02),.09,.35,{dir:d,spread:.6,grav:8,floor:p.y-2});this.smoke.burst(p,3,1.2,new THREE.Color(.35,.03,.03),.22,.5,{dir:d,spread:.5,drag:3,grow:.6,alpha:.7});}
  muzzle(p,d,big=1){this.sparks.burst(p,4,5*big,[new THREE.Color(3,2,.8)],.06,.08,{dir:d,spread:.5,drag:4});this.smoke.emit(p.x,p.y,p.z,d.x*.6,d.y*.6+.15,d.z*.6,.5,.5,.5,.16*big,.6,0,2,.7,.28);this.flash(p,0xffb060,6*big,9);}
  // wall chunks: cells = [{x,y,z}], col rgb, nrm push direction (both sides)
- wallBurst(cells,col,nrm,force=1,dustCol){const n=cells.length;const step=Math.max(1,Math.floor(n/70));for(let i=0;i<n;i+=step){const c=cells[i];const s=Math.random()<.5?1:-1;const f=force*(1.2+Math.random()*2.8);
-   this.debris.spawn(new V(c.x,c.y,c.z),new V(nrm.x*f*s+(Math.random()-.5)*2,Math.random()*2.2+.4,nrm.z*f*s+(Math.random()-.5)*2),.07+Math.random()*.13,col);}
+ wallBurst(cells,col,nrm,force=1,dustCol,kind){const n=cells.length;const step=Math.max(1,Math.floor(n/70));for(let i=0;i<n;i+=step){const c=cells[i];const s=Math.random()<.5?1:-1;const f=force*(1.2+Math.random()*2.8);
+   this.debris.spawn(new V(c.x,c.y,c.z),new V(nrm.x*f*s+(Math.random()-.5)*2,Math.random()*2.2+.4,nrm.z*f*s+(Math.random()-.5)*2),.07+Math.random()*.13,col,14+Math.random()*10);}
+  // splinters: studs and laths in drywall, boards in barricades and timber walls; thin plaster flakes; steel slivers from cut plate
+  const wood=kind!=='rein';const sp=Math.min(46,(n*(kind==='bar'||kind==='hatch'?1.2:kind==='ext'?.7:.45))|0);const wc=kind==='rein'?[.5,.52,.56]:kind==='ext'?[.5,.36,.24]:[.62,.46,.3];
+  for(let j=0;j<sp;j++){const c=cells[(Math.random()*n)|0];const s=Math.random()<.5?1:-1;const f=force*(1.5+Math.random()*3.5);const L=wood?.12+Math.random()*.34:.05+Math.random()*.12,T=wood?.012+Math.random()*.02:.006;
+   const k=.8+Math.random()*.4;this.splinters.spawn(new V(c.x,c.y,c.z),new V(nrm.x*f*s+(Math.random()-.5)*2.6,Math.random()*2.8+.3,nrm.z*f*s+(Math.random()-.5)*2.6),0,[wc[0]*k,wc[1]*k,wc[2]*k],12+Math.random()*10,[T,T*1.3,L]);}
+  if(kind==='soft'||kind==='ext')for(let j=0;j<Math.min(24,n/3);j++){const c=cells[(Math.random()*n)|0];const s=Math.random()<.5?1:-1;const f=force*(1+Math.random()*2);
+   this.splinters.spawn(new V(c.x,c.y,c.z),new V(nrm.x*f*s+(Math.random()-.5)*2,Math.random()*1.5,nrm.z*f*s+(Math.random()-.5)*2),0,kind==='soft'?[.86,.84,.8]:[.62,.36,.28],10+Math.random()*8,[.05+Math.random()*.08,.008,.04+Math.random()*.08]);}
+  if(n>=6){let x=0,y=0,z=0,top=-1e9;for(const c of cells){x+=c.x;y+=c.y;z+=c.z;top=Math.max(top,c.y);}this.trickles.push({cells,n:nrm.clone(),t:n>30?6:3.5,col:dustCol||new THREE.Color(.6,.58,.54),top});
+   // lingering dust: a slow, pale cloud that hangs in the breach and drifts down
+   const dc2=(dustCol||new THREE.Color(.6,.58,.54)).clone().multiplyScalar(.7);for(let j=0;j<Math.min(12,n/5);j++){const c=cells[(Math.random()*n)|0];const s=Math.random()<.5?1:-1;
+    this.smoke.emit(c.x,c.y,c.z,nrm.x*s*(.3+Math.random()*.6),-.05+Math.random()*.15,nrm.z*s*(.3+Math.random()*.6),dc2.r,dc2.g,dc2.b,.9+Math.random()*.8,5+Math.random()*4,0,.9,.35,.32,.6);}}
   const dc=dustCol||new THREE.Color(.6,.58,.54);const k=Math.min(10,2+n/8)|0;for(let j=0;j<k;j++){const c=cells[(Math.random()*n)|0];const s=Math.random()<.5?1:-1;this.smoke.emit(c.x,c.y,c.z,(Math.random()-.5)*1.2+nrm.x*s*1.1,Math.random()*.4,(Math.random()-.5)*1.2+nrm.z*s*1.1,dc.r*.45,dc.g*.45,dc.b*.45,.35+Math.random()*.45,1.6+Math.random()*1.2,-.03,1.4,.5,.22);}}
  explosion(p,big=1){this.sparks.burst(p,90*big,18*big,[new THREE.Color(3.4,2.2,.8),new THREE.Color(2.8,1.2,.3),new THREE.Color(3,3,2.4)],.4,.5,{drag:2.6,grav:3});
   this.sparks.burst(p,30,14,[new THREE.Color(2.4,1.5,.6)],.06,1.1,{up:true,grav:12,drag:.6,floor:this.L.groundAt(p.x,p.z,p.y)});
@@ -76,10 +86,13 @@ export class FX{
    const h=small?.45+Math.random()*.4:size*.38+Math.random()*Math.max(.2,2.2-rr*.45);const shade=.6+Math.min(1,h/3)*.38+Math.random()*.06;
    this.smoke.nextFy=p.y;this.smoke.emit(p.x+Math.cos(a)*rr*.2,p.y+h*.4,p.z+Math.sin(a)*rr*.2,Math.cos(a)*rr*1.1,h*.5+.1,Math.sin(a)*rr*1.1,base.r*shade,base.g*shade,base.b*shade,size,dur+Math.random()*1.5,0,1.3,.1,.92,.9);}
   this.clouds.push(c);return c;}
- update(dt,fog,lit){this.sparks.update(dt);this.smoke.update(dt);this.tracers.update(dt);this.debris.update(dt);if(fog){this.smoke.U.uFog.value.copy(fog.color);this.smoke.U.uFogD.value=fog.density;}if(lit)this.smoke.U.uLit.value.copy(lit);
+ update(dt,fog,lit){this.sparks.update(dt);this.smoke.update(dt);this.tracers.update(dt);this.debris.update(dt);this.splinters.update(dt);
+  for(let i=this.trickles.length-1;i>=0;i--){const t=this.trickles[i];t.t-=dt;if(t.t<=0){this.trickles.splice(i,1);continue;}if(Math.random()<dt*14*Math.min(1,t.t)){const c=t.cells[(Math.random()*t.cells.length)|0];const s=Math.random()<.5?1:-1;
+    this.smoke.emit(c.x+t.n.x*s*.1,c.y,c.z+t.n.z*s*.1,(Math.random()-.5)*.1,-.35-Math.random()*.3,(Math.random()-.5)*.1,t.col.r*.8,t.col.g*.8,t.col.b*.8,.08+Math.random()*.1,1.6,0,.2,.12,.5,.1);
+    if(Math.random()<.4)this.sparks.emit(c.x,c.y,c.z,(Math.random()-.5)*.3,-.2,(Math.random()-.5)*.3,t.col.r*.25,t.col.g*.25,t.col.b*.25,.02,1.2,6,.2);}}if(fog){this.smoke.U.uFog.value.copy(fog.color);this.smoke.U.uFogD.value=fog.density;}if(lit)this.smoke.U.uLit.value.copy(lit);
   for(const l of this.lights)l.intensity*=Math.exp(-dt*22);
   for(let i=this.clouds.length-1;i>=0;i--){const c=this.clouds[i];c.t+=dt;c.r=Math.min(c.R,c.t*5)*(c.t>c.dur-1.5?Math.max(0,(c.dur-c.t)/1.5):1);if(c.t>c.dur+1)this.clouds.splice(i,1);}}
  smokeBlocks(ax,ay,az,bx,by,bz){for(const c of this.clouds){if(c.r<1)continue;const R=c.r*.92,cy=c.y+1.1;const dx=bx-ax,dy=by-ay,dz=bz-az,L2=dx*dx+dy*dy+dz*dz;let t=((c.x-ax)*dx+(cy-ay)*dy+(c.z-az)*dz)/L2;t=Math.max(0,Math.min(1,t));
    const px=ax+dx*t-c.x,py=(ay+dy*t-cy)*1.3,pz=az+dz*t-c.z;if(px*px+py*py+pz*pz<R*R)return true;}return false;}
  inSmoke(x,y,z){for(const c of this.clouds){const dx=x-c.x,dy=(y-c.y-1.1)*1.3,dz=z-c.z;if(dx*dx+dy*dy+dz*dz<(c.r*.85)**2)return Math.min(1,(c.r*.85-Math.sqrt(dx*dx+dy*dy+dz*dz))/1.2);}return 0;}
- clear(){this.sparks.clear();this.smoke.clear();this.tracers.clear();this.holes.clear();this.scorch.clear();this.debris.clear();this.clouds.length=0;}}
+ clear(){this.sparks.clear();this.smoke.clear();this.tracers.clear();this.holes.clear();this.scorch.clear();this.debris.clear();this.splinters.clear();this.trickles.length=0;this.clouds.length=0;}}

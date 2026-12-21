@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {WPN,ITEMS,AMMO,wstats} from './data.js';
 import {POI} from './map.js';
+import {NX0,NZ0,NW,NN} from './world.js';
 const V=THREE.Vector3,R=Math.random,TAU=Math.PI*2;
 const wrap=a=>{while(a>Math.PI)a-=TAU;while(a<-Math.PI)a+=TAU;return a;};
 export const BOT_HP={head:35,thorax:85,stomach:70,arm:120,leg:130};
@@ -109,11 +110,28 @@ export class Bot{
   // drifters loot nearby bodies
   if(this.state==='loot'){const b=this.lootBody;if(!b||b.lootedBy&&b.lootedBy!==this){this.state='patrol';return;}if(Math.hypot(b.x-this.pos.x,b.z-this.pos.z)<1.6){this.crouch=1;this.lootT+=dt;this.aimYaw=Math.atan2(b.x-this.pos.x,b.z-this.pos.z);if(this.lootT>3.5){G.botLoot(this,b);this.state='patrol';this.lootBody=null;}return;}if(!this.follow(dt,1.9)){this.setGoal(new V(b.x,b.y,b.z),true);}else this.aimYaw=this.moveYaw;return;}
   if(this.fac==='drifter'&&!this.looted&&R()<.004){for(const b of G.bodies){if(b.lootedBy||Math.hypot(b.x-this.pos.x,b.z-this.pos.z)>28)continue;b.lootedBy=this;this.lootBody=b;this.state='loot';this.lootT=0;this.setGoal(new V(b.x,b.y,b.z),true);this.looted=true;return;}}
+  // rival raiders (leader, or anyone whose leader is gone) search containers, then make for an extract
+  if(this.fac==='raider'&&!(this.lead&&this.lead!==this&&this.lead.alive&&!this.crew.exit)){if(this.raidPatrol(dt))return;}
   // squad followers trail the leader
   if(this.squad&&this.lead&&this.lead!==this&&this.lead.alive){const L=this.lead;const off=this.slot||1;const a=L.yaw+Math.PI+(off%2?.6:-.6);const tx=L.pos.x+Math.sin(a)*2.2*off,tz=L.pos.z+Math.cos(a)*2.2*off;
    if(Math.hypot(tx-this.pos.x,tz-this.pos.z)>2.5){if(!this.goal||this.goal.distanceTo(new V(tx,0,tz))>4)this.setGoal(new V(tx,L.pos.y,tz),true);if(this.follow(dt,Math.hypot(tx-this.pos.x,tz-this.pos.z)>8?3.6:2.1))this.aimYaw=this.moveYaw;}else{this.goal=null;this.aimYaw=L.yaw+(R()-.5)*.1;this.lookAround(dt);}return;}
   if(!this.goal){this.idleT-=dt;this.lookAround(dt);if(this.idleT<=0){const p=this.pickPOI();this.setGoal(p);this.idleT=3+R()*6;}}
   else if(this.follow(dt,1.9))this.aimYaw=this.moveYaw;}
+ raidPatrol(dt){const G=this.G,raid=G.raid,crew=this.crew||(this.crew={});if(!raid)return false;
+  if(!crew.exit&&(raid.t>raid.dur*.62||raid.clock<150||(this.lootV||0)>120000))crew.exit=true;
+  if(crew.exit){if(!this.exitP){let best=null,bd=1e9;for(const e of G.extracts){if(!raid.ex[e.id].open)continue;const d=Math.hypot(e.x-this.pos.x,e.z-this.pos.z);if(d<bd){bd=d;best=e;}}if(!best)return false;const q=G.nav.randomNear(best.x,best.z,2)||[best.x,G.W.groundAt(best.x,best.z,40,.3),best.z];this.exitP=new V(q[0],q[1],q[2]);this.exitE=best;}
+   if(!raid.ex[this.exitE.id].open){this.exitP=null;return true;}
+   if(Math.hypot(this.exitP.x-this.pos.x,this.exitP.z-this.pos.z)<3.2){this.exitT=(this.exitT||0)+dt;this.crouch=.6;this.lookAround(dt);if(this.exitT>4)G.botExtract(this);return true;}
+   if(!this.follow(dt,2.6)){if(!this.goal)this.setGoal(this.exitP,true);}else this.aimYaw=this.moveYaw;return true;}
+  let c=this.lootC;if(c&&(c.raided||!c.grid))c=this.lootC=null;
+  if(!c){this.idleT-=dt;this.lookAround(dt);if(this.idleT>0)return true;this.idleT=1+R()*2;let best=null,bs=1e9;
+   for(const q of G.conts){if(q.raided||!q.grid||(q.claim&&q.claim!==crew)||Math.abs(q.y-this.pos.y)>6)continue;const d=Math.hypot(q.x-this.pos.x,q.z-this.pos.z)+R()*25;if(d<bs&&d<110){bs=d;best=q;}}
+   if(!best)return false;best.claim=crew;this.lootC=best;this.lootGiveT=0;const j=G.nav.near(best.x,best.z,best.y,3);const i=j%NN;this.lootP=j>=0?new V(NX0+i%NW+.5,G.nav.lg[j],NZ0+((i/NW)|0)+.5):new V(best.x,best.y,best.z);this.setGoal(this.lootP,true);return true;}
+  const d=Math.hypot(c.x-this.pos.x,c.z-this.pos.z);
+  if(d<1.8&&Math.abs(c.y-this.pos.y)<1.6){this.crouch=1;this.lootT+=dt;this.aimYaw=Math.atan2(c.x-this.pos.x,c.z-this.pos.z);if(this.lootT>4.5){G.botLootCont(this,c);this.lootC=null;this.lootT=0;}return true;}
+  this.lootT=0;if(!this.follow(dt,2.2)){if(!this.goal)this.setGoal(this.lootP,true);}else this.aimYaw=this.moveYaw;
+  this.lootGiveT+=dt;if(this.lootGiveT>45){c.raided=true;this.lootC=null;}
+  return true;}
  pickPOI(){const list=this.route||POI;let t=0;for(const p of list)t+=p.w||1;let r=R()*t,c=list[0];for(const p of list){r-=p.w||1;if(r<=0){c=p;break;}}
   const q=this.G.nav.randomNear(c.x,c.z,6)||[c.x,0,c.z];return new V(q[0],q[1],q[2]);}
  /* ---------- weapon ---------- */

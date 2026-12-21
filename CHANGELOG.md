@@ -4,6 +4,15 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46` and `round47`)
 
+### Round 47, batch 6 (v154): five shooters and a freerunner, with Blender casts
+- EXFIL: raider operators and scavengers built in Blender (`tools/blender/raidkit.py` -> `js/chars3d/raiders.js`). Rival raider crews loot the map and extract before you; night raids with night vision and storm raids with rain and lightning; a timed train extract and a culvert opened by a breaker switch; heavy bleeding that needs a tourniquet; gear insurance; five new quests. New `tests/exfil.test.mjs`.
+- STARWARDEN: sculpted guardians in three classes, alien factions and six exotic weapons (`wardenkit.py` -> `wardens.js`). Class abilities, three ammo types with ammo racks and life fonts on every map, the Rift Surge public event with a heroic tier, and a boss that calls an Umbral Tide. New `tests/starwarden.test.mjs`.
+- STARFALL VANGUARD: armoured soldiers, marines, five alien types and new vehicles (`vanguardkit.py` -> `vanguard.js`) under a vast ring in the sky. Squad orders, three grenade types, shield guards, blademasters, enemy skiffs, a lift defence, a three-phase boss and a timed escape, with ammo crates and med packs. New `tests/starfall.test.mjs`.
+- FORTRESS BREACH: ten Blender-built specialists with their gadgets on show (`siegekit.py` -> `siegers.js`), including TALON's hydraulic ram and WARDEN's watch pods. New HOSTAGE mode, furnished rooms, and breaches that leave splinters, hanging dust and light pouring through the holes. New `tests/fortbreach.test.mjs`.
+- RUNLINE: play Mira (`runnerkit.py` -> `runners.js`) with swing bars and zip-lines, a new sunset district of glass towers (16 courses), Time Trial against your ghost, a Chase mode with security guards, three stars per course, a third-person camera and a replay. New `tests/runline.test.mjs`.
+- BREACH POINT: characters no longer render too dark (palette colours were converted to linear twice).
+- Cards re-rendered for all five; how-text updated for Runline and Fortress Breach. Desktop app 1.7.5.
+
 ### Round 47, batch 5 (v153): strategy, skies, pets and snow, with Blender casts
 - AEONFALL: six new champions join the Vale and all 16 are re-sculpted in Blender (`tools/blender/champkit.py` -> `js/chars3d/champs.js`) with keyframed run, attack and ability clips (`moba/rig.js`). Crimson Flasks in the shop (key 1), healing flasks and herbs in the river and jungle, a lusher map. New `tests/moba.test.mjs`.
 - SKY LANCERS: six hand-built aircraft (`planekit.py` -> `planes.js`) with moving flaps, gear and pilots; clouds you fly through, an energy flight model with stalls and spins, bail-outs. Land on the carrier, Haven Field or the sea to rearm; parachuted ammo and repair crates; new LIFELINE rescue and BIG FRIENDS escort missions, enemy aces and wingman orders.

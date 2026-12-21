@@ -28,7 +28,7 @@ const LOOKS={
  aegA:{top:0x36425e,pants:0x38404f,gear:0x2b3039,hair:0x2a1d14,accent:0x3f8fff,boot:0x1e1e22,pouch:0x323844,mask:0x18191c,lens:0x2a3646},
  aegB:{top:0x2e3548,pants:0x2e3548,gear:0x444a55,hair:0x1a120c,accent:0x3f8fff,boot:0x1e1e22,pouch:0x363b46,mask:0x18191c,lens:0x5c8ea6},
  aegC:{top:0x55688e,pants:0x363d4c,gear:0x2e333c,hair:0x4a3020,accent:0x3f8fff,boot:0x1e1e22,pouch:0x343a44,mask:0x18191c,lens:0x14161a}};
-const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+const lin=h=>new THREE.Color(h);// hex is sRGB; three r160 already converts to linear
 function palette(look,skin){const s=lin(skin);return[lin(look.top),lin(look.pants),lin(look.gear),s,lin(look.hair),lin(look.accent),lin(look.boot),lin(0x8a8c90),lin(0x141416),lin(0xe4e6e8),s.clone().lerp(lin(0x8a4a44),.35),lin(look.pouch),lin(look.mask),lin(look.lens)];}
 const GUNPAL={atk:palette({top:0x2a2d30,pants:0xc9b98e,gear:0x34383c,hair:0,accent:0xd0301c,boot:0,pouch:0x6e5634,mask:0,lens:0x3a6a8a},0),def:palette({top:0x2a2d30,pants:0xc9b98e,gear:0x30343a,hair:0,accent:0xd0301c,boot:0,pouch:0x26282c,mask:0,lens:0x3a6a8a},0)};
 GUNPAL.atk[8]=lin(0x1a1b1e);GUNPAL.def[8]=lin(0x17181b);

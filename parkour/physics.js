@@ -7,7 +7,8 @@ export const MV={g:22,run:8.4,sprint:11.2,sprintRamp:1.3,accel:7.5,fric:7,stop:3
  jump:7.5,coyote:.12,buf:.13,slideMin:5,slideBoost:3,slideFric:.32,slideCD:.9,crouch:3.6,
  wallMin:5.2,wallG:6.5,wallT:1.7,wallMax:12.6,wallOut:6.4,wallUp:7.3,climbV:7,mantleH:1.95,
  dash:9,dashCap:21,dashCD:.45,grapR:44,grapAcc:50,grapMax:26,grapRel:4.5,
- rollV:-15.5,dieV:-33,eye:1.62,eyeLow:.86,r:.4};
+ rollV:-15.5,dieV:-33,eye:1.62,eyeLow:.86,r:.4,
+ barR:1.95,barReach:.8,barW:4.6,barRel:.95,barOut:11.5,barUp:6.8,zipH:2.05,zipReach:.95,zipMin:9,zipMax:25};
 const OFF_HI=[.4,.9,1.4],OFF_LO=[.4,.86];
 
 const _e=new THREE.Euler(),_q=new THREE.Quaternion(),_m=new THREE.Matrix4(),_n=new V(),_s=new V(),_t=new V(),_d=new V(),_g=new V(),_o=new V(),_r={t:0,n:new V(),b:null};
@@ -23,7 +24,7 @@ export class Box{
 
 /* ---------------- world ---------------- */
 export class World{
- constructor(){this.boxes=[];}
+ constructor(){this.boxes=[];this.bars=[];this.zips=[];}
  add(b){b.id=this.boxes.length;this.boxes.push(b);return b;}
  // push sphere p (mutated) out of every box; hit(n,box) is called per contact
  sphere(p,r,hit){let cnt=0;
@@ -57,9 +58,9 @@ export class World{
 /* ---------------- the runner ---------------- */
 export class Runner{
  constructor(){this.pos=new V();this.vel=new V();this.gn=new V(0,1,0);this.wn=new V();this.sn=new V();this.wn0=new V();this.reset(new V(),0);}
- reset(p,yaw){this.pos.copy(p);this.vel.set(0,0,0);this.yaw=yaw;this.pitch=0;this.state='run';this.ground=true;this.wasG=true;this.crouch=false;this.coy=0;this.jbuf=0;this.crBuf=0;
+ reset(p,yaw){this.swing=null;this.zip=null;this.pos.copy(p);this.vel.set(0,0,0);this.yaw=yaw;this.pitch=0;this.state='run';this.ground=true;this.wasG=true;this.crouch=false;this.coy=0;this.jbuf=0;this.crBuf=0;
   this.dashN=1;this.dashCD=0;this.dashT=0;this.wallT=0;this.wallCD=0;this.lastWall=null;this.wallBox=null;this.wallLost=0;this.wallSide=0;this.slideCD=0;this.climbUsed=false;this.grap=null;this.mantle=null;
-  this.rollT=0;this.stun=0;this.sprintK=0;this.airT=0;this.t=0;this.jumped=false;this.eyeH=MV.eye;this.gBox=null;this.wHit=null;this.sHit=null;this.sBox=null;this.surf=false;this.stepDip=0;this.preVy=0;this.landT=0;this.grapTarget=null;this.knockT=0;}
+  this.rollT=0;this.stun=0;this.sprintK=0;this.airT=0;this.t=0;this.jumped=false;this.eyeH=MV.eye;this.gBox=null;this.wHit=null;this.sHit=null;this.sBox=null;this.surf=false;this.stepDip=0;this.preVy=0;this.landT=0;this.grapTarget=null;this.knockT=0;this.swing=null;this.zip=null;this.lastBar=null;this.barCD=0;this.climbT=0;}
  get hs(){return Math.hypot(this.vel.x,this.vel.z);}
  fric(k,dt){const sp=this.vel.length();if(sp<1e-4)return;const drop=Math.max(sp,MV.stop)*k*dt;this.vel.multiplyScalar(Math.max(0,sp-drop)/sp);}
  acc(wd,ws,a,dt){const cur=this.vel.dot(wd),add=ws-cur;if(add<=0)return;this.vel.addScaledVector(wd,Math.min(a*ws*dt,add));}
@@ -68,7 +69,7 @@ export class Runner{
  // I: {f,s,jump,jumpE,slide,slideE,dashE,grapE,sprint}
  step(dt,I,W,ev){this.t+=dt;this.jumped=false;
   this.coy=Math.max(0,this.coy-dt);this.jbuf=I.jumpE?MV.buf:Math.max(0,this.jbuf-dt);this.crBuf=I.slideE?.32:Math.max(0,this.crBuf-dt);
-  this.dashCD-=dt;this.dashT-=dt;this.wallCD-=dt;this.slideCD-=dt;this.stun-=dt;this.rollT-=dt;this.knockT-=dt;this.stepDip*=Math.exp(-dt*14);this.landT=Math.max(0,this.landT-dt);
+  this.dashCD-=dt;this.dashT-=dt;this.wallCD-=dt;this.slideCD-=dt;this.stun-=dt;this.rollT-=dt;this.knockT-=dt;this.stepDip*=Math.exp(-dt*14);this.barCD-=dt;this.climbT-=dt;for(const b of W.bars)b.cd-=dt;for(const z of W.zips)z.cd-=dt;this.landT=Math.max(0,this.landT-dt);
   const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),fx=-sy,fz=-cy,rx=cy,rz=-sy;
   let wx=fx*I.f+rx*I.s,wz=fz*I.f+rz*I.s,wl=Math.hypot(wx,wz);if(wl>1){wx/=wl;wz/=wl;wl=1;}if(this.stun>0){wx=wz=wl=0;}
   const wd=_d.set(wl>0?wx/wl:0,0,wl>0?wz/wl:0);
@@ -78,6 +79,9 @@ export class Runner{
    this.pos.set(m.a.x+(m.b.x-m.a.x)*kx,m.a.y+(m.b.y-m.a.y)*ky,m.a.z+(m.b.z-m.a.z)*kx);
    if(k>=1){this.mantle=null;this.pos.copy(m.b);this.vel.set(m.dx*m.keep,0,m.dz*m.keep);this.state='run';this.ground=this.wasG=true;this.gn.set(0,1,0);this.climbUsed=false;this.dashN=1;ev('mantleEnd',m.kind);}
    this.eye(dt);return;}
+  /* ---- swing bar / zip-line (hands on, no collision) ---- */
+  if(this.swing){this.stepSwing(dt,I,ev);this.eye(dt);return;}
+  if(this.zip){this.stepZip(dt,I,ev);this.eye(dt);return;}
   /* ---- edges: dash, grapple ---- */
   if(I.dashE&&this.dashN>0&&this.dashCD<=0&&this.state!=='roll'&&this.stun<=0){let dx=wl>.1?wd.x:fx,dz=wl>.1?wd.z:fz;const hs=this.hs,along=Math.max(0,this.vel.x*dx+this.vel.z*dz);
    const ns=Math.min(Math.max(hs,along+MV.dash),Math.max(hs,MV.dashCap));this.vel.x=dx*ns;this.vel.z=dz*ns;if(!this.ground)this.vel.y=Math.max(this.vel.y,.6);
@@ -146,7 +150,9 @@ export class Runner{
    if(hs>.5){const vx=this.pvx/hs,vz=this.pvz/hs,into=-(vx*n.x+vz*n.z),look=-(fx*n.x+fz*n.z);
     if(into<.82&&look<.9&&hs>MV.wallMin&&this.wHit!==this.lastWall&&this.vel.y>-9&&I.f>0){_o.set(this.pos.x,this.pos.y+.2,this.pos.z);_d.set(0,-1,0);if(!W.ray(_o,_d,1.1)){
       this.state='wall';this.wallT=0;{const al=this.pvx*-n.z+this.pvz*n.x,sg=al<0?-1:1;const sp=Math.max(Math.abs(al),hs*.85);this.vel.x=-n.z*sg*sp;this.vel.z=n.x*sg*sp;}this.wallLost=0;this.wallBox=this.wHit;this.wn0.copy(n);this.wallSide=Math.sign(vz*n.x-vx*n.z)||1;this.vel.y=cl(this.vel.y+1.4,1.6,4.6);this.dashN=1;this.grap=null;ev('wallrun',this.wallSide);}}
-    else if(look>.7&&I.f>0&&!this.climbUsed&&this.vel.y>-6){this.climbUsed=true;this.vel.y=Math.max(this.vel.y,MV.climbV);ev('climb');}}}
+    else if(look>.7&&I.f>0&&!this.climbUsed&&this.vel.y>-6){this.climbUsed=true;this.vel.y=Math.max(this.vel.y,MV.climbV);this.climbT=.45;ev('climb');}}}
+  /* ---- catch a swing bar or a zip-line cable when airborne ---- */
+  if(!this.ground&&this.state==='air'&&!this.mantle&&(this.tryBar(W,ev)||this.tryZip(W,ev))){this.eye(dt);return;}
   /* ---- ledge mantle (air) + vault (ground) ---- */
   if(!this.mantle&&I.f>0&&this.state!=='grap'&&this.state!=='roll'){
    if(!this.ground&&this.vel.y<7.5)this.tryLedge(W,fx,fz,false,ev);
@@ -158,6 +164,32 @@ export class Runner{
   const tx=px+dx*.25,tz=pz+dz*.25;for(const h of[.42,.92,1.42]){_s.set(tx,top+h,tz);if(W.overlap(_s,MV.r-.04))return false;}
   const hs=this.hs,keep=vault?Math.max(hs*.97,6):Math.max(hs*.55,4.5);
   this.mantle={a:this.pos.clone(),b:new V(tx,top,tz),t:0,dur:vault?.22:.26+dh*.07,lag:vault?.15:.38,keep,dx,dz,kind:vault?'vault':'mantle'};this.state='mantle';this.vel.set(0,0,0);this.grap=null;ev(vault?'vault':'mantle',dh);return true;}
+ /* swing bars: a pendulum round the bar; hands at the bar, feet R below. Auto-release at the front of the arc (or SPACE) launches forward and up */
+ tryBar(W,ev){if(this.barCD>0||!W.bars.length)return false;const hx=this.pos.x,hy=this.pos.y+MV.barR,hz=this.pos.z;
+  for(const b of W.bars){if(b.cd>0)continue;const u=cl((hx-b.a.x)*b.d.x+(hy-b.a.y)*b.d.y+(hz-b.a.z)*b.d.z,.2,b.len-.2),qx=b.a.x+b.d.x*u,qy=b.a.y+b.d.y*u,qz=b.a.z+b.d.z*u;
+   const dx=hx-qx,dy=hy-qy,dz=hz-qz;if(dx*dx+dy*dy+dz*dz>MV.barReach*MV.barReach)continue;
+   let nx=-b.d.z,nz=b.d.x;const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;const vn=this.vel.x*nx+this.vel.z*nz;if(vn<0){nx=-nx;nz=-nz;}
+   const rx=this.pos.x-qx,ry=this.pos.y-qy,rz=this.pos.z-qz;const th=cl(Math.atan2(rx*nx+rz*nz,-ry),-1.1,.7);
+   const v=Math.abs(vn)*Math.cos(th)+this.vel.y*Math.sin(th);const w=Math.max(v/MV.barR,MV.barW,Math.hypot(this.vel.x,this.vel.z)/MV.barR*.85);
+   this.swing={b,q:new V(qx,qy,qz),nx,nz,th,w,t:0};this.state='swing';this.grap=null;this.crouch=false;this.dashN=1;b.cd=.8;this.setSwingPos();ev('bar',b);return true;}
+  return false;}
+ setSwingPos(){const s=this.swing,R=MV.barR,st=Math.sin(s.th),ct=Math.cos(s.th);this.pos.set(s.q.x+s.nx*st*R,s.q.y-ct*R,s.q.z+s.nz*st*R);
+  const v=s.w*R;this.vel.set(s.nx*ct*v,st*v,s.nz*ct*v);}
+ stepSwing(dt,I,ev){const s=this.swing,R=MV.barR;s.t+=dt;let a=-(MV.g/R)*Math.sin(s.th);if(I.f>0&&s.w>0&&s.th<.4)a+=3;s.w+=a*dt;s.th+=s.w*dt;this.setSwingPos();this.ground=false;this.wasG=false;
+  const early=this.jbuf>0&&s.th>-.15&&s.t>.12;
+  if(s.th>=MV.barRel||early||s.t>3.2||I.slideE){this.jbuf=0;this.swing=null;this.state='air';this.barCD=.35;this.lastBar=s.b;s.b.cd=.9;
+   if(I.slideE&&!early){this.vel.multiplyScalar(.4);ev('barDrop');return;}
+   const hs=Math.hypot(this.vel.x,this.vel.z),want=Math.max(hs,MV.barOut);this.vel.x=s.nx*want;this.vel.z=s.nz*want;this.vel.y=Math.max(this.vel.y,MV.barUp);this.dashN=1;this.climbUsed=false;ev('barRel',s.th);}}
+ /* zip-lines: hang from the trolley and ride the cable down; SPACE drops off early, the end of the cable hops you off */
+ tryZip(W,ev){if(!W.zips.length)return false;const hx=this.pos.x,hy=this.pos.y+MV.zipH,hz=this.pos.z;
+  for(const z of W.zips){if(z.cd>0)continue;const u=(hx-z.a.x)*z.d.x+(hy-z.a.y)*z.d.y+(hz-z.a.z)*z.d.z;if(u<-.4||u>z.len-3)continue;const uu=cl(u,0,z.len);
+   const dx=hx-(z.a.x+z.d.x*uu),dy=hy-(z.a.y+z.d.y*uu),dz=hz-(z.a.z+z.d.z*uu);if(dx*dx+dy*dy+dz*dz>MV.zipReach*MV.zipReach)continue;
+   const sp=Math.max(MV.zipMin,this.vel.x*z.d.x+this.vel.y*z.d.y+this.vel.z*z.d.z);this.zip={z,s:uu,sp,t:0};this.state='zip';this.grap=null;this.crouch=false;this.dashN=1;z.cd=1;ev('zip',z);this.stepZip(0,{},ev);return true;}
+  return false;}
+ stepZip(dt,I,ev){const Z=this.zip,z=Z.z;Z.t+=dt;Z.sp=cl(Z.sp+(MV.g*-z.d.y*.75-Z.sp*.04)*dt,MV.zipMin,MV.zipMax);Z.s+=Z.sp*dt;
+  this.pos.set(z.a.x+z.d.x*Z.s,z.a.y+z.d.y*Z.s-MV.zipH,z.a.z+z.d.z*Z.s);this.vel.set(z.d.x*Z.sp,z.d.y*Z.sp,z.d.z*Z.sp);this.ground=false;this.wasG=false;
+  const end=Z.s>=z.len-.4,drop=this.jbuf>0&&Z.t>.25;
+  if(end||drop){this.jbuf=0;this.zip=null;this.state='air';this.vel.y=Math.max(this.vel.y,0)+(drop?5.5:3.2);this.dashN=1;this.climbUsed=false;z.cd=1.2;ev('zipEnd',drop);}}
  releaseGrap(ev,jumped){const g=this.grap;if(!g)return;this.grap=null;g.pt.cd=1.1;this.vel.y=Math.min(Math.max(this.vel.y,0),6.5)+(jumped?5:3.2);this.state='air';this.dashN=1;this.jbuf=0;ev('grapRel',g.pt);}
  collide(W){const offs=this.crouch?OFF_LO:OFF_HI;
   for(let pass=0;pass<2;pass++)for(let i=0;i<offs.length;i++){_s.set(this.pos.x,this.pos.y+offs[i],this.pos.z);this._i=i;

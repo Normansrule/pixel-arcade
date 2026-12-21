@@ -12,9 +12,11 @@ export const WPN={
  rocket:{name:'HAMMER ROCKET LAUNCHER',mag:2,res:6,rate:1.1,proj:'rocket',speed:46,dmg:60,splash:6.5,sdmg:260,push:16,reload:3,zoom:1.5,col:0xff7a30,tr:[3,1.4,.4],kick:2.2,pref:[10,70],tier:4,snd:'rocket',human:1},
  spark:{name:'KYRR SPARK CASTER',energy:1,rate:.2,bolt:62,dmg:13,shieldX:1.6,hs:1.2,spr:.012,heat:.11,vent:1.7,bat:.9,range:120,zoom:1,col:0x6aff7a,tr:[.8,3.2,1],kick:.4,pref:[0,28],tier:1,snd:'spark'},
  ion:{name:'KYRR ION REPEATER',energy:1,auto:true,rate:.1,bolt:80,dmg:9,shieldX:1.5,hs:1.2,spr:.02,sprMax:.05,sprAdd:.004,heat:.065,vent:2.4,bat:.45,range:140,zoom:1.2,col:0x8a6aff,tr:[1.6,1.1,3.4],kick:.4,pref:[0,40],tier:2,snd:'ion'},
+ plasma:{name:'SKIFF PLASMA LANCE',energy:1,rate:.16,bolt:70,dmg:18,shieldX:1.4,hs:1,spr:.02,heat:0,vent:1,bat:0,range:120,zoom:1,col:0xd080ff,tr:[2.6,1,3.4],kick:0,pref:[10,60],tier:3,snd:'ion'},
  mortar:{name:'KYRR FUSION MAUL',energy:1,rate:1.6,bolt:34,arc:1,dmg:40,splash:5,sdmg:110,push:12,heat:.34,vent:3,bat:5,range:80,zoom:1,col:0xff5ad0,tr:[3.2,.8,2.6],kick:2,pref:[6,60],tier:4,snd:'mortar'}};
 export const PICKABLE=['ar','br','shotgun','sniper','rocket','spark','ion'];
-export const NADE={frag:{name:'FRAG',fuse:2.1,dmg:130,r:5.6,push:13},stick:{name:'PULSE CHARGE',fuse:1.7,dmg:165,r:4.4,push:10,stick:1}};
+export const NADE={frag:{name:'FRAG',fuse:2.1,dmg:130,r:5.6,push:13},stick:{name:'PULSE CHARGE',fuse:1.7,dmg:165,r:4.4,push:10,stick:1},arc:{name:'ARC GRENADE',fuse:1.6,dmg:30,r:7,push:0,stun:2.6}};
+export const NADES=['frag','stick','arc'],NADE_MAX={frag:4,stick:3,arc:2};
 export const freshWeapon=(id,full=1)=>{const d=WPN[id];return d.energy?{id,mag:0,res:0,bat:full?100:30+Math.random()*50,heat:0,vent:0}:{id,mag:d.mag,res:full?d.res:Math.round(d.res*.5)};};
 export const ammoLeft=w=>WPN[w.id].energy?w.bat>0:w.mag+w.res>0;
 

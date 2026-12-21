@@ -49,6 +49,9 @@ export function buildLevel(dest){const W=new World();W.bounds=[-48,48,-170,78];W
  for(const s of[-1,1]){B.box(s*14,0,-5,6,1.15,1,'stone',{trim:'g'});B.box(s*22,0,6,1,1.15,5,'stone');}
  // patrol groups (zone 1): [x,y,z,[types]]
  D.patrol=[[-14,0,44,['grunt','grunt','grunt','rusher']],[30,4,46,['grunt','grunt','major']],[0,2.4,26,['grunt','grunt','rusher','rusher','major']],[-17,0,16,['grunt','grunt','grunt']],[16,0,4,['rusher','rusher','grunt']]];
+ D.event=new V(-19,0,56);
+ // map supply caches [x,z,kind]: ammo racks hold all three ammo types, life fonts restore health and shields
+ D.caches=[[12,40,'ammo'],[-20,14,'hp'],[-4,62,'ammo'],[24,8,'hp'],[34,46,'ammo'],[0,-38,'ammo'],[0,-72,'hp'],[-13.5,-60,'ammo'],[ARENA.x-20,ARENA.z+8,'ammo'],[ARENA.x+20,ARENA.z+8,'hp'],[ARENA.x,ARENA.z-22,'ammo'],[ARENA.x-14,ARENA.z-17,'hp']];
  D.beaconSpawns=[new V(-22,0,0),new V(22,0,0),new V(0,0,14),new V(-14,0,24),new V(14,0,24)];
  /* ---------------- zone 2: the Hall of Echoes ---------------- */
  B.box(0,-4,-57,20,4,92,'floor');const gaps=D.zone2.alcoves;
@@ -59,9 +62,9 @@ export function buildLevel(dest){const W=new World();W.bounds=[-48,48,-170,78];W
  for(let z=-18;z>-100;z-=13)B.deco('span',{z,w:22,y:14});
  for(const s of[-1,1]){B.box(s*11,0,-101.5,12,16,3,'wall',{trim:'h'});}B.box(0,9,-101.5,10,7,3,'wall',{trim:'h'});
  D.doors.hall=B.box(0,0,-101.5,10,9,2,'door',{door:1});B.deco('gateframe',{x:0,z:-99.9,w:10,h:9});
- D.waves=[{trig:-16,spawns:[[-13.5,-34,'grunt'],[-13.5,-34,'grunt'],[13.5,-34,'grunt'],[13.5,-34,'grunt'],[13.5,-34,'rusher'],[0,-46,'major']]},
-  {spawns:[[-13.5,-60,'grunt'],[-13.5,-60,'grunt'],[13.5,-60,'grunt'],[13.5,-60,'grunt'],[0,-22,'rusher'],[0,-22,'rusher'],[0,-70,'major']]},
-  {spawns:[[0,-90,'heavy'],[-13.5,-84,'grunt'],[-13.5,-84,'grunt'],[13.5,-84,'grunt'],[13.5,-84,'rusher'],[0,-80,'major']]}];
+ D.waves=[{trig:-16,spawns:[[-13.5,-34,'grunt'],[-13.5,-34,'grunt'],[13.5,-34,'grunt'],[13.5,-34,'grunt'],[13.5,-34,'rusher'],[0,-46,'major'],[0,-40,'drone']]},
+  {spawns:[[-13.5,-60,'grunt'],[-13.5,-60,'grunt'],[13.5,-60,'grunt'],[13.5,-60,'grunt'],[0,-22,'rusher'],[0,-22,'rusher'],[0,-70,'major'],[-6,-66,'drone'],[6,-66,'drone']]},
+  {spawns:[[0,-90,'heavy'],[-13.5,-84,'grunt'],[-13.5,-84,'grunt'],[13.5,-84,'grunt'],[13.5,-84,'rusher'],[0,-80,'major'],[-4,-86,'drone'],[4,-76,'drone']]}];
  /* ---------------- zone 3: the megalith ring ---------------- */
  const ax=ARENA.x,az=ARENA.z;B.box(0,-4,-104,12,4,6,'floor');B.cyl(ax,-4,az,32.5,4,'ground2');
  for(let i=0;i<44;i++){const a=i/44*Math.PI*2,x=ax+Math.cos(a)*34.5,z=az+Math.sin(a)*34.5;if(Math.abs(x)<17&&z>az+28)continue;B.cyl(x,0,z,2.7,14+R()*9,'megalith');}

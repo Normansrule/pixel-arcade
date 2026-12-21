@@ -42,6 +42,9 @@ export function thinkGuardian(f,G,dt){const b=f.ai,d=G.dif.ally,W=G.W,inp=f.inp;
  if(t&&vis&&!t.immune){const near=G.foes.filter(o=>o.alive&&o.pos.distanceTo(t.pos)<6).length;
   if(f.nadeT<=0&&b.nadeCD<=0&&dist>5&&dist<28&&(near>=2||t.kind!=='grunt'&&t.kind!=='rusher')){inp.nade=true;b.nadeCD=1.5+rnd(3);}
   const mr=f.cls==='strider'?8:f.cls==='seer'?11:3.4;if(f.meleeCD2<=0&&b.meleeCD<=0&&dist<mr&&(dist<3||Math.random()<dt*2)){inp.melee=true;b.meleeCD=1.5;}
+  b.cabCD=(b.cabCD||0)-dt;if(f.cabT<=0&&b.cabCD<=0){const hurt=f.health<60||f.shield<f.maxSh*.25;
+   if(f.cls==='strider'&&hurt)inp.cab=true;else if(f.cls==='bulwark'&&dist>7&&f.shield<f.maxSh*.6)inp.cab=true;
+   else if(f.cls==='seer'&&(hurt||G.team.some(o=>o!==f&&o.alive&&!o.downed&&o.health<70&&o.pos.distanceTo(f.pos)<3.5)))inp.cab=true;if(inp.cab)b.cabCD=4;}
   if(f.superK>=1&&b.supCD<=0){const crowd=G.foes.filter(o=>o.alive&&!o.immune&&o.pos.distanceTo(f.pos)<24).length;if(crowd>=4||t.boss&&(t.exposed||Math.random()<dt*.15)||t.kind==='heavy'&&dist<25){inp.sup=true;b.supCD=4;}}}
  /* goals */
  b.goalT-=dt;const goal=G.goalFor(f);if(goal&&(b.goalT<=0||!b.path||goal.p.distanceTo(b.goalP)>4)){b.goalT=1+rnd(1);b.goalP.copy(goal.p);b.goal=goal;const path=W.path(f.pos,goal.p,4000);b.path=path&&path.length?path:null;b.pi=0;}
@@ -70,7 +73,7 @@ function perceiveG(f,G){const b=f.ai,W=G.W;let best=null,bs=1e9;const eye=new V(
 // foe: {kind,pos,vel,yaw,pitch,onGround,home,aware,target,path,pi,fireT,burst,atkT,stagger,...}
 export function thinkFoe(e,G,dt){const dif=G.dif,W=G.W;e.thinkT-=dt;e.fireT-=dt;e.atkT=Math.max(0,e.atkT-dt);e.stagger=Math.max(0,e.stagger-dt);e.blinkCD-=dt;
  if(e.thinkT<=0){e.thinkT=.2+rnd(.15);let best=null,bs=1e9;const eye=new V(e.pos.x,e.pos.y+e.aimY,e.pos.z);
-  for(const g of G.team){if(!g.alive||g.downed)continue;const dd=g.pos.distanceTo(e.pos);if(dd>(e.aware?70:24*dif.aggro))continue;if(!W.los(eye,new V(g.pos.x,g.pos.y+1.4,g.pos.z)))continue;const s=dd-(g===e.lastHitBy?10:0)-(g===G.me?3:0);if(s<bs){bs=s;best=g;}}
+  for(const g of G.team){if(!g.alive||g.downed||g.invisT>0)continue;const dd=g.pos.distanceTo(e.pos);if(dd>(e.aware?70:24*dif.aggro))continue;if(!W.los(eye,new V(g.pos.x,g.pos.y+1.4,g.pos.z)))continue;const s=dd-(g===e.lastHitBy?10:0)-(g===G.me?3:0);if(s<bs){bs=s;best=g;}}
   if(best){e.target=best;e.seen=true;e.lastSeen=G.time;e.lastPos.copy(best.pos);if(!e.aware)G.alertGroup(e);e.aware=true;}else{e.seen=false;if(e.target&&(!e.target.alive||e.target.downed))e.target=null;}}
  const t=e.target;const mv=new V();let spd=e.speed;
  if(!e.aware){// patrol: amble around home

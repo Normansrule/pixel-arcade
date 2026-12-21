@@ -2,44 +2,58 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {sTo,opLife,fallEase} from '../js/anim/loose.js';
 import {gunModel} from './weapons.js';
-const V=THREE.Vector3;const UA=.29,LA=.27,TH=.45,SH=.45;
-const MC={};const mat=(c,r=.85,m=0)=>MC[c+'_'+r+'_'+m]||(MC[c+'_'+r+'_'+m]=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}));
-let G=null;
-function geos(){if(G)return G;const BX=(w,h,d)=>new THREE.BoxGeometry(w,h,d),CY=(a,b,h,s=8)=>new THREE.CylinderGeometry(a,b,h,s),SP=(r,a=10,b=8)=>new THREE.SphereGeometry(r,a,b);
- const tr=(g,x,y,z)=>{g.translate(x,y,z);return g;};
- G={torso:tr(BX(.36,.52,.21),0,.27,0),belly:tr(BX(.31,.16,.2),0,.02,0),jacket:tr(BX(.4,.42,.25),0,.3,0),hood:tr(BX(.3,.1,.14),0,.53,-.09),
-  vest:tr(BX(.42,.36,.29),0,.3,.01),pouch:tr(BX(.1,.12,.07),0,0,0),plate:tr(BX(.3,.3,.06),0,.32,.15),
-  head:tr(SP(.105,12,10),0,.12,.01),neck:tr(CY(.05,.055,.1),0,.02,0),helmet:tr(new THREE.SphereGeometry(.135,14,8,0,Math.PI*2,0,Math.PI*.52),0,.15,0),visor:tr(BX(.2,.1,.03),0,.12,.13),
-  beanie:tr(new THREE.SphereGeometry(.118,12,8,0,Math.PI*2,0,Math.PI*.55),0,.14,0),cap:tr(new THREE.SphereGeometry(.113,12,8,0,Math.PI*2,0,Math.PI*.5),0,.135,0),brim:tr(BX(.18,.015,.1),0,.14,.12),
-  mask:tr(BX(.17,.07,.05),0,.07,.09),goggles:tr(BX(.17,.045,.04),0,.15,.1),
-  upper:tr(CY(.058,.05,UA),0,-UA/2,0),lower:tr(CY(.05,.042,LA),0,-LA/2,0),hand:tr(BX(.07,.09,.09),0,-.03,0),
-  thigh:tr(CY(.085,.07,TH),0,-TH/2,0),shin:tr(CY(.068,.055,SH),0,-SH/2,0),boot:tr(BX(.11,.1,.27),0,-.05,.05),
-  pack1:tr(BX(.3,.32,.15),0,.3,-.19),pack2:tr(BX(.34,.44,.2),0,.28,-.22),pack3:tr(BX(.38,.56,.24),0,.24,-.24),roll:tr(CY(.07,.07,.34,8).rotateZ(Math.PI/2),0,.55,-.24)};return G;}
-
+import {RAID,RAID_SKEL} from '../js/chars3d/raiders.js';
+const V=THREE.Vector3;const UA=RAID_SKEL.UA,LA=RAID_SKEL.LA,TH=RAID_SKEL.TH,SH=RAID_SKEL.SH,SHX=RAID_SKEL.shoulder[0],SHY=RAID_SKEL.shoulder[1],NECK=RAID_SKEL.neck;
 const _a=new V(),_e=new V(),_d=new V(),_p=new V(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),DOWN=new V(0,-1,0);
 function ik(up,lo,S,T,pole){_d.subVectors(T,S);let d=_d.length();d=Math.min(d,UA+LA-.005);_d.normalize();const x=(UA*UA-LA*LA+d*d)/(2*d),h=Math.sqrt(Math.max(0,UA*UA-x*x));
  _p.copy(pole).addScaledVector(_d,-pole.dot(_d)).normalize();_e.copy(S).addScaledVector(_d,x).addScaledVector(_p,h);
  _a.subVectors(_e,S).normalize();up.quaternion.setFromUnitVectors(DOWN,_a);_a.subVectors(T,_e).normalize();_q.setFromUnitVectors(DOWN,_a);_q2.copy(up.quaternion).invert();lo.quaternion.copy(_q2.multiply(_q));}
 
+/* ---------- Blender raid kit (js/chars3d/raiders.js): decode quantised parts, colour per palette with baked AO */
+const raw=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
+const DEC=new Map(),GEOS=new Map();
+function decode(name){let d=DEC.get(name);if(d)return d;const k=RAID[name];if(!k)return null;const n=k.n,q=new Int16Array(raw(k.p).buffer),N=new Int8Array(raw(k.N).buffer),P=new Float32Array(n*3),NN=new Float32Array(n*3);
+ for(let i=0;i<n*3;i++){const c=i%3;P[i]=k.lo[c]+(q[i]+32768)/65535*(k.hi[c]-k.lo[c]);NN[i]=N[i]/127;}d={n,P,N:NN,A:raw(k.a),S:raw(k.s),I:new Uint16Array(raw(k.i).buffer)};DEC.set(name,d);return d;}
+export function partGeo(name,pal,key){const id=name+'|'+key;if(GEOS.has(id))return GEOS.get(id);const d=decode(name);if(!d)return null;
+ const C=new Float32Array(d.n*3);for(let i=0;i<d.n;i++){const c=pal[d.S[i]]||pal[0],ao=.4+.6*Math.pow(d.A[i]/255,.75);C[i*3]=c.r*ao;C[i*3+1]=c.g*ao;C[i*3+2]=c.b*ao;}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.P,3));g.setAttribute('normal',new THREE.BufferAttribute(d.N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(new THREE.BufferAttribute(d.I,1));g.computeBoundingSphere();GEOS.set(id,g);return g;}
+const lin=h=>new THREE.Color(h);// hex is sRGB; three converts to linear working space
+// palette slots: top pants gear skin hair accent boot metal dark white lip pouch mask lens
+function palette(c,skin){const s=lin(skin);return[lin(c.top),lin(c.pants),lin(c.gear),s,lin(c.hair??0x2a1d14),lin(c.accent),lin(c.boot??0x2a2622),lin(0x7c7e80),lin(0x151618),lin(c.white??0xd8d8d2),s.clone().lerp(lin(0x8a4a44),.35),lin(c.pouch??c.gear),lin(c.mask??0x1c1d1f),lin(c.lens??0x2a3a44)];}
+const RIGMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:.04,envMapIntensity:.6});
+const PROPMAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.25,envMapIntensity:.8});
+// loot props: weapon case, safe, duffel, med case, ammo can (origin on the floor, front +z)
+const PROPPAL={pWeaponCase:{top:0,pants:0,gear:0x3e4632,accent:0xc8a028,pouch:0x3e4632},pSafe:{top:0,pants:0,gear:0x2c3034,accent:0xb89a4a},
+ pDuffel:{top:0,pants:0,gear:0,accent:0,pouch:0x3c4a3a},pMedCase:{top:0,pants:0,gear:0,accent:0xc8282a,white:0xe8e6de},pAmmoCan:{top:0,pants:0,gear:0x4a5236,accent:0xd8c860}};
+export function propGeo(name,alt=0){const c={...PROPPAL[name]};if(name==='pDuffel')c.pouch=[0x3c4a3a,0x2a3442,0x4a3a2a,0x2a2a2c][alt%4];return partGeo(name,palette(c,0),'prop'+alt);}
+export {PROPMAT};
 const SKIN=[0xc89a78,0xa87858,0x7a5238,0xe0b896,0x5a3a28];
-// look: {fac:'drifter'|'patrol', top, pants, skin, head:'beanie'|'cap'|'hood'|'helmet'|'bare', hcol, vest(cls|0), pack(0..3), seed}
+// colourways (original): raider crews in field camo tones, Halyard patrol in navy duty kit, drifters in worn civvies
+const RAIDCOL=[{top:0x6e6a50,pants:0x6a6650,gear:0x6c6448,accent:0x8a8a7a,pouch:0x645c42,mask:0x2a2a26},{top:0x3e4436,pants:0x3a4032,gear:0x4a5040,accent:0x7a8a6a,pouch:0x434a38,mask:0x232523},
+ {top:0x2a2c30,pants:0x2e3034,gear:0x1e2024,accent:0x6a7078,pouch:0x26282c,mask:0x18191b},{top:0x8a7a5c,pants:0x6e6450,gear:0x7a6a4c,accent:0x9a8a6a,pouch:0x6e5e42,mask:0x3a342a}];
+const PATCOL=[{top:0x3e4a5c,pants:0x343a46,gear:0x2a3038,accent:0x2aa8a0,pouch:0x30363e,white:0xc8d0d4}];
+const DRIFT=[0x4a4a3a,0x5a4a34,0x3a4048,0x6a5a48,0x2e3a2e,0x5a3a2e,0x4a4e54,0x6a6a5e],DPANT=[0x2a3448,0x4a4436,0x3a3a36,0x5a5040],DACC=[0x7a2a22,0x2a4a6a,0x5a5a2a,0x3a3a3a,0x6a4a2a];
+const pk=(a,r)=>a[(r()*a.length)|0];
+// a look from the gear an actor carries: fac 'raider' | 'patrol' | 'drifter' | 'player'; ids from data.js
+export function lookFor(fac,armor,helmet,bag,r=Math.random){const ac=armor?+armor.replace(/\D/g,''):0,hc=helmet?+helmet.replace(/\D/g,''):0,bl=bag?+bag.replace(/\D/g,''):0;
+ if(fac==='drifter'){const t=ac?'scvVest':pk(['scvJacket','scvHoodie'],r);const jacket=t==='scvJacket';const head=hc?'scvHelm':pk(['scvBeanie','scvHood','scvCap','scvBeanie'],r);
+  return{fac,skin:pk(SKIN,r),col:{top:pk(DRIFT,r),pants:pk(DPANT,r),gear:pk([0x4a4e3a,0x3a3c34,0x55503e],r),accent:pk(DACC,r),pouch:pk([0x5a4a36,0x3e3e34,0x4a5040],r),mask:pk([0x3a3a34,0x5a2a22,0x2a2a2a],r),boot:pk([0x3a2a1e,0x2a2a2a,0x4a3a2a],r)},
+   fit:{torso:t,hips:'scvHips',head,armU:jacket?'bombU':'hoodU',armF:jacket?'bombF':'hoodF',thigh:r()<.5?'jeansT':'cargoT',shin:r()<.5?'jeansS':'cargoS',boot:r()<.4?'trainer':'bootT',pack:bl>=2?'packRuck':bl?'packSling':null}};}
+ if(fac==='patrol'){const heavy=ac>=5;const t=heavy?'rdHeavy':ac>=4?'rdPlate':'rdPatrol';const head=hc>=5?'rdVisor':hc>=4?'rdNvg':hc?'rdHelm':'rdPatrolCap';
+  return{fac,skin:pk(SKIN,r),col:PATCOL[0],fit:{torso:t,hips:'rdHips',head,armU:heavy?'guardU':'dutyU',armF:heavy?'padF':'dutyF',thigh:'dutyTH',shin:'cargoS',boot:'bootT',pack:bl>=4?'packHauler':bl>=2?'packAssault':bl?'packSling':null}};}
+ const heavy=ac>=5;const t=heavy?'rdHeavy':ac>=3?'rdPlate':'rdRig';const head=hc>=5?'rdVisor':hc>=4?'rdNvg':hc?'rdHelm':'rdCap';
+ return{fac,skin:pk(SKIN,r),col:pk(RAIDCOL,r),fit:{torso:t,hips:'rdHips',head,armU:heavy?'guardU':t==='rdRig'?'bombU':'rdU',armF:heavy?'padF':t==='rdRig'?'bombF':'rdF',thigh:'rdT',shin:'cargoSP',boot:'bootT',pack:bl>=4?'packHauler':bl>=2?'packAssault':bl?'packSling':null}};}
+let KEYN=0;
 export class Rig{
- constructor(look,wid,mods,flashTex){const g=geos();this.root=new THREE.Group();this.look=look;const mk=(geo,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
-  const top=mat(look.top,.92),pants=mat(look.pants,.9),skin=mat(look.skin,.7),boot=mat(0x1c1814,.85),glove=mat(look.fac==='patrol'?0x1a1a1c:look.skin,.8);
-  this.hips=new THREE.Group();this.hips.position.y=.95;this.root.add(this.hips);
-  this.spine=new THREE.Group();this.spine.position.y=.05;this.hips.add(this.spine);mk(g.torso,top,this.spine);mk(g.belly,pants,this.spine);
-  if(look.fac==='drifter'){mk(g.jacket,top,this.spine);if(look.head==='hood')mk(g.hood,top,this.spine);}
-  if(look.vest){const vc=[0,0,0x6a6e5a,0x4e5640,0x3a3d36,0x2a2c2e,0x1c1d20][look.vest]||0x3a3d36;mk(g.vest,mat(vc,.85),this.spine);for(let k=-1;k<=1;k++){const p=mk(g.pouch,mat(vc,.85),this.spine);p.position.set(k*.12,.2,.17);}if(look.vest>=4)mk(g.plate,mat(0x2a2c2e,.6,.2),this.spine);}
-  if(look.pack){const pk=mk(g['pack'+Math.min(3,look.pack)],mat(look.packCol||0x4a5040,.95),this.spine);if(look.pack>=2)mk(g.roll,mat(0x3a4a3a,.95),this.spine);}
-  this.neck=new THREE.Group();this.neck.position.set(0,.55,0);this.spine.add(this.neck);mk(g.neck,skin,this.neck);mk(g.head,skin,this.neck);
-  const hc=mat(look.hcol||0x2a2a2a,.8);if(look.head==='helmet'){mk(g.helmet,mat(look.hcol||0x4a5038,.7,.1),this.neck);if(look.visor)mk(g.visor,mat(0x203038,.15,.8),this.neck);else mk(g.goggles,mat(0x0e1012,.2,.7),this.neck);}
-  else if(look.head==='beanie')mk(g.beanie,hc,this.neck);else if(look.head==='cap'){mk(g.cap,hc,this.neck);mk(g.brim,hc,this.neck);}else if(look.head==='hood')mk(g.beanie,top,this.neck);
-  if(look.mask)mk(g.mask,mat(look.fac==='patrol'?0x1a1c1e:0x3a3a34,.9),this.neck);
-  if(look.fac==='patrol'){const band=mk(new THREE.CylinderGeometry(.062,.062,.06,8).translate(0,-.08,0),mat(0x2aa8a0,.6),this.spine);band.visible=false;this.band=band;}
-  this.arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*.22,.47,0);this.spine.add(sh);const up=new THREE.Group();sh.add(up);mk(g.upper,top,up);if(look.fac==='patrol'&&s<0){const b=mk(new THREE.CylinderGeometry(.062,.062,.06,8).translate(0,-.06,0),mat(0x2aa8a0,.6),up);}
-   const lo=new THREE.Group();lo.position.y=-UA;up.add(lo);mk(g.lower,top,lo);mk(g.hand,glove,lo,0,-LA,0);this.arms.push({sh,up,lo,s});}
-  this.legs=[];for(const s of[-1,1]){const th=new THREE.Group();th.position.set(s*.11,0,0);this.hips.add(th);mk(g.thigh,pants,th);const kn=new THREE.Group();kn.position.y=-TH;th.add(kn);mk(g.shin,pants,kn);mk(g.boot,boot,kn,0,-SH,0);this.legs.push({th,kn});}
-  for(const g of[this.spine,this.neck,...this.arms.flatMap(a=>[a.up,a.lo]),...this.legs.flatMap(l=>[l.th,l.kn])])mergeKids(g);
+ constructor(look,wid,mods,flashTex){this.root=new THREE.Group();this.look=look;const fit=look.fit,pal=palette(look.col,look.skin),key=look.key||(look.key='k'+(KEYN++));
+  const mk=(name,p,x=0,y=0,z=0,mir=false)=>{if(!name)return null;const g=partGeo(name,pal,key);if(!g)return null;const o=new THREE.Mesh(g,RIGMAT);o.position.set(x,y,z);if(mir)o.scale.x=-1;o.castShadow=true;p.add(o);return o;};
+  this.hips=new THREE.Group();this.hips.position.y=.95;this.root.add(this.hips);mk(fit.hips,this.hips);
+  this.spine=new THREE.Group();this.spine.position.y=.05;this.hips.add(this.spine);mk(fit.torso,this.spine);mk(fit.pack,this.spine);
+  this.neck=new THREE.Group();this.neck.position.set(0,NECK,0);this.spine.add(this.neck);mk(fit.head,this.neck);
+  this.arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*SHX,SHY,0);this.spine.add(sh);const up=new THREE.Group();sh.add(up);mk(fit.armU,up,0,0,0,s<0);
+   const lo=new THREE.Group();lo.position.y=-UA;up.add(lo);mk(fit.armF,lo,0,0,0,s<0);this.arms.push({sh,up,lo,s});}
+  this.legs=[];for(const s of[-1,1]){const th=new THREE.Group();th.position.set(s*.1,0,0);this.hips.add(th);mk(fit.thigh,th,0,0,0,s<0);const kn=new THREE.Group();kn.position.y=-TH;th.add(kn);mk(fit.shin,kn,0,0,0,s<0);
+   const an=new THREE.Group();an.position.y=-SH;kn.add(an);mk(fit.boot,an,0,0,0,s<0);this.legs.push({th,kn,an});}
   this.phase=Math.random()*6;this.die=0;this.dieDir=1;this.dieSide=0;this.flinch=0;this._s=new V();this._t=new V();this._pole=new V();this.lastPose='';
   this.gunG=new THREE.Group();this.gunG.position.set(.0,.36,.22);this.spine.add(this.gunG);this.setGun(wid,mods,flashTex);}
  setGun(wid,mods,flashTex){if(this.gun)this.gunG.remove(this.gun.g);this.gun=null;if(!wid)return;this.gun=gunModel(wid,mods||{},flashTex);mergeGun(this.gun);this.gun.g.rotation.y=Math.PI;this.gunG.add(this.gun.g);this.wid=wid;this.pose(0);}
@@ -86,3 +100,6 @@ export function hitActor(a,ox,oy,oz,dx,dy,dz,maxT){const p=a.pos,cr=a.crouchV||0
  if(D>0&&A>1e-9){for(const t of[(-B-Math.sqrt(D))/A,(-B+Math.sqrt(D))/A]){if(t<=0||t>=maxT||(best&&t>=best.t))continue;const y=(oy+dy*t-p.y)/s;if(y<0||y>1.5)continue;
    const hx=ox+dx*t-p.x,hz=oz+dz*t-p.z,side=hx*Math.cos(a.yaw)-hz*Math.sin(a.yaw);let part=y<.84?'leg':y<1.1?'stomach':'thorax';if(y>.9&&y<1.46&&Math.abs(side)>.19)part='arm';best={t,part};break;}}
  return best;}
+// first-person forearms (gloved fists from the raid kit) for the viewmodel: [left, right]; the hand sits at the group origin
+export function fpArms(){const look=lookFor('raider','vest3','hlm3','bag2',()=>.3);const pal=palette(look.col,SKIN[0]);const g=partGeo('rdF',pal,'fp');
+ const L=new THREE.Mesh(g,RIGMAT),R=new THREE.Mesh(g,RIGMAT);R.scale.x=-1;for(const m of[L,R]){m.position.y=LA-.02;m.castShadow=false;}return[L,R];}

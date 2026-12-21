@@ -10,7 +10,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hurt"></div><div id="scope" hidden><div class="ring"></div><i class="h"></i><i class="v"></i><b></b></div><div id="black"></div>
+<div id="hurt"></div><div id="nvg" hidden></div><div id="scope" hidden><div class="ring"></div><i class="h"></i><i class="v"></i><b></b></div><div id="black"></div>
 
 <!-- ================= HUD ================= -->
 <div id="hud" hidden>
@@ -54,11 +54,12 @@
     <div class="hero">
       <p class="eye">[ PIXEL ARCADE ] FULL 3D · EXTRACTION SHOOTER</p>
       <h1>EXFIL<em>.</em></h1>
-      <p class="how">Drop into Saltcrest Works, a fog-bound harbour town gone quiet. Search crates, cabinets, jackets and safes, fight off raiders and patrol squads, and reach an extraction point before the raid clock runs out. Die, and you lose everything you carried in, except what's in your secure pouch.</p>
+      <p class="how">Raid Saltcrest Works: loot crates, safes and bodies, outfight scavengers, Halyard patrols and rival raider crews, and reach an extract before the clock runs out. Die, and you lose all but your secure pouch.</p>
       <div class="opts">
-        <label>CONDITIONS</label><div class="seg" id="o-var"><button data-v="-1">RANDOM</button><button data-v="0">FOG MORNING</button><button data-v="1">OVERCAST</button><button data-v="2">GOLDEN HOUR</button><button data-v="3">DRIZZLE</button></div>
+        <label>CONDITIONS</label><div class="seg" id="o-var"><button data-v="-1">RANDOM</button><button data-v="0">FOG</button><button data-v="1">OVERCAST</button><button data-v="2">GOLDEN</button><button data-v="3">DRIZZLE</button><button data-v="4">NIGHT</button><button data-v="5">STORM</button></div>
         <label>RAID TIME</label><div class="seg" id="o-time"><button data-v="0">10 MIN</button><button data-v="1">15 MIN</button><button data-v="2">20 MIN</button></div>
         <label>HOSTILES</label><div class="seg" id="o-diff"><button data-v="0">RECRUIT</button><button data-v="1">REGULAR</button><button data-v="2">VETERAN</button><button data-v="3">HARDENED</button></div>
+        <label>INSURANCE</label><div class="seg" id="o-ins"><button data-v="0">NONE</button><button data-v="1" id="ins-on">INSURE GEAR</button></div>
         <label>MOUSE</label><div class="seg" id="o-sens"><button data-v="0.6">0.6×</button><button data-v="0.8">0.8×</button><button data-v="1">1×</button><button data-v="1.3">1.3×</button><button data-v="1.7">1.7×</button></div>
       </div>
       <div id="r-kit"></div>
@@ -75,11 +76,11 @@
         <tr><td>Primary · pistol</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>Wheel</kbd></td></tr>
         <tr><td>Interact · search · open</td><td><kbd>F</kbd></td></tr>
         <tr><td>Inventory · heal</td><td><kbd>Tab</kbd> <kbd>H</kbd></td></tr>
-        <tr><td>Extracts · flashlight</td><td><kbd>O</kbd> <kbd>L</kbd></td></tr>
+        <tr><td>Extracts · flashlight · night vision</td><td><kbd>O</kbd> <kbd>L</kbd> <kbd>N</kbd></td></tr>
         <tr><td>Pause · graphics</td><td><kbd>Esc</kbd> <kbd>G</kbd></td></tr>
       </table>
       <p>Gamepad: sticks move/look, RT fire, LT aim, X reload, A jump, B crouch, Y swap, RB interact, Back inventory.</p>
-      <p>Extracts: <b>Rail Tunnel</b> always open · <b>Pier Boat</b> pay 6,000 CR cash · <b>Gatehouse</b> keycard · <b>Tower Flare</b> fire a flare and hold.</p>
+      <p>Extracts: <b>Rail Tunnel</b> always open · <b>Pier Boat</b> pay 6,000 CR cash · <b>Gatehouse</b> keycard · <b>Tower Flare</b> fire a flare and hold · <b>Freight Train</b> on the timetable · <b>Culvert</b> throw the signal-box breaker. Heavy bleeds need a tourniquet.</p>
     </div>
   </section>
   <section id="p-stash" class="pane"><div class="split"><div class="lcol"><h4>LOADOUT <span id="s-val"></span></h4><div id="s-eq"></div><div id="s-lo"></div></div><div class="rcol"><h4>STASH <span id="s-cnt"></span><button class="mini" id="s-sort">SORT</button></h4><div class="scroller" id="s-stash"></div></div><div class="wb" id="s-wb" hidden></div></div></section>

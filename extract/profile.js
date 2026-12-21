@@ -13,7 +13,7 @@ export function newProfile(){const p={v:1,credits:45000,xp:0,stash:newGrid(10,40
 export function loadProfile(){let p=null;try{p=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(!p||p.v!==1)p=newProfile();
  // uid continuity
  let m=1;const scan=it=>{if(!it)return;m=Math.max(m,it.u||0);if(it.mods)for(const k in it.mods)scan(it.mods[k]);if(it.g)for(const e of it.g.items)scan(e.it);};for(const e of p.stash.items)scan(e.it);for(const s of SLOTS)scan(p.lo[s]);for(const e of p.lo.pockets.items)scan(e.it);for(const e of p.lo.pouch.items)scan(e.it);setUid(m+1);
- initQuests(p);p.opt=Object.assign({var:-1,time:1,diff:1,sens:1},p.opt||{});return p;}
+ initQuests(p);p.opt=Object.assign({var:-1,time:1,diff:1,sens:1,ins:0},p.opt||{});p.stats.kills.raider=p.stats.kills.raider||0;return p;}
 export function saveProfile(p){try{localStorage.setItem(KEY,JSON.stringify(p));}catch(e){}}
 export function resetProfile(){try{localStorage.removeItem(KEY);}catch(e){}return newProfile();}
 export const level=p=>levelOf(p.xp);

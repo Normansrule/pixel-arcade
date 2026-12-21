@@ -27,6 +27,7 @@
 #squad{position:absolute;left:22px;top:118px;display:flex;flex-direction:column;gap:4px}
 #squad div{display:flex;align-items:center;gap:7px;font:700 .55rem var(--mono);letter-spacing:.12em;background:rgba(10,14,12,.5);padding:4px 8px;min-width:150px}
 #squad div i{flex:1;height:3px;background:rgba(255,255,255,.12);position:relative}#squad div i em{position:absolute;inset:0 auto 0 0;background:var(--g)}#squad div.kia{opacity:.4;text-decoration:line-through}
+#order{position:absolute;left:22px;top:226px;display:flex;flex-direction:column;gap:2px;background:rgba(10,14,12,.5);padding:5px 8px;min-width:150px;border-left:2px solid var(--g)}#order b{font:700 .62rem var(--mono);letter-spacing:.16em;color:#a8f080}#order span{font:600 .48rem var(--mono);letter-spacing:.14em;opacity:.6}#order span kbd{font:inherit;border:1px solid rgba(255,255,255,.35);padding:0 3px}#order.hold{border-color:#7ad8ff}#order.hold b{color:#7ad8ff}#order.assault{border-color:#ff8a4a}#order.assault b{color:#ff9a5a}
 /* radio */
 #radio{position:absolute;left:22px;bottom:252px;width:min(430px,44vw);background:linear-gradient(90deg,rgba(10,14,12,.82),rgba(10,14,12,.45));border-left:3px solid var(--g);padding:9px 13px;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}
 #radio.on{opacity:1;transform:none}#radio .rh{display:flex;gap:8px;align-items:center}#radio .rh i{width:8px;height:8px;border-radius:50%;background:var(--g);animation:blink .6s infinite}
@@ -34,7 +35,7 @@
 #radio.enemy{border-color:#c060ff}#radio.enemy b{color:#d090ff}#radio.enemy .rh i{background:#c060ff}#radio.ai{border-color:var(--sh)}#radio.ai b{color:var(--sh)}#radio.ai .rh i{background:var(--sh)}
 /* tags */
 #tags div{position:absolute;transform:translate(-50%,-100%);font:700 .58rem var(--mono);letter-spacing:.1em;white-space:nowrap;text-shadow:0 1px 3px #000;will-change:transform}
-#tags .ally{color:#a8f080}#tags .foe{color:#ff8a7a}#tags .veh{color:#ffd080}
+#tags .ally{color:#a8f080}#tags .foe{color:#ff8a7a}#tags .veh{color:#ffd080}#tags .ord{color:#7ad8ff;font-weight:700;letter-spacing:.2em;text-shadow:0 0 8px rgba(80,180,255,.8)}
 #tags .obj{font:400 .95rem var(--disp);letter-spacing:.06em;text-align:center;color:var(--o)}
 #tags .obj i{display:block;width:14px;height:14px;margin:0 auto 3px;border:2px solid currentColor;transform:rotate(45deg);box-shadow:0 0 10px currentColor}
 #tags .obj span{display:block;font:700 .55rem var(--mono);letter-spacing:.14em;color:#fff}
@@ -96,7 +97,7 @@ button.go:hover{filter:brightness(1.12)}button.ghost:hover{border-color:var(--o)
 #mres,#over{justify-content:center;background:linear-gradient(90deg,rgba(0,0,0,.9),rgba(0,0,0,.55) 60%,rgba(0,0,0,.2))}
 #mres .fs,#over .fs{font-size:.8rem;letter-spacing:.14em;color:var(--mut);margin:10px 0 0}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:8px;margin:20px 0 22px;max-width:760px}
-.grid div{background:rgba(10,14,12,.7);border-top:2px solid var(--o);padding:10px 12px}.grid div p{margin:0;font-size:.55rem;letter-spacing:.18em;color:var(--mut)}.grid div b{font:400 1.7rem/1.1 var(--disp)}
+.grid div{background:rgba(10,14,12,.7);border-top:2px solid var(--o);padding:10px 12px}.grid div p{margin:0;font-size:.55rem;letter-spacing:.18em;color:var(--mut)}.grid div b{font:400 1.45rem/1.1 var(--disp)}
 #over .rk{display:flex;align-items:center;gap:24px}#over .rk>b{font:400 clamp(4rem,10vw,7.5rem)/.85 var(--disp);color:var(--o)}
 #over .res{font:400 clamp(2.4rem,5.5vw,4.2rem)/.9 var(--disp);margin:0}
 #stats{border-collapse:collapse;font-size:.7rem;margin:20px 0 16px;width:min(760px,92vw)}
@@ -109,4 +110,4 @@ a.back{position:fixed;right:18px;bottom:16px;font:.75rem var(--mono);color:var(-
 body.playing a.back{display:none}body.playing{cursor:none}
 @media (max-width:1200px){.card{display:none}}
 @media (max-height:720px){h1{font-size:4rem}.how{display:none}#radar{width:140px;height:140px}#radio{bottom:180px}.grid{margin:12px 0}}
-@media (max-width:760px){.scr{padding:0 16px 5vh}.seg button{padding:7px 10px;font-size:.6rem}#objc{width:56vw}#vit{top:auto;bottom:250px}.grid{grid-template-columns:repeat(2,1fr)}#squad{display:none}#radio{width:80vw}}
+@media (max-width:760px){.scr{padding:0 16px 5vh}.seg button{padding:7px 10px;font-size:.6rem}#objc{width:56vw}#vit{top:auto;bottom:250px}.grid{grid-template-columns:repeat(2,1fr)}#squad{display:none}#order{display:none}#radio{width:80vw}}

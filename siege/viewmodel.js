@@ -2,6 +2,7 @@
 // equip / reload / melee / throw / deploy animations, weapon flashlight.
 import * as THREE from '../vendor/three.module.min.js';
 import {roundBox} from '../js/kit3d/rbox.js';
+import {propMesh} from './actors.js';
 const V=THREE.Vector3;
 const box=(w,h,d,m,x=0,y=0,z=0,p)=>{const o=new THREE.Mesh(roundBox(w,h,d),m);o.position.set(x,y,z);p&&p.add(o);return o;};
 const cyl=(r,l,m,x=0,y=0,z=0,p,seg=12,r2)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r2??r,l,seg),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);p&&p.add(o);return o;};
@@ -17,7 +18,18 @@ export function buildViewmodel(TX){const std=o=>new THREE.MeshStandardMaterial(o
  const armL=arm(-1),armR=arm(1);hold.add(armL,armR);
  const models={};
  // P: parts {mag, pump, slide, muzzle, hand:[right, left], sight: height of sight line above group origin}
+ // a Blender kit prop as a held model: scale, rotation (x, y, z), offset
+ const kp=(g,name,sc,rx,ry,rz,x=0,y=0,z=0)=>{const m=propMesh(name);if(!m)return false;m.scale.setScalar(sc);m.rotation.set(rx,ry,rz);m.position.set(x,y,z);g.add(m);return true;};
  function make(id){const g=new THREE.Group();const P={muzzle:new V(0,0,-.5),hand:[new V(0,-.06,.03),new V(0,-.04,-.2)],sight:.06};
+  if(id==='ram'&&kp(g,'pRam',.62,0,Math.PI,0,0,0,.16)){P.hand=[new V(0,-.06,.12),new V(0,.02,-.06)];P.muzzle.set(0,0,-.3);}
+  else if(id==='pod'&&kp(g,'pCam',.42,0,0,0,0,0,-.02)){P.hand=[new V(0,-.06,.02),new V(-.2,-.25,.2)];}
+  else if(id==='charge'&&kp(g,'pCharge',.42,-.25,0,0,0,0,-.02)){P.hand=[new V(.08,-.06,.02),new V(-.08,-.06,.0)];}
+  else if(id==='cutter'&&kp(g,'pCutter',.5,-.3,0,0,0,0,-.05)){P.hand=[new V(.08,-.08,.04),new V(-.08,-.08,.02)];P.muzzle.set(0,0,-.1);P.tip=new THREE.Mesh(new THREE.SphereGeometry(.008,6,4),M.red);P.tip.position.set(0,.07,.02);g.add(P.tip);}
+  else if(id==='shield'&&kp(g,'pShield',.3,-.15,0,0,0,-.13,-.04)){P.hand=[new V(.14,-.1,.02),new V(-.14,-.1,.02)];}
+  else if(id==='trap'&&kp(g,'pTrap',.5,-1.1,0,0,0,0,-.03)){P.hand=[new V(.08,-.05,.02),new V(-.08,-.05,.02)];}
+  else if(id==='jammer'&&kp(g,'pJammer',.45,-.2,0,0,0,-.06,-.03)){P.hand=[new V(.07,-.06,.02),new V(-.07,-.06,.02)];}
+  else if(id==='wire'&&kp(g,'pWire',.22,0,0,0,0,-.04,-.03)){P.hand=[new V(.1,-.05,0),new V(-.1,-.05,0)];}
+  else
   if(id==='rifle'){box(.055,.085,.36,M.black,0,0,-.05,g);cyl(.012,.3,M.steel,0,.01,-.38,g);box(.052,.06,.22,M.tan,0,-.005,-.27,g);box(.045,.085,.2,M.tan,0,-.02,.22,g);box(.03,.09,.04,M.poly,0,-.08,.03,g);
    P.mag=box(.035,.15,.06,M.black,0,-.11,-.1,g);P.mag.rotation.x=.18;box(.02,.012,.3,M.black,0,.048,-.08,g);const sc=new THREE.Group();sc.position.set(0,.078,-.04);g.add(sc);box(.042,.042,.075,M.black,0,0,0,sc);box(.034,.034,.004,M.glass,0,0,-.038,sc);const dot=box(.004,.004,.002,M.red,0,0,.03,sc);
    P.muzzle.set(0,.01,-.54);P.hand=[new V(0,-.07,.05),new V(0,-.04,-.25)];P.sight=.078;}
@@ -40,7 +52,7 @@ export function buildViewmodel(TX){const std=o=>new THREE.MeshStandardMaterial(o
   else{// throwables
    const col={frag:M.olive,smoke:M.steel,flash:M.steel,impact:M.black,emp:M.blue}[id]||M.olive;if(id==='frag'){const s=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),col);g.add(s);}else cyl(.028,.1,col,0,0,0,g,12).rotation.set(0,0,0);box(.012,.03,.012,M.steel,0,.05,0,g);P.hand=[new V(0,-.04,.02),new V(-.2,-.25,.2)];}
   g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false;}});const fl=new THREE.Mesh(new THREE.PlaneGeometry(.22,.22),flashMat);fl.position.copy(P.muzzle);fl.visible=false;g.add(fl);P.flash=fl;g.userData=P;g.visible=false;hold.add(g);return g;}
- for(const id of['rifle','smg','dmr','shotgun','pistol','charge','detonator','cutter','scanner','tablet','shield','wire','trap','jammer','frag','smoke','flash','impact','emp'])models[id]=make(id);
+ for(const id of['rifle','smg','dmr','shotgun','pistol','charge','detonator','cutter','scanner','tablet','shield','wire','trap','jammer','ram','pod','frag','smoke','flash','impact','emp'])models[id]=make(id);
  // weapon light
  const torch=new THREE.SpotLight(0xfff0d8,0,26,.42,.55,1.6);torch.position.set(0,0,0);const tt=new THREE.Object3D();tt.position.set(0,0,-1);
  let cur=null,P=null,kick=0,kickR=0,eq=0,rel=0,relT=1,shell=false,sw=new V(),bob=0,melee=0,throwT=0,ads=0,deploy=0,inspect=0;

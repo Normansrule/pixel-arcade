@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {roundBox} from '../js/kit3d/rbox.js';
 import {V,cl,damp,ctex,merge,M4} from './util.js';
 import {ARCH,EL} from './loot.js';
+import {exoticModel,wardenMat,mesh as kitMesh} from './wardens3d.js';
 
 let MS=null;
 function mats(){if(MS)return MS;const std=o=>new THREE.MeshStandardMaterial(o);
@@ -16,6 +17,8 @@ const B=(w,h,d)=>roundBox(w,h,d),Cy=(r,l,s=12,r2)=>{const g=new THREE.CylinderGe
 const cache={};
 // it: {a,el,r,x}; returns a group with userData.muzzle and userData.glow (a material)
 export function gunModel(it){const M=mats(),a=it.a,col=it.el==='kin'?0xffd9a0:EL[it.el].hex,gl=glowM(col,it.el==='kin'?1.1:1.9);
+ // exotics use their sculpted Blender models (tools/blender/wardenkit.py)
+ if(it.x){const x=exoticModel(it.x,col);if(x){const U=x.userData.mat.userData.U;x.userData={muzzle:x.userData.muzzle,glow:{color:U.uGlow.value},col};return x;}}
  const fin=it.r===3?M.gold:it.r===2?M.plum:it.r===1?M.light:M.body,ac=it.r===3?M.gold:it.r>=2?M.steel:M.dark,alt=it.x==='halcyon'||it.x==='whisper'?M.ivory:fin;
  const P=[];let mz=new V(0,0,-.6);
  if(a==='auto'){P.push([B(.11,.15,.6),alt,0,0,-.12],[B(.12,.06,.48),M.dark,0,.1,-.1],[Cy(.034,.38),M.dark,0,.01,-.58],[B(.1,.1,.22),fin,0,-.01,-.46],[B(.08,.21,.1),M.grip,0,-.15,.04,.25],
@@ -41,16 +44,18 @@ export function gunFor(it){const k=it.a+it.el+it.r+(it.x||'');if(!cache[k])cache
 /* ---------- first-person viewmodel ---------- */
 export class Viewmodel{
  constructor(cam){this.root=new THREE.Group();cam.add(this.root);this.hold=new THREE.Group();this.hold.scale.setScalar(.56);this.root.add(this.hold);const M=mats();
-  const hand=()=>{const g=new THREE.Group();const a=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.32,4,10),M.armor);a.rotation.x=Math.PI/2;a.position.set(0,0,.24);const h=new THREE.Mesh(new THREE.BoxGeometry(.085,.07,.11),M.glove);g.add(a,h);
-   const st=new THREE.Mesh(new THREE.BoxGeometry(.09,.012,.12),glowM(0x5fd8ff));st.position.set(0,.04,.25);g.add(st);g.userData.st=st;return g;};
-  this.handR=hand();this.handL=hand();this.hold.add(this.handR,this.handL);
+  // gloved forearms from the guardian kit: forearm pivot sits at the elbow, the hand pivot at the wrist
+  this.armM=wardenMat({armor:0x3e4652,under:0x15171c,accent:0x2a2f38,accM:.4,glow:0x5fd8ff,rim:.08,glowK:1.8,metal:[.3,.6],rough:[.7,.4]});
+  const hand=(mir)=>{const g=new THREE.Group();const fa=kitMesh('w_farm',this.armM,mir,false);fa.rotation.x=Math.PI/2;fa.position.set(0,.01,.3);
+   const h=kitMesh('w_hand',this.armM,mir,false);h.rotation.x=Math.PI/2;h.position.set(0,0,0);g.add(fa,h);g.userData.st={material:{color:this.armM.userData.U.uGlow.value}};return g;};
+  this.handR=hand(false);this.handL=hand(true);this.hold.add(this.handR,this.handL);
   // ability orb held in the off hand while charging a grenade / super
   this.orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.07,2),new THREE.MeshBasicMaterial({color:new THREE.Color(2,2,2)}));this.orb.visible=false;this.root.add(this.orb);
   const fm=new THREE.MeshBasicMaterial({map:flashTex(),color:new THREE.Color(3,2.4,1.6),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
   this.flash=new THREE.Mesh(new THREE.PlaneGeometry(.32,.32),fm);this.flash.visible=false;this.hold.add(this.flash);const fs=this.flash.clone();fs.rotation.y=Math.PI/2;this.flash.add(fs);
   this.light=new THREE.PointLight(0xffc080,0,4,1.6);this.root.add(this.light);
   this.gun=null;this.it=null;this.sw={x:0,y:0};this.t=0;this.kick=0;this.flashT=0;this.bobP=0;this.base=new V(.2,-.2,-.47);this.pos=new V();this.cast=0;this.castCol=new THREE.Color();}
- set(it,clsCol){if(this.gun){this.hold.remove(this.gun);this.gun=null;}this.it=it;if(clsCol){for(const h of[this.handR,this.handL])h.userData.st.material.color.set(clsCol).multiplyScalar(1.8);}if(!it)return;
+ set(it,clsCol,armor){if(this.gun){this.hold.remove(this.gun);this.gun=null;}this.it=it;if(clsCol)this.armM.userData.U.uGlow.value.set(clsCol).multiplyScalar(1.8);if(armor!=null)this.armM.userData.U.uArm.value.set(armor).multiplyScalar(.5);if(!it)return;
   this.vc=this.vc||{};const g=this.vc[it.u]||(this.vc[it.u]=gunModel(it));this.gun=g;this.hold.add(g);const A=ARCH[it.a];this.light.color.set(g.userData.col);this.flash.material.color.set(g.userData.col).lerp(new THREE.Color(1,1,1),.45).multiplyScalar(3);
   const hp={auto:[[0,-.12,.06],[0,-.05,-.42]],pulse:[[0,-.12,.1],[0,-.07,-.38]],scout:[[0,-.12,.1],[0,-.06,-.4]],hand:[[0,-.12,.08],[-.03,-.14,.06]],smg:[[0,-.12,.08],[0,-.15,-.14]],shot:[[0,-.13,.1],[0,-.06,-.44]],
    snipe:[[0,-.12,.1],[0,-.08,-.3]],fusion:[[0,-.13,.1],[0,-.08,-.3]],rocket:[[0,-.15,.02],[0,-.14,-.34]]}[it.a];

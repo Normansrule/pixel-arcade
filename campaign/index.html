@@ -5,7 +5,7 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Starfall Vanguard · Pixel Arcade</title>
-<meta name="description" content="Starfall Vanguard: a three-mission sci-fi story campaign in full 3D. Fight the Kyrr across a ring-world with a CPU marine squad: recharging shields, energy weapons that overheat, a turret buggy and a hover tank.">
+<meta name="description" content="Starfall Vanguard: a three-mission sci-fi story campaign in full 3D. Fight the Kyrr across a ring-world with a CPU marine squad you can order around: recharging shields, energy weapons that overheat, three grenade types, a turret buggy, a hover tank, Kyrr skiffs and a three-phase boss.">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="campaign.css">
 </head>
@@ -15,7 +15,7 @@
 <div id="hud" hidden>
   <div id="objc"><p class="eye2"><span id="mname">MISSION 1 · LANDFALL</span><b id="clock">12:00</b></p><div class="ob"><i></i><span id="objt">REGROUP WITH THE SQUAD</span></div><div class="prog" id="prog" hidden><em></em></div></div>
   <div id="vit"><div class="sh" id="shw"><em id="shb"></em></div><div class="hp"><em id="hpb"></em></div><div id="boss" hidden><p id="bossn">OVERSEER VASH</p><div class="bb"><em id="bossS"></em><s id="bossH"></s></div></div></div>
-  <div id="squad"></div>
+  <div id="squad"></div><div id="order"><b id="ordm">FOLLOW</b><span>SQUAD ORDER · <kbd>Z</kbd></span></div>
   <div id="radio"><div class="rh"><i></i><b id="rwho"></b></div><p id="rtxt"></p></div>
   <div id="tags"></div>
   <div id="cross"><div class="ring"></div><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><em></em></div>
@@ -27,7 +27,7 @@
   <div id="title"><p id="tt1"></p><b id="tt2"></b><span id="tt3"></span></div>
   <canvas id="radar" width="200" height="200"></canvas>
   <div id="wpn">
-    <div class="nades"><span id="nf">◆ 2</span><span id="np">● 1</span></div>
+    <div class="nades"><span id="nf">◆ 2</span><span id="np">● 1</span><span id="na">✦ 1</span></div>
     <div class="cur"><p id="wname">MK7 ASSAULT RIFLE</p><b id="mag">36</b><span id="res">/ 216</span></div>
     <div class="heat" id="heat" hidden><em></em></div>
     <div class="alt" id="walt"></div>
@@ -55,12 +55,13 @@
     <tr><td>Fire (hold or spam) · zoom</td><td><kbd>LMB</kbd> <kbd>RMB</kbd></td></tr>
     <tr><td>Jump · crouch · sprint</td><td><kbd>Space</kbd> <kbd>C</kbd> <kbd>Shift</kbd></td></tr>
     <tr><td>Reload · swap weapon</td><td><kbd>R</kbd> <kbd>1</kbd><kbd>2</kbd>/<kbd>Wheel</kbd></td></tr>
-    <tr><td>Melee · grenade · switch type</td><td><kbd>F</kbd> <kbd>Q</kbd> <kbd>X</kbd></td></tr>
+    <tr><td>Melee · grenade · frag / pulse / arc</td><td><kbd>F</kbd> <kbd>Q</kbd> <kbd>X</kbd></td></tr>
+    <tr><td>Squad: follow · hold · assault (aim)</td><td><kbd>Z</kbd></td></tr>
     <tr><td>Pick up · enter vehicle · interact</td><td><kbd>E</kbd> (hold)</td></tr>
     <tr><td>Vehicle: drive · fire · boost</td><td><kbd>WASD</kbd> <kbd>LMB</kbd> <kbd>Shift</kbd></td></tr>
     <tr><td>Pause · graphics</td><td><kbd>Esc</kbd> <kbd>G</kbd></td></tr>
   </table>
-  <p>Shields recharge out of fire, then health. Kyrr weapons never reload but overheat — let them vent. Checkpoints save your progress; each mission has a time limit. Gamepad supported.</p>
+  <p>Shields recharge out of fire; health only heals to the next notch, so grab med packs. Ammo crates refill everything. Kyrr weapons overheat; arc grenades strip shields and stall skiffs. Checkpoints save progress; each mission has a time limit.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1>HOLD<br>FIRE<em>.</em></h1><p class="how" id="pobj"></p>
   <div class="opts"><label>MOUSE</label><div class="seg" id="o-sens"><button data-v="0.5">LOW</button><button data-v="0.75">MED-</button><button data-v="1">MED</button><button data-v="1.4">HIGH</button><button data-v="2">MAX</button></div>

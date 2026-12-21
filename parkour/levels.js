@@ -3,13 +3,14 @@ const PI=Math.PI,H90=PI/2;
 export const DISTRICTS=[
  {id:'sun',name:'SUNWARD HEIGHTS',sub:'Sunlit rooftops · cranes · billboards',col:'#ff6a1a'},
  {id:'neon',name:'NEON YARDS',sub:'Night industry · surf ramps · lasers',col:'#19e3ff'},
- {id:'sky',name:'CLOUDLINE',sub:'Sky towers above the clouds',col:'#ffb43a'}];
+ {id:'sky',name:'CLOUDLINE',sub:'Sky towers above the clouds',col:'#ffb43a'},
+ {id:'dusk',name:'GOLDEN HOUR',sub:'Glass towers · swing bars · zip-lines at sunset',col:'#ff5a3c'}];
 // gold-pace speeds of the rival per route tag (m/s): r run, j jump, w wallrun, g grapple, s slide, u surf, m mantle/climb, v vault, f fall
-const REF={l1:16.4,l2:18.9,l3:18.7,l4:18.3,l5:17.4,l6:19.4,l7:17.1,l8:21.6,l9:13.7,l10:12.5,l11:16.1,l12:21.8};
-export const PACE={r:10.6,j:10.8,w:11.4,g:17,s:13.5,u:17,m:3.4,v:8.5,f:12};
+const REF={l1:16.4,l2:18.9,l3:18.7,l4:18.3,l5:17.4,l6:19.4,l7:17.1,l8:21.6,l9:13.7,l10:12.5,l11:16.1,l12:21.8,l13:13.2,l14:18.6,l15:19.2,l16:21.1};
+export const PACE={r:10.6,j:10.8,w:11.4,g:17,s:13.5,u:17,m:3.4,v:8.5,f:12,b:10.5,z:16};
 
 class B{
- constructor(id,name,district,seed){this.lip=null;this.L={id,name,district,boxes:[],route:[],orbs:[],cps:[],graps:[],lasers:[],drones:[],boards:[],cranes:[],deco:[],tips:[],crumbles:[]};
+ constructor(id,name,district,seed){this.lip=null;this.L={id,name,district,bars:[],zips:[],boxes:[],route:[],orbs:[],cps:[],graps:[],lasers:[],drones:[],boards:[],cranes:[],deco:[],tips:[],crumbles:[]};
   this.x=0;this.y=0;this.z=0;this.h=0;this.pend='r';this.seed=seed;this.roofN=0;}
  rnd(){this.seed=(this.seed*16807)%2147483647;return(this.seed-1)/2147483646;}
  W(u,v,f){const c=Math.cos(this.h),s=Math.sin(this.h);return[this.x+u*c-f*s,this.y+v,this.z-u*s-f*c];}
@@ -27,7 +28,7 @@ class B{
  roof(len,o={}){const w=o.w??10,tag=this.pend;this.pend='r';this.roofN++;
   this.bld(0,0,w,len,0,{dk:o.dk});
   if(o.start)this.start(Math.min(3,len*.3));
-  const pts=[[Math.min(2.2,len*.3),0,tag]];
+  const pts=[[Math.min(tag==='f'?2.6:2.2,len*.3),0,tag]];
   // parapets along the long sides
   if(w>=7&&o.par!==false){for(const s of[-1,1])this.box(s*(w/2-.15),.25,len/2,.3,.5,len-.2,{m:'par'});}
   if(o.cp)this.L.cps.push({p:this.W(0,0,Math.min(2.4,len*.4)),yaw:this.h});
@@ -96,6 +97,19 @@ class B{
  crumble(len,o={}){const n=Math.max(2,Math.round((len-2)/3.6)),seg=(len-2)/n,w=o.w??4;const tag=this.pend;this.pend='j';
   for(let i=0;i<n;i++){const f=1+seg*i+seg/2;const b=this.box((i%2?.6:-.6)*(o.zig??0),-.2,f,w,.4,seg-.5,{m:'plat',crumble:true});this.L.crumbles.push(b);this.pt((i%2?.6:-.6)*(o.zig??0),0,f,i===0?(tag==='r'?'j':tag):'r');}
   this.adv(len);return this;}
+ // swing bars across a gap: jump at the first bar, you let go at the front of the arc; n=2 chains a second, higher bar
+ bars(len,o={}){const n=o.n??1,bh=o.bh??2.9,tag=this.pend;this.pend='f';const F=[3.2,9.8],Hh=[bh,bh+1.4];
+  for(let i=0;i<n;i++){const f=F[i],h=Hh[i]+(o.dy?o.dy*i:0),hw=o.w??2.4;this.L.bars.push({a:this.W(-hw,h,f),b:this.W(hw,h,f)});
+   for(const s of[-1,1]){this.box(s*(hw+.12),h-20+.1,f,.18,40,.18,{m:'metal',nc:true});this.box(s*(hw+.12),h+.18,f,.3,.3,.3,{m:'neon',nc:true});}
+   this.pt(0,h-1.95,f,i===0&&tag==='r'?'b':'b');this.pt(0,h-1.1,f+1.6,'b');}
+  for(const ob of o.orb||[])this.orb(ob[0],ob[1],ob[2]);
+  this.adv(len,0,o.drop?-o.drop:0);return this;}
+ // zip-line from just before the roof edge down to the next roof: jump up into the cable
+ zip(len,drop,o={}){this.noLip();const top=o.top??3.4,a=this.W(0,top,-2),b=this.W(0,-drop+2.9,len+2);this.L.zips.push({a,b});
+  for(const[f,y,base]of[[-2.6,top,0],[len+2.6,-drop+2.9,-drop]]){for(const s of[-1,1])this.box(s*1.3,(y+.5+base)/2,f,.16,y+.5-base,.16,{m:'metal'});this.box(0,y+.55,f,2.8,.14,.14,{m:'metal'});}
+  this.pt(0,top-2.05-.6,-.2,'z');this.pt(0,-drop+.9,len+1.9,'z');
+  for(const ob of o.orb||[])this.orb(ob[0],ob[1],ob[2]);
+  this.adv(len,0,-drop);this.pend='f';return this;}
  board(u,f,o={}){const p=this.W(u,o.v??0,f);this.L.boards.push({p,yaw:this.h+(o.yaw??0),w:o.w??8,h:o.h??4.5,ad:o.ad??-1});return this;}
  crane(u,f,o={}){this.L.cranes.push({p:this.W(u,o.v??-30,f),yaw:this.h+(o.yaw??0),jib:o.jib??34,side:0,mast:o.mast??60});return this;}
  done(){const L=this.L;if(!L.finish)throw new Error('no finish '+L.id);let minY=1e9;for(const r of L.route)minY=Math.min(minY,r.p[1]);L.killY=minY-22;
@@ -224,4 +238,47 @@ function L12(){const b=new B('l12','ZENITH',2,127);
  b.wall(14,-1).roof(18,{fin:true,orb:[[3,1,8]]});
  return b.done();}
 
-export const LEVELS=[L1(),L2(),L3(),L4(),L5(),L6(),L7(),L8(),L9(),L10(),L11(),L12()];
+function L13(){const b=new B('l13','SUNDOWN SWING',3,131);
+ b.crane(-30,30,{jib:40,yaw:.3}).crane(34,90,{jib:34,yaw:2.4});
+ b.roof(22,{start:true,tip:[[2,'Golden Hour: swing bars and zip-lines. Red marks the line',8],[14,'Jump at the red bar to SWING — you let go at the top of the arc',7]],orb:[[3,1.2,10]]});
+ b.bars(11).roof(18,{cp:true,orb:[[-3,1,9]]});
+ b.tip('Jump up into the red cable to ZIP-LINE down · SPACE lets go early',-4,8);b.zip(32,8,{orb:[[0,-2.2,15]]}).roof(18,{cp:true});
+ b.wall(14,1,{orb:[[2.2,2.4,7]]}).roof(14,{vault:[8]});
+ b.tip('Two bars: ride the first, catch the second',-3,7);b.bars(19,{n:2,orb:[[0,4.4,9.8]]}).roof(22,{fin:true});
+ return b.done();}
+function L14(){const b=new B('l14','GLASSWORKS',3,139);
+ b.crane(28,40,{jib:36,yaw:-.5});
+ b.roof(20,{start:true,vault:[11],orb:[[3,1,6]]});
+ b.gap(4).roof(14,{pipe:[7]});
+ b.wall(14,-1).roof(12,{cp:true});
+ b.bars(11,{orb:[[0,3.4,6]]}).roof(14);
+ b.crumble(15,{zig:1}).roof(14,{cp:true,orb:[[-3.4,1,7]]});
+ b.zip(30,7).roof(14);
+ b.walls(18,1,{orb:[[0,3,9]]}).roof(14,{cp:true});
+ b.grap(24,{gh:7}).roof(20,{fin:true,orb:[[3,1,8]]});
+ return b.done();}
+function L15(){const b=new B('l15','CRANE HOOK',3,149);
+ b.crane(-34,60,{jib:42,yaw:.9});
+ b.roof(18,{start:true,drone:[{f:11,range:3}]});
+ b.beam(18,{crane:1,orb:[[0,1.2,9]]}).roof(12,{cp:true});
+ b.zip(36,10,{orb:[[0,-2.6,18]]}).roof(16,{vault:[8]});
+ b.gap(3,2.4).roof(12,{cp:true});
+ b.bars(19,{n:2}).roof(16,{laser:[{f:11,v:.45,mode:'blink',period:2.4}]});
+ b.slope(22,7,{orb:[[0,1.2,11]]}).gap(6,-1).roof(14,{cp:true});
+ b.wall(14,1).roof(10);
+ b.bars(11).roof(22,{fin:true,orb:[[-3,1,9]]});
+ return b.done();}
+function L16(){const b=new B('l16','LAST LIGHT',3,163);
+ b.crane(30,20,{jib:38,yaw:-.3}).crane(-32,120,{jib:40,yaw:1.8});
+ b.roof(16,{start:true}).gap(4).roof(12,{vault:[6]});
+ b.zip(30,8).roof(12,{cp:true});
+ b.walls(18,-1,{orb:[[0,3,9]]}).roof(12);
+ b.bars(19,{n:2,orb:[[0,4.4,9.8]]}).roof(14,{cp:true,drone:[{f:7,range:3}]});
+ b.crumble(14).roof(10);
+ b.grap(24,{gh:7}).roof(14,{cp:true});
+ b.zip(34,9,{orb:[[0,-2.4,17]]}).roof(12);
+ b.wall(14,1).roof(10,{cp:true});
+ b.bars(11).roof(22,{fin:true,orb:[[3,1,10]]});
+ return b.done();}
+
+export const LEVELS=[L1(),L2(),L3(),L4(),L5(),L6(),L7(),L8(),L9(),L10(),L11(),L12(),L13(),L14(),L15(),L16()];

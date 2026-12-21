@@ -15,7 +15,7 @@ export const SQUAD=[{n:'OKOYE',w:'br',lead:1},{n:'KESSLER',w:'ar'},{n:'ROURKE',w
 /* ================= builder ================= */
 export function buildMission(def){const W=new World();W.bounds=def.bounds;W.killY=-200;
  const[b0,b1,b2,b3]=def.bounds,cs=def.cell||2,nx=Math.ceil((b1-b0)/cs)+1,nz=Math.ceil((b3-b2)/cs)+1;W.setTerrain(b0,b2,cs,nx,nz,def.terrain);
- const D={def,W,solids:[],deco:[],rocks:[],groups:{},objs:[],racks:[],trees:[],vehicles:[],lights:[],squad:[],start:null};
+ const D={def,W,solids:[],deco:[],rocks:[],groups:{},objs:[],racks:[],trees:[],vehicles:[],lights:[],squad:[],supplies:[],start:null};
  const T=(x,z)=>W.H(x,z);
  const B={T,
   box(cx,y0,cz,w,h,d,mat='hum',o={}){const s=W.box(cx-w/2,y0,cz-d/2,cx+w/2,y0+h,cz+d/2,o);s.mat=mat;D.solids.push(s);return s;},
@@ -27,7 +27,7 @@ export function buildMission(def){const W=new World();W.bounds=def.bounds;W.kill
   group(id,x,z,units,o={}){D.groups[id]={id,x,z,units,r:o.r??10,...o};},
   obj(id,type,x,z,o={}){const ob={id,type,p:new V(x,o.y??T(x,z),z),...o};D.objs.push(ob);return ob;},
   rack(x,z,w,o={}){D.racks.push({p:new V(x,(o.y??T(x,z))+.05,z),w,ammo:!!o.ammo});},
-  vehicle(kind,x,z,yaw){D.vehicles.push({kind,x,z,yaw});},
+  vehicle(kind,x,z,yaw){D.vehicles.push({kind,x,z,yaw});},supply(x,z,kind='ammo',y){D.supplies.push([x,(y??T(x,z))+.02,z,kind]);},
   squad(x,z){D.squad.push({x,z});},tree(x,z,s=1){const y=T(x,z);W.cyl(x,y-1,z,.42*s,y+9*s,{});D.trees.push({x,y,z,s});},start(x,z,yaw){D.start={x,z,yaw};}};
  def.build(B,rng(def.seed||7));const doors=D.solids.filter(s=>s.o.door);doors.forEach(b=>W.remove(b));W.buildNav(def.navCell||2,D.start);doors.forEach(b=>{b.dead=false;W._ins(b);});return D;}
 
@@ -49,7 +49,7 @@ function terr3(x,z){const nz=fbm2(x/45+3,z/45-7),edge=Math.max(0,Math.max(Math.a
 
 export const MISSIONS=[
 {id:'landfall',n:1,name:'LANDFALL',sub:'EMBER GORGE · HALCYON VERGE',time:720,theme:'gorge',bounds:[-150,150,-215,215],seed:11,terrain:terr1,
- brief:'Your drop pod is down in a canyon on the ring-world. Regroup with Sergeant Okoye\'s squad, commandeer the Jackrabbit and race the Kyrr to the comms relay. Hold it until the uplink is complete.',
+ brief:'Your drop pod is down in a canyon on the ring-world. Regroup with Sergeant Okoye\'s squad, commandeer the Jackrabbit, outrun the Kyrr skiffs to the comms relay and hold it until the uplink is complete.',
  build(B,R){const T=B.T;
   B.start(cx1(196)-4,196,0);B.deco('pod',{x:cx1(198)+3,z:198});
   for(const[o,z]of[[-6,152],[-2,149],[4,151],[8,148]])B.squad(cx1(z)+o,z);
@@ -66,10 +66,13 @@ export const MISSIONS=[
   B.group('g0',cx1(132)+6,132,[['skitter',4]],{r:8});
   B.group('g1',cx1(108),108,[['skitter',5],['warden',1]],{r:12});
   B.group('g2',cx1(24),24,[['skitter',4],['warden',2],['turret',1]],{r:14});
-  B.group('g3',cx1(-62),-62,[['skitter',3],['wardenR',1],['warden',1],['turret',1]],{r:14});
+  B.group('g3',cx1(-62),-62,[['skitter',3],['wardenR',1],['vigil',1],['turret',1]],{r:14});B.group('s1',cx1(10)+10,10,[],{r:4});B.group('s2',cx1(-120),-120,[],{r:4});
+  // supplies along the gorge
+  B.supply(cx1(150)+12,150,'med');B.supply(sx+4,79,'ammo');B.supply(cx1(30)-10,33,'bandage');B.supply(cx1(30)-17,27,'ammo');B.supply(cx1(-30)+14,-30,'med');B.supply(cx1(-100)-12,-100,'ammo');
   B.group('g3b',cx1(-110),-110,[['skitter',4],['warden',1]],{r:12});
   const rx=cx1(-172),rz=-172;B.obj('relay','relay',rx,rz,{});B.boxT(rx-7,rz+6,5,1.3,1,'barrier');B.boxT(rx+8,rz+5,1,1.3,5,'barrier');B.boxT(rx+1,rz+10,6,1.3,1,'barrier');B.crate(rx-9,rz-4,1.3,2);B.crate(rx+9,rz-6,1.3,1);B.rack(rx+4,rz-4,'rocket');B.rack(rx-4,rz-4,'br',{ammo:true});
-  B.group('L1',rx-6,rz-40,[['skitter',4],['warden',1]],{r:8});B.group('L2',rx+26,rz-22,[['warden',2],['skitter',3]],{r:8});B.group('L3',rx-24,rz-24,[['ravager',1],['skitter',4]],{r:8});B.group('L4',rx+10,rz-36,[['wardenR',1],['skitter',3]],{r:8});
+  B.group('L1',rx-6,rz-40,[['skitter',4],['warden',1]],{r:8});B.group('L2',rx+26,rz-22,[['warden',2],['skitter',3]],{r:8});B.group('L3',rx-24,rz-24,[['ravager',1],['skitter',4]],{r:8});B.group('L4',rx+10,rz-36,[['wardenR',1],['vigil',1],['skitter',2]],{r:8});
+  B.supply(rx-6,rz+3,'med');B.supply(rx+7,rz+1,'ammo');B.supply(rx,rz+14,'bandage');B.supply(rx-12,rz-2,'ammo');
   B.light(rx,T(rx,rz)+6,rz,0xffb060,30,30);},
  P:{relay:[cx1(-172),-172]},
  steps:[
@@ -79,14 +82,16 @@ export const MISSIONS=[
   {obj:'SECURE THE JACKRABBIT',mark:M=>M.vehiclePos('buggy'),cp:1,enter(M){M.say('KESS','LZ clear! Supply drop is just north, and look — a Jackrabbit, still in one piece.');M.say('OKOYE','Grab what you need. You drive, Kessler takes the gun.');M.squadTo(M.vehiclePos('buggy'),8);},
    tick(M){return M.inVehicle('buggy');}},
   {obj:'DRIVE TO THE COMMS RELAY',mark:M=>M.P('relay'),enter(M){M.say('KESS','Gun\'s hot! Floor it, Vanguard!');M.say('AI','Relay beacon is 380 metres north. Multiple Kyrr contacts along the gorge.');M.spawn('g2');M.spawn('g3');M.spawn('g3b');},
-   tick(M){if(!M.f.mid&&M.playerZ()<0){M.f.mid=1;M.say('ROURKE','Is that... the whole ring? Up there? It just keeps going.');M.say('OKOYE','Eyes on the road, Rourke.');}return M.nearP(M.P('relay'),26);}},
+   tick(M){const z=M.playerZ();if(!M.f.s1&&z<60){M.f.s1=1;M.skiff('s1');M.say('KESS','Skiff! Kyrr gunship, dead ahead! I\'m on it!');}
+    if(!M.f.mid&&z<0){M.f.mid=1;M.say('ROURKE','Is that... the whole ring? Up there? It just keeps going.');M.say('OKOYE','Eyes on the road, Rourke.');}
+    if(!M.f.s2&&z<-70&&M.diff>=1){M.f.s2=1;M.skiff('s2');M.say('AI','Second skiff closing from the north. An arc grenade will stall its drive.');}return M.nearP(M.P('relay'),26);}},
   {obj:'HOLD THE RELAY · UPLINK',mark:M=>M.P('relay'),cp:1,hold:75,enter(M){M.say('AI','Uplink started. I need seventy-five seconds of uninterrupted signal.');M.say('OKOYE','Dig in! Landers inbound, north side!');M.squadTo(M.P('relay'),8);M.f.w=0;},
    tick(M){const t=M.t;if(t>3&&M.f.w<1){M.f.w=1;M.lander('L1');}if(t>20&&M.f.w<2){M.f.w=2;M.lander('L2');}if(t>38&&M.f.w<3){M.f.w=3;M.lander('L3');M.say('KESS','Ravager! Big one, coming off that lander!');}if(t>55&&M.f.w<4&&M.diff>=1){M.f.w=4;M.lander('L4');}
     M.progress=Math.min(1,t/75);return t>=75&&M.aliveAll()<=2;}},
   {obj:'UPLINK COMPLETE',done:1,enter(M){M.say('HALE','Vanguard, this is the Resolute. We read you. Outstanding work — hold position for orders.');M.complete();}}]},
 
 {id:'spire',n:2,name:'THE SPIRE',sub:'KYRR SPIRE · INTERIOR',time:600,theme:'spire',bounds:[-60,60,-110,115],seed:5,terrain:terr2,navCell:1.5,cell:2,
- brief:'The relay traced the Kyrr signal to a spire on the ring. Breach it, fight to the central chamber and cut the three power conduits that feed their shield network.',
+ brief:'The relay traced the Kyrr signal to a spire on the ring. Breach it past the Vigil shield line, cut the three power conduits in the central chamber, then hold the extraction lift while it charges.',
  build(B,R){
   B.start(0,104,0);for(const[x,z]of[[-4,98],[4,98],[-7,101],[7,101]])B.squad(x,z);
   // outer spire wall with the breach, plaza dressing
@@ -112,9 +117,11 @@ B.box(0,0,20,1.2,1.1,3,'alienC');
   for(const[x,z]of[[-12,-72],[12,-72],[-12,-88],[12,-88]])B.cyl(x,0,z,1.4,16,'alien',{trim:'p'});B.box(-6,0,-78,3,1.2,1.2,'alienC');B.box(7,0,-82,1.2,1.2,3,'alienC');
   B.obj('lift','lift',0,-92,{});B.rack(-16,-66,'shotgun',{ammo:true});
   for(const[x,z,c]of[[0,60,0x9a5aff],[0,20,0x5ad8ff],[-20,-20,0xb060ff],[20,-40,0xb060ff],[0,-30,0x60e0ff],[0,-85,0xff50b0],[0,90,0xffc080]])B.light(x,8,z,c,40,36);
-  B.group('e0',0,82,[['skitter',3]],{r:8});B.group('e1',0,52,[['skitter',4],['warden',1]],{r:7});B.group('e2',0,16,[['warden',2],['skitter',2]],{r:5});
-  B.group('e3',0,-30,[['skitter',5],['warden',2]],{r:14});B.group('w1',-18,-40,[['skitter',3],['warden',1]],{r:5,rift:1});B.group('w2',18,-20,[['wardenR',1],['skitter',3]],{r:5,rift:1});B.group('w3',0,-48,[['warden',2],['skitter',2]],{r:5,rift:1});
-  B.group('e4',0,-82,[['ravager',2],['skitter',4]],{r:8});B.group('e4b',0,-80,[['wardenR',1]],{r:6});},
+  B.group('e0',0,82,[['skitter',3]],{r:8});B.group('e1',0,52,[['skitter',4],['warden',1]],{r:7});B.group('e2',0,16,[['vigil',2],['skitter',2],['warden',1]],{r:5});
+  B.group('e3',0,-30,[['skitter',5],['warden',2]],{r:14});B.group('w1',-18,-40,[['skitter',3],['warden',1]],{r:5,rift:1});B.group('w2',18,-20,[['wardenR',1],['skitter',3]],{r:5,rift:1});B.group('w3',0,-48,[['blade',1],['warden',1],['skitter',2]],{r:5,rift:1});
+  B.group('e4',0,-82,[['ravager',2],['skitter',4]],{r:8});B.group('e4b',0,-80,[['wardenR',1]],{r:6});
+  B.group('r1',-13,-70,[['skitter',3],['vigil',1]],{r:3,rift:1});B.group('r2',13,-70,[['warden',1],['skitter',2]],{r:3,rift:1});B.group('r3',0,-68,[['blade',1],['skitter',2]],{r:3,rift:1});B.group('r4',-12,-84,[['blade',1],['vigil',1]],{r:3,rift:1});
+  B.supply(-12,57,'ammo');B.supply(12,57,'bandage');B.supply(-3,30,'ammo');B.supply(-27,-3,'med');B.supply(27,-3,'ammo');B.supply(-27,-56,'bandage');B.supply(27,-56,'ammo');B.supply(16,-66,'med');B.supply(-16,-94,'ammo');B.supply(16,-94,'bandage');},
  P:{hall:[0,52],chamber:[0,-20],core:[0,-80],lift:[0,-92]},
  steps:[
   {obj:'BREACH THE SPIRE',mark:M=>M.P('hall'),enter(M){M.say('HALE','Vanguard, that spire is the hub of their shield grid. Get inside and shut it down.');M.say('OKOYE','You heard the Commander. Stack up on the breach!');M.spawn('e0');M.spawn('e1');},
@@ -124,10 +131,13 @@ B.box(0,0,20,1.2,1.1,3,'alienC');
    tick(M){const n=M.objDone('conduit');if(n!==M.f.c){M.f.c=n;M.setObj(`CUT THE POWER CONDUITS (${n}/3)`);M.checkpoint();if(n===1){M.rift('w1');M.say('KESS','They\'re phasing in! Contacts, left side!');}if(n===2){M.rift('w2');M.say('OKOYE','One more, Vanguard!');}if(n===3)M.rift('w3');}return n>=3&&M.alive('e3')+M.alive('w1')+M.alive('w2')+M.alive('w3')<=1;}},
   {obj:'DEFEAT THE CORE GUARDIANS',mark:M=>M.P('core'),cp:1,enter(M){M.openDoor();M.say('AI','Core door is open. Two Ravager signatures. Big ones.');M.spawn('e4');if(M.diff>=2)M.spawn('e4b');},tick(M){return M.alive('e4')+M.alive('e4b')===0;}},
   {obj:'REACH THE EXTRACTION LIFT',mark:M=>M.P('lift'),enter(M){M.say('OKOYE','Shield grid\'s down across the sector. Get to that lift!');M.squadTo(M.P('lift'),5);},tick(M){return M.nearP(M.P('lift'),4);}},
+  {obj:'DEFEND THE LIFT · CHARGING',mark:M=>M.P('lift'),cp:1,hold:45,enter(M){M.say('AI','Lift capacitor is cold. Forty-five seconds to charge. They know where we are.');M.say('OKOYE','Backs to the lift! Vigils will try to shield-wall us — flank them!');M.squadTo(M.P('lift'),7);M.f.w=0;},
+   tick(M){const t=M.t;if(t>2&&M.f.w<1){M.f.w=1;M.rift('r1');}if(t>12&&M.f.w<2){M.f.w=2;M.rift('r2');}if(t>24&&M.f.w<3){M.f.w=3;M.rift('r3');M.say('KESS','Blademaster! Don\'t let it close!');}if(t>34&&M.f.w<4&&M.diff>=1){M.f.w=4;M.rift('r4');}
+    M.progress=Math.min(1,t/45);return t>=45&&M.aliveAll()<=1;}},
   {obj:'SPIRE DOWN',done:1,enter(M){M.say('HALE','Grid\'s collapsing ring-wide. Last stop: the control station. Bring it home, Vanguard.');M.complete();}}]},
 
 {id:'hammerfall',n:3,name:'HAMMERFALL',sub:'VERDANT REACH · CONTROL STATION',time:720,theme:'plains',bounds:[-230,230,-230,230],seed:23,terrain:terr3,cell:3,navCell:3,
- brief:'Take the Bastion hover tank across the open plains, destroy the three shield pylons guarding the Kyrr control station, then end Overseer Vash.',
+ brief:'Take the Bastion hover tank across the plains, hunt the skiffs, destroy the three shield pylons, break Overseer Vash through all three of his phases, then escape before the station goes critical.',
  build(B,R){const T=B.T;
   B.start(-6,206,0);B.vehicle('tank',8,196,0);for(const[x,z]of[[-12,200],[-8,212],[14,210],[18,203]])B.squad(x,z);B.deco('lz',{x:0,z:205});
   for(let i=0;i<90;i++){const x=-200+R()*400,z=-200+R()*400;if(Math.hypot(x,z+170)<50||Math.hypot(x-5,z-200)<26)continue;let ok=true;for(const[px,pz]of[[-140,30],[135,0],[-10,-60]])if(Math.hypot(x-px,z-pz)<24)ok=false;if(!ok)continue;B.rock(x,z,1.5+R()*3.5,2+R()*6);}
@@ -136,18 +146,28 @@ B.box(0,0,20,1.2,1.1,3,'alienC');
   const sy=T(0,-170);B.obj('station','station',0,-170,{y:sy});B.box(0,sy-2,-170,26,2.6,26,'alienF',{floor:1});B.box(0,sy-2,-170,40,1,40,'alienF',{floor:1});
   for(const[x,z]of[[-11,-181],[11,-181],[-11,-159],[11,-159]])B.cyl(x,sy+.6,z,1.3,10,'alien',{trim:'p'});B.box(0,sy+.6,-184,10,4,1.2,'alienC');B.box(-14,sy-1,-150,4,1.3,1.2,'alienC');B.box(15,sy-1,-155,1.2,1.3,4,'alienC');
   B.obj('barrier','barrier',0,-170,{r:36,y:sy-6});B.rack(-24,186,'rocket');B.rack(-28,188,'br',{ammo:true});B.rack(30,-138,'rocket');B.rack(-30,-140,'sniper',{ammo:true});
-  B.group('a1',-140,44,[['skitter',4],['warden',2],['turret',2]],{r:16});B.group('a2',135,14,[['ravager',1],['skitter',4],['warden',1],['turret',1]],{r:16});B.group('a3',-10,-44,[['warden',3],['skitter',3],['turret',2]],{r:16});
+  B.group('a1',-140,44,[['skitter',4],['warden',1],['vigil',2],['turret',2]],{r:16});B.group('a2',135,14,[['ravager',1],['skitter',4],['warden',1],['turret',1]],{r:16});B.group('a3',-10,-44,[['warden',2],['blade',1],['skitter',3],['turret',2]],{r:16});
   B.group('pat1',60,110,[['skitter',3],['warden',1]],{r:8});B.group('pat2',-70,90,[['skitter',3],['wardenR',1]],{r:8});
   B.group('boss',0,-176,[['overseer',1]],{r:2});B.group('bg',0,-165,[['ravager',1],['warden',2]],{r:10});B.group('b1',20,-150,[['skitter',4],['warden',1]],{r:6});B.group('b2',-20,-152,[['wardenR',1],['skitter',3]],{r:6});B.group('b3',0,-140,[['ravager',1],['skitter',2]],{r:6});
-  B.group('sq',0,-130,[],{r:6});},
- P:{tank:[8,196],station:[0,-170]},
+  B.group('sq',0,-130,[],{r:6});B.group('bb',0,-158,[['blade',2]],{r:5,rift:1});B.group('sk1',70,80,[],{r:4});B.group('sk2',-80,-10,[],{r:4});B.group('sk3',110,-90,[],{r:4});B.group('sk4',-50,-120,[],{r:4});B.group('sk5',60,-110,[],{r:4});
+  B.group('ex',40,-80,[['skitter',3],['vigil',1]],{r:6});
+  B.supply(-18,200,'ammo');B.supply(22,192,'med');B.supply(-122,30,'ammo');B.supply(-140,12,'bandage');B.supply(117,0,'ammo');B.supply(135,18,'med');B.supply(-28,-60,'ammo');B.supply(8,-42,'bandage');
+  B.supply(-30,-132,'med');B.supply(30,-130,'ammo');B.supply(0,-124,'bandage');B.supply(-22,-186,'ammo');B.supply(22,-186,'med');},
+ P:{tank:[8,196],station:[0,-170],evac:[52,-62]},
  steps:[
   {obj:'BOARD THE BASTION',mark:M=>M.vehiclePos('tank'),enter(M){M.say('HALE','Vanguard, the Bastion is fuelled and hot. Three pylons power the barrier around their control station.');M.say('OKOYE','We\'ll hold the LZ. Go make some noise.');M.spawn('pat1');M.spawn('pat2');},tick(M){return M.inVehicle('tank')||M.t>40;}},
-  {obj:'DESTROY THE SHIELD PYLONS (0/3)',mark:M=>M.nextObj('pylon'),cp:1,enter(M){M.say('AI','Pylons marked. Their armour is thick — use the main gun.');M.spawn('a1');M.spawn('a2');M.spawn('a3');M.f.p=0;},
-   tick(M){const n=M.objDone('pylon');if(n!==M.f.p){M.f.p=n;M.setObj(`DESTROY THE SHIELD PYLONS (${n}/3)`);M.checkpoint();M.say(n===1?'AI':n===2?'KESS':'AI',n===1?'Pylon down. Barrier output at sixty-six percent.':n===2?'Two down! That barrier\'s flickering!':'Barrier is collapsing!');}return n>=3;}},
+  {obj:'DESTROY THE SHIELD PYLONS (0/3)',mark:M=>M.nextObj('pylon'),cp:1,enter(M){M.say('AI','Pylons marked. Their armour is thick — use the main gun.');M.spawn('a1');M.spawn('a2');M.spawn('a3');M.f.p=0;M.skiff('sk1');},
+   tick(M){const n=M.objDone('pylon');if(n!==M.f.p){if(n===1){M.skiff('sk2');M.say('KESS','Skiff on your six, Vanguard!');}if(n===2&&M.diff>=2)M.skiff('sk3');M.f.p=n;M.setObj(`DESTROY THE SHIELD PYLONS (${n}/3)`);M.checkpoint();M.say(n===1?'AI':n===2?'KESS':'AI',n===1?'Pylon down. Barrier output at sixty-six percent.':n===2?'Two down! That barrier\'s flickering!':'Barrier is collapsing!');}return n>=3;}},
   {obj:'ASSAULT THE CONTROL STATION',mark:M=>M.P('station'),cp:1,enter(M){M.dropBarrier();M.say('VASH','Little machine. You have broken my shields. Come, and I will break you.');M.say('OKOYE','Squad\'s inbound on the dropship. We\'re with you, Vanguard!');M.squadDrop('sq');M.spawn('bg');},
    tick(M){return M.nearP(M.P('station'),40);}},
   {obj:'KILL OVERSEER VASH',mark:M=>M.bossPos(),cp:1,boss:1,enter(M){M.spawn('boss');M.say('VASH','KNEEL!');M.f.w=0;},
-   tick(M){const t=M.t;if(t>18&&M.f.w<1){M.f.w=1;M.lander('b1');}if(t>42&&M.f.w<2){M.f.w=2;M.lander('b2');M.say('AMADI','More landers! Keep hitting the big one!');}if(t>70&&M.f.w<3){M.f.w=3;M.lander('b3');}return M.alive('boss')===0;}},
+   tick(M){const t=M.t;if(t>18&&M.f.w<1){M.f.w=1;M.lander('b1');}if(t>42&&M.f.w<2){M.f.w=2;M.lander('b2');M.say('AMADI','More landers! Keep hitting the big one!');}if(t>70&&M.f.w<3){M.f.w=3;M.lander('b3');}
+    // three phases: shields, then an overshield held up by his blademasters, then an enraged charge
+    const fr=M.bossFrac();if(!M.f.p1&&fr<.66){M.f.p1=1;M.bossPhase(1);M.rift('bb');M.setObj('KILL THE BLADEMASTERS · VASH IS SHIELDED');M.say('VASH','Blademasters! Cut this machine apart!');}
+    if(M.f.p1===1&&M.alive('bb')===0&&M.t>3){M.f.p1=2;M.bossPhase(0);M.setObj('KILL OVERSEER VASH');M.say('AI','His barrier is down. Hit him with everything!');M.checkpoint();}
+    if(!M.f.p2&&M.f.p1===2&&fr<.33){M.f.p2=1;M.bossPhase(2);M.say('VASH','ENOUGH! I will tear you apart with my own hands!');M.say('OKOYE','He\'s charging! Keep moving, keep shooting!');}
+    return M.alive('boss')===0;}},
+  {obj:'ESCAPE · STATION OVERLOAD',mark:M=>M.P('evac'),cp:1,hold:80,enter(M){M.say('AI','Vash\'s death triggered a core overload. Eighty seconds. Dropship Kestrel is inbound to the ridge — marked.');M.say('OKOYE','Move, move, move!');M.squadTo(M.P('evac'),6);M.spawn('ex');M.skiff('sk4');if(M.diff>=1)M.skiff('sk5');M.f.e=0;},
+   tick(M){const t=M.t;M.progress=Math.min(1,t/80);if(t>40&&!M.f.e){M.f.e=1;M.say('AI','Forty seconds.');}if(t>=80){M.fail('THE STATION WENT CRITICAL');return false;}return M.nearP(M.P('evac'),9);}},
   {obj:'THE RING IS OURS',done:1,enter(M){M.say('HALE','Station is ours. Every Kyrr ship over the Verge just went dark. Welcome home, Vanguard.');M.say('OKOYE','Drinks are on Kessler.');M.complete();}}]}
 ];

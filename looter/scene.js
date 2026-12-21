@@ -137,6 +137,21 @@ export function buildScene(D,R,gfx){const dest=D.dest,theme=dest.theme,T=THEMES[
  const isl=[];for(let i=0;i<16;i++){const a=r()*Math.PI*2,dist=70+r()*120,s=4+r()*10,y=30+r()*40;const top=new THREE.CylinderGeometry(s,s*.8,s*.35,8);const bot=new THREE.ConeGeometry(s*.8,s*1.8,8);bot.rotateX(Math.PI);
   isl.push([top,M4(Math.cos(a)*dist,y,-40+Math.sin(a)*dist)]);isl.push([bot,M4(Math.cos(a)*dist,y-s*1.05,-40+Math.sin(a)*dist)]);}
  const farM=new THREE.Mesh(merge(far),mats.megalith);root.add(farM);const islM=new THREE.Mesh(merge(isl),mats.cliff);root.add(islM);anim.push(t=>{islM.position.y=Math.sin(t*.25)*1.5;});
+ // ---- alien badlands: a displaced terrain ring beyond the cliffs (dunes, ridges and glowing fissures) ----
+ {const seg=160,rings=28,pos=[],col=[],idx=[];const n2=(x,z)=>Math.sin(x*.045+Math.sin(z*.031)*2.1)*Math.cos(z*.052+Math.sin(x*.023)*1.7)+.5*Math.sin(x*.11+z*.09)*Math.sin(z*.13-x*.05);
+  const base=new THREE.Color(T.fog[0]).lerp(new THREE.Color(0x3a3440),.55),hi=gc.clone().multiplyScalar(.9);
+  for(let j=0;j<=rings;j++){const off=12+Math.pow(j/rings,1.35)*280,rr=off+50;for(let i=0;i<seg;i++){const a=i/seg*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),t=Math.min(50/Math.max(1e-3,Math.abs(ca)),126/Math.max(1e-3,Math.abs(sa)))+off,x=ca*t,z=-46+sa*t;
+   const ridge=1-Math.abs(n2(x*.7,z*.7));const h=(6+rr*.08)*(.35+.65*n2(x,z)*.5+.5*ridge*ridge)-4;const fis=Math.pow(Math.max(0,1-Math.abs(n2(x*1.9+7,z*1.9))*5),3);
+   pos.push(x,h-fis*1.5,z);const c=base.clone().multiplyScalar(.55+.45*ridge).lerp(hi,fis*.85);col.push(c.r,c.g,c.b);}}
+  for(let j=0;j<rings;j++)for(let i=0;i<seg;i++){const a=j*seg+i,b=j*seg+(i+1)%seg,c=a+seg,d=b+seg;idx.push(a,c,b,b,c,d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+  const tm=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,flatShading:true}));tm.receiveShadow=false;root.add(tm);}
+ // ---- drifting motes of elemental light over the play space ----
+ if(gfx>=1){const N=gfx>=2?900:420,P=new Float32Array(N*3),S=new Float32Array(N);for(let i=0;i<N;i++){P[i*3]=(r()-.5)*90;P[i*3+1]=r()*14;P[i*3+2]=-160+r()*235;S[i]=r();}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('seed',new THREE.BufferAttribute(S,1));const U={uT:{value:0},uC:{value:gc.clone().lerp(gc2,.4).multiplyScalar(1.6)}};
+  const pts=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+   vertexShader:'attribute float seed;uniform float uT;varying float vA;void main(){vec3 p=position;float t=uT*(.15+seed*.2)+seed*40.;p.x+=sin(t+seed*9.)*1.6;p.y=mod(p.y+uT*(.15+seed*.25),14.);p.z+=cos(t*.8)*1.6;vec4 mv=modelViewMatrix*vec4(p,1.);vA=smoothstep(0.,2.,p.y)*smoothstep(14.,10.,p.y)*(.5+.5*sin(uT*2.+seed*30.))*smoothstep(3.,9.,-mv.z);gl_PointSize=min(10.,(1.+seed*1.5)*70./-mv.z);gl_Position=projectionMatrix*mv;}',
+   fragmentShader:'uniform vec3 uC;varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(uC*vA*smoothstep(.5,.0,d),1.);}'}));pts.frustumCulled=false;root.add(pts);anim.push(t=>U.uT.value=t);}
  // ---- sky + environment ----
  const skyScene=new THREE.Scene();const sky=new THREE.Mesh(new THREE.SphereGeometry(5000,48,24),skyMat(theme,sunDir));sky.frustumCulled=false;skyScene.add(sky);skyPieces(theme,sunDir,skyScene);
  const crt=new THREE.WebGLCubeRenderTarget(gfx>=2?1024:512,{type:THREE.HalfFloatType});const cc=new THREE.CubeCamera(1,20000,crt);cc.position.set(0,4,0);skyScene.add(cc);cc.update(R,skyScene);

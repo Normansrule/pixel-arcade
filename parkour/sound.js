@@ -6,7 +6,8 @@ const N=n=>440*Math.pow(2,(n-69)/12);
 const SONGS=[
  {bpm:124,ch:[[57,[0,3,7,10]],[53,[0,4,7,11]],[48,[0,4,7,9]],[55,[0,4,7,10]]],arp:[0,2,1,3,2,1,3,2],bass:'x.x.x.xxx.x.x.x.',hat:'.x.x.x.x.x.x.x.x',snare:'....x.......x...'},
  {bpm:128,ch:[[50,[0,3,7,10]],[46,[0,4,7,11]],[43,[0,3,7,10]],[45,[0,4,7,10]]],arp:[0,1,2,3,0,2,1,3],bass:'xx.xx.x.xx.xx.x.',hat:'xxxxxxxxxxxxxxxx',snare:'....x.......x..x'},
- {bpm:116,ch:[[53,[0,4,7,11]],[57,[0,3,7,10]],[50,[0,3,7,10]],[48,[0,4,7,14]]],arp:[0,2,3,1,2,3,1,0],bass:'x...x.x.x...x.x.',hat:'..x...x...x...x.',snare:'....x.......x...'}];
+ {bpm:116,ch:[[53,[0,4,7,11]],[57,[0,3,7,10]],[50,[0,3,7,10]],[48,[0,4,7,14]]],arp:[0,2,3,1,2,3,1,0],bass:'x...x.x.x...x.x.',hat:'..x...x...x...x.',snare:'....x.......x...'},
+ {bpm:120,ch:[[52,[0,4,7,11]],[49,[0,3,7,10]],[45,[0,4,7,14]],[47,[0,4,7,9]]],arp:[0,3,2,1,0,2,3,1],bass:'x..x..x.x..x.x..',hat:'.x.x.x.x.xxx.x.x',snare:'....x.......x...'}];
 export class Sound{
  constructor(){this.ac=null;this.vol=.8;this.musVol=.5;this.song=0;this.playing=false;this.step=0;this.bar=0;this.nextT=0;this.timer=null;this.speed=0;
   samples(this,{step:['step',a=>.16+a*.1],land:['land',.6],hard:['thud',.6],knock:['thud',.5],crack:['smash',.5],jump:['jump',.22]},()=>this.sfx);}
@@ -23,9 +24,9 @@ export class Sound{
  _n(dur,f0,f1,q,vol,type='lowpass',delay=0,rev=false){if(!this.ac||vol<.002)return;const g=hiss(this.ac,this.noise,this.sfx,this.ac.currentTime+delay,dur,f0,f1,q,vol,type);if(rev)g.connect(this.verbIn);}
  _o(type,f0,f1,dur,vol,delay=0,rev=false,bus,at,atk=.005){if(!this.ac||vol<.002)return;const g=tone(this.ac,bus||this.sfx,(at??this.ac.currentTime)+delay,type,f0,f1,dur,vol,atk);if(rev)g.connect(this.verbIn);}
  // continuous movement layers
- move(speed,slide,wall,air,on){if(!this.ac)return;const t=this.ac.currentTime,s=Math.min(1,speed/26);this.speed=speed;
+ move(speed,slide,wall,air,on,zip=false){if(!this.ac)return;const t=this.ac.currentTime,s=Math.min(1,speed/26);this.speed=speed;
   this.wind.g.gain.setTargetAtTime(on?.015+s*s*.32:0,t,.12);this.wind.f.frequency.setTargetAtTime(300+s*1600,t,.1);
-  this.scrape.g.gain.setTargetAtTime(on&&slide?.08+s*.12:0,t,.05);this.scrape.f.frequency.setTargetAtTime(900+s*1400,t,.05);
+  this.scrape.g.gain.setTargetAtTime(on&&(slide||zip)?(zip?.1:.08)+s*.12:0,t,.05);this.scrape.f.frequency.setTargetAtTime(zip?2600+s*1800:900+s*1400,t,.05);
   this.whine.g.gain.setTargetAtTime(on&&speed>16?(speed-16)*.004:0,t,.2);
   if(this.musF)this.musF.frequency.setTargetAtTime(on?900+s*5000:1400,t,.3);}
  play(k,a=1){if(!this.ac)return;try{switch(k){
@@ -54,6 +55,14 @@ export class Sound{
   case'crack':this._n(.35,3500,400,.9,.25);this._o('square',90,50,.12,.06);break;
   case'respawn':this._o('sine',N(60),N(72),.3,.1);this._n(.3,800,4000,1,.06,'bandpass');break;
   case'beep':this._o('square',a?990:660,a?990:660,a?.35:.12,.06);break;
+  case'bar':this._o('triangle',620,520,.12,.1);this._o('sine',180,140,.12,.12);this._n(.1,3000,1200,2,.06,'bandpass');break;
+  case'barRel':this._n(.3,500,2600,1,.16,'bandpass');this._o('sine',220,440,.14,.06);break;
+  case'barDrop':this._n(.15,900,400,1,.08,'bandpass');break;
+  case'zip':this._o('square',1800,1200,.05,.05);this._o('sine',300,200,.12,.12);this._n(.25,5000,2500,3,.1,'bandpass');break;
+  case'zipEnd':this._n(.2,2400,600,1.4,.12,'bandpass');this._o('sine',160,80,.12,.1);break;
+  case'alarm':for(let i=0;i<4;i++){this._o('square',880,880,.12,.05,i*.3);this._o('square',660,660,.12,.05,i*.3+.15);}break;
+  case'caught':this._o('sawtooth',300,60,.6,.2);this._o('square',120,60,.4,.1);this._n(.5,2400,200,.7,.3);break;
+  case'star':this._o('triangle',N(76+a*4),N(76+a*4),.4,.1,0,true);this._o('sine',N(88+a*4),N(88+a*4),.5,.05,.05,true);break;
   case'click':this._o('square',1200,900,.04,.03);break;
   case'tick':this._o('square',1500,1500,.05,.05);break;}}catch(e){}}
  /* ---------- music ---------- */

@@ -19,6 +19,8 @@ export const KIND={
  wardenR:{hp:90,sh:130,spd:6.8,w:'ion',pref:[6,30],melee:80,score:220,r:.42,h:2.1,head:1.92,name:'WARDEN CAPTAIN'},
  ravager:{hp:420,sh:0,spd:5.6,w:'mortar',pref:[8,45],melee:95,score:450,r:.62,h:2.6,head:2.32,armor:.75,name:'RAVAGER'},
  overseer:{hp:1100,sh:450,spd:5.2,w:'mortar',pref:[6,40],melee:120,score:2500,r:.75,h:3.1,head:2.85,armor:.8,boss:1,name:'OVERSEER VASH'},
+ vigil:{hp:60,sh:0,guard:240,spd:5.7,w:'spark',pref:[5,24],melee:45,score:180,r:.36,h:1.75,head:1.55,name:'VIGIL'},
+ blade:{hp:80,sh:110,spd:7.4,w:null,pref:[0,2],melee:150,score:350,r:.42,h:2.15,head:1.95,name:'WARDEN BLADEMASTER'},
  turret:{hp:220,sh:0,spd:0,w:'ion',pref:[0,70],melee:0,score:200,r:.9,h:2.6,head:9,fixed:1,name:'SHARD TURRET'},
  marine:{hp:110,sh:0,spd:6.4,pref:[4,35],melee:60,r:.38,h:1.8,head:1.62},
  vanguard:{hp:100,sh:100,spd:6.6,r:.38,h:1.8,head:1.62}};
@@ -28,7 +30,7 @@ export function newBrain(d){return{d,target:null,seenT:0,lostT:9,lastPos:new V()
  meleeCD:0,flinch:0,alert:false,burstT:0,hold:0,crouchT:0,leash:46,chargeT:0,slamCD:3,heard:null,form:Math.random()*Math.PI*2};}
 
 export function think(f,G,dt){const b=f.ai,d=b.d,inp=f.inp;inp.fwd=inp.side=0;inp.jump=inp.jumpEdge=inp.sprint=inp.fire=inp.zoom=inp.reload=inp.melee=inp.nade=inp.swap=inp.interact=false;f.crouch=false;
- if(!f.alive)return;b.nadeCD-=dt;b.meleeCD-=dt;b.flinch=Math.max(0,b.flinch-dt);b.slamCD-=dt;
+ if(!f.alive)return;if(f.stun>0){b.flinch=1;f.pitch*=.9;return;}b.nadeCD-=dt;b.meleeCD-=dt;b.flinch=Math.max(0,b.flinch-dt);b.slamCD-=dt;
  b.thinkT-=dt;if(b.thinkT<=0){b.thinkT=.14+rnd(.08);perceive(f,G);}
  const t=b.target&&b.target.alive?b.target:null;if(!t){b.target=null;b.seenT=0;}
  const vis=t&&b.lostT<.05;if(vis)b.seenT+=dt;else b.seenT=Math.max(0,b.seenT-dt*2);
@@ -50,15 +52,18 @@ export function think(f,G,dt){const b=f.ai,d=b.d,inp=f.inp;inp.fwd=inp.side=0;in
  else if(b.path&&b.path[b.pi]){const n=b.path[b.pi];const dx=n.x-f.pos.x,dz=n.z-f.pos.z;if(dx*dx+dz*dz>.5){f.yaw+=wrapA(Math.atan2(-dx,-dz)-f.yaw)*(1-Math.exp(-dt*5));}f.pitch*=Math.exp(-dt*3);}
  /* ---------- attack ---------- */
  if(t&&vis&&b.seenT>d.react&&f.swapT<=0){
-  if(dist<2.4*f.scale&&b.meleeCD<=0&&K.melee){inp.melee=true;b.meleeCD=1.1+rnd(.6);}
+  if(dist<2.4*f.scale&&b.meleeCD<=0&&K.melee){inp.melee=true;b.meleeCD=(f.kind==='blade'?.9:1.1)+rnd(.6);}
+  // blademasters (and an enraged Overseer) close the gap with a sword lunge
+  else if((f.kind==='blade'||f.enraged)&&dist<(f.enraged?12:9)&&dist>2.2&&b.meleeCD<=0&&f.onGround&&!f.lunge){f.lunge={target:t,t:.5};b.meleeCD=f.enraged?2.4:1.7+rnd(.8);G.sfx('melee',f.pos);}
   else if(wd&&dist<wd.range*.95&&aimOk){
    // fire discipline: energy weapons vent before overheating, bursts with pauses
    b.burstT-=dt;if(b.burstT<-(.35+rnd(.5))*d.rate)b.burstT=(.5+rnd(1.1))/d.rate;
    if(b.burstT>0&&!(wd.energy&&w.heat>.82)&&!(wd.splash&&dist<4))inp.fire=true;}
   if(wd&&wd.scope&&dist>20)inp.zoom=true;
-  if(b.nadeCD<=0&&dist>8&&dist<24&&f.nades&&(f.nades.frag+f.nades.stick)>0&&Math.random()<d.nade){inp.nade=true;b.nadeCD=6+rnd(7);}else if(b.nadeCD<=0)b.nadeCD=2;
+  if(b.nadeCD<=0&&dist>8&&dist<24&&f.nades&&(f.nades.frag+f.nades.stick+(f.nades.arc||0))>0&&Math.random()<d.nade){inp.nade=true;b.nadeCD=6+rnd(7);}else if(b.nadeCD<=0)b.nadeCD=2;
   // boss ground slam
-  if(f.kind==='overseer'&&dist<7&&b.slamCD<=0){f.slam=1;b.slamCD=5+rnd(3);}}
+  if(f.kind==='overseer'&&dist<7&&b.slamCD<=0){f.slam=1;b.slamCD=(f.enraged?3:5)+rnd(3);}}
+ if(f.kind==='blade'&&t&&vis)inp.sprint=dist>4;
  if(K.fixed)return;
  /* ---------- goals ---------- */
  b.goalT-=dt;if(b.goalT<=0||!b.path){chooseGoal(f,G,t,vis,dist);b.goalT=.9+rnd(1.2);}
@@ -79,7 +84,9 @@ function perceive(f,G){const b=f.ai,W=G.W;let best=null,bs=1e9;const eye=new V(f
  for(const o of G.actors){if(o===f||!o.alive||o.team===f.team||o.hidden)continue;const op=o.veh?o.veh.pos:o.pos;const dx=op.x-f.pos.x,dz=op.z-f.pos.z,dy=op.y-f.pos.y,dist=Math.hypot(dx,dy,dz);if(dist>range)continue;
   const front=(dx*fx+dz*fz)/Math.max(.1,Math.hypot(dx,dz));const aware=b.alert||front>-.1||dist<9||o===b.target&&b.lostT<3||o===f.lastHitBy&&G.time-f.lastHitT<3;if(!aware)continue;
   const tp=new V(op.x,op.y+(o.veh?1.4:o.K.head*.7),op.z);if(!W.los(eye,tp)){tp.y=op.y+(o.veh?2.2:o.K.head);if(!W.los(eye,tp))continue;}
-  let s=dist+(o===b.target?-8:0)-(o===f.lastHitBy?10:0)+(o.human?-4:0)+(o.veh?-6:0);if(s<bs){bs=s;best=o;}}
+  let s=dist+(o===b.target?-8:0)-(o===f.lastHitBy?10:0)+(o.human?-4:0)+(o.veh?-6:0)-(f.team===0&&G.order&&G.order.target===o?30:0);if(s<bs){bs=s;best=o;}}
+ // Kyrr skiffs are targets too (their pilot stands in for the vehicle)
+ if(G.vehicles)for(const v of G.vehicles){if(v.dead||!v.pilot||v.team===f.team)continue;const dist=v.pos.distanceTo(f.pos);if(dist>range)continue;const tp=new V(v.pos.x,v.pos.y+1.4,v.pos.z);if(!W.los(eye,tp))continue;const s=dist+4;if(s<bs){bs=s;best=v.pilot;}}
  if(best){if(best!==b.target){b.target=best;b.seenT=0;if(!b.alert&&f.team===1)G.alertGroup(f);}b.alert=true;b.lostT=0;b.lastPos.copy(best.veh?best.veh.pos:best.pos);}
  else{b.lostT+=.16;if(b.target&&b.lostT>6)b.target=null;}
  if(!best&&G.noise&&G.noise.t>G.time-1.2&&G.noise.who.team!==f.team&&G.noise.p.distanceTo(f.pos)<38){b.heard=G.noise.p.clone();b.alert=true;}}

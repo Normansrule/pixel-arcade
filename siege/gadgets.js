@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {FH,CELL,CAMS} from './level.js';
 import {THR} from './ops.js';
+import {propMesh} from './actors.js';
 const V=THREE.Vector3,R=Math.random;
 const std=o=>new THREE.MeshStandardMaterial(o);
 const COLS={soft:[.86,.84,.8],ext:[.55,.3,.22],bar:[.6,.42,.26],rein:[.45,.47,.5],hatch:[.6,.42,.26]};
@@ -17,19 +18,28 @@ export function initGadgets(C){const{G,L,fx,snd,scene}=C;
  const kill=(o,quiet)=>{if(!o.alive)return;o.alive=false;if(o.mesh)scene.remove(o.mesh);if(o.box){L.dyn.splice(L.dyn.indexOf(o.box),1);L.reNavBox(o.box);}if(!quiet){fx.sparks.burst(o.pos,20,4,[new THREE.Color(2.4,1.6,.6)],.06,.4,{grav:8,floor:o.pos.y-1});}};
  GX.kill=kill;
  /* ---------------- meshes ---------------- */
- const mk={
-  charge(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.5,.34,.05),M.putty);g.add(b);const s=new THREE.Mesh(new THREE.BoxGeometry(.52,.04,.06),M.black);s.position.y=.1;g.add(s);const led=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),M.red);led.position.set(.18,-.08,.04);g.add(led);g.userData.led=led;return g;},
-  cutter(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.12),M.steel);g.add(b);const r=new THREE.Mesh(new THREE.TorusGeometry(.17,.03,8,20),M.orange);r.position.z=.06;g.add(r);const led=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),M.red);led.position.set(0,.16,.07);g.add(led);g.userData.led=led;return g;},
-  shield(){const g=new THREE.Group();const p=new THREE.Mesh(new THREE.BoxGeometry(1.1,.98,.08),M.shield);p.position.y=.49;g.add(p);const w=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,.085),M.glass);w.position.y=.82;g.add(w);
-   for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,.5),M.black);l.position.set(s*.45,.03,-.2);g.add(l);}g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;},
+ // Blender kit props (js/chars3d/siegers.js) with small emissive LEDs layered on for state; primitive fallbacks if a prop is missing
+ const prop=(name,fb)=>{const m=propMesh(name);if(!m)return fb();const g=new THREE.Group();g.add(m);g.userData.body=m;return g;};
+ const led=(g,mat,x,y,z,r=.02)=>{const l=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),mat);l.position.set(x,y,z);g.add(l);g.userData.led=l;return g;};
+ const mk0={
+  charge(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.5,.34,.05),M.putty);g.add(b);return g;},
+  cutter(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.12),M.steel);g.add(b);return g;},
+  shield(){const g=new THREE.Group();const p=new THREE.Mesh(new THREE.BoxGeometry(1.1,.98,.08),M.shield);p.position.y=.49;g.add(p);return g;},
   wire(){const g=new THREE.Group();for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.5,.16,5,20),M.wire);t.rotation.x=Math.PI/2;t.position.set((i-1)*.45,.16,0);t.scale.set(1,.7,1);g.add(t);}return g;},
-  trap(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.04,14),M.black);b.position.y=.02;g.add(b);const led=new THREE.Mesh(new THREE.SphereGeometry(.02,8,6),M.blue);led.position.y=.05;g.add(led);g.userData.led=led;return g;},
-  jammer(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.3,.16,.22),M.olive);b.position.y=.08;g.add(b);for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.42,6),M.black);a.position.set(s*.1,.36,0);a.rotation.z=s*.25;g.add(a);}
-   const led=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),M.red);led.position.set(0,.17,.11);g.add(led);g.userData.led=led;g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;},
-  drone(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.16,.08,.22),M.drone);b.position.y=.1;g.add(b);const w=[];for(const sx of[-1,1]){const t=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.05,14),M.tire);t.rotation.z=Math.PI/2;t.position.set(sx*.11,.08,0);g.add(t);w.push(t);}
-   const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),M.green);eye.position.set(0,.12,-.11);g.add(eye);g.userData={w,eye};g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;},
-  cam(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(.12,14,10,0,Math.PI*2,0,Math.PI*.6),M.camBody);b.rotation.x=Math.PI;g.add(b);const l=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.06,10),M.black);l.rotation.x=Math.PI/2;l.position.set(0,-.05,-.08);g.add(l);
-   const led=new THREE.Mesh(new THREE.SphereGeometry(.015,6,5),M.red);led.position.set(.05,-.02,-.08);g.add(led);g.userData.led=led;return g;},
+  trap(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.04,14),M.black);b.position.y=.02;g.add(b);return g;},
+  jammer(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.3,.16,.22),M.olive);b.position.y=.08;g.add(b);return g;},
+  drone(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.16,.08,.22),M.drone);b.position.y=.1;g.add(b);return g;},
+  cam(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(.12,14,10,0,Math.PI*2,0,Math.PI*.6),M.camBody);b.rotation.x=Math.PI;g.add(b);return g;}};
+ const mk={
+  charge(){return led(prop('pCharge',mk0.charge),M.red,.17,-.09,.085,.012);},
+  cutter(){return led(prop('pCutter',mk0.cutter),M.red,0,.14,.14);},
+  shield(){const g=prop('pShield',mk0.shield);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;},
+  wire(){return prop('pWire',mk0.wire);},
+  trap(){return led(prop('pTrap',mk0.trap),M.blue,0,.06,0,.024);},
+  jammer(){const g=led(prop('pJammer',mk0.jammer),M.red,0,.175,.095,.02);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;},
+  drone(){const g=prop('pDrone',mk0.drone);const eye=new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),M.green);eye.position.set(0,.1,-.106);g.add(eye);g.userData.w=[];g.userData.eye=eye;g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;},
+  cam(){return led(prop('pCam',mk0.cam),M.red,.05,-.03,-.085,.014);},
+  pod(){const g=led(prop('pCam',mk0.cam),M.red,.05,-.03,-.085,.016);g.userData.body&&g.userData.body.scale.setScalar(.6);g.userData.led.position.multiplyScalar(.6);return g;},
   nade(k){const m=new THREE.Mesh(k==='frag'?new THREE.SphereGeometry(.05,10,8):new THREE.CylinderGeometry(.035,.035,.12,10),std({color:THR[k].col,roughness:.5,metalness:.4}));m.castShadow=true;return m;}};
  GX.mk=mk;
  /* ---------------- aiming helpers ---------------- */
@@ -58,6 +68,20 @@ export function initGadgets(C){const{G,L,fx,snd,scene}=C;
     mesh.rotation.y=fx_?Math.PI/2:0;L.dyn.push(obj.box);L.reNavBox(obj.box);}
    a.gn--;add(obj);snd.hammer();if(a===G.player&&C.VM)C.VM.deploy();return true;}
   if(g==='emp'){GX.throwNade(a,'emp',o.target);a.gn--;return true;}
+  if(g==='ram'){const s=o.surf||GX.aimSurface(a,1.9);let done=0,p=null;
+   if(s&&s.kind==='panel'&&s.pn.active){const pn=s.pn;if(pn.rein)return C.toast(a,'REINFORCED · THE RAM BOUNCES OFF'),false;const u=Math.max(pn.u0+.32,Math.min(pn.u1-.32,s.u));
+    const cells=pn.kind==='bar'?L.carve(pn,(pn.u0+pn.u1)/2,(pn.y0+pn.top)/2,1.4,{}):L.carve(pn,u,pn.y0+1.05,.6,{ry:1.06,sq:1,jag:.32});wallFx(pn,cells,2.6);done=cells.length;p=pn.world(u,pn.y0+1.05,0);}
+   else{const h=s&&s.kind==='hatch'?s.h:GX.hatchUnder(a);if(h&&h.state!=='open'){if(h.rein)return C.toast(a,'REINFORCED HATCH · THE RAM BOUNCES OFF'),false;done=breakHatch(h,{})?1:0;p=new V(h.x+.5,FH,h.z+.5);}}
+   if(!done)return C.toast(a,'GET UP TO A SOFT WALL, BARRICADE OR HATCH'),false;
+   a.gn--;C.shakeAt(a.pos,5,.6);const[d,pan]=C.spatial(p);snd.boom(d,pan,.5);if(a===G.player&&C.VM)C.VM.melee();a.rig.flinch=.8;a.stats.breach=(a.stats.breach||0)+1;a.stats.score+=40;G.stats&&G.stats.breaches++;
+   G.events.push({t:G.time,x:p.x,y:p.y,z:p.z,kind:'breach',side});return true;}
+  if(g==='pod'){let pos,yaw,pitch;
+   if(o.at){pos=new V(o.at.x,o.at.y,o.at.z);yaw=o.yaw??a.yaw;pitch=o.pitch??-.35;}
+   else{const s=GX.aimSurface(a,7);if(!s||!s.p)return C.toast(a,'AIM AT A WALL, CEILING OR FLOOR'),false;const n=s.n||new V(0,1,0);pos=s.p.clone().addScaledVector(n,.07);
+    if(Math.abs(n.y)<.5){yaw=Math.atan2(-n.x,-n.z);pitch=-.12;}else{yaw=a.yaw+(n.y>0?Math.PI:0);pitch=n.y>0?.2:-.55;if(n.y>0)yaw=a.yaw;}}
+   const mesh=mk.pod();mesh.position.copy(pos);mesh.rotation.y=yaw;scene.add(mesh);a.gn--;
+   const k=GX.cams.filter(c=>c.pod).length+1;GX.cams.push({i:GX.cams.length,n:'WATCH POD '+k,pos,yaw0:yaw,pitch0:pitch,yaw,pitch,alive:true,dis:0,mesh,pod:true,owner:a});
+   snd.plantCharge();if(a===G.player&&C.VM)C.VM.throwIt();a.rig.throwT=1;return true;}
   return false;};
  // detonate all of the agent's charges (X)
  GX.detonate=(a)=>{let n=0;for(const o of GX.list){if(!o.alive||o.type!=='charge'||o.owner!==a||!o.armed)continue;if(jammedAt(o.pos)){if(a===G.player)C.toast(a,'CHARGE JAMMED');o.jamFlash=1;continue;}chargeBlast(o);n++;}return n;};
@@ -66,13 +90,16 @@ export function initGadgets(C){const{G,L,fx,snd,scene}=C;
   wallFx(pn,cells,2.2);explode(o.pos,{R:3.2,dmg:80,wallR:.55,owner:o.owner,kind:'charge',skipPanel:pn});G.stats&&G.stats.breaches++;o.owner.stats.breach=(o.owner.stats.breach||0)+1;o.owner.stats.score+=40;}
  /* ---------------- destruction helpers ---------------- */
  function wallFx(pn,cells,force=1){if(!cells.length)return;const ax=pn.axis==='x';const W=cells.map(c=>pn.world(c.u,c.y,0));const n=ax?new V(0,0,1):new V(1,0,0);const kind=pn.rein?'rein':pn.kind;
-  fx.wallBurst(W,COLS[kind]||COLS.soft,n,force,kind==='soft'?new THREE.Color(.72,.7,.66):kind==='ext'?new THREE.Color(.5,.44,.38):new THREE.Color(.5,.4,.3));
+  fx.wallBurst(W,COLS[kind]||COLS.soft,n,force,kind==='soft'?new THREE.Color(.72,.7,.66):kind==='ext'?new THREE.Color(.5,.44,.38):new THREE.Color(.5,.4,.3),kind);
+  // a hole big enough to matter lets light from the brighter side spill through as a dusty shaft
+  if(cells.length>=8&&C.world&&C.world.lightThrough){let u0=1e9,u1=-1e9,y0=1e9,y1=-1e9;for(const c of cells){u0=Math.min(u0,c.u);u1=Math.max(u1,c.u);y0=Math.min(y0,c.y);y1=Math.max(y1,c.y);}
+   const cp=pn.world((u0+u1)/2,(y0+y1)/2,0);const lt=C.world.lightThrough(pn,cp);if(lt)C.world.shafts.add(new V(cp.x,cp.y,cp.z),lt.dir,Math.max(.25,u1-u0+CELL),Math.max(.25,y1-y0+CELL),lt.col,lt.k,pn);}
   const p=W[(W.length/2)|0];const[d,pan]=C.spatial(p);snd.wall(kind==='bar'?'wood':kind==='rein'?'metal':'plaster',d,pan,Math.min(1.5,.4+cells.length/40));
   fx.holes.cull(o=>{if(o.o!==pn)return true;return pn.solidAt(ax?o.x:o.z,o.y);});
   G.events.push({t:G.time,x:p.x,y:p.y,z:p.z,kind:'breach',side:'?'});}
  GX.wallFx=wallFx;
  GX.breakPanel=(pn,u,y,rad,o={})=>{const cells=L.carve(pn,u,y,rad,o);wallFx(pn,cells,o.force||1);return cells.length;};
- function breakHatch(h,o){if(!L.breakHatch(h,o))return false;const p=new V(h.x+.5,FH-.05,h.z+.5);const cells=[];for(let i=0;i<16;i++)cells.push({x:h.x+.15+R()*.7,y:FH-.05,z:h.z+.15+R()*.7});fx.wallBurst(cells,o.thermal?COLS.rein:COLS.hatch,new V(0,1,0),.6);
+ function breakHatch(h,o){if(!L.breakHatch(h,o))return false;const p=new V(h.x+.5,FH-.05,h.z+.5);const cells=[];for(let i=0;i<16;i++)cells.push({x:h.x+.15+R()*.7,y:FH-.05,z:h.z+.15+R()*.7});fx.wallBurst(cells,o.thermal?COLS.rein:COLS.hatch,new V(0,1,0),.6,new THREE.Color(.5,.4,.3),o.thermal?'rein':'hatch');
   const[d,pan]=C.spatial(p);snd.wall('wood',d,pan,1);for(const g of GX.list)if(g.alive&&g.tgt&&g.tgt.type==='hatch'&&g.tgt.h===h)kill(g,true);return true;}
  GX.breakHatch=breakHatch;
  /* ---------------- explosions ---------------- */
@@ -82,6 +109,7 @@ export function initGadgets(C){const{G,L,fx,snd,scene}=C;
   for(const e of G.agents){if(!e.alive)continue;const c=new V(e.pos.x,e.pos.y+(e.proneV>.5?.3:1),e.pos.z);const dd=c.distanceTo(p);if(dd>Rr)continue;let k=Math.pow(1-dd/Rr,1.25);
    if(!L.los(p.x,p.y+.1,p.z,c.x,c.y,c.z)){const h=L.ray(p.x,p.y+.1,p.z,(c.x-p.x)/dd,(c.y-p.y-.1)/dd,(c.z-p.z)/dd,dd);k*=h&&(h.mat==='soft'||h.mat==='bar'||h.mat==='ext'||h.mat==='wood'||h.mat==='hatch')?.55:0;}
    const friendly=owner&&C.side(e)===C.side(owner)&&e!==owner;if(friendly)k*=.25;if(k*dmg>1)C.damage(e,owner,k*dmg,'chest',{id:kind,from:p});}
+  if(G.blastHostage)G.blastHostage(p,Rr,dmg,owner);
   // walls
   if(wallR>0)for(const pn of L.panels){if(!pn.active||pn.rein||pn===o.skipPanel)continue;const ax=pn.axis==='x';const pv=ax?p.z:p.x,pu=ax?p.x:p.z;const dist=Math.abs(pv-pn.c);if(dist>wallR)continue;if(pu<pn.u0-wallR||pu>pn.u1+wallR||p.y<pn.y0-wallR||p.y>pn.top+wallR)continue;
    const r=Math.sqrt(wallR*wallR-dist*dist)*(pn.kind==='bar'?1.6:1);const cells=L.carve(pn,pu,p.y,r+.1,{jag:.45});wallFx(pn,cells,1.4);}

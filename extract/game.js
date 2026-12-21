@@ -6,13 +6,14 @@ import {ITEMS,WPN,AMMO,CAL,CONT,LOOT,GEAR,NAMES,DIFF,VARIANTS,RAID_MIN,AMMO_OF,Q
 import {makeTextures,makeSprites,iconFor} from './tex.js';
 import {World,Nav,H,WATER,shoreX,NX0,NZ0,NW} from './world.js';
 import {makeMats,buildMap,EXTRACTS,SPAWNS,POI} from './map.js';
-import {buildTerrain,buildSea,buildSky,buildRain,buildGrass} from './env.js';
+import {buildTerrain,buildSea,buildSky,buildRain,buildGrass,buildBushes} from './env.js';
 import {Viewmodel} from './weapons.js';
-import {Rig,hitActor} from './actors.js';
+import {Rig,hitActor,lookFor,propGeo,PROPMAT,fpArms} from './actors.js';
+import {makeSupplies,pickSpots,kinds} from '../js/kit3d/supplies.js';
 import {Bot,hostile} from './ai.js';
 import {FX} from './fx.js';
 import {Sound} from './sound.js';
-import {InvUI,newGrid,autoAdd,removeIt,loGrids,loItems,loKg,loValue,countId,takeId,walk,SLOTS,findGridOf} from './inv.js';
+import {InvUI,findSpot,place,newGrid,autoAdd,removeIt,loGrids,loItems,loKg,loValue,countId,takeId,walk,SLOTS,findGridOf} from './inv.js';
 import {loadProfile,saveProfile,questRaid,initQuests,freeKit,level} from './profile.js';
 import {UI} from './ui.js';
 import {HUD,mmss} from './hud.js';
@@ -34,13 +35,42 @@ const vmHemi=new THREE.HemisphereLight(0xc8d0d8,0x4a4640,1.6),vmKey=new THREE.Di
 /* ================= world ================= */
 const T=makeTextures(),SPR=makeSprites(),MATS=makeMats(T);const MAP=buildMap(MATS);scene.add(MAP.group);const W=MAP.W,nav=new Nav(W);
 const terrain=buildTerrain(T,MAP.roads);scene.add(terrain);const sea=buildSea(T);scene.add(sea.mesh);const sky=buildSky();scene.add(sky.mesh);const rain=buildRain();scene.add(rain.mesh);
-const grass=buildGrass(W,5200,MAP.roads,MAP.foot);scene.add(grass);const grassN=grass.count;
+const grass=buildGrass(W,8200,MAP.roads,MAP.foot);scene.add(grass);const grassN=grass.count;const bushes=buildBushes(W,520,MAP.roads,MAP.foot);scene.add(bushes);
 const hemi=new THREE.HemisphereLight(0xa8b4c0,0x4c4840,1.1);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,1.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:320});sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;scene.add(sun,sun.target);const sunDir=new V(.3,.85,.4).normalize();
 const torch=new THREE.SpotLight(0xfff2dc,0,42,.48,.55,1.4);torch.position.set(.18,-.12,0);cam.add(torch);const torchT=new THREE.Object3D();torchT.position.set(0,0,-8);cam.add(torchT);torch.target=torchT;
 const mlight=new THREE.PointLight(0xffb060,0,9,2);scene.add(mlight);
 const fx=new FX(scene,SPR),snd=new Sound(),VM=new Viewmodel(SPR.flash);vmCam.add(VM.root);
+{const[L,Rt]=fpArms();for(const[g,m]of[[VM.armL,L],[VM.armR,Rt]]){g.clear();g.add(m);}}
 const lootG=new THREE.Group();scene.add(lootG);
+// Blender loot props (weapon cases, safes, med cases, duffels) drawn as instanced meshes over the containers' colliders
+const propInst=(()=>{const by=new Map();for(const c of MAP.conts){if(!c.prop)continue;const alt=c.prop==='pDuffel'?c.id%4:0,k=c.prop+'|'+alt;if(!by.has(k))by.set(k,{prop:c.prop,alt,list:[]});by.get(k).list.push(c);}
+ const out=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),one=new V(1,1,1);
+ for(const{prop,alt,list}of by.values()){const g=propGeo(prop,alt);if(!g)continue;const im=new THREE.InstancedMesh(g,PROPMAT,list.length);im.castShadow=im.receiveShadow=true;
+  list.forEach((c,i)=>{const fx=[0,1,0,-1][c.q%4],fz=[1,0,-1,0][c.q%4];e.set(0,Math.atan2(fx,fz)+(prop==='pDuffel'?.12*((c.id%3)-1):0),0);q.setFromEuler(e);m.compose(new V(c.x,c.y,c.z),q,one);im.setMatrixAt(i,m);});
+  im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();scene.add(im);out.push(im);}return out;})();
+// map supply pickups: ammo crates, med packs and bandages near points of interest (respawning)
+const SUP=(()=>{const c=[];for(const p of POI){for(const[ox,oz]of[[0,0],[5,3],[-4,-5]]){const ci=nav.nearestFree(p.x+ox,p.z+oz,6);if(ci<0)continue;c.push([NX0+ci%NW+.5,nav.g[ci],NZ0+((ci/NW)|0)+.5]);}}
+ return makeSupplies(THREE,scene,{spots:kinds(pickSpots(c,14,16,47),['ammo','med','ammo','bandage'])});})();
+SUP.root.visible=false;
+// the freight train (timed extract) on the platform track, and the culvert grate (switch extract)
+const train=(()=>{const g=new THREE.Group(),m=(c,r=.6,mt=.4)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt});const body=m(0x3a4a3e),dark=m(0x16181a,.5,.6),rust=m(0x6a3a26,.8,.3),yel=m(0xd8a820,.5,.2);
+ const B=(w,h,d,mt,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
+ B(2.9,.5,13,dark,0,1,-6.5);B(2.7,2.6,8,body,0,2.55,-8.4);B(2.9,1.2,4.2,body,0,3.4,-2.1);B(2.5,.1,4,dark,0,4.05,-2.1);B(.4,.6,.3,yel,0,2.1,-12.95);B(2.8,.25,.2,yel,0,1.15,-13);B(.5,.9,.5,dark,0,4.3,-9.5);
+ for(const z of[-11,-8.6,-4.4,-2])for(const x of[-.8,.8]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.2,14),dark);w.rotation.z=Math.PI/2;w.position.set(x,.55,z);g.add(w);}
+ B(2.9,.4,12,dark,0,.95,6.6);B(2.9,2.6,11.6,rust,0,2.45,6.6);for(let z=1.2;z<12;z+=1.2)B(2.95,2.4,.08,dark,0,2.45,z);
+ g.userData.hl={intensity:0};
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),new THREE.MeshBasicMaterial({color:0xfff2c8}));lamp.scale.set(1.4,1.4,.6);lamp.position.set(0,2.3,-13.05);g.add(lamp);
+ g.position.set(-106,.05,0);g.visible=false;scene.add(g);return g;})();
+const grate=(()=>{const g=new THREE.Group(),mt=new THREE.MeshStandardMaterial({color:0x4a4e50,roughness:.5,metalness:.7});const e=EXTRACTS.find(x=>x.id==='culvert');const y=W.groundAt(e.x,e.z,40,.3);
+ for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.3,3.4,.3),mt);p.position.set(s*1.8,1.7,0);p.castShadow=true;g.add(p);}const top=new THREE.Mesh(new THREE.BoxGeometry(4,.3,.4),mt);top.position.y=3.4;g.add(top);
+ const gr=new THREE.Group();for(let x=-1.5;x<=1.51;x+=.3){const b=new THREE.Mesh(new THREE.BoxGeometry(.06,2.6,.06),mt);b.position.set(x,1.3,0);gr.add(b);}for(const yy of[.3,1.3,2.3]){const b=new THREE.Mesh(new THREE.BoxGeometry(3.3,.08,.08),mt);b.position.y=yy;gr.add(b);}g.add(gr);g.userData.gr=gr;
+ const pipe=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,3,20,1,true),new THREE.MeshStandardMaterial({color:0x6a6862,roughness:.95,side:THREE.DoubleSide}));pipe.rotation.x=Math.PI/2;pipe.position.set(0,1.2,-1.5);g.add(pipe);
+ const back=new THREE.Mesh(new THREE.CircleGeometry(1.7,20),new THREE.MeshBasicMaterial({color:0x020202}));back.position.set(0,1.2,-2.9);g.add(back);
+ g.position.set(e.x,y-.4,e.z+3.2);g.rotation.y=0;scene.add(g);return g;})();
+// night: a small pool of real lights follows the nearest street lamps and ceiling fittings
+const lampPool=[];for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffd9a8,0,14,1.6);l.visible=false;scene.add(l);lampPool.push(l);}
+
 const heli=(()=>{const g=new THREE.Group(),m=(c,r=.5,mt=.3)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:mt});const body=m(0x3a4436),dark=m(0x15181a,.3,.6);const B=(w,h,d,mt,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
  B(2.4,2.2,5,body,0,0,0);B(2.2,1.2,1.6,dark,0,.3,-2.4);B(.6,.7,6,body,0,.4,5);B(.2,1.6,.9,body,0,1.1,7.8);B(.3,.3,.3,dark,0,1.25,0);B(.12,.12,4.4,dark,-1,-1.5,0);B(.12,.12,4.4,dark,1,-1.5,0);
  const rot=new THREE.Group();rot.position.y=1.45;g.add(rot);for(let k=0;k<4;k++){const bl=new THREE.Mesh(new THREE.BoxGeometry(.35,.05,6),dark);bl.rotation.y=k*Math.PI/2;bl.position.set(Math.sin(k*Math.PI/2)*3,0,Math.cos(k*Math.PI/2)*3);rot.add(bl);}
@@ -49,7 +79,7 @@ const pmrem=new THREE.PMREMGenerator(Rr);const envScene=new THREE.Scene();envSce
 function bakeEnv(){try{const rt=pmrem.fromScene(envScene,0,.1,1000);if(envRT)envRT.dispose();envRT=rt;scene.environment=rt.texture;vmScene.environment=rt.texture;}catch(e){}}
 
 /* ================= state ================= */
-const G={app:'menu',prof:loadProfile(),snd,time:0,diff:DIFF[1],visRange:120,bots:[],targets:[],bodies:[],noises:[],doors:MAP.doors,W,nav,extracts:EXTRACTS,keys:{},raid:null,P:null,loot:null,kg:0,KG_HEAVY,KG_MAX,ws:null,questLines:'',lowCpu:false,god:false};
+const G={app:'menu',prof:loadProfile(),snd,time:0,diff:DIFF[1],visRange:120,bots:[],targets:[],bodies:[],noises:[],doors:MAP.doors,W,nav,extracts:EXTRACTS,conts:MAP.conts,keys:{},raid:null,P:null,loot:null,kg:0,KG_HEAVY,KG_MAX,ws:null,questLines:'',lowCpu:false,god:false};
 const inv=new InvUI(snd);G.inv=inv;const ui=new UI(G);const hud=new HUD();
 let P=null,variant=VARIANTS[1],ro={},shake=0,invOpen=false,interactT=null;
 const loose=[];// {x,y,z,it,mesh}
@@ -60,7 +90,7 @@ function applyVariant(v){variant=v;scene.fog.color.set(v.fog);scene.fog.density=
  hemi.color.set(v.sky);hemi.groundColor.set(v.gnd);hemi.intensity=v.hemiI;sun.color.set(v.sunC);sun.intensity=v.sunI;sunDir.set(...v.sun).normalize();
  const U=sky.U;U.uTop.value.set(v.top);U.uHor.value.set(v.hor);U.uFog.value.set(v.fog);U.uSun.value.copy(sunDir);U.uSunC.value.set(v.sunC).multiplyScalar(v.cloud>.7?.35:.9);U.uCloud.value=v.cloud;
  sea.U.uSky.value.set(v.hor);sea.U.uSun.value.copy(sunDir);sea.U.uSunC.value.set(v.sunC).multiplyScalar(v.cloud>.7?.3:1);sea.U.uDeep.value.set(v.id==='golden'?0x1a2a34:0x16262c);
- rain.mesh.visible=!!v.rain;G.visRange=Math.min(170,1.5/v.fogD);vmHemi.color.set(v.sky);vmKey.color.set(v.sunC);fxStack=null;bakeEnv();}
+ rain.mesh.visible=!!v.rain;rain.mesh.geometry.setDrawRange(0,(v.rain>1?9000:3800)*2);rain.U.uS.value=v.storm?.4:.05;G.night=!!v.night;G.storm=!!v.storm;for(const l of lampPool){l.visible=G.night;l.intensity=0;}if(!G.night)setNvg(false);G.visRange=Math.min(170,1.5/v.fogD);vmHemi.color.set(v.sky);vmKey.color.set(v.sunC);dropFx();bakeEnv();}
 
 /* ================= player ================= */
 function newPlayer(sp){const lo=prof().lo;const y=W.groundAt(sp.x,sp.z,40,.3);
@@ -89,25 +119,26 @@ function clearWorld(){for(const b of G.bots){scene.remove(b.rig.root);}G.bots.le
  W.on[W.gateBox]=1;MAP.gateMesh.position.x=31;G.gateOpen=false;heli.visible=false;
  nav.refresh(-128,-110,132,100);}
 // gear for CPU operators
-const DRIFT_TOPS=[0x4a4a3a,0x5a4a34,0x3a4048,0x6a5a48,0x2e3a2e,0x5a3a2e,0x4a4e54,0x6a6a5e],DRIFT_PANTS=[0x2a3448,0x4a4436,0x3a3a36,0x5a5040];const SKINS=[0xc89a78,0xa87858,0x7a5238,0xe0b896,0x5a3a28];
 function spawnBot(fac,x,z,o={}){const D=G.diff,tier=D.gear,gt=GEAR[fac][tier];const wid=pick(gt.w)[0];const w=mkItem(wid,{fir:true});const s0=WPN[wid];
- if(fac==='patrol')for(const sl of s0.slots){if(R()>gt.mods)continue;const opts=Object.values(ITEMS).filter(d=>d.c==='mod'&&d.slot===sl&&d.fits.includes(wid));if(opts.length){const m=opts[(R()*opts.length)|0];w.mods[sl]=mkItem(m.id,{fir:true});}}
+ if(fac!=='drifter')for(const sl of s0.slots){if(R()>gt.mods)continue;const opts=Object.values(ITEMS).filter(d=>d.c==='mod'&&d.slot===sl&&d.fits.includes(wid));if(opts.length){const m=opts[(R()*opts.length)|0];w.mods[sl]=mkItem(m.id,{fir:true});}}
  w.at=AMMO_OF[s0.cal][R()<gt.ap?1:0];const st=wstats(w);w.ammo=st.mag;
  const ai=pick(gt.a)[0],hi=pick(gt.h)[0],bi=pick(gt.b)[0];const armor=ai?mkItem(ai,{fir:true}):null,helmet=hi?mkItem(hi,{fir:true}):null,bag=bi?mkItem(bi,{fir:true}):null;
  if(armor)armor.dur=ITEMS[ai].dur*(.6+R()*.4);if(helmet)helmet.dur=ITEMS[hi].dur*(.6+R()*.4);
- const invI=[];const lt=fac==='patrol'?LOOT.duffel:LOOT.jacket;for(let k=0,n=1+((R()*3)|0);k<n;k++){const e=pick(lt);const d=ITEMS[e[0]];const it=mkItem(e[0],{fir:true,...(d.stack?{n:e[2]?e[2]+((R()*(e[3]-e[2]))|0):1}:{})});invI.push(it);}
+ const invI=[];const lt=fac==='drifter'?LOOT.jacket:LOOT.duffel;for(let k=0,n=1+((R()*3)|0);k<n;k++){const e=pick(lt);const d=ITEMS[e[0]];const it=mkItem(e[0],{fir:true,...(d.stack?{n:e[2]?e[2]+((R()*(e[3]-e[2]))|0):1}:{})});invI.push(it);}
  invI.push(mkItem(w.at,{fir:true,n:Math.min(ITEMS[w.at].stack,st.mag*(1+((R()*2)|0)))}));if(R()<.5)invI.push(mkItem(R()<.6?'band':'kit',{fir:true}));if(fac==='patrol'&&R()<.25)invI.push(mkItem(pick([['watch',1],['chain',1],['docs',1],['hdd',2],['flare',.6]])[0],{fir:true}));
- const look=fac==='drifter'?{fac,top:DRIFT_TOPS[(R()*DRIFT_TOPS.length)|0],pants:DRIFT_PANTS[(R()*DRIFT_PANTS.length)|0],skin:SKINS[(R()*SKINS.length)|0],head:helmet?'helmet':pick([['beanie',3],['cap',2],['hood',2],['bare',1]])[0],hcol:pick([[0x2a2a2a,1],[0x4a3a2a,1],[0x6a2a22,1],[0x2a3a4a,1]])[0],mask:R()<.3,vest:armor?ITEMS[ai].cls:0,pack:bag?ITEMS[bi].r+1:0,packCol:0x4a4036}
-  :{fac,top:R()<.5?0x2e3236:0x3a3e34,pants:0x2a2e30,skin:SKINS[(R()*SKINS.length)|0],head:helmet?'helmet':'cap',hcol:helmet?(ITEMS[hi].cls>=4?0x2e3236:0x4a5038):0x1a1c1e,visor:hi==='hlm5',mask:R()<.6,vest:armor?ITEMS[ai].cls:0,pack:bag?ITEMS[bi].r+1:0,packCol:0x2e3430};
+ if(fac==='raider'){invI.push(mkItem('cash',{fir:true,n:1500+((R()*6000)|0)}));if(R()<.5)invI.push(mkItem(R()<.5?'tq':'band',{fir:true}));if(o.ledger)invI.push(mkItem('ledger',{fir:true}));}
+ const look=lookFor(fac,ai,hi,bi);
  const rig=new Rig(look,wid,w.mods,SPR.flash);scene.add(rig.root);
  const ci=nav.nearestFree(x,z,10);const px=ci>=0?NX0+ci%NW+.5:x,pz=ci>=0?NZ0+((ci/NW)|0)+.5:z;const py=ci>=0?nav.g[ci]:H(x,z);
- const nm=NAMES[fac][(R()*NAMES[fac].length)|0];const b=new Bot(G,{fac,pos:new V(px,py+.05,pz),name:fac==='drifter'?`Drifter "${nm}"`:`Halyard ${nm}`,weapon:w,armor,helmet,bag,inv:invI,rig,spdMul:fac==='patrol'?1:.95,reserve:st.mag*3,...o});
+ const nm=NAMES[fac][(R()*NAMES[fac].length)|0];const b=new Bot(G,{fac,pos:new V(px,py+.05,pz),name:fac==='drifter'?`Drifter "${nm}"`:fac==='raider'?`Raider "${nm}"`:`Halyard ${nm}`,weapon:w,armor,helmet,bag,inv:invI,rig,spdMul:fac==='drifter'?.95:1,reserve:st.mag*3,...o});
  b.st=st;b.mag=w.ammo;G.bots.push(b);return b;}
 function farPOIs(minD,from){return POI.filter(p=>Math.hypot(p.x-from.x,p.z-from.z)>minD).sort(()=>R()-.5);}
-function spawnForces(sp){const D=G.diff;const far2=farPOIs(95,sp);const sq=[];for(let s=0;s<D.squads;s++){const p=far2[(s*3)%far2.length];sq.push(p);spawnSquad(p);}
+function spawnForces(sp){const D=G.diff;{const di=DIFF.indexOf(D);const far=[...SPAWNS,...POI].filter(p=>Math.hypot(p.x-sp.x,p.z-sp.z)>110).sort(()=>R()-.5);if(far.length)spawnCrew(far[0],[1,2,2,3][di]??2);}const far2=farPOIs(95,sp);const sq=[];for(let s=0;s<D.squads;s++){const p=far2[(s*3)%far2.length];sq.push(p);spawnSquad(p);}
  const far=farPOIs(70,sp).filter(p=>sq.every(q=>Math.hypot(p.x-q.x,p.z-q.z)>45));let n=0,i=0;
  while(n<D.drift&&far.length){const p=far[i++%far.length];const q=nav.randomNear(p.x,p.z,8)||[p.x,0,p.z];spawnBot('drifter',q[0],q[2]);n++;if(R()<.25&&n<D.drift){const q2=nav.randomNear(q[0],q[2],4)||q;spawnBot('drifter',q2[0],q2[2]);n++;}}
 }
+// rival raider crew: loots containers across the map, fights anyone, then heads for an extract
+function spawnCrew(p,n){const sq={id:R(),crew:true};let lead=null;for(let k=0;k<n;k++){const q=nav.randomNear(p.x,p.z,4)||[p.x,0,p.z];const b=spawnBot('raider',q[0],q[2],{squad:sq,slot:k,crew:sq,ledger:k===0&&R()<.7});if(!lead)lead=b;b.lead=lead;}sq.lead=lead;return lead;}
 function spawnSquad(p){const route=POI.slice().sort(()=>R()-.5).slice(0,7);const sq={id:R()};let lead=null;for(let k=0;k<G.diff.ss;k++){const q=nav.randomNear(p.x,p.z,5)||[p.x,0,p.z];const b=spawnBot('patrol',q[0],q[2],{squad:sq,slot:k,route});if(!lead)lead=b;b.lead=lead;}return lead;}
 function spawnWave(kind){const alive=G.bots.filter(b=>b.alive).length;if(alive>=16)return;const cand=[...POI,...SPAWNS.map(s=>({...s,w:1}))].filter(p=>Math.hypot(p.x-P.pos.x,p.z-P.pos.z)>85).sort(()=>R()-.5);if(!cand.length)return;const p=cand[0];
  if(kind==='patrol'){spawnSquad(p);hud.note('RADIO CHATTER · HALYARD PATROL ENTERING THE AREA','q');snd.radio(null);}else{for(let k=0;k<2;k++){const q=nav.randomNear(p.x,p.z,6)||[p.x,0,p.z];spawnBot('drifter',q[0],q[2]);}}}
@@ -117,17 +148,25 @@ function startRaid(o={}){if(document.activeElement&&document.activeElement.blur)
  const lo=p.lo;if(!lo.primary&&!lo.secondary&&!o.force){ui.raidPane();snd.err();return false;}
  const vi=p.opt.var<0?(R()*VARIANTS.length)|0:p.opt.var;applyVariant(VARIANTS[vi]);G.diff=DIFF[p.opt.diff];const mins=RAID_MIN[p.opt.time]??15;
  clearWorld();G.time=0;G.god=false;
+ // insurance: pay up front; on a lost raid, insured slot gear may come back
+ let insured=[];if(p.opt.ins){const cost=insCost(lo);if(cost>0&&p.credits>=cost){p.credits-=cost;insured=insList(lo).map(it=>it.u);}else if(cost>0)hud.note('NOT ENOUGH CREDITS TO INSURE','k');}
  // containers
- for(const c of MAP.conts){c.grid=genLoot(c);c.searched=false;c.hidden=new Set(c.grid.items.map(e=>e.it));c.st=0;}
+ for(const c of MAP.conts){c.grid=genLoot(c);c.searched=false;c.raided=false;c.claim=null;c.hidden=new Set(c.grid.items.map(e=>e.it));c.st=0;}
  for(const s of MAP.loose){if(R()<.6){const e=pick(LOOT.loose);const d=ITEMS[e[0]];const it=mkItem(e[0],{fir:true,...(d.stack?{n:e[2]?e[2]+((R()*(e[3]-e[2]))|0):1}:{})});addLoose(s.x,s.y,s.z,it);}}
  const sp=o.spawn!==undefined?SPAWNS[o.spawn]:SPAWNS[(R()*SPAWNS.length)|0];P=newPlayer(sp);G.P=P;wsKey='';refreshWs();
  const inU=new Set();for(const it of loItems(lo))inU.add(it.u);
  G.raid={t:0,clock:mins*60,dur:mins*60,spawn:sp,kills:[],shots:0,hits:0,heads:0,dmg:0,taken:0,inU,inValue:loValue(lo),extT:0,exIn:null,waves:[{t:.3,k:'drifter'},{t:.5,k:'patrol'},{t:.72,k:'drifter'}],warned:{},
-  ex:{tunnel:{open:true,label:'OPEN'},boat:{open:false,cond:true,label:'PAY 6,000 CR'},gate:{open:false,cond:true,label:'KEYCARD'},flare:{open:false,cond:true,label:'FLARE',t:0,win:0}},result:null};
+  ex:{tunnel:{open:true,label:'OPEN'},boat:{open:false,cond:true,label:'PAY 6,000 CR'},gate:{open:false,cond:true,label:'KEYCARD'},flare:{open:false,cond:true,label:'FLARE',t:0,win:0},
+   train:{open:false,cond:true,label:'TIMETABLE'},culvert:{open:false,cond:true,label:'BREAKER OFF',t:0}},
+  trains:[[mins*60*.28,100],[mins*60*.66,100]],insured,result:null};
+ SUP.reset();SUP.root.visible=true;train.visible=false;grate.userData.gr.position.y=0;
  spawnForces(sp);G.app='raid';invOpen=false;G.loot=null;$('inv').hidden=true;$('menu').hidden=true;$('keys').hidden=true;$('over').hidden=true;$('pause').hidden=true;$('hud').hidden=false;document.body.classList.add('playing');
  G.blackV=-1;$('black').style.transition='none';$('black').style.opacity=1;setTimeout(()=>{$('black').style.transition='opacity 1.6s';$('black').style.opacity=0;},40);
  hud.banner('SALTCREST WORKS',`${variant.n} · ${variant.clock} · ${G.diff.n} · ${mins} MIN`,'#ecebe6',3.4);hud.showEx(9);questTrack();
  snd.horn();lock();G.time=0;return true;}
+function insList(lo){return['primary','secondary','armor','helmet','bag'].map(k=>lo[k]).filter(Boolean);}
+function insCost(lo){let v=0;for(const it of insList(lo)){const d=ITEMS[it.id];let x=d.v;if(d.c==='armor'||d.c==='helmet')x*=.35+.65*(it.dur/d.dur);if(it.mods)for(const k in it.mods)if(it.mods[k])x+=ITEMS[it.mods[k].id].v;v+=x;}return Math.round(v*.1/100)*100;}
+G.insCost=()=>insCost(prof().lo);
 function questTrack(){const p=prof();const lines=[];for(const q of QUESTS){const s=p.quests[q.id];if(s.s!=='active'||q.type==='hand')continue;let n=s.n;if(G.raid&&q.type==='kill'){for(const k of G.raid.kills){if(q.fac!=='*'&&k.fac!==q.fac)continue;if(q.cls&&k.cls!==q.cls)continue;if(q.head&&!k.head)continue;n++;}}
   const lbl=q.type==='kill'?`${Math.min(n,q.n_)}/${q.n_}`:q.type==='streak'?`${n}/${q.n_} RAIDS`:q.type==='carry'?(countId(grids(),q.item)?'CARRYING':'FIND IT'):'EXTRACT';lines.push(`<div class="${n>=q.n_?'done':''}">${q.n.toUpperCase()} · ${lbl}</div>`);if(lines.length>=3)break;}G.questLines=lines.join('');}
 function endRaid(kind,info={}){if(G.app!=='raid')return;const raid=G.raid,p=prof(),lo=p.lo;G.app='over';closeInv(true);unlock();document.body.classList.remove('playing');$('hud').hidden=true;$('scope').hidden=true;$('hurt').style.opacity=0;
@@ -136,22 +175,24 @@ function endRaid(kind,info={}){if(G.app!=='raid')return;const raid=G.raid,p=prof
  let found=0;const foundItems=[];for(const it of loItems(lo)){if(!raid.inU.has(it.u)){found+=itemValue(it);foundItems.push(it);}}
  const outValue=survived?loValue(lo):0;const kills=raid.kills.length,heads=raid.kills.filter(k=>k.head).length;
  // xp
- const xk=raid.kills.reduce((a,k)=>a+(k.fac==='patrol'?350:150)*(k.head?1.5:1),0);const st=p.stats;const streak=survived?st.streak+1:0;const xs=survived?Math.round(800*(1+Math.min(5,st.streak)*.15)):0;const xl=survived?Math.round(found/350):0;const xt=Math.round(raid.t/6);const xp=Math.round(xk+xs+xl+xt);
+ const xk=raid.kills.reduce((a,k)=>a+(k.fac==='patrol'?350:k.fac==='raider'?420:150)*(k.head?1.5:1),0);const st=p.stats;const streak=survived?st.streak+1:0;const xs=survived?Math.round(800*(1+Math.min(5,st.streak)*.15)):0;const xl=survived?Math.round(found/350):0;const xt=Math.round(raid.t/6);const xp=Math.round(xk+xs+xl+xt);
  const lv0=levelOf(p.xp);p.xp+=xp;const lv1=levelOf(p.xp);
  st.raids++;if(survived){st.survived++;st.streak++;st.best=Math.max(st.best,st.streak);st.extracted+=outValue;st.bestRaid=Math.max(st.bestRaid,found);st.found+=found;}else{st.streak=0;if(kind==='kia')st.kia++;else st.mia++;}
  for(const k of raid.kills){st.kills[k.fac]=(st.kills[k.fac]||0)+1;if(k.head)st.heads++;}
  const carried=new Set();for(const it of loItems(lo))carried.add(it.id);const qs=questRaid(p,{kills:raid.kills,ex:info.ex||null,survived,carried});
+ const back=[];if(!survived&&raid.insured&&raid.insured.length){const keep=[.9,.8,.7,.6][DIFF.indexOf(G.diff)]??.7;for(const it of insList(lo)){if(!raid.insured.includes(it.u))continue;if(R()>keep){back.push([it,false]);continue;}
+   if(it.g)it.g.items.length=0;if(ITEMS[it.id].c==='weapon')it.ammo=0;if(autoAdd(p.stash,it))back.push([it,true]);else back.push([it,false]);}}
  if(!survived){const pouch=lo.pouch;p.lo={primary:null,secondary:null,helmet:null,armor:null,bag:null,pockets:newGrid(4,1),pouch};}
  // score + award
- const pts=Math.round(found/100+kills*40+heads*20+(survived?250:0));award(pts,survived,{kills,found,kind,ex:info.ex,streak});initQuests(p);saveProfile(p);
+ const pts=Math.round(found/100+kills*40+raid.kills.filter(k=>k.fac==='raider').length*30+heads*20+(survived?250:0));award(pts,survived,{kills,found,kind,ex:info.ex,streak});initQuests(p);saveProfile(p);
  // results screen
  const RES={extracted:['EXTRACTED','var(--ok)'],kia:['KILLED IN ACTION','var(--bad)'],mia:['MISSING IN ACTION','var(--warn)']}[kind];
  $('oeye').textContent=`SALTCREST WORKS · ${variant.n} · ${G.diff.n} · ${mmss(raid.t)} IN RAID`;$('ores').textContent=RES[0];$('ores').style.color=RES[1];
  $('ofs').textContent=survived?`+${money(found)} FOUND · ${money(outValue)} CARRIED OUT`:kind==='kia'?`ALL GEAR LOST · POUCH KEPT`:`THE CLOCK RAN OUT · GEAR LOST`;
  const acc=raid.shots?Math.round(raid.hits/raid.shots*100):0;const ex=info.ex?EXTRACTS.find(e=>e.id===info.ex).n:'—';
- const rows=[[survived?'EXTRACTION':'CAUSE',survived?ex:kind==='kia'?(info.by||'Unknown')+(info.part?' · '+info.part.toUpperCase():''):info.abandon?'Abandoned raid':'Raid timer expired'],['TIME IN RAID',mmss(raid.t)],['KILLS',`${kills}  (${raid.kills.filter(k=>k.fac==='drifter').length} drifters · ${raid.kills.filter(k=>k.fac==='patrol').length} patrol)`],['HEADSHOTS',heads],['ACCURACY',acc+'%  ('+raid.hits+'/'+raid.shots+')'],['DAMAGE DEALT',Math.round(raid.dmg)],
+ const rows=[[survived?'EXTRACTION':'CAUSE',survived?ex:kind==='kia'?(info.by||'Unknown')+(info.part?' · '+info.part.toUpperCase():''):info.abandon?'Abandoned raid':'Raid timer expired'],['TIME IN RAID',mmss(raid.t)],['KILLS',`${kills}  (${raid.kills.filter(k=>k.fac==='drifter').length} drifters · ${raid.kills.filter(k=>k.fac==='patrol').length} patrol · ${raid.kills.filter(k=>k.fac==='raider').length} raiders)`],['HEADSHOTS',heads],['ACCURACY',acc+'%  ('+raid.hits+'/'+raid.shots+')'],['DAMAGE DEALT',Math.round(raid.dmg)],
   ['LOOT FOUND',money(found)+(survived?'':' · LOST')],['EXTRACTED VALUE',money(outValue)],['SURVIVAL STREAK',survived?streak+(streak>1?' RAIDS':' RAID'):'RESET']];
- $('stats').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+`<tr class="xpr"><td>XP GAINED</td><td>+${xp}  (kills ${Math.round(xk)} · survival ${xs} · loot ${xl} · time ${xt})</td></tr>`+(lv1>lv0?`<tr class="xpr"><td>LEVEL UP</td><td>LEVEL ${lv1} · NEW TRADER STOCK</td></tr>`:'')+qs.map(q=>`<tr class="xpr"><td>TASK</td><td>${q.q.n} · ${q.ready?'COMPLETE · CLAIM IN TASKS':q.n+'/'+q.q.n_}</td></tr>`).join('');
+ $('stats').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+`<tr class="xpr"><td>XP GAINED</td><td>+${xp}  (kills ${Math.round(xk)} · survival ${xs} · loot ${xl} · time ${xt})</td></tr>`+(lv1>lv0?`<tr class="xpr"><td>LEVEL UP</td><td>LEVEL ${lv1} · NEW TRADER STOCK</td></tr>`:'')+back.map(([it,ok])=>`<tr class="${ok?'xpr':''}"><td>INSURANCE</td><td>${ITEMS[it.id].n} · ${ok?'RETURNED TO STASH':'LOOTED · NOT RECOVERED'}</td></tr>`).join('')+qs.map(q=>`<tr class="xpr"><td>TASK</td><td>${q.q.n} · ${q.ready?'COMPLETE · CLAIM IN TASKS':q.n+'/'+q.q.n_}</td></tr>`).join('');
  const ol=$('oloot');ol.innerHTML='';if(survived)for(const it of foundItems.sort((a,b)=>itemValue(b)-itemValue(a)).slice(0,24)){const e=inv.itemEl(it,false,{});e.style.position='relative';ol.appendChild(e);}
  $('otok').textContent=`+${lastAward.tok} TOKENS · BEST ${best().toLocaleString()} PTS · RAID SCORE ${pts.toLocaleString()}`;$('over').hidden=false;
  if(survived)snd.extracted();}
@@ -159,7 +200,7 @@ let lastAward={tok:0};
 function award(pts,won,info){let tok=5+Math.min(60,pts/40|0);lastAward={pts,won,tok,...info,diff:G.diff.n,cond:variant.n};
  addRound(tok,won);saveBest('exfil',pts);return tok;}
 function best(){return bestScore('exfil');}
-function toMenu(){G.app='menu';unlock();closeInv(true);$('over').hidden=true;$('pause').hidden=true;$('hud').hidden=true;$('menu').hidden=false;$('scope').hidden=true;document.body.classList.remove('playing');
+function toMenu(){G.app='menu';SUP.root.visible=false;train.visible=false;setNvg(false);unlock();closeInv(true);$('over').hidden=true;$('pause').hidden=true;$('hud').hidden=true;$('menu').hidden=false;$('scope').hidden=true;document.body.classList.remove('playing');
  clearWorld();for(const c of MAP.conts){c.grid=null;}menuT=0;applyVariant(VARIANTS[SHOTS[menuShot%SHOTS.length].v]);P=null;G.P=null;G.raid=null;ui.show(ui.tab==='raid'?'raid':ui.tab);torch.intensity=0;mlight.intensity=0;}
 
 /* ================= damage model ================= */
@@ -221,6 +262,9 @@ G.botFire=(b,aim,vis)=>{const s=b.st,w=b.weapon,ammo=AMMO[w.at];const o=b.eye.cl
  const dir0=cone(base,err,new V());let end=null;for(let k=0;k<pel;k++){const d=pel>1?cone(dir0,s.ads*D2R,new V()):dir0;const t=shootRay(o,d,b,ammo,s.cls,1,k===0);if(k===0)end=o.clone().addScaledVector(d,Math.min(t,250));}
  b.rig.flash();b.rig.root.updateMatrixWorld();const mz=b.rig.muzzleWorld(new V());fx.muzzle(mz,base,s.sup);if(!s.sup&&R()<.45)fx.tracer(mz,end,[1,.8,.5]);snd.shot(ITEMS[w.id].wid,b.pos,s.sup);noise(b.pos,s.loud,'shot',b);};
 G.botStep=b=>{if(!P)return;const d=b.pos.distanceTo(P.pos);if(d>38)return;snd.step(W.surfAt(b.pos.x,b.pos.z,b.pos.y),b.pos,b.spd>4?1.3:.8);};
+// rival raiders search containers: they pocket the most valuable item, which is gone when the player gets there
+G.botLootCont=(b,c)=>{if(!c.grid)return;let best=null;for(const e of c.grid.items){if(!best||itemValue(e.it)>itemValue(best))best=e.it;}if(best){removeIt(c.grid,best);if(c.hidden)c.hidden.delete(best);b.inv.push(best);b.lootV=(b.lootV||0)+itemValue(best);}c.raided=true;};
+G.botExtract=b=>{if(!b.alive)return;b.alive=false;b.gone=true;b.state='gone';if(b.crew&&b.crew.lead===b)hud.note('RADIO · A RIVAL CREW EXTRACTED','q');};
 G.botLoot=(b,body)=>{let best=null;for(const e of body.grid.items){const d=ITEMS[e.it.id];if(d.c==='weapon'||d.c==='armor')continue;if(!best||itemValue(e.it)>itemValue(best))best=e.it;}if(best){removeIt(body.grid,best);b.inv.push(best);}};
 function noise(p,r,kind,src){const n={p:p.clone(),r,kind,src};for(const b of G.bots)if(b.alive&&b!==src)b.hear(n);}
 
@@ -230,7 +274,7 @@ function keyFor(d){return Object.values(ITEMS).find(x=>x.c==='key'&&x.door===d.l
 function interactables(){const out=[];const lo=prof().lo;
  for(const c of MAP.conts)out.push({k:'cont',c,x:c.x,y:c.top+.05,z:c.z,r:2.3});for(const b of G.bodies)out.push({k:'cont',c:b,x:b.x,y:b.y+.35,z:b.z,r:2.4});
  for(const l of loose)out.push({k:'loose',l,x:l.x,y:l.y+.1,z:l.z,r:2.2});for(const d of MAP.doors)out.push({k:'door',d,x:d.x,y:d.y+1.1,z:d.z,r:2.2});
- for(const n of MAP.named){if(n.id==='panel')out.push({k:'panel',x:n.x,y:n.y,z:n.z,r:2.2});if(n.id==='beacon')out.push({k:'beacon',x:n.x,y:n.y,z:n.z,r:2.6});}
+ for(const n of MAP.named){if(n.id==='panel')out.push({k:'panel',x:n.x,y:n.y,z:n.z,r:2.2});if(n.id==='beacon')out.push({k:'beacon',x:n.x,y:n.y,z:n.z,r:2.6});if(n.id==='switch')out.push({k:'switch',x:n.x,y:n.y,z:n.z,r:2.2});}
  out.push({k:'boat',x:121,y:1.4,z:16,r:2.4});return out;}
 const IA=interactables();
 function scanInteract(){if(!P.alive||invOpen)return null;const e=new V(P.pos.x+Math.cos(P.yaw)*(P.leanOff||0),P.pos.y+EYE-(EYE-CEYE)*P.crouchV,P.pos.z-Math.sin(P.yaw)*(P.leanOff||0)),f=viewDir(tv,P.yaw,P.pitch);let best=null,bs=.72;
@@ -244,6 +288,7 @@ function promptFor(o){if(!o)return'';const raid=G.raid;
  if(o.k==='door'){const d=o.d;if(d.lock&&!d.unlocked){const k=keyFor(d);const has=countId(grids(),k.id)>0;return has?`<kbd>F</kbd>UNLOCK · ${k.n.toUpperCase()}`:`<span class="lk">LOCKED</span><span class="sub">NEEDS ${k.n.toUpperCase()}</span>`;}return `<kbd>F</kbd>${d.open?'CLOSE':'OPEN'} DOOR`;}
  if(o.k==='panel')return raid.ex.gate.open?'GATE OPEN · EXTRACT BEYOND THE BARRIER':countId(grids(),'card')?'<kbd>F</kbd>SWIPE BLUE KEYCARD':'<span class="lk">KEYCARD READER</span><span class="sub">NEEDS A BLUE GATE KEYCARD</span>';
  if(o.k==='beacon'){const f=raid.ex.flare;if(f.open)return 'PICKUP WAITING ON THE PAD';if(f.t>0)return 'PICKUP INBOUND · '+mmss(f.t);return countId(grids(),'flare')?'<kbd>F</kbd>FIRE GREEN FLARE':'<span class="lk">SIGNAL BEACON</span><span class="sub">NEEDS A GREEN SIGNAL FLARE</span>';}
+ if(o.k==='switch'){const c=raid.ex.culvert;if(c.open)return 'CULVERT GRATE IS UP';if(c.t>0)return 'GRATE LIFTING · '+mmss(c.t);return '<kbd>F</kbd>THROW THE BREAKER<span class="sub">POWERS THE CULVERT GRATE · LOUD</span>';}
  if(o.k==='boat'){const b=raid.ex.boat;if(b.open)return 'BOATMAN PAID · BOARD AT THE PIER END';const c=countId(grids(),'cash');return c>=6000?'<kbd>F</kbd>RADIO BOATMAN · PAY 6,000 CR':`<span class="lk">BOATMAN WANTS 6,000 CR CASH</span><span class="sub">YOU CARRY ${c.toLocaleString()} CR</span>`;}
  return '';}
 function interact(o){if(!o||!P.alive)return;const raid=G.raid;
@@ -252,7 +297,9 @@ function interact(o){if(!o||!P.alive)return;const raid=G.raid;
  if(o.k==='door'){const d=o.d;if(d.lock&&!d.unlocked){const k=keyFor(d);if(countId(grids(),k.id)>0){d.unlocked=true;snd.unlock();hud.note('UNLOCKED · '+k.n.toUpperCase(),'q');nav.refresh(Math.min(d.x,d.x)-2,d.z-2,d.x+2,d.z+2);}else{snd.locked();hud.note('LOCKED · NEEDS '+k.n.toUpperCase(),'k');}return;}G.toggleDoor(d,PT);return;}
  if(o.k==='panel'){if(raid.ex.gate.open)return;if(takeId(grids(),'card',1)===0){openGate();}else{snd.err();hud.note('NO KEYCARD','k');}return;}
  if(o.k==='beacon'){const f=raid.ex.flare;if(f.open||f.t>0)return;if(takeId(grids(),'flare',1)===0){f.t=45;f.label='INBOUND';snd.flare();fx.flare(new V(o.x,o.y+.4,o.z));noise(new V(o.x,o.y,o.z),170,'shot',PT);hud.banner('FLARE AWAY','PICKUP IN 0:45 · HOLD THE HELIPAD','#6fe08a',3);}else{snd.err();hud.note('NO FLARE','k');}return;}
+ if(o.k==='switch'){throwSwitch();return;}
  if(o.k==='boat'){const b=raid.ex.boat;if(b.open)return;if(countId(grids(),'cash')>=6000){takeId(grids(),'cash',6000);b.open=true;b.cond=false;b.label='PAID';snd.buy();snd.horn();hud.banner('BOATMAN PAID','BOARD AT THE END OF THE PIER','#6fe08a',2.6);}else{snd.err();hud.note('NOT ENOUGH CASH','k');}return;}}
+function throwSwitch(){const c=G.raid.ex.culvert;if(c.open||c.t>0)return;c.t=40;c.label='LIFTING';snd.unlock();snd.horn();const n=MAP.named.find(q=>q.id==='switch');noise(new V(n.x,n.y,n.z),110,'shot',PT);hud.banner('BREAKER THROWN','THE CULVERT GRATE LIFTS IN 0:40','#6fe08a',2.6);}
 function openGate(){const raid=G.raid;raid.ex.gate.open=true;raid.ex.gate.cond=false;raid.ex.gate.label='OPEN';W.on[W.gateBox]=0;G.gateOpen=true;snd.unlock();snd.horn();hud.banner('GATE OPENING','THE GATEHOUSE EXTRACT IS LIVE','#6fe08a',2.6);nav.refresh(29,-99,41,-95);}
 function pickUp(it){const lo=prof().lo;const d=ITEMS[it.id];for(const s of SLOTS)if(!lo[s]&&s!=='secondary'&&(s==='primary'?d.c==='weapon':s==='helmet'?d.c==='helmet':s==='armor'?d.c==='armor':s==='bag'?d.c==='bag':false)){lo[s]=it;G.picked(it);return true;}
  if(autoAdd(lo.pockets,it,'pockets')||(lo.bag&&autoAdd(lo.bag.g,it,'bag'))){G.picked(it);return true;}hud.note('NO SPACE','k');snd.err();return false;}
@@ -269,11 +316,12 @@ function closeInv(silent){if(!invOpen)return;invOpen=false;$('inv').hidden=true;
 function useItem(it){if(!P||!P.alive||P.use)return;const d=ITEMS[it.id];if(d.c!=='med')return;P.use={it,t:0,dur:d.t*(P.stim>0?.8:1)};P.ads=false;P.reload=0;snd.heal();if(invOpen)closeInv();}
 G.useItem=useItem;
 function smartHeal(){const lo=prof().lo;const meds=[...walk(lo.pockets),...(lo.bag?[...walk(lo.bag.g)]:[]),...walk(lo.pouch)].filter(it=>ITEMS[it.id].c==='med');const has=m=>meds.find(it=>ITEMS[it.id].med===m);
- const bleeding=Object.values(P.bleed).some(Boolean),frac=Object.values(P.frac).some(Boolean),dead=Object.keys(P.hp).some(k=>P.hp[k]<=0&&k!=='head'&&k!=='thorax');let missing=0;for(const k in P.hp)missing+=Math.max(0,P.max[k]-P.hp[k]);
- const it=bleeding&&(has('band')||has('kit'))||frac&&has('splint')||dead&&has('surg')||missing>20&&has('kit')||frac&&has('pills');if(it)useItem(it);else{hud.note(missing<1&&!bleeding&&!frac?'NOTHING TO TREAT':'NO SUITABLE MEDS','');snd.err();}}
+ const heavy=Object.values(P.bleed).some(v=>v>=2),light=Object.values(P.bleed).some(v=>v&&v<2),bleeding=heavy||light,frac=Object.values(P.frac).some(Boolean),dead=Object.keys(P.hp).some(k=>P.hp[k]<=0&&k!=='head'&&k!=='thorax');let missing=0;for(const k in P.hp)missing+=Math.max(0,P.max[k]-P.hp[k]);
+ const trauma=meds.find(it=>ITEMS[it.id].heavy);const it=heavy&&(has('tq')||trauma)||light&&(has('band')||has('kit'))||frac&&has('splint')||dead&&has('surg')||missing>20&&has('kit')||frac&&has('pills');if(it)useItem(it);else{hud.note(missing<1&&!bleeding&&!frac?'NOTHING TO TREAT':'NO SUITABLE MEDS','');snd.err();}}
 function finishUse(){const it=P.use.it,d=ITEMS[it.id];P.use=null;let used=true;
- if(d.med==='band'){const k=Object.keys(P.bleed).find(x=>P.bleed[x]);if(k){delete P.bleed[k];hud.note('BLEEDING STOPPED','q');}else used=false;if(used)it.uses--;}
- else if(d.med==='kit'){for(const k in P.bleed)delete P.bleed[k];let pool=Math.min(it.hp,d.id==='trauma'?260:140);const spent0=pool;const parts=Object.keys(P.hp).filter(k=>P.hp[k]>0&&P.hp[k]<P.max[k]).sort((a,b)=>P.hp[a]/P.max[a]-P.hp[b]/P.max[b]);for(const k of parts){const n=Math.min(pool,P.max[k]-P.hp[k]);P.hp[k]+=n;pool-=n;if(pool<=0)break;}it.hp-=spent0-pool;hud.note('HEALED '+Math.round(spent0-pool)+' HP','q');}
+ if(d.med==='band'){const k=Object.keys(P.bleed).find(x=>P.bleed[x]&&P.bleed[x]<2);if(k){delete P.bleed[k];hud.note('BLEEDING STOPPED','q');}else{used=false;if(Object.values(P.bleed).some(Boolean))hud.note('HEAVY BLEED · NEEDS A TOURNIQUET OR TRAUMA KIT','k');}if(used)it.uses--;}
+ else if(d.med==='tq'){const k=Object.keys(P.bleed).find(x=>P.bleed[x]>=2);if(k){if(k==='thorax'||k==='stomach')P.bleed[k]=.9;else delete P.bleed[k];it.uses--;hud.note(k==='thorax'||k==='stomach'?'HEAVY BLEED SLOWED':'TOURNIQUET ON · HEAVY BLEED STOPPED','q');}else hud.note('NO HEAVY BLEED','');}
+ else if(d.med==='kit'){for(const k in P.bleed)if(d.heavy||P.bleed[k]<2)delete P.bleed[k];let pool=Math.min(it.hp,d.id==='trauma'?260:140);const spent0=pool;const parts=Object.keys(P.hp).filter(k=>P.hp[k]>0&&P.hp[k]<P.max[k]).sort((a,b)=>P.hp[a]/P.max[a]-P.hp[b]/P.max[b]);for(const k of parts){const n=Math.min(pool,P.max[k]-P.hp[k]);P.hp[k]+=n;pool-=n;if(pool<=0)break;}it.hp-=spent0-pool;hud.note('HEALED '+Math.round(spent0-pool)+' HP','q');}
  else if(d.med==='splint'){const k=Object.keys(P.frac).find(x=>P.frac[x]);if(k){delete P.frac[k];it.uses--;hud.note('FRACTURE SET','q');}}
  else if(d.med==='pills'){P.pain=90;it.uses--;}
  else if(d.med==='stim'){P.stim=45;P.stamina=100;it.uses--;}
@@ -289,9 +337,13 @@ const I=controls(canvas,{canLock:()=>G.app==='raid'&&!invOpen,menu:()=>G.app==='
  if(e.code==='Tab'){if(invOpen)closeInv();else{G.loot=null;openInv();}return;}
  if(invOpen){if(e.code==='KeyF'||e.code==='KeyI')closeInv();return;}
  if(e.code==='KeyF')interact(interactT);if(e.code==='KeyR')startReload();if(e.code==='KeyB')cycleMode();if(e.code==='KeyT')cycleAmmo();if(e.code==='KeyH')smartHeal();if(e.code==='KeyO')hud.showEx(6);
- if(e.code==='KeyL'){P.light=!P.light;snd.click();}if(e.code==='Digit1')swapTo('primary');if(e.code==='Digit2')swapTo('secondary');
+ if(e.code==='KeyL'){P.light=!P.light;snd.click();}if(e.code==='KeyN')toggleNvg();if(e.code==='Digit1')swapTo('primary');if(e.code==='Digit2')swapTo('secondary');
  if(e.code==='KeyC')P.crouch=P.crouch?0:1;if(e.code==='Space')P.jump=true;}});
 const {keys,mouse,lock,unlock}=I;G.keys=keys;
+// night vision: needs a helmet with an NVG mount (Sentinel or Visor); a cheap colour filter on the canvas
+let nvgOn=false;function setNvg(on){nvgOn=on;canvas.style.filter=on?'brightness(4.6) sepia(1) hue-rotate(62deg) saturate(2.4) contrast(1.1)':'';const o=$('nvg');if(o)o.hidden=!on;}
+function toggleNvg(){const h=prof().lo.helmet;if(!h||!['hlm4','hlm5'].includes(h.id)){hud.note('NO NIGHT VISION MOUNT · NEEDS A SENTINEL OR VISOR HELMET','');snd.err();return;}setNvg(!nvgOn);snd.click();hud.note(nvgOn?'NIGHT VISION ON':'NIGHT VISION OFF','');}
+G.nvg=()=>nvgOn;
 function pause(on){if(on&&G.app==='raid'){G.app='paused';$('pause').hidden=false;document.body.classList.remove('playing');unlock();}else if(!on&&G.app==='paused'){G.app='raid';$('pause').hidden=true;document.body.classList.add('playing');lock();}}
 function swapTo(s){if(!P||P.cur===s||!prof().lo[s])return;P.cur=s;P.swapT=.45;P.reload=0;P.ads=false;P.burst=0;refreshWs();snd.swap();}
 function cycleMode(){const s=G.ws;if(!s||s.modes.length<2)return;P.mode[P.cur]=(P.mode[P.cur]+1)%s.modes.length;snd.click();hud.note('FIRE MODE · '+s.modes[P.mode[P.cur]].toUpperCase(),'');}
@@ -312,7 +364,8 @@ function step(dt){dt=Math.min(dt,.1);G.time+=dt;
  if(G.app==='paused'){return;}
  const raid=G.raid;raid.t+=dt;
  raidStep(dt);if(G.app!=='raid')return;
- const vis=Math.min(170,G.visRange*1.25+10);for(const b of G.bots){b.update(dt);const d=b.pos.distanceTo(cam.position);b.rig.root.visible=d<vis;}
+ const vis=Math.min(170,G.visRange*1.25+10);for(const b of G.bots){b.update(dt);if(b.gone)continue;const d=b.pos.distanceTo(cam.position);b.rig.root.visible=d<vis;}
+ if(G.bots.some(b=>b.gone)){for(const b of G.bots)if(b.gone)scene.remove(b.rig.root);G.bots=G.bots.filter(b=>!b.gone);}
  G.targets=[PT,...G.bots.filter(b=>b.alive)];
  fx.update(dt);animDoors(dt);ambient(dt);
  // loose glints
@@ -325,6 +378,18 @@ function raidStep(dt){const raid=G.raid,p=prof();
  raid.clock-=dt;if(raid.clock<=0){raid.clock=0;endRaid('mia');return;}
  for(const[t,msg]of[[300,'FIVE MINUTES LEFT'],[60,'ONE MINUTE · GET OUT']])if(raid.clock<t&&!raid.warned[t]){raid.warned[t]=1;hud.banner(msg,'REACH AN OPEN EXTRACT','#ff4d00',2.4);snd.horn();hud.showEx(6);}
  for(const w of raid.waves)if(!w.done&&raid.t>raid.dur*w.t){w.done=true;spawnWave(w.k);}
+ // freight train: two timetable windows, boards while it stands at the platform
+ {const tr=raid.ex.train;let w=null,next=null;for(const[t0,len]of raid.trains){if(raid.t>=t0&&raid.t<t0+len)w=[t0,len];else if(raid.t<t0&&next===null)next=t0;}
+  const was=tr.open;tr.open=!!w;tr.cond=!w;tr.label=w?'BOARDING '+mmss(w[0]+w[1]-raid.t):next!==null?'ARRIVES '+mmss(next-raid.t):'GONE';
+  if(tr.open&&!was){hud.banner('FREIGHT TRAIN IN','BOARDING AT THE RAIL PLATFORM · '+mmss(w[1]),'#6fe08a',2.6);snd.horn();hud.showEx(5);}
+  if(!tr.open&&was)hud.note('THE FREIGHT TRAIN PULLED OUT','k');
+  const k=w?Math.min(1,(raid.t-w[0])/6)-Math.max(0,(raid.t-(w[0]+w[1]-6))/6):0;train.visible=k>0||!!w;if(train.visible){const e=1-Math.pow(1-Math.max(0,k),3);train.position.z=(1-e)*(w&&raid.t>w[0]+w[1]-6?-5:5);train.userData.hl.intensity=G.night||G.storm?40:12;}
+  if(next!==null&&next-raid.t<30&&next-raid.t>29.9)hud.note('FREIGHT TRAIN DUE IN 0:30 · RAIL PLATFORM','q');}
+ {const c=raid.ex.culvert;if(c.t>0){c.t-=dt;c.label='LIFTING '+mmss(c.t);if(c.t<=0){c.t=0;c.open=true;c.cond=false;c.label='OPEN';hud.banner('CULVERT OPEN','THE GRATE IS UP · EXTRACT AT THE CULVERT','#6fe08a',2.6);snd.horn();}}
+  const gy=c.open?2.9:c.t>0?(1-c.t/40)*.3:0;const gr=grate.userData.gr;gr.position.y+=(gy-gr.position.y)*Math.min(1,dt*1.5);}
+ SUP.update(dt,P.alive?[{p:P.pos,take:k=>takeSupply(k)}]:null);
+ // storm: lightning flashes with delayed thunder
+ if(G.storm){G.ltT=(G.ltT??6)-dt;if(G.ltT<=0){G.ltT=7+R()*14;G.flash=1;const d=200+R()*600;setTimeout(()=>snd._n(2.6,160,40,.6,.55*Math.min(1,400/d),'lowpass',{atk:.05}),d*2.9);}}
  // flare pickup timer
  const fl=raid.ex.flare;if(fl.t>0){fl.t-=dt;fl.label='INBOUND '+mmss(fl.t);if(fl.t<=0){fl.t=0;fl.open=true;fl.cond=false;fl.win=60;fl.label='WAITING';hud.banner('PICKUP ON THE PAD','TOWER FLARE EXTRACT OPEN FOR 60 S','#6fe08a',2.6);snd.horn();}}
  else if(fl.open){fl.win-=dt;fl.label='OPEN '+mmss(fl.win);if(fl.win<=0){fl.open=false;fl.cond=true;fl.label='FLARE';hud.note('THE PICKUP LEFT THE PAD','k');}}
@@ -381,6 +446,15 @@ function raidStep(dt){const raid=G.raid,p=prof();
  if(P.stamina<15){G.brT=(G.brT||0)-dt;if(G.brT<=0){G.brT=1.4;snd.breath(.8);}}
  const hv=Math.round(Math.min(.9,P.hurt*.8+(1-Math.min(1,G.hpFrac/.4))*.35+(Object.values(P.bleed).some(Boolean)?.08+.06*Math.sin(G.time*4):0))*40)/40;if(hv!==G.hurtV){G.hurtV=hv;$('hurt').style.opacity=hv;$('hurt').style.display=hv>0?'':'none';}
  if(G.raid.t%1<dt)questTrack();}
+// supply pickups only fire when they help
+function takeSupply(kind){const lo=prof().lo,raid=G.raid;
+ if(kind==='ammo'){let got=0;for(const sl of['primary','secondary']){const w=lo[sl];if(!w)continue;const s=wstats(w);const id=AMMO_OF[WPN[ITEMS[w.id].wid].cal][0];const it=mkItem(id,{n:Math.min(ITEMS[id].stack,s.mag*2)});
+   if(autoAdd(lo.pockets,it,'pockets')||(lo.bag&&autoAdd(lo.bag.g,it,'bag'))){raid.inU.add(it.u);got++;}}if(got){snd.pick();hud.note('+ AMMO RESUPPLY','r0');questTrack();}return got>0;}
+ let missing=0;for(const k in P.hp)if(P.hp[k]>0)missing+=P.max[k]-P.hp[k];const bl=Object.keys(P.bleed).filter(k=>P.bleed[k]);
+ if(kind==='med'){if(missing<3&&!bl.length)return false;for(const k of bl)if(P.bleed[k]<2)delete P.bleed[k];healPool(60);snd.heal();hud.note('MED PACK · +60 HP','q');return true;}
+ if(kind==='bandage'){if(missing<3&&!bl.length)return false;if(bl.length){const k=bl.sort((a,b)=>P.bleed[a]-P.bleed[b])[0];if(P.bleed[k]>=2)P.bleed[k]=.9;else delete P.bleed[k];}healPool(25);snd.heal();hud.note('BANDAGE · BLEED TREATED','q');return true;}
+ return false;}
+function healPool(n){const parts=Object.keys(P.hp).filter(k=>P.hp[k]>0&&P.hp[k]<P.max[k]).sort((a,b)=>P.hp[a]/P.max[a]-P.hp[b]/P.max[b]);for(const k of parts){const h=Math.min(n,P.max[k]-P.hp[k]);P.hp[k]+=h;n-=h;if(n<=0)break;}}
 function ambient(dt){const sd=P?Math.abs((P.pos.x)-shoreX(P.pos.z)):Math.abs(cam.position.x-80);const ind=P?W.groundAt(P.pos.x,P.pos.z,P.pos.y+5,.1)>P.pos.y+2.4:false;snd.ambient(dt,{on:G.app==='raid'||G.app==='menu',seaD:sd,rain:variant.rain,indoor:ind,high:P?Math.max(0,P.pos.y/12):.5});}
 // gamepad
 function readPad(){const gp=gamepad();if(!gp){G.pad=null;return;}const ax=gp.axes,bt=gp.buttons,dz=v=>deadzone(v,.17);const pr=G.padPrev||{};const btn=i=>!!bt[i]&&(bt[i].pressed||bt[i].value>.4);
@@ -405,18 +479,24 @@ function visuals(dt){if(!P)return;shake=Math.max(0,shake-dt*2.5);P.bob+=dt*P.spe
  VM.root.visible=P.alive&&!scoped&&!invOpen;if(s&&wpn())VM.update({dt,ads:P.ads?1:0,adsSpeed:1/Math.max(.08,s.ergo)*2.2,sprint:P.sprinting&&P.speed>3,speed:P.speed,mdx:VM.mdx||0,mdy:VM.mdy||0,reload:P.reload>0?(P.reloadKind==='tube'?(P.reload%1):P.reload):-1,low:P.use?1:0,lean:P.leanV,eyeZ:WPN[ITEMS[wpn().id].wid].eyeZ,onGround:P.onGround,medItem:!!P.use});
  // progress ring for meds
  if(P.use){$('prog').hidden=false;$('progc').setAttribute('stroke-dasharray',(P.use.t/P.use.dur*163).toFixed(1)+' 200');$('progt').textContent='USING '+ITEMS[P.use.it.id].s;}else $('prog').hidden=true;
+ // lightning + night lamps
+ if(G.flash>0){G.flash=Math.max(0,G.flash-dt*3.2);const f=G.flash*(G.flash>.6?1:(Math.sin(G.time*60)>0?1:.4));hemi.intensity=variant.hemiI+f*2.6;sun.intensity=variant.sunI+f*1.5;}else if(G.storm){hemi.intensity=variant.hemiI;sun.intensity=variant.sunI;}
+ if(G.night){G.lampT=(G.lampT||0)-dt;if(G.lampT<=0){G.lampT=.4;const c=cam.position;const near=MAP.bulbs.map(b=>[b,(b.x-c.x)**2+(b.z-c.z)**2+(b.y-c.y)**2*4]).sort((a,b)=>a[1]-b[1]).slice(0,lampPool.length);
+  lampPool.forEach((l,i)=>{const b=near[i]&&near[i][0];if(!b||near[i][1]>70*70){l.intensity=0;return;}l.position.set(b.x,b.y,b.z);l.distance=b.i===2?22:11;l.intensity=b.i===2?26:9;l.color.set(b.i===2?0xffc890:0xfff0dc);});}}
  // rain follows camera
  rain.U.uT.value=G.time;rain.U.uC.value.copy(cam.position);}
 
 /* ================= rendering ================= */
 class VMPass extends Pass{constructor(){super();this.needsSwap=false;}render(r,wb,rb){if(!VM.root.visible||G.app!=='raid'&&G.app!=='paused')return;const ac=r.autoClear;r.autoClear=false;r.setRenderTarget(this.renderToScreen?null:rb);r.clearDepth();r.render(vmScene,vmCam);r.autoClear=ac;}}
 let gfx=quality(),fxStack=null,fxSize='',frameN=0;
-function applyQuality(q){gfx=q;Rr.setPixelRatio(Math.min(devicePixelRatio,q>=2?1.5:q===1?1.1:.8));fxStack=null;fxSize='';sun.castShadow=q>0;const ms=q>=2?2048:1024;sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}Rr.shadowMap.needsUpdate=true;
- grass.visible=q>0;grass.count=q>=2?grassN:Math.floor(grassN*.55);}
+// free the old post stack's render targets before building a new one (conditions and quality changes rebuild it)
+function dropFx(){const c=fxStack&&fxStack.composer;if(c){try{for(const p of c.passes)if(p.dispose)p.dispose();c.dispose();}catch(e){}}fxStack=null;}
+function applyQuality(q){gfx=q;Rr.setPixelRatio(Math.min(devicePixelRatio,q>=2?1.5:q===1?1.1:.8));dropFx();fxSize='';sun.castShadow=q>0;const ms=q>=2?2048:1024;sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}Rr.shadowMap.needsUpdate=true;
+ grass.visible=q>0;bushes.visible=q>0;grass.count=q>=2?grassN:Math.floor(grassN*.55);}
 applyQuality(gfx);bindQualityKey(()=>gfx,q=>applyQuality(q));
 function render(){const w=innerWidth,h=innerHeight;if(Rr.domElement.width!==Math.floor(w*Rr.getPixelRatio())||Rr.domElement.height!==Math.floor(h*Rr.getPixelRatio()))Rr.setSize(w,h,false);
  cam.aspect=w/h;cam.updateProjectionMatrix();vmCam.aspect=w/h;vmCam.updateProjectionMatrix();
- const sc=h*Rr.getPixelRatio()/(2*Math.tan(cam.fov*D2R/2));fx.dust.U.uScale.value=fx.spark.U.uScale.value=sc;sea.U.uT.value=G.time;sky.U.uT.value=G.time;
+ const sc=h*Rr.getPixelRatio()/(2*Math.tan(cam.fov*D2R/2));fx.dust.U.uScale.value=fx.spark.U.uScale.value=sc;sea.U.uT.value=G.time;grass.userData.U.uT.value=bushes.userData.U.uT.value=G.time;grass.userData.U.uW.value=bushes.userData.U.uW.value=G.storm?2.6:variant.rain?1.5:1;sky.U.uT.value=G.time;
  // shadow camera follows the view, snapped to texels
  const c=P&&G.app!=='menu'?P.pos:cam.position;const S=46,ms=sun.shadow.mapSize.x,tex=2*S/ms;sun.target.position.set(Math.round(c.x/tex)*tex,0,Math.round(c.z/tex)*tex);sun.position.copy(sun.target.position).addScaledVector(sunDir,160);sun.target.updateMatrixWorld();
  frameN++;if(gfx>=2||(gfx===1&&frameN%2===0)||frameN<4)Rr.shadowMap.needsUpdate=true;
@@ -427,7 +507,7 @@ function render(){const w=innerWidth,h=innerHeight;if(Rr.domElement.width!==Math
 
 /* ================= menu wiring ================= */
 function seg(id,key,num=true){const el=$(id);const set=(v,init)=>{prof().opt[key]=v;el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(num?+b.dataset.v:b.dataset.v)===String(v)));if(!init){saveProfile(prof());snd.click();}};set(prof().opt[key],true);el.querySelectorAll('button').forEach(b=>b.onclick=()=>set(num?+b.dataset.v:b.dataset.v));}
-seg('o-var','var');seg('o-time','time');seg('o-diff','diff');seg('o-sens','sens');
+seg('o-var','var');seg('o-time','time');seg('o-diff','diff');seg('o-sens','sens');seg('o-ins','ins');
 $('go').onclick=()=>{snd.init();startRaid();};$('freekit').onclick=()=>{freeKit(prof());saveProfile(prof());snd.buy();ui.raidPane();};
 $('again').onclick=()=>{snd.click();toMenu();};$('resume').onclick=()=>pause(false);$('quit').onclick=()=>{G.app='raid';$('pause').hidden=true;endRaid('mia',{abandon:true});};
 postButton($('post'),'exfil',()=>{const a=lastAward||{};
@@ -452,4 +532,5 @@ window.EXFIL={get state(){return G.app;},get app(){return G.app;},G,get P(){retu
  give(id,n){const d=ITEMS[id];const it=mkItem(id,d.stack?{n:n||d.stack}:{});return pickUp(it)?it:null;},
  searchAll(){for(const c of MAP.conts){if(c.hidden)c.hidden.clear();c.searched=true;}},
  spawnBot:(fac,x,z)=>spawnBot(fac,x,z),noise,mouse,keys,inv,ui,hud,fx,snd,VM,startReload,smartHeal,useItem,swapTo,applyVariant,VARIANTS,EXTRACTS,SPAWNS,
+ throwSwitch,takeSupply,SUP,train,grate,setNvg,toggleNvg,get nvg(){return nvgOn;},propInst,lampPool,
  get loose(){return loose;},get conts(){return MAP.conts;},get bodies(){return G.bodies;}};
