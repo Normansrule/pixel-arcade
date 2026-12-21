@@ -23,7 +23,8 @@
   <div id="prompt"></div>
   <div id="msg"></div>
   <div id="stam"><em></em></div>
-  <div id="breath" hidden><div class="bar"><em></em></div><span>HOLD [SPACE] TO HOLD YOUR BREATH · [E] LEAVE</span></div>
+  <div id="noise"><span>NOISE</span><div class="nbar"><em id="noiseBar"></em><i style="left:35%"></i><i style="left:75%"></i></div><b id="noiseT"></b></div>
+  <div id="breath" hidden><div class="bar"><em></em></div><span>[SPACE] HOLD YOUR BREATH · [RMB]/[Q] PEEK · [E] LEAVE</span></div>
 </div>
 <div id="note" hidden><div class="paper"><h4 id="noteT"></h4><div id="noteB"></div><small>[E] CLOSE</small></div></div>
 <div id="safe" hidden><div class="box"><p class="eye">STUDY SAFE</p><div class="dials"><div class="dial"><b>0</b></div><div class="dial"><b>0</b></div><div class="dial"><b>0</b></div></div><p class="hint">[A][D] SELECT · [W][S] / WHEEL TURN · [E] TRY · [Q] STEP AWAY</p></div></div>
@@ -31,7 +32,7 @@
 <div id="menu" class="scr">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · SURVIVAL HORROR</p>
   <h1>HOLLOW<br><span>MANOR</span></h1>
-  <p class="how">The front door will not open. Three sigils bind it, hidden about the house — behind locked doors, a dead fuse box, a safe and a wall of portraits. Something in a torn veil walks these halls. It hunts by sound and by light. Find the sigils and get out before dawn.</p>
+  <p class="how">The front door will not open. Three sigils bind it, hidden about the house — behind a safe, a wall of portraits and the candles of the family crypt. Something in a torn veil walks these halls. It hunts by sound and by light, and it knows where people hide. Find the sigils and get out before dawn.</p>
   <div class="opts">
     <label>THE MOURNER</label><div class="seg" id="o-diff"><button data-v="0">EASY</button><button data-v="1">NORMAL</button><button data-v="2">HARD</button></div>
     <label>UNTIL DAWN</label><div class="seg" id="o-len"><button data-v="12">12 MIN</button><button data-v="18">18 MIN</button><button data-v="25">25 MIN</button></div>
@@ -47,11 +48,12 @@
     <tr><td>Sprint (loud) · crouch (quiet)</td><td><kbd>Shift</kbd> <kbd>C</kbd></td></tr>
     <tr><td>Use · open · hide · pick up</td><td><kbd>E</kbd></td></tr>
     <tr><td>Flashlight · fresh battery</td><td><kbd>F</kbd> <kbd>R</kbd></td></tr>
-    <tr><td>Hold breath (hidden)</td><td><kbd>Space</kbd></td></tr>
+    <tr><td>Hold breath · peek (hidden)</td><td><kbd>Space</kbd> <kbd>RMB</kbd></td></tr>
+    <tr><td>Throw a bottle · bandage</td><td><kbd>T</kbd> <kbd>H</kbd></td></tr>
     <tr><td>Floor plan · pause · graphics</td><td><kbd>M</kbd> <kbd>Esc</kbd> <kbd>G</kbd></td></tr>
-    <tr><td>Gamepad</td><td><span class="pad">A use · X light · B crouch · LB sprint · Y map</span></td></tr>
+    <tr><td>Gamepad</td><td><span class="pad">A use · X light · B crouch · LB sprint · Y map · RT throw · LT peek</span></td></tr>
   </table>
-  <p>It hears footsteps, doors and anything you drop on a puzzle. It sees your flashlight from far away. Break its line of sight, then hide in a wardrobe or under a bed and hold your breath.</p>
+  <p>It hears footsteps, doors and breaking glass, and it sees your flashlight from far away. Throw a bottle to send it elsewhere. Hide and hold your breath — on harder nights it opens wardrobes.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1>HOLD<br><span>STILL</span></h1><p class="how">The house waits for you. Click resume to lock the mouse again.</p>
   <div class="opts"><label>MOUSE</label><div class="seg" id="o-sens"><button data-v="0.5">LOW</button><button data-v="0.8">MED-</button><button data-v="1">MED</button><button data-v="1.4">HIGH</button><button data-v="2">MAX</button></div>

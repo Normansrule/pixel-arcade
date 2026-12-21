@@ -1,4 +1,5 @@
-// IRONCLAD — synthesized audio (no files): diesel engine + track clatter, turret servo, cannons, coilgun, impacts, ricochets, explosions, UI.
+// IRONCLAD — synthesized audio (no files): diesel engine + track clatter, turret servo, three guns, penetrations, bounces,
+// module hits, breech clank, smoke pops, repairs, burning, ammo detonations, water splashes, UI.
 import {boot,master,gain,noiseBuf,bed,panTo,tone,hiss} from '../js/kit3d/audio.js';
 export class Sound{
  constructor(){this.ac=null;this.on=true;}
@@ -30,7 +31,17 @@ export class Sound{
   case'talon':this._n(.16,3200,300,.8,.32*a,'lowpass',0,pan);this._o('square',180,60,.09,.12*a,0,pan);break;
   case'maul':this._n(.9,1800,60,.6,.75*a,'lowpass',0,pan);this._o('sine',90,26,.8,.6*a,0,pan);this._n(.3,6000,800,.5,.25*a,'highpass',0,pan);break;
   case'charge':this._o('sawtooth',120,1400,.7,.06*a,0,pan);this._o('sine',240,2600,.7,.05*a,0,pan);break;
-  case'lance':this._n(.5,9000,500,.7,.45*a,'bandpass',0,pan);this._o('sawtooth',2400,80,.45,.18*a,0,pan);this._o('sine',60,30,.5,.4*a,0,pan);break;
+  case'lance':this._n(.5,7000,200,.7,.6*a,'lowpass',0,pan);this._n(.12,9000,3000,.8,.35*a,'highpass',0,pan);this._o('sine',80,30,.5,.45*a,0,pan);break;
+  case'pen':this._o('square',260,70,.22,.2*a,0,pan);this._n(.35,3000,300,1,.4*a,'bandpass',0,pan);this._o('sine',90,40,.35,.35*a,.02,pan);break;
+  case'block':this._o('sine',900+Math.random()*300,500,.3,.14*a,0,pan);this._o('triangle',420,300,.4,.1*a,0,pan);this._n(.1,5000,2000,2,.12*a,'bandpass',0,pan);break;
+  case'module':this._o('sawtooth',520,140,.3,.09*a);this._n(.2,2400,600,2,.12*a,'bandpass',.03);break;
+  case'loaded':this._n(.05,2600,1800,4,.14,'bandpass');this._o('square',180,120,.06,.06,.05);this._n(.08,1400,900,3,.12,'bandpass',.1);break;
+  case'select':this._n(.05,3200,2400,4,.1,'bandpass');this._o('triangle',600,600,.05,.05,.03);break;
+  case'smoke':this._n(.25,1800,200,.8,.35*a,'lowpass',0,pan);this._n(1.4,1200,500,.5,.18*a,'bandpass',.1,pan);break;
+  case'repair':for(let i=0;i<6;i++)this._n(.04,4200,3000,6,.12,'bandpass',i*.07);this._o('triangle',523,784,.3,.06,.45);break;
+  case'fire':this._n(.8,2500,800,.6,.18,'bandpass');this._n(.6,400,150,.7,.2,'lowpass',.1);break;
+  case'detonate':this._n(2.2,1600,30,.5,1*a,'lowpass',0,pan);this._o('sine',60,18,1.8,.8*a,0,pan);this._n(.8,5000,300,.5,.35*a,'highpass',.05,pan);this._n(1.2,900,80,.8,.5*a,'lowpass',.35,pan);break;
+  case'splash':this._n(.6,3000,400,.6,.35*a,'bandpass',0,pan);this._n(.3,800,200,.8,.2*a,'lowpass',.05,pan);break;
   case'hit':this._o('square',320+Math.random()*80,90,.18,.18*a,0,pan);this._n(.25,4200,600,1.2,.35*a,'bandpass',0,pan);this._o('sine',110,50,.3,.3*a,0,pan);break;
   case'crit':this._o('sawtooth',880,220,.35,.12*a);this._o('square',660,165,.35,.08*a,.05);break;
   case'ric':this._o('sine',1800+Math.random()*900,600,.42,.16*a,0,pan);this._n(.12,7000,2000,2,.15*a,'bandpass',0,pan);break;

@@ -11,7 +11,7 @@ function noiseField(w,h,cell,oct=4){const out=new Float32Array(w*h);let amp=1,su
  for(let i=0;i<out.length;i++)out[i]/=sum;return out;}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h||w;return c;}
 function tex(c,o={}){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(o.srgb!==false)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.userData.canvas=c;return t;}
-function mk(size,draw,o){const c=canvas(size);draw(c.getContext('2d'),size);return tex(c,o);}
+function mk(size,draw,o){const c=canvas(size);draw(c.getContext('2d',{willReadFrequently:true}),size);return tex(c,o);}
 function paint(x,s,f,h=s){const img=x.getImageData(0,0,s,h),d=img.data;for(let i=0;i<s*h;i++){const[r,g,b]=f(i%s,(i/s)|0,i);d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=255;}x.putImageData(img,0,0);}
 const mix=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>v<a?a:v>b?b:v;
 // age a texture: grime blotches, water stains running down, darkening at the bottom
@@ -80,10 +80,39 @@ export function makeTextures(){seed=7;const T={};
   for(let c=0;c<5;c++){let a=s*.3+rnd()*s*.4,b=rnd()*s*.3;x.beginPath();x.moveTo(a,b);for(let j=0;j<10;j++){a+=(rnd()-.5)*26;b+=rnd()*18;x.lineTo(a,b);}x.stroke();}
   const g=x.createLinearGradient(0,s*.4,0,s);g.addColorStop(0,'rgba(60,10,8,0)');g.addColorStop(1,'rgba(60,10,8,.55)');x.fillStyle=g;x.fillRect(s*.35,s*.4,s*.08,s*.6);x.fillRect(s*.58,s*.45,s*.06,s*.55);});
  T.skin=mk(128,(x,s)=>{const n=noiseField(s,s,16,4);paint(x,s,(px,py,i)=>{const v=60+n[i]*50;return[v*1.05,v*.92,v*.86];});});
+
+ // ---- relief: a tangent-space normal map from each surface's own luminance (embossed damask, plank seams, mortar, grain)
+ const NM={wpG:2.2,wpR:2.2,wpD:2.2,wpP:2.2,wpB:2.2,wpN:1.4,panel:3.2,trim:1.6,wood:1.4,dark:1.4,oak:1.5,marble:.8,ktile:3.4,wtile:3.4,planks:3.4,stone:4.5,stonef:4,plaster:2.6,ceil:1.6,books:2.2};
+ for(const k in NM)if(T[k]){T[k+'N']=normalFrom(T[k].userData.canvas,NM[k]);T[k+'N'].repeat.copy(T[k].repeat);}
+ // a rough/gloss map for the floors: worn paths are glossier, seams and grime are matte
+ for(const k of['oak','marble','ktile','stonef','planks'])T[k+'R']=roughFrom(T[k].userData.canvas,{marble:.24,ktile:.38,oak:.6,stonef:.82,planks:.78}[k]);
+ // cobweb: radial threads and a sagging spiral, alpha only
+ T.web=mk(256,(x,s)=>{x.fillStyle='#000';x.fillRect(0,0,s,s);x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=1;const n=9;for(let i=0;i<n;i++){const a=i/(n-1)*Math.PI/2;x.beginPath();x.moveTo(0,0);x.lineTo(Math.cos(a)*s*1.4,Math.sin(a)*s*1.4);x.stroke();}
+  x.lineWidth=.8;for(let r=14;r<s*1.35;r+=14+rnd()*10){x.strokeStyle=`rgba(255,255,255,${.35+rnd()*.35})`;x.beginPath();for(let i=0;i<n;i++){const a=i/(n-1)*Math.PI/2,rr=r*(1+.04*(rnd()-.5)),ax=Math.cos(a)*rr,ay=Math.sin(a)*rr;if(!i)x.moveTo(ax,ay);else{const pa=(i-.5)/(n-1)*Math.PI/2,sag=r*.93;x.quadraticCurveTo(Math.cos(pa)*sag,Math.sin(pa)*sag,ax,ay);}}x.stroke();}
+  for(let i=0;i<5;i++){x.strokeStyle='rgba(255,255,255,.25)';x.beginPath();x.moveTo(rnd()*s*.6,rnd()*s*.6);x.lineTo(rnd()*s,rnd()*s);x.stroke();}},{srgb:false});
+ T.web.wrapS=T.web.wrapT=THREE.ClampToEdgeWrapping;T.web.flipY=false;T.web.needsUpdate=true;
+ // the flashlight's cookie: a hot core, a soft corona, a darker ring and the reflector's faint imperfections
+ T.cookie=mk(256,(x,s)=>{x.fillStyle='#000';x.fillRect(0,0,s,s);const c=s/2;const g=x.createRadialGradient(c,c,0,c,c,c);g.addColorStop(0,'#fff');g.addColorStop(.16,'#fbf4e8');g.addColorStop(.3,'#a49c90');g.addColorStop(.36,'#6a645c');g.addColorStop(.5,'#8a8278');g.addColorStop(.78,'#3a3632');g.addColorStop(.95,'#0c0b0a');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,s,s);
+  x.globalCompositeOperation='multiply';for(let i=0;i<7;i++){x.strokeStyle=`rgba(${150+rnd()*60|0},${150+rnd()*60|0},${150+rnd()*60|0},.35)`;x.lineWidth=2+rnd()*5;x.beginPath();x.arc(c+(rnd()-.5)*8,c+(rnd()-.5)*8,s*(.2+rnd()*.25),0,7);x.stroke();}
+  const sm=x.createRadialGradient(c*1.1,c*.9,0,c*1.1,c*.9,s*.3);sm.addColorStop(0,'rgba(200,190,180,1)');sm.addColorStop(1,'rgba(255,255,255,1)');x.fillStyle=sm;x.fillRect(0,0,s,s);x.globalCompositeOperation='source-over';},{srgb:false});
+ T.cookie.wrapS=T.cookie.wrapT=THREE.ClampToEdgeWrapping;
+ // drifting mist for the cellar and crypt floors
+ T.mist=mk(256,(x,s)=>{const n=noiseField(s,s,64,5);const img=x.createImageData(s,s);for(let i=0;i<s*s;i++){const v=Math.pow(Math.max(0,n[i]-.3)/.7,1.6)*255;img.data[i*4]=img.data[i*4+1]=img.data[i*4+2]=v;img.data[i*4+3]=255;}x.putImageData(img,0,0);},{srgb:false});
+ // grey burial cloth and old bones for the crypt
+ T.bone=mk(128,(x,s)=>{const n=noiseField(s,s,16,4);paint(x,s,(px,py,i)=>{const v=150+n[i]*70;return[v,v*.93,v*.78];});age(x,s,1.3,2);});
  return T;}
 
+// tangent-space normal map from a canvas's luminance (Sobel); strength scales the slope
+function normalFrom(src,k){const s=src.width,h=src.height,d=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,s,h).data,L=new Float32Array(s*h);for(let i=0;i<s*h;i++)L[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)/255;
+ const c=canvas(s,h),x=c.getContext('2d'),img=x.createImageData(s,h),o=img.data,at=(i,j)=>L[((j+h)%h)*s+(i+s)%s];
+ for(let j=0;j<h;j++)for(let i=0;i<s;i++){const dx=(at(i+1,j-1)+2*at(i+1,j)+at(i+1,j+1))-(at(i-1,j-1)+2*at(i-1,j)+at(i-1,j+1)),dy=(at(i-1,j+1)+2*at(i,j+1)+at(i+1,j+1))-(at(i-1,j-1)+2*at(i,j-1)+at(i+1,j-1));
+  let nx=-dx*k,ny=dy*k,nz=1;const l=Math.hypot(nx,ny,nz);const p=(j*s+i)*4;o[p]=(nx/l*.5+.5)*255;o[p+1]=(ny/l*.5+.5)*255;o[p+2]=(nz/l*.5+.5)*255;o[p+3]=255;}
+ x.putImageData(img,0,0);return tex(c,{srgb:false});}
+// roughness map: bright worn boards are smoother, dark seams and grime rougher (green channel, as three.js reads it)
+function roughFrom(src,base){const s=src.width,h=src.height,d=src.getContext('2d',{willReadFrequently:true}).getImageData(0,0,s,h).data,c=canvas(s,h),x=c.getContext('2d'),img=x.createImageData(s,h),o=img.data;
+ let mean=0;for(let i=0;i<s*h;i++)mean+=d[i*4+1];mean/=s*h;for(let i=0;i<s*h;i++){const v=cl(1-(d[i*4+1]-mean)/255*1.6,.55,1.6)*base;o[i*4]=o[i*4+1]=o[i*4+2]=cl(v,0,1)*255;o[i*4+3]=255;}x.putImageData(img,0,0);return tex(c,{srgb:false});}
 // text / label canvas texture (notes on paper, plaques)
-export function labelTex(w,h,draw){const c=canvas(w,h);draw(c.getContext('2d'),w,h);const t=tex(c);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t;}
+export function labelTex(w,h,draw){const c=canvas(w,h);draw(c.getContext('2d',{willReadFrequently:true}),w,h);const t=tex(c);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t;}
 
 // four oil portraits of the Hollow family; each is upright only one way round
 export function portraitTex(i){seed=100+i*31;const P=[{n:'LORD ALDRIC',coat:'#1a1a22',hair:'#2a2018',bg:'#2a2416',beard:1},{n:'LADY MAREN',coat:'#3a1420',hair:'#4a2a14',bg:'#1c2420',dress:1},{n:'MASTER TOBIAS',coat:'#1a2a3a',hair:'#6a5030',bg:'#241c1c',child:1},{n:'MISS ELSPETH',coat:'#2a3a2a',hair:'#1a1210',bg:'#20202a',dress:1,child:1}][i];
@@ -111,3 +140,8 @@ export function paintingTex(i){seed=300+i*17;return labelTex(256,192,(x,w,h)=>{c
 export const SIGILS=[{id:'ash',n:'SIGIL OF ASH',col:'#ff7a3a',hex:0xff6a2a},{id:'bone',n:'SIGIL OF BONE',col:'#e8dcc0',hex:0xf0e4c8},{id:'salt',n:'SIGIL OF SALT',col:'#8ad0ff',hex:0x7ac8ff}];
 export function sigilTex(i){return labelTex(128,128,(x,w,h)=>{x.clearRect(0,0,w,h);const c=SIGILS[i].col;x.strokeStyle=c;x.fillStyle=c;x.lineWidth=5;x.shadowColor=c;x.shadowBlur=12;x.beginPath();x.arc(64,64,48,0,7);x.stroke();x.lineWidth=4;
  x.beginPath();if(i===0){x.moveTo(64,22);x.lineTo(100,90);x.lineTo(28,90);x.closePath();x.moveTo(64,50);x.lineTo(64,100);}else if(i===1){x.moveTo(40,36);x.lineTo(88,92);x.moveTo(88,36);x.lineTo(40,92);x.moveTo(64,20);x.lineTo(64,108);}else{for(let k=0;k<6;k++){const a=k*Math.PI/3;x.moveTo(64,64);x.lineTo(64+Math.cos(a)*40,64+Math.sin(a)*40);}}x.stroke();x.beginPath();x.arc(64,64,9,0,7);x.fill();});}
+// a bronze memorial plaque with a name and dates (dates are part of the crypt puzzle)
+export function plaqueTex(name,line){return labelTex(256,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5a4422');g.addColorStop(.5,'#7a6030');g.addColorStop(1,'#3a2a14');x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.strokeStyle='rgba(20,12,4,.8)';x.lineWidth=6;x.strokeRect(6,6,w-12,h-12);x.strokeStyle='rgba(220,180,110,.35)';x.lineWidth=2;x.strokeRect(12,12,w-24,h-24);
+ x.fillStyle='#1a1006';x.textAlign='center';x.font=`bold 26px ${SERIF}`;x.fillText(name,w/2,56);x.font=`italic 17px ${SERIF}`;x.fillText(line,w/2,88);
+ x.fillStyle='rgba(60,120,90,.35)';for(let i=0;i<30;i++){x.beginPath();x.arc(Math.random()*w,Math.random()*h,2+Math.random()*7,0,7);x.fill();}});}

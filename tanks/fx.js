@@ -1,6 +1,7 @@
 // IRONCLAD — effects: additive sparks/fire, alpha smoke & dust, debris, shockwaves, scorch decals, track marks, tracers, beams, flashes.
 import * as THREE from '../vendor/three.module.min.js';
 import {V3,ctex,canvas} from './util.js';
+import {rutTex} from './tex.js';
 const R=(a=1)=>Math.random()*a;
 
 function cloudTex(){return ctex(64,64,(x,w,h)=>{const g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.55,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -24,7 +25,7 @@ class Points{constructor(scene,n,additive,tex){this.n=n;this.add=additive;this.p
   this.live=live;this.geo.attributes.position.needsUpdate=this.geo.attributes.color.needsUpdate=this.geo.attributes.size.needsUpdate=true;}}
 
 export class FX{constructor(scene){this.scene=scene;const sp=ctex(64,64,(x,w,h)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h);},{clamp:true,srgb:false});
-  this.glow=new Points(scene,4000,true,sp);this.smk=new Points(scene,3000,false,cloudTex());this.time=0;
+  this.glow=new Points(scene,4000,true,sp);this.smk=new Points(scene,4200,false,cloudTex());this.time=0;
   // debris
   this.dN=260;this.deb=[];const dg=new THREE.BoxGeometry(1,1,1);this.debM=new THREE.InstancedMesh(dg,new THREE.MeshStandardMaterial({roughness:.9,metalness:.2}),this.dN);this.debM.castShadow=true;this.debM.frustumCulled=false;
   const m0=new THREE.Matrix4().makeScale(0,0,0);for(let i=0;i<this.dN;i++){this.debM.setMatrixAt(i,m0);this.debM.setColorAt(i,new THREE.Color(1,1,1));this.deb.push({life:0,p:new V3(),v:new V3(),r:new THREE.Euler(),w:new V3(),s:1});}scene.add(this.debM);this.di=0;
@@ -39,10 +40,12 @@ export class FX{constructor(scene){this.scene=scene;const sp=ctex(64,64,(x,w,h)=
    for(let i=0;i<26;i++){x.strokeStyle='rgba(15,12,10,.5)';x.lineWidth=1+R(3);const a=R(6.28);x.beginPath();x.moveTo(64+Math.cos(a)*20,64+Math.sin(a)*20);x.lineTo(64+Math.cos(a)*(40+R(22)),64+Math.sin(a)*(40+R(22)));x.stroke();}},{clamp:true});
   const pg=new THREE.PlaneGeometry(1,1);this.scM=new THREE.InstancedMesh(pg,new THREE.MeshBasicMaterial({map:st,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,opacity:.9}),this.scN);
   for(let i=0;i<this.scN;i++)this.scM.setMatrixAt(i,m0);this.scM.frustumCulled=false;this.scM.renderOrder=1;scene.add(this.scM);
-  // track marks (ring buffer of quads with per-vertex alpha)
-  this.tmN=2400;this.tmI=0;this.tmPos=new Float32Array(this.tmN*12);this.tmCol=new Float32Array(this.tmN*16);this.tmAge=new Float32Array(this.tmN).fill(99);const idx=[];for(let i=0;i<this.tmN;i++){const a=i*4;idx.push(a,a+2,a+1,a+1,a+2,a+3);}
-  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(this.tmPos,3).setUsage(THREE.DynamicDrawUsage));tg.setAttribute('color',new THREE.BufferAttribute(this.tmCol,4).setUsage(THREE.DynamicDrawUsage));tg.setIndex(idx);
-  this.tmMesh=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));this.tmMesh.frustumCulled=false;this.tmMesh.renderOrder=1;scene.add(this.tmMesh);this.tmColor=[.2,.16,.12];this.tmLast={};this.tmT=0;
+  // track ruts: ring buffer of quads with a tread-print texture, per-vertex mud colour and fading alpha
+  this.tmN=2600;this.tmI=0;this.tmPos=new Float32Array(this.tmN*12);this.tmCol=new Float32Array(this.tmN*16);this.tmUV=new Float32Array(this.tmN*8);this.tmAge=new Float32Array(this.tmN).fill(99);this.tmA=new Float32Array(this.tmN);const idx=[];for(let i=0;i<this.tmN;i++){const a=i*4;idx.push(a,a+2,a+1,a+1,a+2,a+3);}
+  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(this.tmPos,3).setUsage(THREE.DynamicDrawUsage));tg.setAttribute('color',new THREE.BufferAttribute(this.tmCol,4).setUsage(THREE.DynamicDrawUsage));tg.setAttribute('uv',new THREE.BufferAttribute(this.tmUV,2).setUsage(THREE.DynamicDrawUsage));tg.setIndex(idx);
+  tg.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(this.tmN*12).map((v,i)=>i%3===1?1:0),3));
+  const rt=rutTex();this.tmMesh=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({map:rt.map,normalMap:rt.normal,normalScale:new THREE.Vector2(1.4,1.4),vertexColors:true,transparent:true,depthWrite:false,roughness:.92,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  this.tmMesh.frustumCulled=false;this.tmMesh.renderOrder=1;this.tmMesh.receiveShadow=true;scene.add(this.tmMesh);this.tmColor=[.2,.16,.12];this.tmLast={};this.tmT=0;
   // tracers
   this.tr=[];const cg=new THREE.CylinderGeometry(1,1,1,6,1,true);cg.rotateX(Math.PI/2);cg.translate(0,0,-.5);
   for(let i=0;i<40;i++){const m=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:new THREE.Color(4,2.6,1.2),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));m.visible=false;m.frustumCulled=false;scene.add(m);this.tr.push(m);}
@@ -71,15 +74,23 @@ export class FX{constructor(scene){this.scene=scene;const sp=ctex(64,64,(x,w,h)=
   m.compose(new V3(p.x+n.x*.06,p.y+n.y*.06,p.z+n.z*.06),q,new V3(size,size,size));this.scM.setMatrixAt(this.scI,m);this.scI=(this.scI+1)%this.scN;this.scM.instanceMatrix.needsUpdate=true;}
  flash(p,dir,size){const f=this.flashes.find(f=>!f.g.visible)||this.flashes[0];f.g.visible=true;f.t=0;f.g.position.copy(p);f.g.lookAt(p.x+dir.x,p.y+dir.y,p.z+dir.z);f.g.scale.setScalar(size);f.g.rotateZ(R(6));}
  // drop one track-mark segment for a tank track. key identifies the track
- track(key,x,y,z,fx,fz,w,alpha=.4){const last=this.tmLast[key];if(!last||last.reset){this.tmLast[key]={x,y,z};return;}const dx=x-last.x,dz=z-last.z,d=Math.hypot(dx,dz);if(d<.7)return;if(d>4){this.tmLast[key]={x,y,z};return;}
+ track(key,x,y,z,fx,fz,w,alpha=.4){const last=this.tmLast[key];if(!last||last.reset){this.tmLast[key]={x,y,z,v:0};return false;}const dx=x-last.x,dz=z-last.z,d=Math.hypot(dx,dz);if(d<.7)return false;if(d>4){this.tmLast[key]={x,y,z,v:0};return false;}
   const i=this.tmI;this.tmI=(i+1)%this.tmN;const px=-dz/d*w/2,pz=dx/d*w/2,P=this.tmPos,k=i*12;
-  P.set([last.x+px,last.y+.05,last.z+pz,last.x-px,last.y+.05,last.z-pz,x+px,y+.05,z+pz,x-px,y+.05,z-pz],k);this.tmAge[i]=0;const c=this.tmColor;for(let v=0;v<4;v++)this.tmCol.set([c[0],c[1],c[2],alpha],i*16+v*4);this.tmA=this.tmA||new Float32Array(this.tmN);this.tmA[i]=alpha;
-  this.tmLast[key]={x,y,z};this.tmDirty=true;}
+  P.set([last.x+px,last.y+.05,last.z+pz,last.x-px,last.y+.05,last.z-pz,x+px,y+.05,z+pz,x-px,y+.05,z-pz],k);this.tmAge[i]=0;const c=this.tmColor;for(let v=0;v<4;v++)this.tmCol.set([c[0],c[1],c[2],alpha],i*16+v*4);this.tmA[i]=alpha;
+  const v0=last.v,v1=v0+d/.7;this.tmUV.set([0,v0,1,v0,0,v1,1,v1],i*8);
+  this.tmLast[key]={x,y,z,v:v1%64};this.tmDirty=true;return true;}
  trackBreak(key){if(this.tmLast[key])this.tmLast[key].reset=true;}
  tracer(i,p,v,len,col,w){const m=this.tr[i];if(!m)return;m.visible=true;m.position.copy(p);const s=Math.hypot(v.x,v.y,v.z)||1;m.lookAt(p.x+v.x/s,p.y+v.y/s,p.z+v.z/s);m.scale.set(w,w,len);m.material.color.setRGB(col[0],col[1],col[2]);}
  hideTracers(from){for(let i=from;i<this.tr.length;i++)this.tr[i].visible=false;}
  beam(a,b,col,w=.12){const s=this.beams.find(s=>!s.m.visible)||this.beams[0];s.m.visible=true;s.t=0;s.w=w;s.m.position.copy(a);s.m.lookAt(b);s.m.scale.set(w,w,a.distanceTo(b));s.c.setRGB(col[0],col[1],col[2]);s.m.material.color.copy(s.c);}
  /* --- composites --- */
+ // gun blast: flash, side jets from the muzzle brake, a forward cone of smoke, a lingering ring and dust kicked off the ground
+ muzzle(p,dir,size,o={}){const s=size;this.flash(p,dir,s*1.25);const side=new V3(dir.z,0,-dir.x).normalize();
+  this.spark(p,Math.round(10+s*8),8+s*5,[[4,2.4,1],[3.6,1.6,.5]],.5+s*.3,.25,{dir,spread:.5,drag:5});
+  if(o.brake)for(const sg of[-1,1])this.puff(p,Math.round(3+s*3),3+s*2.5,[[.66,.63,.6],[.78,.75,.7]],.5*s,2.6*s,1.4,{dir:new V3(side.x*sg+dir.x*.3,.15,side.z*sg+dir.z*.3),spread:.35,a:.5,grav:-.25});
+  this.puff(p,Math.round(4+s*7),2.5+s*2.5,[[.62,.6,.57],[.75,.72,.68]],.6*s,3.4*s,1.2+s*.9,{dir:new V3(dir.x*.7,dir.y*.7+.08,dir.z*.7),spread:.45,a:.45,grav:-.3});
+  if(o.ground)this.puff(o.ground,Math.round(6+s*6),4+s*3,o.dust,1*s,3.2*s,1.5,{flat:true,a:.42,grav:0,jit:1.2*s});}
+ splash(p,s=1){this.spark(p,Math.round(18*s),7*s,[[2.4,2.6,2.8],[1.6,1.9,2.2]],.35*s,.9,{up:2,grav:14,drag:.6});this.puff(p,Math.round(8*s),3*s,[[.85,.9,.94],[.95,.97,1]],.8*s,3*s,1.3,{up:true,a:.55,grav:1.5,rise:2});}
  explosion(p,size,o={}){const s=size;const fire=[[4,2.2,.8],[3.6,1.5,.4],[4,3,1.6],[2.6,.9,.2]];
   this.spark(p,Math.round(30*s),9*s,fire,1.8*s,.55,{up:true,drag:3,grow:1.4});
   this.spark(p,Math.round(26*s),26*s,[[4,3,1.5],[3,1.6,.5]],.25,1.1,{grav:16,drag:.9,up:true});
@@ -98,7 +109,7 @@ export class FX{constructor(scene){this.scene=scene;const sp=ctex(64,64,(x,w,h)=
   for(const b of this.beams){if(!b.m.visible)continue;b.t+=dt;const k=b.t/.55;if(k>=1){b.m.visible=false;continue;}b.m.material.color.copy(b.c).multiplyScalar((1-k)*(1-k));const w=b.w*(1+k*2.5);b.m.scale.x=b.m.scale.y=w;}
   for(const f of this.flashes){if(!f.g.visible)continue;f.t+=dt;if(f.t>.06)f.g.visible=false;}
   for(const l of this.lights)l.intensity*=Math.exp(-dt*9);
-  this.tmT+=dt;if(this.tmT>.2||this.tmDirty){const step=this.tmT;this.tmT=0;const C=this.tmCol,A=this.tmA;if(A){for(let i=0;i<this.tmN;i++){if(this.tmAge[i]>40)continue;this.tmAge[i]+=step;const a=A[i]*Math.max(0,1-this.tmAge[i]/40);for(let v=0;v<4;v++)C[i*16+v*4+3]=a;}}
-   const g=this.tmMesh.geometry;g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true;this.tmDirty=false;}}
+  this.tmT+=dt;if(this.tmT>.2||this.tmDirty){const step=this.tmT;this.tmT=0;const C=this.tmCol,A=this.tmA;if(A){for(let i=0;i<this.tmN;i++){if(this.tmAge[i]>90)continue;this.tmAge[i]+=step;const a=A[i]*Math.max(0,1-Math.max(0,this.tmAge[i]-50)/40);for(let v=0;v<4;v++)C[i*16+v*4+3]=a;}}
+   const g=this.tmMesh.geometry;g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true;g.attributes.uv.needsUpdate=true;this.tmDirty=false;}}
  clear(){for(const s of[this.glow,this.smk])s.life.fill(0);for(const d of this.deb)d.life=0;const m0=new THREE.Matrix4().makeScale(0,0,0);for(let i=0;i<this.dN;i++)this.debM.setMatrixAt(i,m0);this.debM.instanceMatrix.needsUpdate=true;
   for(let i=0;i<this.scN;i++)this.scM.setMatrixAt(i,m0);this.scM.instanceMatrix.needsUpdate=true;this.tmCol.fill(0);this.tmAge.fill(99);this.tmLast={};this.tmDirty=true;for(const b of this.beams)b.m.visible=false;this.hideTracers(0);}}

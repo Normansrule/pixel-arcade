@@ -4,7 +4,7 @@ export const ITEMS={
  lithium:{n:'LITHIUM',c:'#8aff7a',ic:'◆'},gel:{n:'LUMEN GEL',c:'#56f0ff',ic:'●'},ember:{n:'EMBERSTONE',c:'#ff6a3a',ic:'◆'},
  rawfish:{n:'RAW FISH',c:'#ffb48a',ic:'◗',food:16,water:4},cookedfish:{n:'COOKED FISH',c:'#ffd27a',ic:'◗',food:38,water:-2},
  bulb:{n:'BRINE BULB',c:'#9ae8ff',ic:'●',water:24,food:2},flask:{n:'FRESH WATER',c:'#7ad0ff',ic:'▮',water:45},
- medkit:{n:'MEDKIT',c:'#ff6a6a',ic:'✚',heal:55},flare:{n:'FLARE',c:'#ffb050',ic:'✦'},
+ medkit:{n:'MEDKIT',c:'#ff6a6a',ic:'✚',heal:55},flare:{n:'FLARE',c:'#ffb050',ic:'✦'},aircan:{n:'AIR CANISTER',c:'#56e8ff',ic:'◍',o2:45},
 };
 export const CARRY=24;   // cargo slots (tools and suit upgrades do not count)
 // tool / upgrade recipes print once; consumables can be printed again
@@ -24,6 +24,8 @@ export const RECIPES=[
  {id:'grow',n:'GROW BED',d:'Habitat module. Grows food and fresh water into your locker.',cost:{fiber:2,titanium:1},tier:2,needs:'habitat',log:2},
  {id:'power',n:'POWER CELL',d:'Habitat module. Recharges the hydrojet and the MINNOW near the outpost.',cost:{lithium:1,copper:1,titanium:1},tier:2,needs:'habitat'},
  {id:'beacon',n:'DISTRESS BEACON',d:'A deep-space distress rocket. Print it to call for rescue and WIN.',cost:{ember:2,copper:2,quartz:1},tier:3,log:5},
+ {id:'lens',n:'TELEPHOTO LENS',d:'Field camera upgrade: photos reach twice as far and earn an extra star.',cost:{quartz:2,copper:1},tier:1},
+ {id:'aircan',n:'AIR CANISTER',d:'A spare bottle: press 4 anywhere for 45 s of air.',cost:{titanium:1,quartz:1},tier:0,repeat:1},
  {id:'medkit',n:'MEDKIT',d:'Restores 55 health. Press 3.',cost:{fiber:2,quartz:1},tier:0,repeat:1},
  {id:'flare',n:'FLARES ×3',d:'Light up the deep and scare predators. Press F.',cost:{copper:1,fiber:1},tier:0,repeat:1,qty:3},
 ];
@@ -52,6 +54,10 @@ export const SPECIES={
  razorjaw:{n:'RAZORJAW',info:'Territorial reef predator. Bites hard, then circles. Flares and a knife drive it off.',pts:300,danger:1},
  jelly:{n:'LANTERN JELLY',info:'Drifting jelly that pulses with blue light. Its trailing threads sting on contact.',pts:200,danger:1},
  crab:{n:'QUARTZBACK CRAB',info:'Abyssal crustacean wearing a shell of living crystal. Pinches if crowded.',pts:250},
+ scythefin:{n:'SCYTHEFIN',info:'Reef shark with a sickle tail. Circles before it charges; a knife, a flare or a shock pulse turns it away.',pts:320,danger:1},
+ driftwing:{n:'DRIFTWING',info:'Manta that loops over the shoals on slow wing beats, sieving plankton. Harmless and photogenic.',pts:260},
+ inkweaver:{n:'INKWEAVER',info:'Shy octopus of the wreck and the grotto. Startle it and it clouds the water with ink and jets away.',pts:280},
+ lanternjaw:{n:'LANTERNJAW',info:'Deep anglerfish. Its glowing lure draws prey and lamplight alike; the jaw snaps shut on anything close.',pts:340,danger:1},
  maw:{n:'HOLLOWMAW',info:'Leviathan-class serpent of the Drop. Hunts by sound, opens a four-petal jaw. Avoid. Flares and shock pulses repel it.',pts:800,danger:1},
 };
 export const DIFFS=[

@@ -5,14 +5,14 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nightfall · Pixel Arcade</title>
-<meta name="description" content="Nightfall: round-based zombie survival in full 3D. Hold the boarded windows of a walled farm station through the night, earn points, open doors, buy guns, perks and gamble on the mystery crate until dawn.">
+<meta name="description" content="Nightfall: round-based zombie survival in full 3D, in the rain. Hold the boarded windows of a walled farm station through the night, earn points, open doors, buy guns, perks and gamble on the mystery crate until dawn.">
 <link rel="stylesheet" href="nightfall.css">
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hurtov"></div><div id="lowov"></div><div id="flashov"></div>
 <div id="hud" hidden>
-  <div id="tl"><p id="areaName"></p>
+  <div id="tl"><p id="areaName"></p><p id="obj"></p>
     <div id="allyCard" hidden><b>ROOK</b><div class="bar"><em id="allyHp"></em></div><span id="allyState"></span></div></div>
   <div id="tc"><div class="dawn"><span>☾</span><div class="track"><em id="dawnBar"></em></div><span>☀</span></div><b id="clock">12:00</b><small>UNTIL DAWN</small></div>
   <div id="feed"></div>
@@ -32,7 +32,7 @@
 <div id="menu" class="scr">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · ROUND-BASED SURVIVAL</p>
   <h1>NIGHT<br>FALL<em>.</em></h1>
-  <p class="how">The dead come up out of the pines every night and claw at the boards of Bramblewood Field Station. Hold the windows, rack up points, open the farmhouse, barn and lab, throw the power, and drink, gamble and forge your way to sunrise.</p>
+  <p class="how">The dead come up out of the pines every night and claw at the boards of Bramblewood Field Station. Hold the windows, rack up points, raid the supply caches, open the farmhouse, barn and lab, throw the power, and drink, gamble and forge your way to sunrise. Beware the hollow nights.</p>
   <div class="opts">
     <label>NIGHT</label><div class="seg" id="o-len"><button data-v="8">8 MIN</button><button data-v="12">12 MIN</button><button data-v="20">20 MIN</button></div>
     <label>DIFFICULTY</label><div class="seg" id="o-diff"><button data-v="0">CASUAL</button><button data-v="1">SURVIVOR</button><button data-v="2">NIGHTMARE</button></div>
@@ -53,7 +53,7 @@
     <tr><td>Flashlight · pause · graphics</td><td><kbd>F</kbd> <kbd>Esc</kbd> <kbd>G</kbd></td></tr>
     <tr><td>Gamepad</td><td><span class="pad">RT fire · LT aim · X use/reload · B knife · RB nade · Y swap</span></td></tr>
   </table>
-  <p>Points for every hit, more for kills and headshots. Rebuild boards for points. Throw the power in the lab to wake the perk machines and the forge. Survive until the clock hits dawn.</p>
+  <p>Points for every hit, more for kills and headshots. Rebuild boards for points. Walk over supply caches for ammo, med packs and bandages. Throw the power in the lab to wake the perk machines, the forge and the streetlamps. Shoot legs off to make the dead crawl. Survive until the clock hits dawn.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1>HOLD<br>ON<em>.</em></h1><p class="how">The night waits. Click resume to lock the mouse again.</p>
   <div class="opts"><label>MOUSE</label><div class="seg" id="o-sens"><button data-v="0.5">LOW</button><button data-v="0.8">MED-</button><button data-v="1">MED</button><button data-v="1.4">HIGH</button><button data-v="2">MAX</button></div>

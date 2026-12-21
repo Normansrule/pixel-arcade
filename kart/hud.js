@@ -24,7 +24,7 @@ const ROLL=Object.keys(ITEMS);
 export class HUD{
  constructor(root){this.root=root;this.views=[];this.cache=new Map();}
  setViews(n,racers){this.root.innerHTML='';this.views=[];for(let v=0;v<n;v++){const d=document.createElement('div');d.className='pv';d.innerHTML=`<div class="place"><b>1</b><i>st</i></div><div class="lap"></div><div class="ltime"></div>
-  <div class="ibox"><img alt=""><span></span><em></em></div><div class="tag"></div><div class="delta"></div><div class="draft"><i></i><span>SLIPSTREAM</span></div><div class="cnt"><span class="bb"><img src="${icon('berry',48)}">×<b>0</b></span><span class="cc"><img src="${icon('coin',48)}"><b>0</b>/8</span></div><div class="spd"><b>0</b><i>KM/H</i></div><div class="wrong">WRONG WAY</div><div class="vmsg"></div><div class="drift"><i></i></div>`;this.root.appendChild(d);
+  <div class="ibox"><img alt=""><span></span><em></em></div><div class="tag"></div><div class="delta"></div><div class="draft"><i></i><span>SLIPSTREAM</span></div><div class="cnt"><span class="bb"><img src="${icon('berry',48)}">×<b>0</b></span><span class="cc"><img src="${icon('coin',48)}"><b>0</b>/8</span></div><div class="spd"><b>0</b><i>KM/H</i></div><div class="wrong">WRONG WAY</div><div class="vmsg"></div><div class="drift"><i></i></div><canvas class="lines"></canvas>`;this.root.appendChild(d);
   this.views.push({el:d,r:racers[v],q:k=>d.querySelector(k),last:{}});}
   this.root.classList.toggle('split',n>1);}
  set(v,key,val,fn){if(v.last[key]===val)return;v.last[key]=val;fn(val);}
@@ -42,8 +42,14 @@ export class HUD{
   this.set(V,'tag',ctx.tag||'',t=>V.q('.tag').textContent=t);this.set(V,'dl',ctx.delta?ctx.delta(r)||'':'',t=>{const e=V.q('.delta');e.textContent=t;e.className='delta'+(t?' on':'')+(t[0]==='-'?' good':t[0]==='+'?' bad':'');});
   const dr=r.draft>.15?Math.min(100,Math.round(r.draft/1.3*100)):0;this.set(V,'dr',dr,v=>{const e=V.q('.draft');e.classList.toggle('on',v>0);e.querySelector('i').style.width=v+'%';});
   this.set(V,'fz',r.frenzyT>0,f=>V.el.classList.toggle('frenzy',f));
+  speedLines(V,ctx.speedFx?ctx.speedFx(r):0,ctx.t);
   this.set(V,'hide',!!ctx.hub,hb=>{for(const s of['.place','.lap','.ltime','.ibox','.spd','.cnt','.tag'])V.q(s).style.display=hb&&s!=='.spd'?'none':'';V.q('.ibox').style.display=hb||ctx.noItems?'none':'';});}}}
 
+/* streaks rushing out from the centre of the view at full speed and on every boost */
+function speedLines(V,k,t){const cv=V.q('.lines');if(!cv)return;const w=V.el.clientWidth,h=V.el.clientHeight;if(k<=.02){if(V.lk){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);V.lk=0;}return;}V.lk=1;
+ const sc=.5;if(cv.width!==Math.round(w*sc)||cv.height!==Math.round(h*sc)){cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);}const x=cv.getContext('2d'),W=cv.width,H=cv.height,cx=W/2,cy=H*.48,R=Math.hypot(W,H)*.5;
+ x.clearRect(0,0,W,H);x.lineCap='round';const n=Math.round(10+k*30);for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r0=R*(.45+Math.random()*.35),l=R*(.12+Math.random()*.25)*k;const c=Math.cos(a),s=Math.sin(a)*.8;
+  x.strokeStyle=`rgba(255,255,255,${(.12+Math.random()*.22)*k})`;x.lineWidth=(1+Math.random()*2.2)*sc*2;x.beginPath();x.moveTo(cx+c*r0,cy+s*r0);x.lineTo(cx+c*(r0+l),cy+s*(r0+l));x.stroke();}}
 export function drawMini(cv,C,rs,me){const x=cv.getContext('2d'),w=cv.width,h=cv.height,B=C.B;if(!C._mini){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<B.n;i++){x0=Math.min(x0,B.x[i]);x1=Math.max(x1,B.x[i]);z0=Math.min(z0,B.z[i]);z1=Math.max(z1,B.z[i]);}C._mini={x0,z0,s:Math.min((w-24)/(x1-x0),(h-24)/(z1-z0)),cx:(x0+x1)/2,cz:(z0+z1)/2};}
  const M=C._mini,P=(px,pz)=>[w/2-(px-M.cx)*M.s,h/2-(pz-M.cz)*M.s];x.clearRect(0,0,w,h);
  x.lineJoin='round';x.lineCap='round';for(const[lw,c]of[[9,'rgba(0,0,0,.55)'],[5,'rgba(255,255,255,.85)']]){x.strokeStyle=c;x.lineWidth=lw;x.beginPath();for(let i=0;i<=B.n;i+=3){const[a,b]=P(B.x[i%B.n],B.z[i%B.n]);i?x.lineTo(a,b):x.moveTo(a,b);}x.closePath();x.stroke();}

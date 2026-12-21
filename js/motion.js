@@ -4,6 +4,7 @@
    right edge, and section titles underlined by a stroke that draws itself in step with the scroll.
    Round 46 adds the intro wordmark and its depth layers (8), the dot field behind the console (9), the genre filter
    over the 3D world posters (10) and the chip marker with arrow-key browsing (11).
+   Round 47 adds the "Featured this week" band (12).
    Built on the vendored anime.js (vendor/anime.umd.min.js, MIT). The movement is decoration only: with reduced motion,
    without anime.js or without IntersectionObserver the page stays static, and every control (including the genre
    filter and the arrow keys) still works. */
@@ -186,7 +187,7 @@
   let cur='All';
   const mk=(name,n)=>{const b=document.createElement('button');b.type='button';b.dataset.g=name;b.setAttribute('aria-pressed',String(name===cur));
    const s=document.createElement('span');s.textContent=name;const m=document.createElement('small');m.textContent=n;b.append(s,m);nav.appendChild(b);return b;};
-  mk('All',cards.length);GROUPS.forEach(g=>{const n=cards.filter(c=>tags.get(c).includes(g[0])).length;if(n)mk(g[0],n);});
+  mk('All',cards.filter(c=>c.getAttribute('href')!=='builder/').length);   // the editor card is not a worldGROUPS.forEach(g=>{const n=cards.filter(c=>tags.get(c).includes(g[0])).length;if(n)mk(g[0],n);});
   nav.appendChild(count);fg.before(nav);
   const shown=()=>cards.filter(c=>c.offsetParent);
   const pick=name=>{
@@ -237,6 +238,60 @@
    const n=k==='Home'?bs[0]:k==='End'?bs[bs.length-1]:bs[(i+(k===N?1:-1)+bs.length)%bs.length];
    if(n&&n!==t){e.preventDefault();n.focus();n.scrollIntoView({block:'nearest',inline:'nearest'});}});};
  rove(chipsEl,'button');rove(document.querySelector('.wfilt'),'button');
+
+ /* 12. featured this week (round 47): one big stage and five tabs. The slideshow moves on when the bar under the
+    chosen tab fills (a CSS animation, so pausing it is one class); it holds while the pointer or focus is inside,
+    while the band is off screen or the tab is hidden, and stops for good once a tab is picked or the pause button is
+    pressed. A new slide wipes in from the side it comes from, its poster settling from a slight zoom while the copy
+    rises line by line; the poster also drifts against the scroll. With reduced motion there is no autoplay and no
+    movement, only the switch. "Enter world" opens the launch curtain from the stage, "Quick look" the lobby's box. */
+ const ft=$('ft');
+ if(ft){
+  const slides=[...ft.querySelectorAll('.ft-slide')],tabs=[...ft.querySelectorAll('.ft-tab')],stage=ft.querySelector('.ft-stage'),
+   num=ft.querySelector('.ft-num b'),pp=ft.querySelector('.ft-pp'),N=slides.length;
+  const autoOK=!RM&&!!window.IntersectionObserver&&N>1;
+  let cur=Math.max(0,slides.findIndex(s=>s.classList.contains('on'))),user=false,hover=false,inside=false,vis=false,hideT=0;
+  const sync=()=>{ft.classList.toggle('run',autoOK&&!user);ft.classList.toggle('stop',!autoOK||user);
+   ft.classList.toggle('hold',hover||inside||!vis||document.hidden);};
+  const setUser=v=>{user=v;if(pp){pp.setAttribute('aria-pressed',String(v));pp.setAttribute('aria-label',v?'Play the slideshow':'Pause the slideshow');}sync();};
+  if(pp){pp.hidden=!autoOK;pp.addEventListener('click',()=>setUser(!user));}
+  const go=(i,dir)=>{i=(i+N)%N;if(i===cur)return;const a=slides[cur],b=slides[i];dir=dir||(i>cur?1:-1);cur=i;
+   tabs.forEach((t,k)=>{t.setAttribute('aria-selected',String(k===i));t.tabIndex=k===i?0:-1;});
+   if(num)num.textContent=String(i+1).padStart(2,'0');
+   a.classList.remove('on');b.hidden=false;b.classList.add('on');clearTimeout(hideT);
+   const done=()=>slides.forEach((s,k)=>{if(k!==cur)s.hidden=true;});
+   if(!on){done();return;}
+   const R='round 22px';
+   animate(b,{clipPath:{from:dir>0?'inset(0 0 0 100% '+R+')':'inset(0 100% 0 0 '+R+')',to:'inset(0 0% 0 0% '+R+')'},duration:900,ease:'inOutQuart',onComplete:()=>{b.style.clipPath='';}});
+   animate(b.querySelector('.ft-img'),{x:{from:dir*-90+'px',to:'0px'},duration:1300,ease:'outQuart'});
+   animate(a.querySelector('.ft-img'),{x:{to:dir*-120+'px'},duration:900,ease:'inOutQuart',onComplete:()=>{a.querySelector('.ft-img').style.transform='';}});
+   const lines=[...b.querySelector('.ft-copy').children];
+   animate(lines,{y:{from:34,to:0},opacity:{from:0,to:1},delay:stagger(80,{start:280}),duration:820,ease:'outQuart',onComplete:()=>lines.forEach(l=>{l.style.transform='';l.style.opacity='';})});
+   hideT=setTimeout(done,920);};
+  ft.addEventListener('animationend',e=>{if(e.animationName==='ftbar'&&ft.classList.contains('run')&&!ft.classList.contains('hold'))go(cur+1,1);});
+  tabs.forEach((t,k)=>t.addEventListener('click',()=>{setUser(true);go(k);}));
+  ft.querySelector('.ft-tabs').addEventListener('keydown',e=>{const k=e.key,i=tabs.indexOf(document.activeElement);if(i<0||e.altKey||e.ctrlKey||e.metaKey)return;
+   const n=k==='ArrowRight'?i+1:k==='ArrowLeft'?i-1:k==='Home'?0:k==='End'?N-1:null;if(n===null)return;e.preventDefault();
+   const t=tabs[(n+N)%N];t.focus();t.scrollIntoView({block:'nearest',inline:'nearest'});setUser(true);go((n+N)%N,n>i?1:-1);});
+  stage.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;sync();}});
+  stage.addEventListener('pointerleave',()=>{hover=false;sync();});
+  ft.addEventListener('focusin',()=>{inside=true;sync();});
+  ft.addEventListener('focusout',()=>{setTimeout(()=>{inside=ft.contains(document.activeElement);sync();},0);});
+  document.addEventListener('visibilitychange',sync);
+  // the two calls to action: the launch curtain grows from the stage; the quick look is the lobby's own dialog
+  ft.addEventListener('click',e=>{
+   const a=e.target.closest('.ft-acts a[href]'),q=e.target.closest('.ft-look');const W=window.A,g=h=>W&&W.games&&W.games.find(x=>x.href===h);
+   if(a&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&W&&W.hub&&W.hub.warp){const h=a.getAttribute('href'),gm=g(h),s=slides[cur];e.preventDefault();
+    if(gm&&W.played)W.played(gm.id);W.hub.warp({name:s.querySelector('.ft-name').textContent,img:(/url\((['"]?)([^'")]+)\1\)/.exec(s.getAttribute('style')||'')||[])[2]||'',href:h},stage);}
+   else if(q){const gm=g(q.dataset.href);if(gm&&W.shelf&&W.shelf.look)W.shelf.look(gm);else location.href=q.dataset.href;}});
+  if(window.IntersectionObserver)new IntersectionObserver(es=>{vis=es[0].isIntersecting;sync();},{threshold:.35}).observe(stage);
+  sync();
+  // the poster drifts a little against the scroll while the band is on screen
+  if(on){let raf=0,near=false;const par=()=>{raf=0;const r=stage.getBoundingClientRect();
+    stage.style.setProperty('--par',(Math.max(-1,Math.min(1,(r.top+r.height/2-innerHeight/2)/innerHeight))*-34).toFixed(1)+'px');};
+   new IntersectionObserver(es=>{near=es[0].isIntersecting;if(near&&!raf)raf=requestAnimationFrame(par);},{rootMargin:'120px 0px'}).observe(stage);
+   addEventListener('scroll',()=>{if(near&&!raf)raf=requestAnimationFrame(par);},{passive:true});}
+ }
 
  /* 6. the page rail: a dot for every section down the right edge. It lights the section on screen, fills as the page
     scrolls and jumps there on click. Plain IntersectionObserver, so it works without anime.js too. */

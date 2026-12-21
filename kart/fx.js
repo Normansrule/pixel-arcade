@@ -15,7 +15,8 @@ export class FX{
  trail(p,col,size=1){const c=C(col);this.add.emit(p.x,p.y,p.z,(Math.random()-.5)*2,(Math.random()-.5)*2,(Math.random()-.5)*2,c.r*.7,c.g*.7,c.b*.7,.45*size,.3);if(Math.random()<.5)this.soft.emit(p.x,p.y,p.z,0,.6,0,.7,.7,.72,.7*size,.7,0,1,1.5);}
  boom(p,kind){const fire=[C(0xffd040),C(0xff7a20),C(0xff3010)],goo=[C(0x8aff4a),C(0x4ad81a)],ice=[C(0xffffff),C(0xa8e8ff)];
   const col=kind==='goo'?goo:kind==='ice'||kind==='snowball'?ice:fire;this.add.burst(p,40,16,col,1.2,.7,{drag:2.2});this.soft.burst(p,16,5,kind==='snowball'?[C(0xffffff),C(0xe8f0ff)]:[C(0x9a9aa0),C(0x7a7a80)],2.6,1.2,{grow:2,drag:1.5,up:true});}
- spark(p,lvl,dir){const c=SPARK[Math.min(3,lvl)];this.add.burst(p,lvl>0?4:1,lvl>0?8:4,c,lvl>0?.32:.24,.24,{up:true,grav:18,drag:.6,dir:dir,spread:1.1});}
+ glow(p,lvl,k=1){const c=SPARK[Math.min(3,lvl)][0],pul=.85+Math.random()*.3;this.add.emit(p.x,p.y+.12,p.z,0,.4,0,c.r*pul,c.g*pul,c.b*pul,(.7+lvl*.28)*k,.07);}
+ spark(p,lvl,dir){const c=SPARK[Math.min(3,lvl)];this.add.burst(p,lvl>0?3+lvl:1,lvl>0?8+lvl*2:4,c,lvl>0?.3+lvl*.05:.24,.24+lvl*.04,{up:true,grav:18,drag:.6,dir:dir,spread:1.1});}
  smoke(p,col=0xd8d8d8,k=1){const c=C(col);this.soft.emit(p.x+(Math.random()-.5)*.4,p.y+.2,p.z+(Math.random()-.5)*.4,(Math.random()-.5)*1.2,.8+Math.random(),(Math.random()-.5)*1.2,c.r,c.g,c.b,.9*k,.7,0,1.4,1.8);}
  flame(p,dir,kind){const c=kind===3?[C(0xff70ff),C(0xffffff)]:kind===1?[C(0x80d0ff),C(0xffffff)]:kind===4?[C(0xffe080),C(0xffffff)]:[C(0xffb040),C(0xff6020)];for(let k=0;k<2;k++)this.add.emit(p.x,p.y,p.z,dir.x*8+(Math.random()-.5)*2,dir.y*8+Math.random(),dir.z*8+(Math.random()-.5)*2,c[k].r,c[k].g,c[k].b,kind?1:.7,.22);}
  spray(p,v,col=0xe8f8ff){const c=C(col);for(let k=0;k<2;k++)this.soft.emit(p.x+(Math.random()-.5)*2,p.y,p.z+(Math.random()-.5)*2,(Math.random()-.5)*4,3+Math.random()*4*Math.min(1,v/25),(Math.random()-.5)*4,c.r,c.g,c.b,1+Math.random(),.7,9,.8,1.6);}

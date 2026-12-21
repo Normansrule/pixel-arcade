@@ -5,7 +5,7 @@ import {V,cl,lerp,wrapA} from './util.js';
 import {query,at,atK,yawAt,SEA} from './course.js';
 import {statMul} from './data.js';
 export const KMH=3.6;
-export const DRIFT_LV=[.85,1.75,2.7],MT_TIME=[0,.6,1.05,1.6];
+export const DRIFT_LV=[.72,1.55,2.45],MT_TIME=[0,.55,1.0,1.55],MT_POW=[1,1.3,1.37,1.45];
 const _v=new V();
 
 export function newRacer(d,veh,o={}){return{d,st:statMul(d),veh,human:o.human??-1,boss:!!o.boss,ghost:!!o.ghost,name:o.name||d.n,p:new V(),vel:new V(),yaw:0,pitch:0,roll:0,v:0,vl:0,vy:0,air:false,airT:0,idx:-1,q:{},
@@ -56,9 +56,9 @@ export function stepRacer(C,TR,r,dt,env){
   else if(dPress)r.drift.arm=true;
   if(!I.drift)r.drift.arm=false;
   if((r.drift.arm||hover&&I.drift)&&!r.air&&!r.drift.on&&Math.abs(I.steer)>.3&&r.v>11){r.drift.on=true;r.drift.dir=Math.sign(I.steer);r.drift.t=0;r.drift.lvl=0;}
-  if(r.drift.on){if(!I.drift||r.v<8||dRel){if(r.drift.lvl>0){r.zipT=Math.max(r.zipT,MT_TIME[r.drift.lvl]*r.st.mt);r.zipPow=r.drift.lvl===3?1.42:1.36;r.driftBoost=r.drift.lvl;r.stats.mt++;env.mt&&env.mt(r,r.drift.lvl);}r.drift.on=false;}
-   else{const inner=I.steer*r.drift.dir;if(!r.air){r.drift.t+=dt*(.7+.8*Math.max(0,inner))*r.st.mt;const lv=r.drift.t>=DRIFT_LV[2]?3:r.drift.t>=DRIFT_LV[1]?2:r.drift.t>=DRIFT_LV[0]?1:0;if(lv>r.drift.lvl){r.drift.lvl=lv;env.driftLv&&env.driftLv(r,lv);}}
-    turn=r.drift.dir*(.66+.46*inner)*2.05*han*sf;}}
+  if(r.drift.on){if(!I.drift||r.v<8||dRel){if(r.drift.lvl>0){r.zipT=Math.max(r.zipT,MT_TIME[r.drift.lvl]*r.st.mt);r.zipPow=MT_POW[r.drift.lvl];r.driftBoost=r.drift.lvl;r.stats.mt++;env.mt&&env.mt(r,r.drift.lvl);}r.drift.on=false;}
+   else{const inner=I.steer*r.drift.dir;if(!r.air){r.drift.t+=dt*(.65+.95*Math.max(0,inner))*r.st.mt;const lv=r.drift.t>=DRIFT_LV[2]?3:r.drift.t>=DRIFT_LV[1]?2:r.drift.t>=DRIFT_LV[0]?1:0;if(lv>r.drift.lvl){r.drift.lvl=lv;env.driftLv&&env.driftLv(r,lv);}}
+    turn=r.drift.dir*(.6+.58*inner)*2.12*han*sf;}}
   if(!r.drift.on)turn=r.steerV*(hover?2.15:2.0)*han*sf;
   if(r.air&&!hover)turn*=.55;r.yaw+=turn*dt*(r.v<0?-1:1);}
  else if(r.drift.on&&hurt)r.drift.on=false;
@@ -75,7 +75,7 @@ export function stepRacer(C,TR,r,dt,env){
  r.p.x+=r.vel.x*dt;r.p.z+=r.vel.z*dt;
  // track query & bounds
  const wasCut=q.cut;query(C,r.p.x,r.p.z,r.idx,q);r.idx=q.i;if(q.cut&&!wasCut&&q.offSurf){r.stats.cuts++;}
- const lim=q.w+(q.cut?9:(hover?22:26));if(Math.abs(q.u)>lim){const s=Math.sign(q.u),over=Math.abs(q.u)-lim;r.p.x-=q.nx*s*over;r.p.z-=q.nz*s*over;const vn=r.vel.x*q.nx*s+r.vel.z*q.nz*s;if(vn>0){r.v*=.85;r.vl*=.3;}r.yaw+=wrapA(Math.atan2(q.tx,q.tz)-r.yaw)*Math.min(1,dt*2);}
+ const lim=q.w+(q.cut?9:(hover?22:(C.def.run||(C.def.circuit?15:24))+.4));if(Math.abs(q.u)>lim){const s=Math.sign(q.u),over=Math.abs(q.u)-lim;r.p.x-=q.nx*s*over;r.p.z-=q.nz*s*over;const vn=r.vel.x*q.nx*s+r.vel.z*q.nz*s;if(vn>0){r.v*=.85;r.vl*=.3;}r.yaw+=wrapA(Math.atan2(q.tx,q.tz)-r.yaw)*Math.min(1,dt*2);}
  // vertical
  let gy=groundY(C,TR,r,q);if(hover)gy=Math.max(gy,SEA)+.42+Math.sin(env.t*5+r.d.spd)*.06;
  if(!hover&&gy<SEA-.6&&r.p.y<SEA-.4&&!r.air){r.rescueT=1.4;r.v=0;r.rescueTo=gapExit(C,r);env.splash&&env.splash(r);return;}

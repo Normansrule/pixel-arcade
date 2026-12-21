@@ -27,9 +27,9 @@ export class Sound{
  note(semi,dur,vol,delay=0,type='triangle',base=110,bus){const f=base*Math.pow(2,semi/12);this._o(type,f,f*.998,dur,vol,delay,0,.5,bus||this.mus,.01);}
  /* ---------- weapons ---------- */
  shot(kind,up){if(!this.ac)return;const u=up?1.15:1;
-  const P={pistol:[.16,.5,2400,.32,140],smg:[.11,.42,2800,.25,170],shotgun:[.42,.8,1800,.5,90],rifle:[.18,.55,2600,.34,120],lmg:[.2,.62,2200,.36,100],revolver:[.5,.85,1600,.55,80],double:[.5,.9,1500,.6,75],launcher:[.3,.5,700,.3,70],volt:[.4,.4,5000,.2,300]}[kind]||[.15,.5,2400,.3,140];
+  const P={pistol:[.16,.5,2400,.32,140],smg:[.11,.42,2800,.25,170],shotgun:[.42,.8,1800,.5,90],rifle:[.18,.55,2600,.34,120],lmg:[.2,.62,2200,.36,100],revolver:[.5,.85,1600,.55,80],double:[.5,.9,1500,.6,75],launcher:[.3,.5,700,.3,70],volt:[.4,.4,5000,.2,300],carbine:[.3,.65,2000,.45,95],bolt:[.22,.35,3200,.25,180]}[kind]||[.15,.5,2400,.3,140];
   const[dur,vol,f,body,thump]=P;if(kind==='volt'){this._n(.35,6000,1200,2,.45*u,'bandpass',0,0,.6);this._o('sawtooth',880,110,.3,.18,0,0,.4);this._o('square',1760,220,.12,.1);return;}
-  this._n(dur,f,180,.7,vol*u,'lowpass',0,0,.55);this._n(.05,6000,2000,.5,vol*.6,'highpass');this._o('sine',thump,35,dur*.8,body*u);if(kind==='launcher')this._o('sine',220,60,.2,.4);}
+  this._n(dur,f,180,.7,vol*u,'lowpass',0,0,.55);this._n(.05,6000,2000,.5,vol*.6,'highpass');this._o('sine',thump,35,dur*.8,body*u);if(kind==='launcher')this._o('sine',220,60,.2,.4);if(kind==='bolt'){this._o('triangle',520,180,.25,.22);this._n(.3,1800,600,4,.25,'bandpass',.02);}if(kind==='carbine')this._n(.12,3200,900,3,.15,'bandpass',.18);}
  allyShot(p){const[a,pan]=this.at(p);this._n(.15,2200,200,.7,.32*a,'lowpass',0,pan,.5);this._o('sine',120,40,.12,.18*a,0,pan);}
  dry(){this._o('square',1800,1500,.03,.08);}
  reload(stage){if(stage===0){this._o('square',600,300,.05,.07);this._n(.06,3000,1000,3,.12,'bandpass');}else if(stage===1){this._o('square',900,500,.05,.1);this._n(.05,4000,1500,3,.15,'bandpass',.03);}else if(stage===2){this._n(.08,2500,600,2,.18,'bandpass');this._o('square',1200,800,.04,.08,.05);}else{this._n(.06,1800,700,4,.12,'bandpass');}}
@@ -49,6 +49,12 @@ export class Sound{
   const ws=ac.createWaveShaper();ws.curve=this.curve;o.connect(ws);ws.connect(f1);ws.connect(f2);f1.connect(g);const g2=ac.createGain();g2.gain.value=.5;f2.connect(g2);g2.connect(g);g.connect(this._out(pan));const rv=ac.createGain();rv.gain.value=.3;g.connect(rv);rv.connect(this.verbIn);
   o.start(t);vib.start(t);o.stop(t+dur+.05);vib.stop(t+dur+.05);this._n(dur*.8,900,400,1.5,.05*a,'bandpass',0,pan);}
  bossRoar(p){const[a,pan]=this.at(p);this.groan(p,'boss',0);this._n(1.4,600,80,1,.5*a,'lowpass',0,pan,.6);this._o('sawtooth',70,40,1.4,.25*a,0,pan,.5);}
+ splat(p){const[a,pan]=this.at(p);this._n(.22,900,180,1.2,.35*a,'lowpass',0,pan,.2);this._o('sine',140,50,.15,.25*a,0,pan);}
+ crack(p){const[a,pan]=this.at(p);this._n(.12,3600,900,2,.35*a,'bandpass',0,pan,.2);this._n(.3,700,150,1,.25*a,'lowpass',.03,pan);}
+ thunder(d=1){if(!this.ac)return;this._n(3.5,420,40,.5,.75*d,'lowpass',0,(R()-.5)*.6,.9);this._n(.6,1800,200,.6,.3*d,'lowpass',0,0,.6);this._o('sine',48,26,2.4,.35*d,0,0,.6);}
+ pickupKit(k){if(k==='ammo'){this._o('square',900,700,.05,.08);this._n(.12,2600,900,2,.2,'bandpass',.04);this._o('square',1300,1100,.05,.07,.12);}else{this._n(.25,3000,1200,1.5,.15,'bandpass');this.note(24,.25,.12,0,'sine',220,this.sfx);this.note(31,.3,.1,.1,'sine',220,this.sfx);}}
+ hollow(){if(!this.ac)return;this._o('sawtooth',55,41,4,.18,0,0,.9,this.mus,.8);this._o('sine',110,82,4,.14,.2,0,.9,this.mus,.8);this._n(4,300,60,.8,.3,'lowpass',0,0,.9);for(let k=0;k<5;k++)this.note([0,1,0,-1,-5][k],.9,.08,k*.45,'triangle',220);}
+ lurker(p){const[a,pan]=this.at(p);if(a<.08)return;this._o('sawtooth',380+R()*120,180,.35,.12*a,0,pan,.4);this._n(.3,2600,900,5,.18*a,'bandpass',0,pan,.3);}
  whiff(p){const[a,pan]=this.at(p);this._n(.18,2500,600,1.2,.12*a,'bandpass',0,pan);}
  swipe(){this._n(.15,1800,300,1,.4);this._o('sine',110,45,.25,.5);}
  hurt(k){this._o('sine',150,60,.25,.4*k);this._n(.25,800,150,1,.3*k);}

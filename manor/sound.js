@@ -62,6 +62,22 @@ export class Sound{
  safeOpen(ok,pos){this.play(pos,.8,(g,v)=>{if(ok){this._o(g,'square',400,200,.1,.15*v);this._n(g,.3,1500,300,1,.4*v,'lowpass',.1);this._o(g,'sine',90,50,.5,.4*v,.15);}else{this._o(g,'square',160,120,.18,.2*v);this._n(g,.12,900,300,1,.3*v);}});}
  chime(n){if(!this.ac)return;for(let i=0;i<n;i++)for(const f of[196,392,588]){const g=this._o(this.mus,'sine',f,f*.998,2.6,.06,i*1.6,.005);if(g)g.connect(gain(this.ac,.5,this.verb));}}
  musicBox(pos){const mel=[12,15,19,24,22,19,15,17,14,12,7,12];this.play(pos,1,(g,v)=>{mel.forEach((s,i)=>{const f=523*Math.pow(2,s/12)*(1-i*.004);this._o(g,'triangle',f,f*.99,.9,.11*v,i*.42,.003);this._o(g,'sine',f*2,f*2,.3,.03*v,i*.42);});},20,.6);}
+ /* ---------- round 2: bottles, candles, bandages, thunder, scares ---------- */
+ throwS(){if(!this.ac)return;this._n(this.sfx,.25,1800,600,1.5,.12,'bandpass',0,.05);}
+ shatter(pos){this.play(pos,1,(g,v)=>{this._n(g,.06,5000,3000,1,.8*v,'highpass');for(let i=0;i<9;i++){const f=2400+R()*4200;this._o(g,'sine',f,f*(.9+R()*.2),.08+R()*.25,.08*v,.02+R()*.18,.002);}this._n(g,.35,3500,1200,2,.25*v,'bandpass',.04);},40,.5);}
+ clink(pos){this.play(pos,.5,(g,v)=>{this._o(g,'sine',2600,2500,.15,.12*v);this._o(g,'sine',3900,3800,.1,.06*v,.03);});}
+ candle(pos,on){this.play(pos,.5,(g,v)=>{if(on){this._n(g,.05,6000,3000,3,.25*v,'bandpass');this._n(g,.5,900,500,1,.18*v,'lowpass',.04,.08);}else{this._n(g,.6,1200,300,1,.35*v,'bandpass',0,.1);}});}
+ blowout(pos){this.play(pos,1,(g,v)=>{this._n(g,1.2,600,150,1,.6*v,'lowpass',0,.2);this._n(g,.9,1800,500,2,.25*v,'bandpass',.1,.3);},30,.6);this.whisper();}
+ bandage(){if(!this.ac)return;for(let i=0;i<5;i++)this._n(this.sfx,.12,3200,1400,1.4,.09,'bandpass',i*.22,.03);this._n(this.sfx,.5,900,300,1,.06,'bandpass',1.1,.1);}
+ thunder(d=1){if(!this.ac)return;const v=Math.max(.25,1.2-d*.4),dl=.2+d*.9;this._n(this.master,.25,3000,600,1,.35*v,'lowpass',dl,.01);this._n(this.master,3.2,420,60,1,.9*v,'lowpass',dl+.05,.15);this._o(this.master,'sine',42,30,2.8,.5*v,dl+.1,.2);
+  if(d<1.2)for(let i=0;i<3;i++)this._n(this.master,.4,1500,300,1,.12*v,'bandpass',dl+.3+i*.4+R()*.2,.05);}
+ rock(pos){this.play(pos,.55,(g,v)=>{const ac=this.ac,t=ac.currentTime,o=ac.createOscillator();o.type='sawtooth';const f=180+R()*40;o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*.8,t+.45);
+  const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=8;const e=ac.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.2*v,t+.12);e.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(bp);bp.connect(e);e.connect(g);o.start(t);o.stop(t+.55);this._n(g,.1,400,150,1,.2*v,'lowpass',.35);},20,.4);}
+ piano(pos){this.play(pos,1,(g,v)=>{for(const[f,d]of[[61.7,0],[65.4,.01],[92.5,.02],[130.8,.03],[138.6,.02]]){this._o(g,'triangle',f,f,3.2,.22*v,d,.004);this._o(g,'sine',f*2,f*2,2,.08*v,d,.004);}this._n(g,.08,900,200,1,.3*v,'lowpass');},30,.7);}
+ tearOpen(pos){this.play(pos,1.1,(g,v)=>{this._o(g,'sine',90,40,.25,.7*v);this._n(g,.3,2200,300,1,.6*v);this._n(g,.05,4000,2500,4,.3*v,'bandpass',.05);this.creak(pos,.7);},26,.4);}
+ hum(pos){const mel=[7,5,3,5,7,7,7];this.play(pos,.8,(g,v)=>{mel.forEach((s,i)=>{const f=392*Math.pow(2,s/12)*(1-i*.006);this._o(g,'sine',f,f*.995,.5,.05*v,i*.5,.08);this._n(g,.4,f*2,f*1.5,6,.02*v,'bandpass',i*.5,.1);});},18,.8);}
+ earBreath(){if(!this.ac)return;const ac=this.ac,p=ac.createStereoPanner();p.pan.value=R()<.5?-.85:.85;p.connect(this.sfx);this._n(p,1.4,500,250,2,.4,'bandpass',0,.4);this._o(p,'sawtooth',58,52,1.2,.05,0,.4);}
+ fall(pos){this.play(pos,1,(g,v)=>{this._o(g,'sine',110,45,.25,.8*v);this._n(g,.25,1500,200,1,.6*v);this._n(g,.08,3000,1800,3,.3*v,'bandpass',.12);},30,.5);}
  /* ---------- the creature ---------- */
  stomp(pos,run,above){this.play(pos,run?1.1:.85,(g,v)=>{this._o(g,'sine',run?78:64,34,.24,.75*v);this._n(g,.2,run?900:600,120,1,.5*v);if(R()<.5)this._n(g,.35,2400,1400,6,.06*v,'bandpass',.05,.05);if(above&&R()<.5)this.creak(pos,.6);},34,.3);}
  breathe(pos,v0=1){this.play(pos,.5*v0,(g,v)=>{this._n(g,1.1,420,200,2,.35*v,'bandpass',0,.25);this._o(g,'sawtooth',62,55,1,.05*v,0,.3);},14,.2);}

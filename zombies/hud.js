@@ -9,7 +9,7 @@ export {PUP};
 
 export class HUD{
  constructor(){this.c={};this.banT=0;this.hitT=0;this.feedEl=$('feed');this.pop=$('ptsPop');this.lastPts=null;this.perkEls={};this.marks={};this.dmg=[];this.icons={};
-  for(const id of['hide','hand','wind','fang']){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');perkIcon(x,id,32,32,22);this.icons[id]=c.toDataURL();}}
+  for(const id of['hide','hand','wind','fang','eye','foot']){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');perkIcon(x,id,32,32,22);this.icons[id]=c.toDataURL();}}
  show(on){$('hud').hidden=!on;}
  set(id,v){if(this.c[id]!==v){this.c[id]=v;$(id).textContent=v;}}
  banner(t,s,col='#ff4d00',dur=2.4){$('bt').textContent=t;$('bt').style.color=col;$('bs').textContent=s||'';$('bs').style.display=s?'':'none';const b=$('banner');b.classList.remove('on');void b.offsetWidth;b.classList.add('on');this.banT=dur;}

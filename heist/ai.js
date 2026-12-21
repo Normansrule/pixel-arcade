@@ -78,6 +78,9 @@ export function thinkCrew(G,a,dt){const B=a.brain,c=a.ctl;c.mx=c.mz=0;c.fire=fal
   if(d>1.2){goTo(G,a,down.pos.x,down.pos.z);steer(G,a,dt,1);c.run=true;B.revT=0;}else{B.revT=(B.revT||0)+dt;a.pose='stand';a.crouch=true;face(a,down.pos.x,down.pos.z,dt);if(B.revT>3){G.revive(down,a);B.revT=0;}return;}
   if(foe){c.fire=true;c.aim=foe;}return;}
  B.revT=0;
+ // a jammed drill: the closest free crewmate goes and kicks it back on
+ const dj=G.drillJob&&G.drillJob(a);if(dj){const d=Math.hypot(dj.x-a.pos.x,dj.z-a.pos.z);if(d>1.1){goTo(G,a,dj.x,dj.z);steer(G,a,dt,.95,!foe);c.run=d>5;B.fixT=0;}else{B.fixT=(B.fixT||0)+dt;c.crouch=true;face(a,dj.fx,dj.fz,dt);if(B.fixT>2.8){G.fixDrill(a);B.fixT=0;}}
+  if(foe){c.fire=true;c.aim=foe;}return;}
  const mode=a.order;const sneak=!G.loud;c.crouch=sneak;
  if(mode==='loot'){B.lootT=(B.lootT||0)-dt;
   if(a.bag){const z=G.vanZone;const tx=(z.x0+z.x1)/2,tz=(z.z0+z.z1)/2;if(G.inVan(a.pos.x,a.pos.z)){G.secureBag(a.bag,a);}else{goTo(G,a,tx,tz);steer(G,a,dt,.85,!foe);}}

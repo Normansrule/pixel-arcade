@@ -324,22 +324,39 @@ A.lobby=()=>{
  /* the search pop-up: the six best matches with art, arrows to pick, Enter for a quick look */
  const qpop=document.createElement('div');qpop.className='qpop';qpop.id='qpop';qpop.setAttribute('role','listbox');qpop.setAttribute('aria-label','Top matches');qpop.hidden=true;
  q.closest('.tools').appendChild(qpop);let act=-1,popItems=[];
+ // the part of a name that matches what was typed is marked, letter for letter (spaces and dashes in the name are skipped
+ // the way norm() skips them); with nothing typed yet, the pop-up offers the "Featured this week" worlds instead
+ function hl(el,name,s){
+  el.textContent='';if(!s){el.textContent=name;return;}
+  const map=[];let flat='';for(let i=0;i<name.length;i++){const c=name[i].toLowerCase();if(/[a-z0-9]/.test(c)){map.push(i);flat+=c;}}
+  const k=flat.indexOf(s);if(k<0){el.textContent=name;return;}
+  const a=map[k],b=map[k+s.length-1]+1,m=document.createElement('mark');m.textContent=name.slice(a,b);
+  el.append(name.slice(0,a),m,name.slice(b));}
+ const featured=()=>[...document.querySelectorAll('#ft .ft-look[data-href]')].map(b=>A.games.find(g=>g.href===b.dataset.href)).filter(Boolean);
+ const opts=()=>[...qpop.querySelectorAll('[role=option]')];
  function pop(){
-  const s=norm(q.value);popItems=s?lastHits.slice(0,6):[];act=-1;q.removeAttribute('aria-activedescendant');
-  qpop.innerHTML='';if(!s||document.activeElement!==q){qpop.hidden=true;q.setAttribute('aria-expanded','false');return;}
+  const s=norm(q.value),feat=!s;popItems=s?lastHits.slice(0,6):featured();act=-1;q.removeAttribute('aria-activedescendant');
+  qpop.innerHTML='';if((!s&&!popItems.length)||document.activeElement!==q){qpop.hidden=true;q.setAttribute('aria-expanded','false');return;}
+  qpop.classList.toggle('feat',feat);
+  if(feat){const h=document.createElement('p');h.className='qh';h.setAttribute('aria-hidden','true');h.textContent='Featured this week';qpop.appendChild(h);}
   popItems.forEach((gm,i)=>{const o=document.createElement('div');o.className='qo';o.id='qo'+i;o.setAttribute('role','option');o.setAttribute('aria-selected','false');
    const a=document.createElement('span');a.className='qo-art';art(gm,a);const t=document.createElement('span');t.className='qo-t';
-   t.innerHTML='<b></b><small></small>';t.firstChild.textContent=tc(gm.name);t.lastChild.textContent=tc(gm.cat)+' · '+(gm.href?'3D world':fmt(A.limitOf(gm)));
+   t.innerHTML='<b></b><small></small>';hl(t.firstChild,tc(gm.name),s);t.lastChild.textContent=tc(gm.cat)+' · '+(gm.href?'3D world':fmt(A.limitOf(gm)));
    const k=document.createElement('span');k.className='qo-k';k.textContent=gm.href?'Enter':'Play';
    o.append(a,t,k);o.addEventListener('pointerdown',e=>e.preventDefault());
    o.addEventListener('click',e=>{if(e.target.closest('.qo-k'))launchHit(gm,o);else openHit(gm);});
    o.addEventListener('pointermove',()=>mark(i));qpop.appendChild(o);});
   const all=document.createElement('div');all.className='qall';all.setAttribute('role','option');all.id='qoall';
-  const n=lastHits.length;all.textContent=n?'See all '+n+' in the library':'No matches. Try a genre like "racing" or "puzzle"';
-  all.addEventListener('pointerdown',e=>e.preventDefault());all.onclick=()=>toLibrary();qpop.appendChild(all);
+  const n=lastHits.length,lab=document.createElement('span');
+  lab.textContent=feat?'Browse the whole library':n?'See all '+n+' in the library':'No matches. Try a genre like "racing" or "puzzle"';
+  const keys=document.createElement('span');keys.className='qkeys';keys.setAttribute('aria-hidden','true');
+  keys.innerHTML='<span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> quick look</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> play</span>';
+  all.append(lab,keys);
+  all.addEventListener('pointerdown',e=>e.preventDefault());all.onclick=e=>{if(!e.target.closest('.qkeys'))toLibrary();};qpop.appendChild(all);
   qpop.hidden=false;q.setAttribute('aria-expanded','true');
  }
- function mark(i){act=i;[...qpop.children].forEach((o,k)=>o.setAttribute('aria-selected',k===i));const o=qpop.children[i];if(o)q.setAttribute('aria-activedescendant',o.id);else q.removeAttribute('aria-activedescendant');}
+ function mark(i){act=i;const os=opts();os.forEach((o,k)=>o.setAttribute('aria-selected',k===i));const o=os[i];
+  if(o)q.setAttribute('aria-activedescendant',o.id);else q.removeAttribute('aria-activedescendant');}
  function openHit(gm){q.blur();qpop.hidden=true;look(gm);}
  function launchHit(gm,o){q.blur();qpop.hidden=true;play(gm,o&&o.querySelector('.qo-art'));}
  function toLibrary(){q.blur();qpop.hidden=true;$('library').scrollIntoView({block:'start',behavior:RM.matches?'auto':'smooth'});const f=grid.querySelector('.spine:not([hidden])');if(f)setTimeout(()=>f.focus({preventScroll:true}),RM.matches?0:450);}
@@ -348,10 +365,10 @@ A.lobby=()=>{
  q.addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{show(true);pop();
   // the first letter brings the library up under the bar, so results are where you look
   const has=!!q.value.trim();if(has&&!wasQ){const r=$('library').getBoundingClientRect();if(r.top>innerHeight*.6||r.bottom<innerHeight*.4)$('library').scrollIntoView({block:'start'});}wasQ=has;},70);});
- q.addEventListener('focus',()=>{if(q.value)pop();});
+ q.addEventListener('focus',()=>{pop();});
  q.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==q){qpop.hidden=true;q.setAttribute('aria-expanded','false');}},120);});
  q.addEventListener('keydown',e=>{
-  const n=qpop.children.length;
+  const n=qpop.hidden?0:opts().length;
   if(e.key==='Escape'){if(!qpop.hidden&&q.value){e.stopPropagation();e.preventDefault();clearAll();}else if(!q.value){q.blur();}return;}
   if(e.key==='ArrowDown'&&n){e.preventDefault();mark((act+1)%n);}
   else if(e.key==='ArrowUp'&&n){e.preventDefault();mark(act<=0?n-1:act-1);}

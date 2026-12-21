@@ -10,9 +10,12 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hurtov"></div><div id="lowov"></div><div id="fadeov"></div>
+<div id="hurtov"></div><div id="lowov"></div><div id="inkov"></div><div id="fadeov"></div><div id="flash"></div>
 <div id="hud" hidden>
-  <div id="obj"><p class="k">OBJECTIVE <em id="objn">1/6</em></p><b id="objt"></b><div id="objl"></div><p id="objs"></p></div>
+  <div id="obj"><p class="k">OBJECTIVE <em id="objn">1/6</em></p><b id="objt"></b><div id="objl"></div><p id="objs"></p>
+   <div id="goals"><p class="k">BONUS DIVES</p><div id="goall"></div></div></div>
+  <div id="curr"><b id="currn"></b><i id="curra">➜</i></div>
+  <div id="vf"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><b id="vfl"></b><span id="vfs">LMB SNAP · P CLOSE</span><em id="vff"></em></div>
   <div id="top"><div id="comp"><div id="compin"></div></div><div class="clk"><b id="clock">15:00</b><span id="loc">SUNLIT SHOALS</span></div></div>
   <div id="marks"></div>
   <div id="cross"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="26"/><circle id="scanring" cx="32" cy="32" r="26"/></svg><i></i></div>
@@ -44,7 +47,7 @@
 <div id="menu" class="scr">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · OCEAN SURVIVAL</p>
   <h1>ABYSS<br>DIVER<em>.</em></h1>
-  <p class="how">Your ship went down over an alien sea. Dive from sunlit shoals to glowing abyssal gardens, follow the crew's echo logs, scan the wildlife, print gear, raise a seabed outpost and build a mini-sub, then launch a distress beacon before the clock runs out. Something very large hunts the Drop.</p>
+  <p class="how">Your ship went down over an alien sea. Dive from sunlit shoals to a glowing abyss: scan and photograph the wildlife, breathe from airblooms, salvage the wreck, explore the Grotto, print gear and a mini-sub, then launch a distress beacon before the clock runs out. Sharks patrol the shoals; something far larger hunts the Drop.</p>
   <div class="opts">
     <label>MODE</label><div class="seg" id="o-diff"><button data-v="0">CALM</button><button data-v="1">SURVIVAL</button><button data-v="2">HARDCORE</button></div>
     <label>VOLUME</label><div class="seg" id="o-vol"><button data-v="0">OFF</button><button data-v="0.5">LOW</button><button data-v="0.8">MED</button><button data-v="1.1">HIGH</button></div>
@@ -65,8 +68,9 @@
     <tr><td>Eat · drink · medkit</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td></tr>
     <tr><td>Field log · pause · graphics</td><td><kbd>Tab</kbd> <kbd>Esc</kbd> <kbd>G</kbd></td></tr>
     <tr><td>Third-person view · deploy outpost</td><td><kbd>V</kbd> <kbd>H</kbd></td></tr>
+    <tr><td>Camera · snap · spare air</td><td><kbd>P</kbd> <kbd>LMB</kbd> <kbd>4</kbd></td></tr>
   </table>
-  <p>Surface or return to the lifepod for air. Print gear at the pod from what you gather; follow the gold light pillars to the crew's ECHO LOGS for blueprints, and deploy a seabed outpost for air far from home. Gamepad: sticks swim/look, <kbd>A</kbd>/<kbd>B</kbd> up/down, <kbd>X</kbd> grab, <kbd>RB</kbd> scan, <kbd>LB</kbd> boost, <kbd>RT</kbd> knife.</p>
+  <p>Surface, return to the lifepod or breathe from a glowing AIRBLOOM's bubble column for air; grab floating canisters for air, health and flares. Print gear at the pod from what you gather; follow the gold light pillars to the crew's ECHO LOGS for blueprints, and deploy a seabed outpost for air far from home. Gamepad: sticks swim/look, <kbd>A</kbd>/<kbd>B</kbd> up/down, <kbd>X</kbd> grab, <kbd>RB</kbd> scan, <kbd>LB</kbd> boost, <kbd>RT</kbd> knife.</p>
 </div>
 <div id="pause" class="scr" hidden><p class="eye">PAUSED</p><h1>HOLD<br>BREATH<em>.</em></h1><p class="how">The sea is frozen. Click resume to lock the mouse again.</p>
   <div class="row"><button id="resume" class="go">RESUME</button><button id="quit" class="ghost">QUIT TO MENU</button></div></div>
@@ -75,6 +79,7 @@
   <p class="res" id="ores">LOST AT SEA</p><p class="cause" id="ocause"></p>
   <p class="fs" id="ofs">0 PTS</p>
   <div id="mystats"></div>
+  <div id="album"></div>
   <p class="tok" id="otok"></p>
   <div class="row"><button id="again" class="go">DIVE AGAIN</button><button id="omenu" class="ghost">MENU</button><button id="post" class="ghost">POST SCORE</button></div>
 </div>

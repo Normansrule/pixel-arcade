@@ -39,7 +39,7 @@ export class HUD{
   $('arb').style.width=(P.armor/P.maxArmor*100).toFixed(1)+'%';$('hpb').style.width=(P.down?0:P.hp/P.maxHp*100).toFixed(1)+'%';this.set($('hpt'),P.down?'DOWN':Math.ceil(P.hp)+'','hpt');$('vitals').classList.toggle('low',P.hp<35);
   const g=P.gun();if(P.masked&&g){this.set($('wname'),g.def.name,'wn');const am=$('amag');this.set(am,g.mag+'','am');am.classList.toggle('low',g.mag<=Math.ceil(g.def.mag*.25));this.set($('ares'),'/ '+g.res,'ar');}
   else{this.set($('wname'),'MASK OFF · HOLD M TO MASK UP','wn');this.set($('amag'),'—','am');this.set($('ares'),'','ar');}
-  this.html($('kit'),`<span class="${G.hasCard?'on':''}">KEYCARD</span><span>TIES ${G.ties}</span><span>PAGERS ${G.pagersUsed}/${G.diff.pagers}</span>${P.bag?`<span class="on">${P.bag.kind.toUpperCase()} BAG · Q THROW</span>`:''}`,'kit');
+  this.html($('kit'),`<span class="${G.hasCard?'on':''}">KEYCARD</span><span>TIES ${G.ties}</span><span>PAGERS ${G.pagersUsed}/${G.diff.pagers}</span><span class="${G.smokes?'':'off'}">SMOKE ${G.smokes} · T</span>${G.hostN?`<span class="on">HOSTAGES ${G.hostN}</span>`:''}${G.camsLooped?'<span class="on">CAMS LOOPED</span>':''}${P.bag?`<span class="on">${P.bag.kind.toUpperCase()} BAG · Q THROW</span>`:''}`,'kit');
   // crosshair spread
   $('cross').style.setProperty('--g',(5+X.spread()*7).toFixed(1)+'px');$('cross').style.opacity=P.masked&&!X.ads()?1:0;
   // prompt

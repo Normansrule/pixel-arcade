@@ -73,7 +73,11 @@ export const MAPS=[
  cash:[[17,20,.8],[21,20,.8],[25,20,.8],[29,20,.8],[33,20,.8],[7,20,.8],[6,28,.8],[6,34,.8],[37.5,4.5,.78],[46,25,.78]],
  drill:{site:'V',t:[70,95,120],label:'VAULT'},minBags:2,limit:[16*60,14*60,12*60],
  brief:'Case the lobby unmasked. Find the manager\'s keycard, slip past the cameras, drill the vault and carry the cash to the van in the east alley.',
- lamps:[[10,39],[24,39],[33,39],[46,39],[10,48],[30,48],[50,48]]},
+ lamps:[[10,39],[24,39],[33,39],[46,39],[10,48],[30,48],[50,48]],
+ alt:{zone:[10,43,14,45],door:[12,44],label:'STORM DRAIN'},junction:[3.5,-10.26,0],
+ pcars:[[24,44,0],[34,46,180],[47,45,0],[52,31,90]],
+ dress:[['tree',5,40],['tree',14,40],['tree',42,40],['tree',53,40],['tree',20,48],['tree',40,48],['hyd',30,41],['hyd',8,48],['news',21,39],['news',22,39],['bin',31,39],['bin',13,39],
+  ['meter',3,41],['meter',12,41],['meter',36,41],['meter',44,41],['bollard',25,41],['bollard',29,41],['bollard',27,41]]},
 
 {id:'jewel',name:'LUMEN & CO. JEWELLERS',short:'LUMEN & CO.',sub:'JEWELLERY STORE · OLD MARKET · NIGHT RAIN',mood:'night',W:46,H:40,
  paint(P){
@@ -107,13 +111,16 @@ export const MAPS=[
  cash:[[15,17,1.05],[18,17,1.05],[21,17,1.05],[7,7.5,.8],[12,6.2,.8]],
  drill:{site:'S',t:[45,60,80],label:'STRONG SAFE'},minBags:2,limit:[12*60,10*60,9*60],
  brief:'Twenty glass cases of stones. Mask up, smash and bag the jewels, crack the strong safe in the back and load the van in the east alley.',
- lamps:[[8,30],[20,30],[32,30],[14,38],[36,38]]}];
+ lamps:[[8,30],[20,30],[32,30],[14,38],[36,38]],
+ alt:{zone:[10,34,14,36],door:[12,35],label:'STORM DRAIN'},junction:[1.5,-7.26,0],
+ pcars:[[21,35,0],[33,36,180],[41,34,0],[38,22,90]],
+ dress:[['tree',14,31],['tree',27,31],['tree',8,38],['tree',26,38],['hyd',23,31],['news',11,29],['news',12,29],['bin',21,29],['meter',6,31],['meter',30,31],['meter',34,31],['bollard',16,31],['bollard',20,31]]}];
 
 /* ===================================================================== LEVEL */
 export class Level{
  constructor(def){this.def=def;const P=painter(def.W,def.H);def.paint(P);this.g=P.g;const W=this.W=def.W,H=this.H=def.H;this.hw=W*CS/2;this.hh=H*CS/2;
   this.boxes=[];this.props=[];this.doors=[];this.glass=[];this.vault=null;this.loot=[];this.boxGroups=[];
-  this.floorKind();this.ceilings();this.buildBoxes();this.finalize();this.buildNav();this.buildRooms();}
+  this.floorKind();this.ceilings();this.buildBoxes();this.finalize();for(const b of this.pcarBoxes)this.setBox(b,false);this.buildNav();this.buildRooms();}
  cx(c){return(c-this.W/2+.5)*CS;}cz(r){return(r-this.H/2+.5)*CS;}X(c){return(c-this.W/2)*CS;}Z(r){return(r-this.H/2)*CS;}
  cellOf(x,z){const c=Math.floor(x/CS+this.W/2),r=Math.floor(z/CS+this.H/2);return(c<0||r<0||c>=this.W||r>=this.H)?-1:r*this.W+c;}
  chAt(x,z){const k=this.cellOf(x,z);return k<0?'!':this.g[k/this.W|0][k%this.W];}
@@ -196,6 +203,10 @@ export class Level{
   for(let r=0;r<H;r++)for(let c=0;c<W;c++)if(g[r][c]==='o'){const x=this.cx(c),z=this.cz(r),h=this.ch[r*W+c]||4;const ent={kind:'o',c,r,x,z,hgt:h};this.addBox(x-.38,0,z-.38,x+.38,h,z+.38,'stone',{kind:'prop',ch:'o',ent,vis:false});this.props.push(ent);}
   for(const q of this.rects(ch=>ch==='z'||ch==='Z')){const pr=PROP[q.ch];const x0=X(q.c)+.1,x1=X(q.c+q.w)-.1,z0=Z(q.r)+.1,z1=Z(q.r+q.h)-.1;const ent={kind:q.ch,c:q.c,r:q.r,w:q.w,h:q.h,x:(x0+x1)/2,z:(z0+z1)/2,x0,x1,z0,z1,hgt:pr.h};
    this.addBox(x0,0,z0,x1,pr.h,z1,'car',{kind:'prop',ch:q.ch,ent,vis:false});this.props.push(ent);if(q.ch==='Z')this.van=ent;}
+  // street furniture (small solid boxes) and the police cruisers' footprints (switched on as each car pulls up)
+  const DR={tree:[.14,2.6],hyd:[.14,.7],news:[.26,1],bin:[.27,1],meter:[.05,1.3],bollard:[.1,.9],light:[.1,4.6]};
+  for(const[k,c,r]of this.def.dress||[]){const d=DR[k];if(!d)continue;const x=this.cx(c),z=this.cz(r);this.addBox(x-d[0],0,z-d[0],x+d[0],d[1],z+d[0],k==='tree'?'wood':'metal',{kind:'prop',vis:false});}
+  this.pcarBoxes=[];for(const[c,r,yd]of this.def.pcars||[]){const x=this.cx(c),z=this.cz(r),ax=Math.abs(Math.cos(yd*Math.PI/180))>.5;const hl=2.3,hw=.92;this.pcarBoxes.push(ax?this.addBox(x-hl,0,z-hw,x+hl,1.45,z+hw,'car',{kind:'pcar',vis:false}):this.addBox(x-hw,0,z-hl,x+hw,1.45,z+hl,'car',{kind:'pcar',vis:false}));}
   // ceilings: ray-only slabs per run of equal height
   const ch=this.ch;for(const q of this.rects((k,c,r)=>ch[r*W+c]>0)){/* group by height row-by-row */}
   for(let r=0;r<H;r++){let c=0;while(c<W){const h=ch[r*W+c];if(!h){c++;continue;}let e=c;while(e+1<W&&ch[r*W+e+1]===h)e++;this.addBox(X(c),h,Z(r),X(e+1),h+.4,Z(r+1),'ceil',{kind:'ceil',vis:false,coll:false});c=e+1;}}}

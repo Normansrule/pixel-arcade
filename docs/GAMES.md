@@ -13,6 +13,12 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | Game | Inspired by | Category | Since |
 |---|---|---|---|
 | [Summit Rush](https://normansrule.github.io/pixel-arcade/summit/) | SSX | Sports | v71 |
+| [Hollow Manor](https://normansrule.github.io/pixel-arcade/manor/) | Resident Evil 7 | Action | v47 |
+| [Halcyon Heist](https://normansrule.github.io/pixel-arcade/heist/) | Payday 2 | Action | v47 |
+| [Ironclad](https://normansrule.github.io/pixel-arcade/tanks/) | World of Tanks | Action | v47 |
+| [Nightfall](https://normansrule.github.io/pixel-arcade/zombies/) | CoD Zombies | Action | v47 |
+| [Abyss Diver](https://normansrule.github.io/pixel-arcade/abyss/) | Subnautica | Action | v47 |
+| [Critter Kart](https://normansrule.github.io/pixel-arcade/kart/) | Diddy Kong Racing | Retro 3D | v47 |
 | [Cubeholm](https://normansrule.github.io/pixel-arcade/voxel/) | Minecraft | Retro 3D | v46 |
 | [Press Again](https://normansrule.github.io/pixel-arcade/pressagain/) | Time-travel platformer | Action | v45 |
 | [Rivertown](https://normansrule.github.io/pixel-arcade/rivertown/) | City builder | Sim | v37 |
@@ -26,12 +32,10 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Silent Contract](https://normansrule.github.io/pixel-arcade/shadow/) | Hitman | Action | v30 |
 | [Court Kings](https://normansrule.github.io/pixel-arcade/hoops/) | NBA 2K | Sports | v30 |
 | [Dustwater](https://normansrule.github.io/pixel-arcade/west/) | Red Dead Redemption 2 | Action | v30 |
-| [Hollow Manor](https://normansrule.github.io/pixel-arcade/manor/) | Resident Evil 7 | Action | v30 |
 | [Tempest Fist](https://normansrule.github.io/pixel-arcade/fight/) | Tekken | Action | v30 |
 | [Shardwar](https://normansrule.github.io/pixel-arcade/rts/) | StarCraft II | Action | v30 |
 | [Aeonfall](https://normansrule.github.io/pixel-arcade/moba/) | League of Legends | Action | v30 |
 | [Ashen Vigil](https://normansrule.github.io/pixel-arcade/ashen/) | Dark Souls | Action | v30 |
-| [Halcyon Heist](https://normansrule.github.io/pixel-arcade/heist/) | Payday 2 | Action | v30 |
 | [Voidwing](https://normansrule.github.io/pixel-arcade/void/) | Star Wars: Squadrons | Action | v30 |
 | [Dropzone](https://normansrule.github.io/pixel-arcade/dropzone/) | Warzone | Action | v30 |
 | [Zenith Protocol](https://normansrule.github.io/pixel-arcade/heroes/) | Overwatch | Action | v30 |
@@ -47,14 +51,10 @@ Each one is its own folder of ES modules on Three.js. Search the hub for the ins
 | [Nova Arena](https://normansrule.github.io/pixel-arcade/arena/) | Halo | Action | v29 |
 | [Longbow Keep](https://normansrule.github.io/pixel-arcade/bow/) | Narrow One | Action | v29 |
 | [Sky Lancers](https://normansrule.github.io/pixel-arcade/sky/) | War Thunder | Action | v29 |
-| [Ironclad](https://normansrule.github.io/pixel-arcade/tanks/) | World of Tanks | Action | v29 |
-| [Nightfall](https://normansrule.github.io/pixel-arcade/zombies/) | CoD Zombies | Action | v29 |
 | [Neon Bay](https://normansrule.github.io/pixel-arcade/city/) | GTA | Action | v29 |
-| [Abyss Diver](https://normansrule.github.io/pixel-arcade/abyss/) | Subnautica | Action | v29 |
 | [Starship Suspects](https://normansrule.github.io/pixel-arcade/suspects/) | Among Us | Party | v29 |
 | [Platform Brawl](https://normansrule.github.io/pixel-arcade/brawl/) | Smash Bros | Versus | v29 |
 | [Frontline Ops](https://normansrule.github.io/pixel-arcade/frontline/) | Call of Duty | Action | v29 |
-| [Critter Kart](https://normansrule.github.io/pixel-arcade/kart/) | Diddy Kong Racing | Retro 3D | v29 |
 | [Strike Zone](https://normansrule.github.io/pixel-arcade/strike/) | Krunker | Action | v29 |
 | [Rocket Arena](https://normansrule.github.io/pixel-arcade/rocket/) | Rocket League | Sports | v28 |
 | [Kart Grand Prix](https://normansrule.github.io/pixel-arcade/gp/) | Mario Kart | Retro 3D | v28 |

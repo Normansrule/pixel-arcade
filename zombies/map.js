@@ -16,12 +16,14 @@ export const AREAS=[
 export const DOORS={1:{cost:750},2:{cost:1000},3:{cost:1000},4:{cost:1250},5:{cost:1500}};
 const WINDOWS=[[50,26],[50,36],[30,42],[42,42],[7,23],[7,31],[7,38],[13,42],[12,7],[19,7],[7,13],[27,7],[32,7],[41,7],[47,7],[50,13]];
 const WALLH={X:3.2,'#':3.5,P:4.4,M:3.9};
-const PROPH={w:.95,t:1.9,i:1.05,c:1.3,b:1.1,T:7,e:.8,k:.95,s:1.2,A:2.3,B:2.3,C:2.3,D:2.3,Q:.95,U:1.5,Y:9};
+const PROPH={w:.95,t:1.9,i:1.05,c:1.3,b:1.1,T:7,e:.8,k:.95,s:1.2,A:2.3,B:2.3,C:2.3,D:2.3,E:2.3,F:2.3,Q:.95,U:1.5,Y:9};
 export const PERKS={A:{id:'hide',name:'IRONHIDE TONIC',cost:2500,col:0xc0281c,css:'#ff4a3a',desc:'MAX HEALTH 250'},
  B:{id:'hand',name:'QUICKHAND COLA',cost:3000,col:0x5aa620,css:'#9be24a',desc:'RELOAD TWICE AS FAST'},
  C:{id:'wind',name:'SECOND WIND SODA',cost:1500,soloCost:500,col:0x2a7ad0,css:'#5ab8ff',desc:'REVIVE FASTER · SOLO SELF-REVIVE'},
- D:{id:'fang',name:'TWIN FANG BREW',cost:2000,col:0xd07a10,css:'#ffb340',desc:'FIRE FASTER · DOUBLE DAMAGE'}};
-const WALLBUY=[{x:35,z:42,w:'hornet'},{x:14,z:27,w:'warden',face:[0,-1]},{x:10,z:34,w:'mule',face:[0,1]},{x:16,z:7,w:'thresher'},{x:30,z:7,w:'ranger'}];
+ D:{id:'fang',name:'TWIN FANG BREW',cost:2000,col:0xd07a10,css:'#ffb340',desc:'FIRE FASTER · DOUBLE DAMAGE'},
+ E:{id:'eye',name:'DEADEYE DRAUGHT',cost:2000,col:0x7a2ab0,css:'#c07aff',desc:'HEADSHOTS HIT HARDER · STEADY AIM'},
+ F:{id:'foot',name:'FLEETFOOT FIZZ',cost:1500,col:0x10a0a0,css:'#4ae0d8',desc:'RUN FASTER · SPRINT AND REBUILD QUICKER'}};
+const WALLBUY=[{x:50,z:39,w:'vigil'},{x:35,z:42,w:'hornet'},{x:14,z:27,w:'warden',face:[0,-1]},{x:10,z:34,w:'mule',face:[0,1]},{x:16,z:7,w:'thresher'},{x:30,z:7,w:'ranger'}];
 
 function layout(){const g=[];for(let z=0;z<H;z++)g.push(Array(W).fill(','));
  const R=(x0,z0,x1,z1,c)=>{for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)g[z][x]=c;};
@@ -35,7 +37,7 @@ function layout(){const g=[];for(let z=0;z<H;z++)g.push(Array(W).fill(','));
  P('C',[[49,31]]);P('Q',[[20,21],[21,21],[8,16],[8,17],[44,8],[45,8]]);
  R(10,30,11,31,'e');R(8,28,11,28,'k');P('A',[[19,40]]);R(16,41,17,41,'k');
  P('B',[[23,9]]);R(15,10,17,11,'s');R(19,16,20,17,'s');
- P('D',[[36,18]]);P('U',[[42,19],[43,19]]);R(37,9,39,9,'k');R(46,15,48,15,'k');
+ P('D',[[36,18]]);P('E',[[33,8]]);P('F',[[49,28]]);P('U',[[42,19],[43,19]]);R(37,9,39,9,'k');R(46,15,48,15,'k');
  // outside pines (keep the band hugging the walls clear for the shamblers)
  for(let z=0;z<H;z++)for(let x=0;x<W;x++){if(g[z][x]!==',')continue;let near=99;for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){const c=g[z+dz]&&g[z+dz][x+dx];if(c&&c!==','&&c!=='Y')near=Math.min(near,Math.max(Math.abs(dx),Math.abs(dz)));}
   if(near>2&&rr()<.11)g[z][x]='Y';}
@@ -90,6 +92,9 @@ export class GameMap{
   this.crateSpots=pairs('Q');this.forge={type:'forge',...pairs('U')[0]};this.items.push(this.forge);
   for(const s of this.crateSpots)this.items.push({type:'crate',spot:s,pos:s.pos,area:s.area});
   this.power={type:'power',x:50,z:17,fx:-1,fz:0,pos:new V(50,1.3,17.5),area:4,on:false};this.items.push(this.power);
+  // supply caches around the station (ammo never runs dry; med packs and bandages patch you up)
+  this.supplySpots=[[27.5,0,22.5,'ammo'],[47.5,0,40.5,'med'],[44.5,0,22.5,'ammo'],[24.5,0,37.5,'bandage'],[44.5,0,33.5,'ammo'],[16.5,0,30.5,'ammo'],[12.5,0,39.5,'med'],
+   [12.5,0,10.5,'ammo'],[20.5,0,13.5,'bandage'],[29.5,0,15.5,'ammo'],[26.5,0,9.5,'med'],[40.5,0,16.5,'ammo'],[47.5,0,11.5,'med'],[38.5,0,11.5,'bandage']];
   this.start=new V(36.5,0,33.5);this.allyStart=new V(34.5,0,34.5);this.yaw0=0;
  }
  nbWallH(x,z){let h=0;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const c=this.g[z+dz]&&this.g[z+dz][x+dx];if(WALLH[c])h=Math.max(h,WALLH[c]);}return h||3.2;}
@@ -284,7 +289,28 @@ export class GameMap{
    else{bulb=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),bulbM);bulb.position.set(x,y+.12,z);const cord=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.5),mats.dark);cord.position.set(x,y+.45,z);G.add(cord);}
    G.add(bulb);const o={l,int,bulbM,col:new THREE.Color(col),area,kind,flick:0,on:kind==='fire'};L.push(o);return o;};
   fix(36,6.2,27.6,0xcfe0ff,90,40,0,'flood');fix(13.5,3.1,34.5,0xffd6a0,30,20,1,'bulb');fix(15.5,4.0,14,0xffd0a0,42,22,2,'bulb');fix(42.5,3.6,14,0xe8f4ff,46,22,4,'tube');
+  this.buildLamps(G,mats);
   this.fires=[];for(let z=0;z<H;z++)for(let x=0;x<W;x++)if(this.g[z][x]==='i'){const l=new THREE.PointLight(0xff7a30,14,16,1.7);l.position.set(x+.5,1.5,z+.5);G.add(l);this.fires.push({l,x:x+.5,z:z+.5,base:14});}}
+ // sodium streetlamps: emissive heads, a soft volumetric cone and a pool of light on the ground (no real lights: cheap),
+ // buzzing and flickering on a failing circuit until the power comes back
+ buildLamps(G,mats){const L=this.lamps=[];const coneM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false,uniforms:{uK:{value:1},uC:{value:new THREE.Color(1,.62,.28)}},
+   vertexShader:'varying float vY;varying vec3 vN,vV;void main(){vY=uv.y;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+   fragmentShader:'uniform float uK;uniform vec3 uC;varying float vY;varying vec3 vN,vV;void main(){float e=pow(abs(dot(vN,vV)),1.6);float a=vY*vY*.16*e*uK;gl_FragColor=vec4(uC*a,1.);}'});
+  const poolT=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,190,110,.75)');g.addColorStop(.45,'rgba(255,150,70,.3)');g.addColorStop(1,'rgba(255,120,40,0)');x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+  const spots=[[25.4,26,1,0],[40,21.4,0,1],[49.6,33.5,-1,0],[35,41.6,0,-1]];
+  for(const[x,z,fx,fz]of spots){const grp=new THREE.Group();grp.position.set(x,0,z);grp.rotation.y=Math.atan2(fx,fz);G.add(grp);const H5=5.2;
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.1,H5,8),mats.steel);pole.position.y=H5/2;pole.castShadow=true;grp.add(pole);
+   const arm=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,1.3),mats.steel);arm.position.set(0,H5-.1,.6);grp.add(arm);
+   const head=new THREE.Mesh(new THREE.BoxGeometry(.34,.12,.55),mats.dark);head.position.set(0,H5-.12,1.2);head.castShadow=true;grp.add(head);
+   const bulbM=new THREE.MeshBasicMaterial({color:new THREE.Color(.1,.06,.03)});const bulb=new THREE.Mesh(new THREE.BoxGeometry(.24,.03,.42),bulbM);bulb.position.set(0,H5-.19,1.2);grp.add(bulb);
+   const cm=coneM.clone();cm.uniforms={uK:{value:0},uC:{value:new THREE.Color(1,.62,.28)}};const cone=new THREE.Mesh(new THREE.CylinderGeometry(.18,2.4,H5-.2,20,1,true).translate(0,-(H5-.2)/2,0),cm);cone.position.set(0,H5-.2,1.2);cone.renderOrder=7;grp.add(cone);
+   const pm=new THREE.MeshBasicMaterial({map:poolT,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:new THREE.Color(0,0,0),polygonOffset:true,polygonOffsetFactor:-2});const pool=new THREE.Mesh(new THREE.PlaneGeometry(6,6).rotateX(-Math.PI/2),pm);pool.position.set(0,.02,1.2);pool.renderOrder=2;grp.add(pool);
+   L.push({bulbM,cm,pm,k:0,t:Math.random()*5,mode:L.length===2?'broken':'ok',ph:Math.random()*9});}}
+ updateLamps(dt,t,power){for(const o of this.lamps){o.t-=dt;let want=power?1:.55;
+   if(o.mode==='broken'){want*=(Math.sin(t*31+o.ph)>.2||Math.sin(t*2.3+o.ph)>.6)?1:.05;}
+   else if(o.t<0){if(o.t<-.6)o.t=(power?6:2)+Math.random()*(power?14:6);want*=Math.random()<.5?.08:1;}
+   o.k+=(want-o.k)*Math.min(1,dt*(want<o.k?30:14));const k=o.k*(.94+.06*Math.sin(t*120+o.ph));
+   o.bulbM.color.setRGB(4*k+.06,2.4*k+.03,.9*k+.01);o.cm.uniforms.uK.value=k;o.pm.color.setRGB(.55*k,.42*k,.3*k);}}
  setPower(on){for(const o of this.lights){o.on=on;o.flick=on?.6+Math.random()*.8:0;}}
  updateLights(dt,t){for(const o of this.lights){let k=o.on?1:0;if(o.flick>0){o.flick-=dt;k=Math.random()<.5?0:1;if(o.flick<=0)k=1;}o.l.intensity=o.int*k;o.bulbM.color.copy(o.col).multiplyScalar(k?(o.kind==='tube'?3:4):.06);}
   for(const f of this.fires){f.l.intensity=f.base*(.75+Math.sin(t*13+f.x)*.08+Math.sin(t*23.7+f.z)*.07+Math.random()*.12);}}
@@ -296,5 +322,7 @@ export function perkIcon(x,id,cx,cy,r){x.save();x.translate(cx,cy);x.fillStyle='
  if(id==='hide'){x.beginPath();x.moveTo(0,-r*.8);x.lineTo(r*.7,-r*.45);x.lineTo(r*.6,r*.25);x.quadraticCurveTo(r*.3,r*.7,0,r*.85);x.quadraticCurveTo(-r*.3,r*.7,-r*.6,r*.25);x.lineTo(-r*.7,-r*.45);x.closePath();x.fill();x.fillStyle='rgba(0,0,0,.55)';x.fillRect(-r*.1,-r*.45,r*.2,r*.9);x.fillRect(-r*.4,-r*.1,r*.8,r*.2);}
  else if(id==='hand'){x.beginPath();x.moveTo(r*.15,-r*.85);x.lineTo(-r*.45,r*.1);x.lineTo(-r*.02,r*.1);x.lineTo(-r*.2,r*.85);x.lineTo(r*.48,-r*.15);x.lineTo(r*.05,-r*.15);x.closePath();x.fill();}
  else if(id==='wind'){for(let k=0;k<3;k++){x.beginPath();x.arc(-r*.1,-r*.4+k*r*.4,r*(.45-k*.08),Math.PI*.9,Math.PI*2.25);x.stroke();}x.beginPath();x.moveTo(-r*.8,-r*.4);x.lineTo(r*.2,-r*.4);x.moveTo(-r*.8,0);x.lineTo(r*.35,0);x.moveTo(-r*.8,r*.4);x.lineTo(r*.15,r*.4);x.stroke();}
+ else if(id==='eye'){x.beginPath();x.moveTo(-r*.85,0);x.quadraticCurveTo(0,-r*.75,r*.85,0);x.quadraticCurveTo(0,r*.75,-r*.85,0);x.closePath();x.stroke();x.beginPath();x.arc(0,0,r*.28,0,TAU);x.fill();x.beginPath();x.moveTo(0,-r*.95);x.lineTo(0,-r*.6);x.moveTo(0,r*.6);x.lineTo(0,r*.95);x.stroke();}
+ else if(id==='foot'){x.beginPath();x.moveTo(-r*.2,-r*.85);x.lineTo(r*.25,-r*.85);x.lineTo(r*.2,r*.25);x.lineTo(r*.7,r*.45);x.lineTo(r*.65,r*.75);x.lineTo(-r*.25,r*.75);x.closePath();x.fill();for(let k=0;k<3;k++){x.beginPath();x.moveTo(-r*.45-k*r*.12,-r*.5+k*r*.4);x.lineTo(-r*.9-k*r*.05,-r*.5+k*r*.4);x.stroke();}}
  else if(id==='fang'){for(const s of[-1,1]){x.beginPath();x.moveTo(s*r*.55,-r*.7);x.quadraticCurveTo(s*r*.6,r*.2,s*r*.12,r*.85);x.quadraticCurveTo(s*r*.2,r*.1,s*r*.05,-r*.7);x.closePath();x.fill();}}
  x.restore();}

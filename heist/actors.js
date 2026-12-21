@@ -1,12 +1,15 @@
 // HALCYON HEIST — procedural character rigs: crew in suits + hand-made masks, guards, civilians, bank staff, police (patrol, SWAT,
 // heavy, shield). Articulated limbs with IK arms; walk/run/crouch/cower/tied/downed/seated/death poses; duffel bags; hit volumes.
 import * as THREE from '../vendor/three.module.min.js';
+import {head as kitHead,limb as kitLimb,glove as kitGlove,boot as kitBoot,helmetGeo} from '../js/trooper3d.js';
+import {BODY} from '../js/chars3d/body.js';
+import {geo as kitGeo} from '../js/head3d.js';
 const V=THREE.Vector3;
 const BX=(w,h,d)=>new THREE.BoxGeometry(w,h,d),CY=(r1,r2,h,s=8)=>new THREE.CylinderGeometry(r1,r2,h,s),SP=(r,a=12,b=10)=>new THREE.SphereGeometry(r,a,b);
 const UA=.29,LA=.27,TH=.45,SH=.45;
 const M4=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V(sx,sy,sz));
-function cmerge(parts){const pos=[],nor=[],col=[],idx=[];let off=0;const v=new V(),n=new V(),nm=new THREE.Matrix3();for(const[g0,c,m]of parts){const g=g0;const p=g.attributes.position.array,q=g.attributes.normal.array;if(m)nm.getNormalMatrix(m);
-  for(let i=0;i<p.length;i+=3){v.set(p[i],p[i+1],p[i+2]);n.set(q[i],q[i+1],q[i+2]);if(m){v.applyMatrix4(m);n.applyMatrix3(nm).normalize();}pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);col.push(c.r,c.g,c.b);}
+function cmerge(parts){const pos=[],nor=[],col=[],idx=[];let off=0;const v=new V(),n=new V(),nm=new THREE.Matrix3();for(const[g0,c,m]of parts){const g=g0;const p=g.attributes.position.array,q=g.attributes.normal.array,ca=g.attributes.color;if(m)nm.getNormalMatrix(m);
+  for(let i=0;i<p.length;i+=3){v.set(p[i],p[i+1],p[i+2]);n.set(q[i],q[i+1],q[i+2]);if(m){v.applyMatrix4(m);n.applyMatrix3(nm).normalize();}pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);const k=ca?i/3:0;col.push(c.r*(ca?ca.getX(k):1),c.g*(ca?ca.getY(k):1),c.b*(ca?ca.getZ(k):1));}
   const ix=g.index?g.index.array:[...Array(p.length/3).keys()];for(const i of ix)idx.push(i+off);off+=p.length/3;}
  const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));out.setAttribute('color',new THREE.Float32BufferAttribute(col,3));out.setIndex(idx);return out;}
 const C=h=>new THREE.Color(h);
@@ -19,21 +22,39 @@ const g=(f,m)=>{const x=f();if(m)x.applyMatrix4(m);return x;};
 // body part geometry
 const GEO={torso:g(()=>BX(.38,.5,.22),M4(0,.27,0)),hips:g(()=>BX(.32,.14,.2),M4(0,.02,0)),jacket:g(()=>BX(.41,.48,.25),M4(0,.29,0)),lapel:g(()=>BX(.16,.36,.02),M4(0,.33,.125)),tie:g(()=>BX(.05,.32,.02),M4(0,.32,.135)),
  vest:g(()=>BX(.45,.4,.3),M4(0,.3,.01)),pouch:g(()=>BX(.1,.12,.07),M4(0,.17,.17)),belt:g(()=>BX(.36,.06,.24),M4(0,.04,0)),badge:g(()=>BX(.06,.07,.02),M4(-.1,.38,.12)),
- head:g(()=>SP(.105,14,12),M4(0,.11,.01)),neckC:g(()=>CY(.05,.055,.1),M4()),hair:g(()=>new THREE.SphereGeometry(.112,12,8,0,Math.PI*2,0,Math.PI*.5),M4(0,.13,-.005)),
+ head:g(()=>SP(.105,14,12),M4(0,.11,.01)),neckC:g(()=>CY(.05,.055,.1),M4()),hair:g(()=>new THREE.SphereGeometry(.112,14,8,0,Math.PI*2,0,Math.PI*.5),M4(0,.13,-.005,-.18)),hairBack:g(()=>CY(.1,.11,.16,12),M4(0,.07,-.035,.1)),
  bun:g(()=>SP(.05,8,6),M4(0,.17,-.09)),cap:g(()=>new THREE.SphereGeometry(.118,12,8,0,Math.PI*2,0,Math.PI*.55),M4(0,.13,0)),brim:g(()=>BX(.18,.02,.1),M4(0,.15,.11,-.12)),
  helmet:g(()=>new THREE.SphereGeometry(.135,14,8,0,Math.PI*2,0,Math.PI*.55),M4(0,.13,0)),visor:g(()=>BX(.22,.09,.03),M4(0,.11,.12)),faceplate:g(()=>BX(.2,.16,.04),M4(0,.08,.12)),
  upper:g(()=>CY(.058,.05,UA),M4(0,-UA/2,0)),lower:g(()=>CY(.05,.042,LA),M4(0,-LA/2,0)),hand:g(()=>BX(.07,.09,.09),M4(0,-.03-LA,0)),thigh:g(()=>CY(.085,.07,TH),M4(0,-TH/2,0)),shin:g(()=>CY(.068,.055,SH),M4(0,-SH/2,0)),
- shoe:g(()=>BX(.11,.09,.26),M4(0,-SH-.045,.05)),skirt:g(()=>CY(.17,.24,.4,10),M4(0,-.12,0)),shoulderPad:g(()=>BX(.14,.08,.16),M4(0,.02,0))};
+ shoe:g(()=>BX(.11,.09,.26),M4(0,-SH-.045,.05)),skirt:g(()=>CY(.17,.24,.4,10),M4(0,-.12,0)),shoulderPad:g(()=>BX(.14,.08,.16),M4(0,.02,0)),button:g(()=>SP(.008,6,4)),cuff:g(()=>CY(.054,.054,.03,10)),
+ buckle:g(()=>BX(.06,.045,.02),M4(0,.04,.125)),radio:g(()=>BX(.05,.09,.03),M4(.15,.4,.14)),patch:g(()=>BX(.16,.05,.01),M4(0,.38,.165)),glasses:g(()=>BX(.15,.025,.02),M4(0,.128,.112))};
 const SETS={};
 // look: {top, jacket?, tie?, vest?, pants, shoes, skin, hat:'hair'|'cap'|'helmet'|null, hatCol, badge, band}
+// Blender-sculpted parts (shared kits, read-only): heads with eyes + brows + six hairstyles, cloth sleeves and trousers,
+// gloves, boots, a torso with shoulder blades and the ballistic helmet. Each carries baked AO that cmerge multiplies in.
+const KP={};const kp=(k,f)=>KP[k]||(KP[k]=f());
+const P_TORSO=()=>kp('torso',()=>kitGeo(BODY.torso,'acc'));
 function rigSet(look){const k=JSON.stringify(look);if(SETS[k])return SETS[k];const c=o=>C(o);
- const spine=[[GEO.torso,c(look.top)],[GEO.hips,c(look.pants)]];if(look.jacket){spine.push([GEO.jacket,c(look.jacket)],[GEO.lapel,c(look.top)]);if(look.tie)spine.push([GEO.tie,c(look.tie)]);}
- if(look.vest){spine.push([GEO.vest,c(look.vest)]);for(const x of[-.12,0,.12])spine.push([GEO.pouch,c(look.vest),M4(x,0,0)]);}if(look.belt)spine.push([GEO.belt,c(look.belt)]);if(look.badge)spine.push([GEO.badge,c(0xd8b040)]);
- const neck=[[GEO.head,c(look.skin)],[GEO.neckC,c(look.skin)]];if(look.hat==='hair'){neck.push([GEO.hair,c(look.hatCol)]);if(look.bun)neck.push([GEO.bun,c(look.hatCol)]);}if(look.hat==='cap')neck.push([GEO.cap,c(look.hatCol)],[GEO.brim,c(look.hatCol)]);
- if(look.hat==='helmet'){neck.push([GEO.helmet,c(look.hatCol)]);neck.push([look.face?GEO.faceplate:GEO.visor,c(look.face?0x22262a:0x0c0e12)]);}
- const sleeve=c(look.jacket||look.sleeve||look.top);const legC=c(look.pants);
- const S={spine:cmerge(spine),neck:cmerge(neck),upper:cmerge(look.pads?[[GEO.upper,sleeve],[GEO.shoulderPad,c(look.vest||look.top)]]:[[GEO.upper,sleeve]]),lower:cmerge([[GEO.lower,sleeve],[GEO.hand,c(look.glove||look.skin)]]),
-  thigh:cmerge(look.skirt?[[GEO.thigh,c(look.skin)]]:[[GEO.thigh,legC]]),shin:cmerge([[GEO.shin,look.skirt?c(look.skin):legC],[GEO.shoe,c(look.shoes)]]),skirt:look.skirt?cmerge([[GEO.skirt,legC]]):null};
+ const torsoM=(w,d,y=0)=>M4(0,.075+y,0,0,0,0,w,.76,d);
+ const spine=look.jacket?[[GEO.hips,c(look.pants)]]:[[P_TORSO(),c(look.top),torsoM(.78,1.15)],[GEO.hips,c(look.pants)]];
+ if(look.jacket){spine.push([P_TORSO(),c(look.jacket),torsoM(.83,1.3,-.012)],[GEO.lapel,c(look.top),M4(0,0,.03)]);if(look.tie)spine.push([GEO.tie,c(look.tie),M4(0,0,.032)]);for(const s of[-1,1])spine.push([GEO.button,c(0x222222),M4(.05,.12+(s+1)*.05,.15)]);}
+ if(look.vest){spine.push([GEO.vest,c(look.vest)]);for(const x of[-.12,0,.12])spine.push([GEO.pouch,c(look.vest),M4(x,0,0)]);if(look.patch)spine.push([GEO.patch,c(look.patch),M4(0,.02,0)]);}
+ if(look.belt)spine.push([GEO.belt,c(look.belt)],[GEO.buckle,c(0xb0a070)]);if(look.badge)spine.push([GEO.badge,c(0xd8b040),M4(0,0,look.vest?.06:.025)]);if(look.radio)spine.push([GEO.radio,c(0x111111)]);
+ const neck=[[GEO.neckC,c(look.skin)]];const add=(b,g2,m,col)=>neck.push([g2,c(col),m]);
+ const hs=look.hat==='hair'?(look.hs||null):look.hat==='cap'?'crop':null;
+ // (the kit's clumped hairstyles are 5-10k triangles each: too heavy for a crowd, so hair stays a shaped low-poly cap)
+ kitHead(add,M4,{skin:look.skin,hair:look.hatCol||0x2a2018,hs:null,y:.11,z:.012,hk:.104,iris:look.iris});
+ if(look.hat==='hair'){const lg=look.hs==='long'||look.hs==='bob';neck.push([GEO.hair,c(look.hatCol),M4(0,0,-.006,0,0,0,1,1,1.04)]);if(lg)neck.push([GEO.hairBack,c(look.hatCol),M4(0,0,0,0,0,0,1,look.hs==='long'?1.5:1,1)]);if(look.bun||look.hs==='bun')neck.push([GEO.bun,c(look.hatCol)]);if(look.hs==='spiky')neck.push([GEO.hair,c(look.hatCol),M4(0,.012,-.01,.2,0,0,.97,.9,1)]);}
+ if(look.hat==='cap')neck.push([GEO.cap,c(look.hatCol)],[GEO.brim,c(look.hatCol)]);
+ if(look.hat==='helmet'){neck.push([helmetGeo(),c(look.hatCol),M4(0,.004,-.006,0,0,0,1.02,1.02,1.04)]);neck.push([look.face?GEO.faceplate:GEO.visor,c(look.face?0x22262a:0x0c0e12)]);}
+ if(look.glasses)neck.push([GEO.glasses,c(0x111111)]);
+ const sleeve=c(look.jacket||look.sleeve||look.top);const legC=c(look.pants);const hand=c(look.glove||look.skin);
+ const upper=[[kitLimb('sleeve',UA,.06),sleeve]];if(look.pads)upper.push([GEO.shoulderPad,c(look.vest||look.top)]);
+ const lower=[[kitLimb('sleeve',LA,.052),sleeve],[GEO.cuff,c(look.jacket?look.top:(look.sleeve||look.top)),M4(0,-LA+.02,0)]];
+ const gl=look.glove||!look.jacket?kitGlove(1):kitGlove(1);lower.push([gl,hand,M4(0,-LA+.005,0,0,0,0,.1,.1,.1)]);
+ const S={spine:cmerge(spine),neck:cmerge(neck),upper:cmerge(upper),lower:cmerge(lower),
+  thigh:cmerge(look.skirt?[[kitLimb('pantL',TH,.075),c(look.skin)]]:[[kitLimb('pant',TH,.088),legC]]),
+  shin:cmerge([[kitLimb(look.skirt?'pantL':'pant',SH,look.skirt?.058:.07),look.skirt?c(look.skin):legC],[kitBoot(),c(look.shoes),M4(0,-SH+.02,.01,0,0,0,.24,.24,.24)]]),skirt:look.skirt?cmerge([[GEO.skirt,legC]]):null};
  SETS[k]=S;return S;}
 
 /* ---------- looks ---------- */
@@ -41,14 +62,17 @@ const SKINS=[0xe0b090,0xb48468,0x7a5440,0xd8aa88,0x5c3c2c,0xf0c8a8];const HAIRS=
 const TOPS=[0xc8c4b8,0x8a2a2a,0x2a4a6a,0x3a5a3a,0xd8c8a0,0x6a4a7a,0xe8e6e0,0x1a1a22,0xb06a2a,0x4a6a8a];const PANTS=[0x2a2a30,0x3a3a44,0x5a4a3a,0x1a2030,0x6a6a6a,0x8a7a5a];
 export const CREW=[{name:'VEGA',mask:0,suit:0x1a1c24,shirt:0xe8e6e0,tie:0xc0302a,skin:0xd8aa88},{name:'MAGPIE',mask:1,suit:0x2a2a2e,shirt:0x101014,tie:0xd0a040,skin:0x7a5440},
  {name:'SAINT',mask:2,suit:0xd8d4cc,shirt:0x222228,tie:0x6a0c18,skin:0xe0b090},{name:'DUCHESS',mask:3,suit:0x3a1a3a,shirt:0xf0e8e0,tie:0x101010,skin:0xb48468,skirt:false}];
-export function look(type,i=0){const r=n=>Math.abs(Math.sin(i*12.9898+n*78.233)*43758.5453)%1;const pick=(a,n)=>a[(r(n)*a.length)|0];
- if(type==='crew'){const c=CREW[i%4];return{top:c.shirt,jacket:c.suit,tie:c.tie,pants:c.suit,shoes:0x0e0e10,skin:c.skin,hat:'hair',hatCol:0x1a1410,glove:0x141416};}
- if(type==='guard')return{top:0x8a9ab4,pants:0x1e2432,shoes:0x101010,skin:pick(SKINS,1),hat:'cap',hatCol:0x1e2432,badge:1,belt:0x101010,sleeve:0x8a9ab4};
+const HM=['swept','crop','spiky','crop'],HF=['bob','long','bun','swept'];
+export function look(type,i=0){const r=n=>Math.abs(Math.sin(i*12.9898+n*78.233)*43758.5453)%1;const pick=(a,n)=>a[(r(n)*a.length)|0];const L0=look0(type,i,r,pick);
+ if(L0.hat==='hair'&&!L0.hs)L0.hs=L0.bun||L0.skirt?pick(HF,21):pick(HM,22);if(type==='civ'&&r(23)<.18)L0.glasses=1;return L0;}
+function look0(type,i,r,pick){
+ if(type==='crew'){const c=CREW[i%4];return{top:c.shirt,jacket:c.suit,tie:c.tie,pants:c.suit,shoes:0x0e0e10,skin:c.skin,hat:'hair',hatCol:0x1a1410,glove:0x141416,hs:['crop','swept','crop','bun'][i%4]};}
+ if(type==='guard')return{top:0x8a9ab4,pants:0x1e2432,shoes:0x101010,skin:pick(SKINS,1),hat:'cap',hatCol:0x1e2432,badge:1,belt:0x101010,sleeve:0x8a9ab4,radio:1};
  if(type==='staff'){const f=r(3)<.5;return{top:0xf0eee8,vest:null,jacket:f?0x2a2a3a:0x24324a,tie:f?null:0x6a1a20,pants:0x22242c,shoes:0x101010,skin:pick(SKINS,2),hat:'hair',hatCol:pick(HAIRS,4),bun:f,skirt:f};}
  if(type==='manager')return{top:0xf4f0e8,jacket:0x3a3a40,tie:0x2a4a8a,pants:0x3a3a40,shoes:0x2a1a10,skin:pick(SKINS,5),hat:'hair',hatCol:0x8a8a8a};
  if(type==='civ'){const f=r(6)<.5;return{top:pick(TOPS,7),jacket:r(8)<.35?pick([0x3a3a3a,0x5a4030,0x1a2a3a,0x8a7a6a],9):null,pants:pick(PANTS,10),shoes:pick([0x101010,0x3a2a1a,0xe0e0e0],11),skin:pick(SKINS,12),hat:'hair',hatCol:pick(HAIRS,13),bun:f,skirt:f&&r(14)<.5};}
- if(type==='cop')return{top:0x1c2a48,pants:0x141c30,shoes:0x080808,skin:pick(SKINS,15),hat:'cap',hatCol:0x101826,badge:1,belt:0x080808,vest:0x1a1e26};
- if(type==='swat')return{top:0x22262c,vest:0x14171c,pants:0x1e2228,shoes:0x080808,skin:pick(SKINS,16),hat:'helmet',hatCol:0x16181c,glove:0x0c0c0c,belt:0x0c0c0c,pads:1};
+ if(type==='cop')return{top:0x1c2a48,pants:0x141c30,shoes:0x080808,skin:pick(SKINS,15),hat:'cap',hatCol:0x101826,badge:1,belt:0x080808,vest:0x1a1e26,radio:1,patch:0xd8d8d8};
+ if(type==='swat')return{top:0x22262c,vest:0x14171c,pants:0x1e2228,shoes:0x080808,skin:pick(SKINS,16),hat:'helmet',hatCol:0x16181c,glove:0x0c0c0c,belt:0x0c0c0c,pads:1,patch:0xe0e0e0,radio:1};
  if(type==='heavy')return{top:0x2a3026,vest:0x1e241c,pants:0x22281e,shoes:0x080808,skin:pick(SKINS,17),hat:'helmet',hatCol:0x1a2018,glove:0x0c0c0c,face:1,pads:1};
  if(type==='shield')return{top:0x22262c,vest:0x14171c,pants:0x1e2228,shoes:0x080808,skin:pick(SKINS,18),hat:'helmet',hatCol:0x16181c,glove:0x0c0c0c,pads:1};
  return look('civ',i);}

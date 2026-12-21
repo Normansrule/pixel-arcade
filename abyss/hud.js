@@ -28,7 +28,7 @@ export class HUD{
   const cr=d>rate?'bad':d>rate*.88?'warn':'';const ct=d>rate?'CRUSH DEPTH · ASCEND':(P.inSub?'HULL':'SUIT')+' RATED '+rate+' M';this.set('crush',ct);if(this.last.cr!==cr){this.last.cr=cr;$('crush').className=cr;}
   // quick items
   const inv=(k)=>(P.inv[k]||0);const food=inv('cookedfish')+inv('rawfish'),wat=inv('flask')+inv('bulb');
-  const q=`<div class="${food?'':'off'}"><kbd>1</kbd> FOOD<b>${food}</b></div><div class="${wat?'':'off'}"><kbd>2</kbd> WATER<b>${wat}</b></div><div class="${inv('medkit')?'':'off'}"><kbd>3</kbd> MEDKIT<b>${inv('medkit')}</b></div><div class="${inv('flare')?'':'off'}"><kbd>F</kbd> FLARE<b>${inv('flare')}</b></div>`;
+  const q=`<div class="${food?'':'off'}"><kbd>1</kbd> FOOD<b>${food}</b></div><div class="${wat?'':'off'}"><kbd>2</kbd> WATER<b>${wat}</b></div><div class="${inv('medkit')?'':'off'}"><kbd>3</kbd> MEDKIT<b>${inv('medkit')}</b></div><div class="${inv('aircan')?'':'off'}"><kbd>4</kbd> AIR<b>${inv('aircan')}</b></div><div class="${inv('flare')?'':'off'}"><kbd>F</kbd> FLARE<b>${inv('flare')}</b></div>`;
   if(this.last.q!==q){this.last.q=q;$('quick').innerHTML=q;}
   // sub
   if(this.last.sub!==P.inSub){this.last.sub=P.inSub;$('subhud').hidden=!P.inSub;}

@@ -2,7 +2,18 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branches `round45` and `round46`)
+## Unreleased (on branches `round45`, `round46` and `round47`)
+
+### Round 47, batch 1 (v149): six worlds rebuilt, four new Blender casts, a featured band
+
+- Hollow Manor: something new walks the halls, a hunched, veiled Mourner built in Blender (tools/blender/horrorkit.py) that follows sound, checks wardrobes and drags one leg. Go down into the family crypt behind a locked gate and light the memorial candles in the right order (the dates change every run) to open the sarcophagus. Throw bottles to lure it away, bandage your wounds, hide in a coffin and peek out of hiding; a noise meter shows how loud you are. Rain streaks the windows, lightning flashes outside, lamps flicker and fail, and eight scare events lie in wait.
+- Nightfall: new undead built in Blender (tools/blender/undeadkit.py): shamblers, runners and rebar-pierced brutes that lurch, buckle when hit, lose limbs, crawl and crumple. Rain, lightning and flickering streetlamps hang over the yard; planks splinter and casings fly. Supply caches keep ammo and health topped up. Hollow Nights bring fast fog lurkers, plus the Vigil Carbine wall-buy, the Pike Bolter in the mystery crate, two new perks, a power-switch objective and a smarter partner, Rook.
+- Halcyon Heist: escape by the alley van or the storm drain (a bonus for the drain), loop the camera feeds at the junction box, throw smoke grenades (T), and trade hostages for time. Police can jam the thermal drill and your crew goes to fix it. Sweeping alarm beacons, police cruisers with light bars, glass shards, drill sparks, glossier reflective marble, street dressing and new character models.
+- Ironclad: a new first map, Hollowmere Fields (river, village, farm and windmill), detailed tanks with tracks and road wheels that follow the ground, churned mud ruts, craters and a sky that runs from dawn to night (pick the time in the menu). Armour angles decide whether shells punch through or bounce; knock out tracks, turrets and five other modules; switch between armour-piercing, high-explosive and smoke rounds; line up shots through a zoomed gunner's sight with a rangefinder; restock from ammo and repair crates. CPU squads flank, peek from cover and pop smoke.
+- Critter Kart: eight new drivers built in Blender (tools/blender/racerkit.py): a fox, frog, penguin, panda, bunny, crocodile, owl and pig who lean into turns, tuck on boost, look back at rivals and celebrate. Worn asphalt with skid marks, raised kerbs, sponsor banners, tyre walls, cheering grandstands and glowing boost pads; drift sparks change colour through three mini-turbo tiers. Race the new Sundown Speedway in the new Crown Cup, with standings that shift after every grand prix race.
+- Abyss Diver: new wildlife built in Blender (tools/blender/seakit.py): sickle-tailed reef sharks that circle and charge, gliding mantas, inking octopuses and glowing anglerfish. Explore the Grotto cave with its glow-worm ceiling and air pocket, breathe from airbloom bubble columns, ride or fight ocean currents, grab floating air, med and flare canisters, pry open wreck salvage, plant depth survey marks down the Drop, and photograph wildlife (P) for an album on the results screen.
+- Hub: a new "Featured this week" band puts the newest and most improved worlds on a big cinematic screen; pick a tab to stay on one, or press Quick look for details. Search highlights the letters you typed, shows its keyboard shortcuts and offers the featured worlds before you type. Summit Rush now has its poster among the Big box worlds, so the shelf shows all 58 worlds.
+
 
 ### Round 46, batch 3 (v148): a full build-out of six worlds and the hub
 

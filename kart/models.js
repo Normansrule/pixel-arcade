@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {merge,M4,ctex,cl,lerp} from './util.js';
 import {addFlakes} from '../js/kit3d/paint.js';
+import {makeRacer,poseRacer,hasRacer,hasKartBody,kartBodyGeo} from './rig.js';
 const G={sph:new THREE.SphereGeometry(1,22,16),sphL:new THREE.SphereGeometry(1,12,9),cyl:new THREE.CylinderGeometry(1,1,1,18),cone:new THREE.ConeGeometry(1,1,16),box:new THREE.BoxGeometry(1,1,1),tor:new THREE.TorusGeometry(1,.35,12,28),cap:new THREE.CapsuleGeometry(.5,1,6,14),
  rbox:roundBox(1,1,1,.18),band:new THREE.TorusGeometry(1,.1,8,28),smile:new THREE.TorusGeometry(1,.22,6,14,Math.PI),half:new THREE.SphereGeometry(1,18,10,0,Math.PI*2,0,Math.PI/2)};
 function roundBox(w,h,d,r){const g=new THREE.BoxGeometry(w,h,d,6,6,6),p=g.attributes.position,v=new THREE.Vector3();const hw=w/2-r,hh=h/2-r,hd=d/2-r;
@@ -10,7 +11,8 @@ function roundBox(w,h,d,r){const g=new THREE.BoxGeometry(w,h,d,6,6,6),p=g.attrib
 const MC=new Map();
 // toy-car paint shared by every kart, hovercraft and plane (the colours are vertex colours): a metallic-flake base
 // under a glossy clear lacquer, so bodies catch a crisp highlight and the sky on top of a soft glitter
-let PAINT=null;function paintMat(){if(PAINT)return PAINT;PAINT=new THREE.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.42,metalness:.28,clearcoat:1,clearcoatRoughness:.07,envMapIntensity:1.15});addFlakes(PAINT,{scale:70,amount:.16});return PAINT;}
+let HARD=null;function hardMat(){return HARD||(HARD=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.55,envMapIntensity:1.2}));}
+let PAINT=null;function paintMat(){if(PAINT)return PAINT;PAINT=new THREE.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,roughness:.42,metalness:.28,clearcoat:1,clearcoatRoughness:.07,envMapIntensity:1.15});addFlakes(PAINT,{scale:70,amount:.07});return PAINT;}
 export function mat(c,o={}){const k=c+JSON.stringify(o);if(MC.has(k))return MC.get(k);const m=new THREE.MeshStandardMaterial({color:c,roughness:o.r??.55,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,transparent:!!o.t,opacity:o.t??1,flatShading:!!o.flat,side:o.ds?THREE.DoubleSide:THREE.FrontSide,vertexColors:!!o.vc});MC.set(k,m);return m;}
 function mesh(g,m,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);o.castShadow=true;return o;}
 const S=(m,x,y,z,sx,sy,sz)=>mesh(G.sph,m,x,y,z,sx,sy,sz);
@@ -95,7 +97,7 @@ export function makeCritter(d,o={}){const g=new THREE.Group(),sp=d.sp,P=SPEC[sp]
  g.userData=U;return g;}
 
 /* Pose a critter. s: {t, dt, steer, v, top, drift(dir), air, spin, boost, mood:'race'|'cheer'|'sad', look, squash, trick, accel} */
-export function poseCritter(cr,s){const U=cr.userData,S=U.state,dt=s.dt,t=s.t;if(!S)return;
+export function poseCritter(cr,s){if(cr.userData.rig)return poseRacer(cr,s);const U=cr.userData,S=U.state,dt=s.dt,t=s.t;if(!S)return;
  // blink
  S.blink-=dt;if(S.blink<0){S.lid=1;if(S.blink<-.13){S.blink=2+Math.random()*3.5;}}else S.lid=Math.max(0,S.lid-dt*12);
  const close=s.spin>0?.0:s.mood==='cheer'?.55*Math.max(0,Math.sin(t*3)):s.mood==='sad'?.45:S.lid;
@@ -128,10 +130,16 @@ function wheel(r,w,col,sd=1){const g=new THREE.Group();const L=[];p(L,G.cyl,0x1c
  for(let k=0;k<10;k++){const a=k/10*Math.PI*2;p(L,G.box,0x2e2e36,0,Math.cos(a)*r*.98,Math.sin(a)*r*.98,w*.9,r*.12,r*.2,a);}
  const tire=new THREE.Mesh(merge(L),VC(.85));tire.castShadow=true;g.add(tire);const R=[];p(R,G.cyl,0xe8e8f0,0,0,0,r*.6,w*1.04,r*.6,0,0,Math.PI/2);for(let k=0;k<5;k++){const a=k/5*Math.PI*2;p(R,G.box,0xc8c8d0,sd*w*.5,Math.cos(a)*r*.32,Math.sin(a)*r*.32,.03,r*.42,.07,a);}p(R,G.cyl,hex(col),0,0,0,r*.22,w*1.1,r*.22,0,0,Math.PI/2);
  const rim=new THREE.Mesh(merge(R),VC(.25,{m:.7}));g.add(rim);return g;}
-function flames(g,pts){const fl=[];const m=new THREE.MeshBasicMaterial({color:0xffa040,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});for(const[x,y,z]of pts){const f=new THREE.Mesh(G.cone,m.clone());f.scale.set(.12,.6,.12);f.rotation.x=-Math.PI/2;f.position.set(x,y,z-.3);f.visible=false;g.add(f);fl.push(f);}return fl;}
+function flames(g,pts){const fl=[];const m=new THREE.MeshBasicMaterial({color:0xffa040,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false});for(const[x,y,z]of pts){const f=new THREE.Mesh(G.cone,m.clone());f.scale.set(.12,.6,.12);f.rotation.x=-Math.PI/2;f.position.set(x,y,z-.3);f.visible=false;g.add(f);fl.push(f);}return fl;}
 export function makeVehicle(type,d,o={}){const g=new THREE.Group(),root=new THREE.Group();g.add(root);const kc=hex(o.color??d.kc),trim=0x24242c,chrome=0xe0e0e8;
  const U={root,wheels:[],type,susp:0};const paint=paintMat();
- if(type==='kart'){const L=[],M=[];
+ if(type==='kart'&&hasKartBody()&&!o.oldKart){// the Blender chassis (nose fairing, side pods, airfoil wing, exhausts) + procedural wheels / wheel / plate
+  const geo=kartBodyGeo(d,kc,o.accent);const body=new THREE.Mesh(geo,[paint,hardMat()]);body.castShadow=true;body.receiveShadow=true;root.add(body);
+  const plate=new THREE.Mesh(new THREE.PlaneGeometry(.38,.19),new THREE.MeshStandardMaterial({map:plateTex(d),roughness:.5}));plate.position.set(0,.31,1.675);root.add(plate);
+  const sw=new THREE.Group();sw.position.set(0,.86,.36);sw.rotation.x=-.9;sw.add(mesh(G.tor,mat(trim,{r:.4}),0,0,0,.17,.17,.17));sw.add(mesh(G.cyl,mat(kc,{r:.3}),0,0,.02,.05,.03,.05,Math.PI/2));root.add(sw);U.sw=sw;
+  for(const[x,z,r]of[[-.72,.85,.3],[.72,.85,.3],[-.78,-.75,.38],[.78,-.75,.38]]){const w=wheel(r,r*.85,kc,Math.sign(x));w.position.set(x,r,z);root.add(w);U.wheels.push(w);}
+  U.fl=flames(root,[[-.28,.6,-1.5],[.28,.6,-1.5]]);U.seat=[0,.5,-.3];}
+ else if(type==='kart'){const L=[],M=[];
   // floor pan + bumpers
   p(L,G.rbox,0x2a2a32,0,.28,.05,1.3,.14,2.5);p(L,G.rbox,trim,0,.34,1.38,1.5,.22,.26);p(L,G.rbox,trim,0,.4,-1.22,1.55,.24,.24);
   // nose cone, side pods, engine cover
@@ -163,8 +171,10 @@ export function makeVehicle(type,d,o={}){const g=new THREE.Group(),root=new THRE
   const disc=new THREE.Mesh(new THREE.CircleGeometry(.7,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide}));disc.position.set(0,.75,1.98);root.add(disc);
   for(const s of[-1,1]){const w=wheel(.18,.14,kc);w.position.set(s*.6,.18,.6);root.add(w);U.wheels.push(w);}
   const sw=new THREE.Group();sw.position.set(0,1.15,.35);sw.rotation.x=-.9;sw.add(mesh(G.tor,mat(trim),0,0,0,.14,.14,.14));root.add(sw);U.sw=sw;U.fl=flames(root,[[0,.75,-1.9]]);U.seat=[0,1.0,-.25];}
- // driver
- const crit=makeCritter(d);crit.position.set(...U.seat);root.add(crit);U.crit=crit;
+ // driver: the Blender-sculpted rig (gloves IK'd onto two grips on the wheel rim) or the procedural critter for bosses
+ const rig=!o.critter&&hasRacer(d.id)?makeRacer(d):null;
+ if(rig&&U.sw){U.sw.position.z-=.06;U.seat=[0,U.seat[1]-.04,U.sw.position.z-.5];const gr=[];for(const s of[1,-1]){const q=new THREE.Object3D();q.position.set(s*.155,.06,.02);U.sw.add(q);gr.push(q);}rig.userData.gripObjs=gr;rig.userData.veh=g;}
+ const crit=rig||makeCritter(d);crit.position.set(...U.seat);root.add(crit);U.crit=crit;
  // bubble shield + frenzy aura
  const bub=new THREE.Mesh(G.sphL,new THREE.MeshStandardMaterial({color:0x9af0ff,emissive:0x3ab8ff,emissiveIntensity:.6,transparent:true,opacity:.28,roughness:.1,depthWrite:false}));bub.scale.setScalar(type==='plane'?2.6:1.9);bub.position.y=.8;bub.visible=false;root.add(bub);U.bubble=bub;
  const aura=new THREE.Mesh(G.sphL,new THREE.MeshBasicMaterial({color:0xffd03a,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false}));aura.scale.set(1.5,1.2,2);aura.position.y=.7;aura.visible=false;root.add(aura);U.aura=aura;

@@ -1230,3 +1230,82 @@ main>.sect>.sec-head>.cnt{font-size:var(--t-xs);letter-spacing:.12em}
 @media print{.hfield,.wfilt{display:none}}
 .sign .credits .cr{white-space:nowrap}
 @media (max-width:720px){.sign .credits{display:flex;flex-wrap:wrap;align-items:center;gap:.5em 1.1em}.sign .credits .dot{display:none}.sign .free{margin-right:0}}
+
+/* ---- round 47: "Featured this week", a cinematic band for the newest and most improved worlds. One big stage with a
+   slow push-in on the poster, five tabs underneath whose bars fill while the slideshow runs (it pauses while the
+   pointer or focus is on it, off screen, or for good once a tab is picked). Driven by js/motion.js (12). ---- */
+.feat .sec-head h2{font:400 clamp(2.2rem,5.4vw,4.2rem)/.95 var(--disp);letter-spacing:.01em}
+.ft{display:grid;gap:var(--s3)}
+.ft-stage{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:21/9;min-height:440px;max-height:640px;border-radius:22px;background:#05070c;color:#f4f2ec;
+ box-shadow:0 0 0 1px rgba(255,255,255,.06),0 40px 80px -40px rgba(0,0,0,.85)}
+.ft-slide{position:absolute;inset:0;display:flex;align-items:flex-end;z-index:1}
+.ft-slide.on{z-index:2}
+.ft-slide[hidden]{display:none}
+.ft-img{position:absolute;inset:-7% 0;background:#05070c var(--img) center/cover no-repeat;translate:0 var(--par,0px);scale:1.04;will-change:transform}
+.ft-slide::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:linear-gradient(90deg,rgba(5,6,10,.9) 0%,rgba(5,6,10,.62) 34%,rgba(5,6,10,.08) 66%,transparent),linear-gradient(0deg,rgba(5,6,10,.7),transparent 46%)}
+.ft-copy{position:relative;z-index:2;max-width:640px;padding:clamp(24px,4.2vw,60px)}
+.ft-eye{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;font:600 .72rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(244,242,236,.74)}
+.ft-eye span{padding:5px 8px 4px;border-radius:4px;background:var(--signal);color:#0a0a0c;letter-spacing:.12em}
+.ft-name{margin:16px 0 12px;font:400 clamp(3rem,7.2vw,6.6rem)/.86 var(--disp);letter-spacing:.005em;text-transform:uppercase;text-wrap:balance;text-shadow:0 10px 40px rgba(0,0,0,.45)}
+.ft-lede{margin:0 0 24px;max-width:46ch;font-size:var(--t-md);line-height:1.5;color:rgba(244,242,236,.86);text-wrap:pretty}
+.ft-acts{display:flex;flex-wrap:wrap;gap:10px}
+.ft-look{background:rgba(255,255,255,.12);color:#f4f2ec;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.ft-look:hover{background:rgba(255,255,255,.22)}
+.ft-stage .btn:focus-visible{outline-color:#fff}
+.ft-num{position:absolute;top:22px;right:26px;z-index:3;margin:0;font:600 .78rem/1 var(--mono);letter-spacing:.12em;color:rgba(244,242,236,.6);font-variant-numeric:tabular-nums}
+.ft-num b{color:#f4f2ec;font-weight:600}
+.ft-pp{position:absolute;right:18px;bottom:18px;z-index:3;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;cursor:pointer;
+ background:rgba(10,10,12,.5);color:#f4f2ec;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);transition:background-color var(--fast) ease,transform var(--fast) ease}
+.ft-pp:hover{background:rgba(10,10,12,.75)}.ft-pp:active{transform:scale(.92)}.ft-pp:focus-visible{outline-color:#fff}
+.ft-pp .pl,.ft-pp[aria-pressed=true] .pa{display:none}.ft-pp[aria-pressed=true] .pl{display:inline}
+.ft-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s3)}
+.ft-tab{position:relative;display:flex;align-items:center;gap:12px;min-height:68px;margin:0;padding:9px 12px 13px 9px;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+ background:var(--paper-2);color:var(--ink-2);text-align:left;cursor:pointer;
+ transition:background-color var(--base) ease,border-color var(--base) ease,transform var(--base) var(--spring-stiff)}
+.ft-tab:hover{background:var(--paper-3);transform:translateY(-2px)}
+.ft-tab:active{transform:scale(.98)}
+.ft-tab:focus-visible{outline-offset:2px}
+.ft-th{flex:none;width:68px;aspect-ratio:16/10;border-radius:8px;background:#05070c var(--img) center/cover no-repeat;filter:saturate(.55) brightness(.75);transition:filter var(--base) ease}
+.ft-tt{min-width:0;display:grid;gap:3px}
+.ft-tt b{overflow:hidden;font:700 var(--t-sm)/1.2 var(--text);color:var(--ink);white-space:nowrap;text-overflow:ellipsis}
+.ft-tt small{font:600 .66rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.ft-tab[aria-selected=true]{background:var(--paper-3);border-color:color-mix(in srgb,var(--signal) 60%,transparent)}
+.ft-tab[aria-selected=true] .ft-th,.ft-tab:hover .ft-th{filter:none}
+.ft-tab[aria-selected=true] small{color:var(--signal-text)}
+.ft-bar{position:absolute;left:9px;right:9px;bottom:5px;height:3px;border-radius:2px;overflow:hidden;background:var(--line);opacity:0;transition:opacity var(--base) ease}
+.ft-bar i{display:block;height:100%;background:var(--signal);transform-origin:0 50%;transform:scaleX(0)}
+.ft-tab[aria-selected=true] .ft-bar{opacity:1}
+.ft.stop .ft-tab[aria-selected=true] .ft-bar i{transform:none}
+.ft.run .ft-tab[aria-selected=true] .ft-bar i{animation:ftbar var(--ftd,7s) linear forwards}
+.ft.run.hold .ft-tab[aria-selected=true] .ft-bar i{animation-play-state:paused}
+@keyframes ftbar{to{transform:none}}
+@media (prefers-reduced-motion:no-preference){.ft-slide.on .ft-img{animation:ftkb 16s cubic-bezier(.3,0,.4,1) both}.ft.hold .ft-slide.on .ft-img{animation-play-state:paused}}
+@keyframes ftkb{from{scale:1.04}to{scale:1.13}}
+@media (max-width:980px){.ft-stage{aspect-ratio:16/10;min-height:0}.ft-name{font-size:clamp(2.8rem,9vw,4.6rem)}}
+@media (max-width:720px){
+ .ft-stage{aspect-ratio:auto;height:min(132vw,560px);border-radius:18px}
+ .ft-slide::after{background:linear-gradient(0deg,rgba(5,6,10,.95) 0%,rgba(5,6,10,.72) 42%,rgba(5,6,10,.05) 72%,transparent)}
+ .ft-copy{padding:20px 20px 22px}
+ .ft-name{margin:12px 0 8px;font-size:clamp(2.6rem,13vw,3.6rem)}
+ .ft-lede{margin-bottom:18px;font-size:var(--t-sm)}
+ .ft-acts .btn{flex:1 1 auto}
+ .ft-num{top:16px;right:18px}
+ .ft-pp{top:8px;right:auto;left:10px;bottom:auto}
+ .ft-tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:132px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+  margin:0 calc(var(--s4) * -1);padding:2px var(--s4) 4px;scroll-padding-inline:var(--s4)}
+ .ft-tabs::-webkit-scrollbar{display:none}
+ .ft-tab{flex-direction:column;align-items:stretch;gap:8px;padding:6px 6px 12px;scroll-snap-align:start}
+ .ft-th{width:100%}
+ .ft-tt{padding:0 4px}
+ .ft-bar{left:6px;right:6px}}
+@media print{.ft-tabs,.ft-pp{display:none}}
+
+/* ---- round 47: search pop-up. The typed letters are marked in each name, the keys are spelled out along the bottom,
+   and an empty search box offers the featured worlds ---- */
+.qo-t b mark{background:none;color:var(--cobalt);box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--cobalt-fill) 70%,transparent)}
+.qh{margin:4px 8px 8px;font:600 .68rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--signal-text)}
+.qall{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}
+.qkeys{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 .7rem/1 var(--text);color:var(--ink-3);cursor:default}
+.qkeys kbd{margin-right:3px;padding:2px 5px;font-size:.66rem}
+@media (pointer:coarse){.qkeys{display:none}.qall{min-height:44px}}

@@ -12,8 +12,10 @@ export const WPN={
  cannon:{name:'HAND CANNON',up:'THUNDERCLAP',box:1,dmg:620,hs:3,rate:.42,auto:false,mag:6,res:48,reload:2.6,spread:.01,ads:.002,recoil:3,pen:2,kind:'revolver',adsFov:.8,move:1},
  coach:{name:'COACHGUN',up:'DEATH COACH',box:1,dmg:120,pel:10,hs:1.5,rate:.22,auto:false,mag:2,res:40,reload:2.0,spread:.11,ads:.085,recoil:3.2,kind:'double',adsFov:.88,move:.98},
  thumper:{name:'THUMPER',up:'HEARTQUAKE',box:1,proj:'shell',dmg:900,splash:4.6,rate:.8,auto:false,mag:1,res:24,reload:1.5,spread:0,ads:0,recoil:2.4,kind:'launcher',adsFov:.88,move:.95},
+ vigil:{name:'VIGIL CARBINE',up:'DAWN VIGIL',cost:900,dmg:150,hs:3.6,rate:.32,auto:false,mag:10,res:90,reload:2.0,spread:.014,ads:.002,recoil:1.3,pen:2,kind:'carbine',adsFov:.72,move:1},
+ pike:{name:'PIKE BOLTER',up:'IMPALER',box:1,dmg:1400,hs:2.2,rate:.62,auto:false,mag:5,res:40,reload:2.4,spread:.004,ads:0,recoil:1.8,pen:7,kind:'bolt',adsFov:.75,move:.98},
  volt:{name:'VOLT CASTER',up:'STORM CASTER',box:1,wonder:1,dmg:3200,chain:5,rate:.75,auto:false,mag:6,res:30,reload:2.5,spread:0,ads:0,recoil:1.6,kind:'volt',adsFov:.9,move:1}};
-export const BOX_POOL=[['hornet',10],['mule',9],['ranger',9],['thresher',7],['cannon',9],['coach',9],['thumper',7],['volt',4],['warden',2]];
+export const BOX_POOL=[['hornet',10],['mule',9],['ranger',9],['thresher',7],['cannon',9],['coach',9],['thumper',7],['volt',4],['pike',7],['vigil',4],['warden',2]];
 // stats after the forge
 export function stats(id,up){const w=WPN[id];if(!up)return w;const u={...w,name:w.up,dmg:w.dmg*(w.pel?1.8:w.wonder?2:2.2),mag:w.kind==='double'?2:Math.round(w.mag*(w.kind==='launcher'?3:1.5)),res:Math.round(w.res*1.6),rate:w.rate*.9};
  if(id==='warden'){u.splash=2.2;u.sdmg=220;u.rate=.13;}if(id==='volt')u.chain=10;if(id==='thumper')u.splash=6;if(id==='mule')u.pel=10;if(id==='cannon')u.splash=1.6,u.sdmg=500;return u;}
@@ -60,6 +62,14 @@ export function gunModel(id,up=false,wall=false){const M=gunMats();const g=new T
   box(g,.06,.06,.12,m,0,.01,.0);box(g,.05,.1,.28,wd,0,-.04,.17,.2);box(g,.054,.03,.14,wd,0,-.015,-.22);muzzle.set(0,.02,-.6);hands=[new V(0,-.06,.07),new V(0,-.03,-.25)];sightY=.05;}
  else if(id==='thumper'){P.br=new THREE.Group();P.br.position.set(0,.03,-.05);g.add(P.br);cyl(P.br,.048,.36,m,0,0,-.17,16);cyl(P.br,.052,.04,dk,0,0,-.35,16);
   box(g,.06,.07,.14,m,0,.01,.02);box(g,.05,.09,.24,wd,0,-.04,.2,.18);box(g,.035,.09,.04,M.poly,0,-.06,.05,-.25);box(g,.04,.06,.05,dk,0,.08,-.08);muzzle.set(0,.03,-.4);hands=[new V(0,-.06,.06),new V(0,-.03,-.22)];sightY=.11;}
+ else if(id==='vigil'){// lever-action carbine: octagon barrel, tube magazine, loop lever, walnut stock
+  cyl(g,.015,.5,m,0,.04,-.33,8);cyl(g,.012,.44,dk,0,.012,-.3,10);box(g,.042,.06,.16,m,0,.03,.0);box(g,.008,.014,.012,M.brass,0,.075,-.56);box(g,.012,.02,.03,dk,0,.072,-.02);
+  box(g,.04,.05,.2,wd,0,.012,-.2);box(g,.045,.09,.28,wd,0,-.02,.2,.16);P.lever=new THREE.Group();P.lever.position.set(0,-.01,.04);g.add(P.lever);const lv=new THREE.Mesh(new THREE.TorusGeometry(.035,.007,6,14),dk);lv.rotation.y=Math.PI/2;lv.position.set(0,-.045,.02);P.lever.add(lv);
+  muzzle.set(0,.04,-.59);hands=[new V(0,-.05,.06),new V(0,-.01,-.22)];sightY=.085;}
+ else if(id==='pike'){// a pump-cocked bolt thrower: limbs, a steel rail, a glowing bolt head
+  box(g,.05,.07,.42,m,0,.02,-.12);box(g,.03,.03,.5,dk,0,.065,-.2);for(const sd of[-1,1]){const l=box(g,.24,.03,.04,dk,sd*.13,.05,-.36,0,sd*.25,0);}cyl(g,.004,.5,M.brass,0,.05,-.37,4,undefined,'x');
+  P.bolt=new THREE.Group();g.add(P.bolt);cyl(P.bolt,.007,.42,M.metal,0,.085,-.2,6);const bh=new THREE.Mesh(new THREE.ConeGeometry(.016,.06,6),up?M.forgedTrim:M.red);bh.rotation.x=-Math.PI/2;bh.position.set(0,.085,-.44);P.bolt.add(bh);
+  box(g,.036,.09,.04,M.poly,0,-.05,.05,-.25);box(g,.05,.08,.24,M.poly,0,-.01,.22);box(g,.03,.04,.08,dk,0,.11,-.04);muzzle.set(0,.085,-.46);hands=[new V(0,-.06,.06),new V(0,-.02,-.26)];sightY=.13;}
  else if(id==='volt'){box(g,.07,.09,.26,up?M.forged:M.copper,0,.02,-.02);cyl(g,.035,.24,M.glass,0,.03,-.17,12);P.coils=[];for(let k=0;k<4;k++){const c=new THREE.Mesh(new THREE.TorusGeometry(.05,.012,8,18),up?M.forgedTrim:M.copper);c.position.set(0,.03,-.08-k*.07);g.add(c);P.coils.push(c);}
   for(const s of[-1,1]){const pr=box(g,.012,.012,.16,dk,s*.03,.06,-.38,0,s*.2);}const tip=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),M.glass);tip.position.set(0,.03,-.34);g.add(tip);P.tip=tip;
   box(g,.035,.1,.045,M.poly,0,-.05,.05,-.25);box(g,.05,.07,.18,M.dark,0,.0,.18);box(g,.02,.03,.06,M.glass,0,.085,-.0);muzzle.set(0,.03,-.4);hands=[new V(0,-.06,.06),new V(0,-.03,-.2)];sightY=.1;}
@@ -68,9 +78,12 @@ export function gunModel(id,up=false,wall=false){const M=gunMats();const g=new T
 
 /* ================= first-person viewmodel ================= */
 export class ViewModel{
- constructor(flashTex){const M=gunMats();this.root=new THREE.Group();this.hold=new THREE.Group();this.root.add(this.hold);this.models={};this.cur=null;this.id=null;this.up=false;
+ constructor(flashTex,sideTex){const M=gunMats();this.root=new THREE.Group();this.hold=new THREE.Group();this.root.add(this.hold);this.models={};this.cur=null;this.id=null;this.up=false;
   const fm=new THREE.MeshBasicMaterial({map:flashTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,color:new THREE.Color(3,2.3,1.5)});this.fm=fm;
-  this.flash=new THREE.Group();for(let k=0;k<3;k++){const p=new THREE.Mesh(new THREE.PlaneGeometry(.22,.22),fm);p.rotation.y=k*Math.PI/3;this.flash.add(p);}const fr=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),fm);this.flash.add(fr);this.flash.visible=false;
+  const fs=new THREE.MeshBasicMaterial({map:sideTex||flashTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,color:new THREE.Color(3,2.3,1.5)});this.fs=fs;
+  // muzzle blast: a star facing the eye plus flame tongues on crossed planes along the barrel
+  this.flash=new THREE.Group();this.tongues=[];const tg=new THREE.PlaneGeometry(.34,.13).translate(.15,0,0).rotateY(Math.PI/2);for(let k=0;k<3;k++){const p=new THREE.Mesh(tg,fs);p.rotation.z=k*Math.PI/3;this.flash.add(p);this.tongues.push(p);}
+  const fr=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),fm);this.flash.add(fr);this.star=fr;this.flash.visible=false;
   const arm=(s)=>{const g=new THREE.Group();const fa=cyl(g,.04,.42,M.sleeve,0,0,.22,10,.05);const cuff=cyl(g,.043,.05,M.olive,0,0,.02,10);const hand=box(g,.075,.06,.1,M.glove,0,0,-.04);box(g,.075,.025,.07,M.glove,0,-.03,-.1);box(g,.025,.025,.06,M.glove,s*.045,.01,-.05,0,s*.4);return g;};
   this.armR=arm(1);this.armL=arm(-1);this.hold.add(this.armR,this.armL);
   // knife + grenade props
@@ -82,8 +95,8 @@ export class ViewModel{
  // arms reach from hand anchors towards the bottom corners of the screen
  placeArms(lp){const u=this.cur.userData;const h0=u.hands[0].clone(),h1=u.hands[1].clone().add(lp);const place=(a,h,s)=>{a.position.copy(h);const tgt=new V(s*.25,-.55,.35);a.quaternion.setFromUnitVectors(ZAX,tgt.sub(h).normalize());};
   place(this.armR,h0,1);place(this.armL,h1,-1);}
- fire(k=1,t=0,volt=false){this.kick=Math.min(2.2,this.kick+k);this.kickR=(R()-.5)*k;this.flashT=.05;this.lastShot=t;this.flash.visible=true;this.flash.rotation.z=R()*6;this.flash.scale.setScalar((.8+R()*.5)*Math.min(1.6,.6+k*.4));
-  this.fm.color.set(volt?new THREE.Color(1.2,2.4,4):new THREE.Color(3,2.3,1.5));}
+ fire(k=1,t=0,volt=false){this.kick=Math.min(2.2,this.kick+k);this.kickR=(R()-.5)*k;this.flashT=.05;this.lastShot=t;this.flash.visible=true;this.flash.rotation.z=R()*6;this.flash.scale.setScalar((.8+R()*.5)*Math.min(1.6,.6+k*.4));this.star.rotation.z=R()*6;for(const t of this.tongues)t.scale.set(1,.7+R()*.8,.7+R()*.8);
+  const c=volt?new THREE.Color(1.2,2.4,4):new THREE.Color(3,2.3,1.5);this.fm.color.copy(c);this.fs.color.copy(c);for(const t of this.tongues)t.visible=!volt;}
  startReload(dur,shell){this.rel={t:0,dur,shell};}
  update(o){const dt=o.dt;this.t+=dt;const M=gunMats();if(!this.cur)return;const u=this.cur.userData,P=u.P;
   this.kick=Math.max(0,this.kick-dt*(o.auto?12:7));this.kickR*=Math.exp(-dt*10);this.flashT-=dt;if(this.flashT<=0)this.flash.visible=false;
@@ -102,6 +115,8 @@ export class ViewModel{
   if(P.mag&&P.mag.isObject3D){P.mag.position.y=(P.mag.userData.y0??(P.mag.userData.y0=P.mag.position.y))+magY;}
   if(P.br)P.br.rotation.x=brk*.7;if(P.cyl){P.cyl.position.x=cylOut*.05;P.cyl.rotation.z+=(o.cylSpin||0);}
   if(P.slide){const t=o.t-this.lastShot;P.slide.position.z=t<.1?Math.sin(t/.1*Math.PI)*.04:(o.empty?.04:0);}
+  if(P.lever){const t=o.t-this.lastShot;P.lever.rotation.x=t>.08&&t<.3?Math.sin((t-.08)/.22*Math.PI)*.9:0;}
+  if(P.bolt){const t=o.t-this.lastShot;P.bolt.visible=!(o.empty||t<.35);}
   if(P.pump){const t=o.t-this.lastShot;const k=t>.14&&t<.55?Math.sin((t-.14)/.41*Math.PI):0;P.pump.position.z=k*.09;lp.z+=k*.09;}
   if(P.coils){for(let k=0;k<P.coils.length;k++)P.coils[k].rotation.z+=dt*(2+k);M.glass.color.setRGB(.4+.3*Math.sin(o.t*9),1.4+.4*Math.sin(o.t*9),3);}
   if(this.up){M.forgedTex.offset.x+=dt*.05;M.forgedTex.offset.y+=dt*.031;M.forged.emissiveIntensity=1.2+Math.sin(o.t*3)*.3;}

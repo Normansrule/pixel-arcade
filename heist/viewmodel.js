@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {roundBox} from '../js/kit3d/rbox.js';
 import {makeMask} from './actors.js';
+import {limb as kitLimb,glove as kitGlove} from '../js/trooper3d.js';
 const V=THREE.Vector3;
 const box=(w,h,d,m,x=0,y=0,z=0,p)=>{const o=new THREE.Mesh(roundBox(w,h,d),m);o.position.set(x,y,z);p&&p.add(o);return o;};
 const cyl=(r,l,m,x=0,y=0,z=0,p,seg=12)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,seg),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);p&&p.add(o);return o;};
@@ -10,12 +11,13 @@ const cyl=(r,l,m,x=0,y=0,z=0,p,seg=12)=>{const o=new THREE.Mesh(new THREE.Cylind
 export function buildViewmodel(TX,crew){const std=o=>new THREE.MeshStandardMaterial(o);
  const M={steel:std({color:0x6a6f78,roughness:.32,metalness:.8}),black:std({color:0x34373d,roughness:.5,metalness:.35}),poly:std({color:0x3a3c41,roughness:.62,metalness:.1}),tan:std({color:0x9a8160,roughness:.75}),
   wood:std({map:TX.wood.map,color:0xb07a4c,roughness:.5}),glass:std({color:0x203040,roughness:.05,metalness:.9,emissive:0x05101a}),red:std({color:0xff2a10,emissive:0xff2000,emissiveIntensity:2}),
-  glove:std({color:0x2e2c2a,roughness:.75}),sleeve:std({color:crew.suit,roughness:.85}),cuff:std({color:crew.shirt,roughness:.7}),brass:std({color:0xc8a050,roughness:.3,metalness:1})};
+  glove:std({color:0x2e2c2a,roughness:.75}),sleeve:std({color:crew.suit,roughness:.85}),gloveK:std({color:0x3a3632,roughness:.7,vertexColors:true}),sleeveK:std({color:crew.suit,roughness:.88,vertexColors:true}),cuff:std({color:crew.shirt,roughness:.7}),brass:std({color:0xc8a050,roughness:.3,metalness:1})};
  const root=new THREE.Group();const hold=new THREE.Group();root.add(hold);
  const flashMat=new THREE.MeshBasicMaterial({map:TX.flash,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,color:new THREE.Color(3,2.4,1.6),side:THREE.DoubleSide});
  const models={};
- const arm=s=>{const g=new THREE.Group();const fa=new THREE.Mesh(new THREE.CylinderGeometry(.042,.058,.32,12),M.sleeve);fa.rotation.x=Math.PI/2;fa.position.z=.2;g.add(fa);const cf=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.03,12),M.cuff);cf.rotation.x=Math.PI/2;cf.position.z=.05;g.add(cf);
-  box(.075,.06,.11,M.glove,0,0,0,g);box(.025,.025,.06,M.glove,s*.035,.015,-.03,g);return g;};
+ // sculpted cloth sleeve + leather glove (shared Blender kit) instead of tubes and boxes
+ const arm=s=>{const g=new THREE.Group();const fa=new THREE.Mesh(kitLimb('sleeve',.36,.056),M.sleeveK);fa.rotation.x=Math.PI/2;fa.position.z=.4;g.add(fa);const cf=new THREE.Mesh(new THREE.CylinderGeometry(.046,.048,.035,14),M.cuff);cf.rotation.x=Math.PI/2;cf.position.z=.055;g.add(cf);
+  const gl=new THREE.Mesh(kitGlove(s>0?-1:1),M.gloveK);gl.rotation.set(Math.PI/2,0,s*-.35);gl.position.z=.06;gl.scale.setScalar(.115);g.add(gl);return g;};
  const armL=arm(-1),armR=arm(1);hold.add(armL,armR);
  function gun(id){const g=new THREE.Group();const P={mag:null,slide:null,pump:null,muzzle:new V(0,0,-.5),hand:[new V(0,-.06,.02),new V(0,-.04,-.2)]};
   if(id==='falco'){box(.055,.085,.36,M.steel,0,0,-.05,g);cyl(.012,.3,M.black,0,.01,-.38,g);box(.052,.064,.22,M.poly,0,-.002,-.26,g);box(.045,.09,.2,M.poly,0,-.02,.22,g);box(.03,.09,.04,M.poly,0,-.08,.04,g);

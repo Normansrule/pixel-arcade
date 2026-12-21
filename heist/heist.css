@@ -49,7 +49,7 @@ kbd{font:.62rem var(--mono);border:1px solid #5a5d66;border-radius:4px;padding:1
 #wpn .am{margin:0;background:var(--panel);border-radius:10px;padding:6px 14px;display:inline-block}
 #wpn .am b{font:400 2.6rem/1 var(--disp)}#wpn .am b.low{color:var(--red)}#wpn .am span{font-size:.9rem;color:var(--mut);margin-left:6px}
 #kit{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap;max-width:360px;margin-left:auto}
-#kit span{font-size:.52rem;letter-spacing:.1em;padding:3px 6px;border-radius:4px;background:rgba(8,11,16,.6);color:var(--mut)}#kit span.on{color:#000;background:var(--o)}
+#kit span{font-size:.52rem;letter-spacing:.1em;padding:3px 6px;border-radius:4px;background:rgba(8,11,16,.6);color:var(--mut)}#kit span.on{color:#000;background:var(--o)}#kit span.off{opacity:.45}
 #orders{position:absolute;left:16px;bottom:18px;font-size:.55rem;letter-spacing:.12em;color:var(--mut);background:rgba(8,11,16,.5);padding:6px 10px;border-radius:8px}
 #orders kbd{font-size:.52rem;margin-left:6px}
 /* crosshair */
