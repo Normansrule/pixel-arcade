@@ -11,7 +11,7 @@ const DIC={suit:'S',guest:'G',waiter:'W',chef:'C',guard:'S',mech:'M'};
 export class HUD{
  constructor(G){this.G=G;this.pool=[];this.mpool=[];this.last={};this.v=new THREE.Vector3();this.bannerT=0;}
  init(){const G=this.G;$('tgts').innerHTML=G.targets.map((t,i)=>`<div class="tg" id="tg${i}"><i>${i+1}</i><div><b>${t.name}</b><span id="tgs${i}"></span></div></div>`).join('');this.opps();this.last={};$('feed').innerHTML='';}
- opps(){const G=this.G;$('oppl').innerHTML=G.opps.map(o=>`<li class="${o.done?'done':''}"><b>${o.done?'✓ ':''}${o.name}</b>${o.steps.map((s,i)=>`<span class="${o.at>i||o.done?'d':''}">${i?' · ':''}${s}</span>`).join('')}</li>`).join('');}
+ opps(){const G=this.G;let last='';$('oppl').innerHTML=G.opps.map(o=>{const h=o.t!==last?`<li class="oh">${o.t==='VANE'?'DARIO VANE':'INES CORVO'}</li>`:'';last=o.t;return h+`<li class="${o.done?'done':''}${o.at>0&&!o.done?' on':''}"><b>${o.done?'✓ ':''}${o.name}</b>${o.steps.map((s,i)=>`<span class="${o.at>i||o.done?'d':''}">${i?' · ':''}${s}</span>`).join('')}</li>`;}).join('');}
  feed(html,cls='info',ms=4200){toast($('feed'),html,ms,5).className=cls;}
  banner(t,s,ms=2600){$('bt').textContent=t;$('bs').textContent=s||'';$('banner').classList.add('on');this.bannerT=ms/1000;}
  set(id,v,prop='textContent'){if(this.last[id+prop]===v)return;this.last[id+prop]=v;$(id)[prop]=v;}
@@ -19,7 +19,8 @@ export class HUD{
   // disguise + zone
   this.set('disname',DNAME[P.disguise]||'');this.set('disic',DIC[P.disguise]||'?');
   const z=L.zoneAt(P.pos.x,P.pos.z),ok=(ALLOW[P.disguise]||[0]).includes(z),host=!ok&&HOSTILE.includes(z);
-  this.set('zonet',P.hidden?'HIDDEN · '+P.hidden.name:(L.rooms[L.roomAt(P.pos.x,P.pos.z)]?.name||'GROUNDS')+' · '+(ok?'ALLOWED':host?'HOSTILE AREA':'TRESPASSING'));this.set('zone',ok||P.hidden?'':host?'host':'tres','className');
+  this.set('zonet',P.hidden?'HIDDEN · '+P.hidden.name:(L.rooms[L.roomAt(P.pos.x,P.pos.z)]?.name||'GROUNDS')+' · '+(ok?(G.blend?'BLENDING IN':'ALLOWED'):host?'HOSTILE AREA':'TRESPASSING'));
+  {const h=G.heatAt?G.heatAt(P.pos.x,P.pos.z):0;this.set('heatl',h>=.5?'ALERT':h>.15?'WARY':'CALM');this.set('heat','heat'+(h>=.5?' hi':h>.15?' mid':''),'className');$('heatb').style.width=(h*100).toFixed(0)+'%';}this.set('zone',ok||P.hidden?'':host?'host':'tres','className');
   const lg=G.lateGuest,ob=P.disguise==='suit'&&!G.objDone;if(!ob&&!G.objDone&&G.app==='play')G.objDone=true;this.set('obj',!ob,'hidden');if(ob&&lg)this.set('objd',lg.down?'LATE GUEST · DOWN — TAKE HIS CLOTHES (T)':'LATE GUEST · '+Math.round(Math.hypot(lg.pos.x-P.pos.x,lg.pos.z-P.pos.z))+' M');$('hud').classList.toggle('obj',ob);
   let enf=false;for(const n of G.npcs)if(n.enforcer&&n.enforcerOf===P.disguise&&!n.down&&P.disguise!=='suit'&&n.pos.distanceTo(P.pos)<9){enf=true;break;}$('enf').hidden=!enf;
   // clock + status
@@ -29,7 +30,7 @@ export class HUD{
   // targets
   G.targets.forEach((t,i)=>{const n=t.npc;const s=n.alive?(L.rooms[L.roomAt(n.pos.x,n.pos.z)]?.name||'GROUNDS'):'ELIMINATED · '+(t.how||'');this.set('tgs'+i,s);this.set('tg'+i,'tg'+(n.alive?'':' dead'),'className');});
   // inventory
-  const it=[];if(P.coins)it.push(`<span>COINS <b>×${P.coins}</b></span>`);for(const k in P.items)if(P.items[k])it.push(`<span><b>${k==='poison'?'RAT POISON':'WRENCH'}</b></span>`);this.set('items',it.join(''),'innerHTML');
+  const it=[];if(P.coins)it.push(`<span>COINS <b>×${P.coins}</b></span>`);for(const k in P.items)if(P.items[k]>0)it.push(`<span><b>${k==='poison'?'RAT POISON':'WRENCH'}</b>${P.items[k]>1?' ×'+P.items[k]:''}</span>`);this.set('items',it.join(''),'innerHTML');
   this.set('mag',String(P.mag));this.set('res','/ '+P.res);$('ammo').style.opacity=P.aimK>.1||P.reloadT>0?1:.55;
   $('hp').className=P.hp<100?(P.hp<35?'on low':'on'):'';$('hpb').style.width=Math.max(0,P.hp)+'%';$('hurtov').style.opacity=Math.max(0,P.hurtT)*.9;
   $('cross').className=P.aimK>.4?'on'+(G.aimHit?' hitm':''):'';

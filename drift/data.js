@@ -30,9 +30,12 @@ export const TUNE=[
  {k:'psiF',n:'FRONT PRESSURE',u:' PSI',min:22,max:()=>40,step:1},
  {k:'psiR',n:'REAR PRESSURE',u:' PSI',min:22,max:()=>44,step:1},
  {k:'stiff',n:'SUSPENSION',u:'',min:0,max:()=>1,step:.05,fmt:v=>v<.34?'SOFT':v<.67?'MEDIUM':'STIFF'},
+ {k:'power',n:'POWER MAP',u:'%',min:60,max:()=>100,step:5},
  {k:'final',n:'FINAL DRIVE',u:'',min:c=>+(c.spec.final*.78).toFixed(2),max:c=>+(c.spec.final*1.22).toFixed(2),step:.05,fmt:v=>v.toFixed(2)}];
 
-export const PAINTS=['#e8e2d0','#f4f4f4','#111114','#c21a2a','#ff4d00','#ffb400','#d8ff3a','#1db954','#16b8c8','#2a6dff','#5a2dff','#c02ad0','#ff5fa2','#8a8f98','#3a2a1a','#1d2a24'];
+export const PAINTS=['#e8e2d0','#f4f4f4','#111114','#c21a2a','#7a0c18','#ff4d00','#ffb400','#d8ff3a','#1db954','#0f5a3a','#16b8c8','#2a6dff','#13244f','#5a2dff','#c02ad0','#ff5fa2','#8a8f98','#4a4e56','#3a2a1a','#b08a5a','#1d2a24','#9ad7c8'];
+export const CALIPERS=['#d01818','#ffcf3f','#1a1a1c','#2a6dff','#ff4d00','#7dffa8','#e8e8e8','#c02ad0'];
+export const FINISH_N=['METALLIC','GLOSS','MATTE','PEARL','CHROME'];
 export const RIMS=['#c9ccd2','#1a1a1c','#d4a63a','#ff4d00','#ffffff','#2a6dff','#c21a2a','#6a6e76'];
 export const RIM_STYLES=['MESH','SIX-SPOKE','DISH','TURBINE'];
 export const LIVERIES=['CLEAN','TWIN STRIPE','SIDE SLASH','TWO-TONE','NUMBER','HAZARD'];
@@ -49,17 +52,19 @@ export const EVENTS=[
  {id:'e1',name:'AFTER HOURS',track:'lot',tod:'night',time:2,mode:0,diff:0,goal:'score',stars:[20000,45000,80000],cash:1500,blurb:'An empty car park and a stopwatch. Link donuts and pillar clips into one long score.'},
  {id:'e2',name:'CLIP HUNT',track:'ring',tod:'sunset',time:2,mode:0,diff:0,goal:'clips',stars:[4,9,15],cash:2200,blurb:'The judges only care about the orange zones. Hit them sideways, outer and inner.'},
  {id:'e3',name:'MORNING TOUGE',track:'pass',tod:'day',time:2,mode:0,diff:0,goal:'score',stars:[30000,70000,120000],cash:3000,blurb:'Serpent Pass in daylight. Guardrails close, switchbacks tight, no excuses.'},
- {id:'e4',name:'FIRST BATTLE',track:'ring',tod:'day',time:2,mode:1,diff:0,goal:'battle',stars:[0,.25,.6],cash:4000,blurb:'Tandem against an EASY lead. Outscore it while staying on its door.'},
+ {id:'e4',name:'FIRST BATTLE',track:'ring',tod:'day',time:2,mode:1,diff:0,goal:'battle',stars:[0,.25,.6],cash:4000,blurb:'Two runs against an EASY pro: chase it, then lead it. Outscore its judged total.'},
  {id:'e5',name:'WET COMBO',track:'docks',tod:'rain',time:2,mode:0,diff:1,goal:'combo',stars:[12000,30000,60000],cash:5000,blurb:'Slick concrete, one combo. Bank the biggest single chain you can.'},
  {id:'e6',name:'SHADOW THE LEAD',track:'pass',tod:'night',time:2,mode:1,diff:1,goal:'tandem',stars:[18,40,65],cash:6500,blurb:'Stay glued to a NORMAL lead down the mountain. Seconds in tandem are all that count.'},
- {id:'e7',name:'HARBOUR DUEL',track:'docks',tod:'sunset',time:2,mode:1,diff:1,goal:'battle',stars:[0,.25,.6],cash:9000,blurb:'Battle a NORMAL lead between the containers at golden hour.'},
+ {id:'e7',name:'HARBOUR DUEL',track:'docks',tod:'sunset',time:2,mode:1,diff:1,goal:'battle',stars:[0,.25,.6],cash:9000,blurb:'Battle a NORMAL pro between the containers at golden hour: chase, then lead.'},
+ {id:'e9',name:'NEON NIGHTS',track:'quay',tod:'night',wx:'wet',time:2,mode:0,diff:1,goal:'score',stars:[35000,80000,140000],cash:11000,blurb:'Neon Quay after the rain. Every sign mirrors in the tarmac; keep it sideways past all of them.'},
+ {id:'e10',name:'QUAY CLASH',track:'quay',tod:'night',wx:'wet',time:4,mode:1,diff:2,goal:'battle',stars:[0,.2,.45],cash:13000,blurb:'A two-run battle on wet streets: chase the HARD pro, then lead with it on your bumper.'},
  {id:'e8',name:'KING OF THE PASS',track:'pass',tod:'night',time:4,mode:1,diff:2,goal:'battle',stars:[0,.2,.5],cash:16000,blurb:'The final: four minutes against the HARD lead on its home mountain.'}];
 export const GOAL_TXT={score:v=>`${Math.round(v).toLocaleString('en-US')} PTS`,combo:v=>`${Math.round(v).toLocaleString('en-US')} COMBO`,clips:v=>`${v} CLIPS`,tandem:v=>`${v}s TANDEM`,battle:v=>v<=0?'WIN':`WIN BY ${Math.round(v*100)}%`};
 // tuning presets for the TUNE tab (camber, pressures, stiffness)
 export const PRESETS={GRIP:{camF:4.5,camR:0,psiF:30,psiR:28,stiff:.4},BALANCED:{camF:3,camR:.5,psiF:30,psiR:32,stiff:.55},LOOSE:{camF:6,camR:2.5,psiF:28,psiR:40,stiff:.85}};
 
 export function defaultOwn(spec){return{up:{engine:0,turbo:0,angle:0,susp:0,tires:0,weight:0},
- tune:{steer:42,camF:3,camR:.5,psiF:30,psiR:32,stiff:.55,final:spec.final},look:{paint:spec.paint,rims:'#c9ccd2',rim:0,livery:0,liv:'#111114'}};}
+ tune:{steer:42,camF:3,camR:.5,psiF:30,psiR:32,stiff:.55,final:spec.final,power:100},look:{paint:spec.paint,rims:'#c9ccd2',rim:0,livery:0,liv:'#111114',finish:0,cal:'#d01818'}};}
 
 const KEY='pxd_sideways_save';
 export function loadSave(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY));}catch(e){}

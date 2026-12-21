@@ -1,5 +1,6 @@
 // DROPZONE — weapon data (5 platforms x 5 rarity tiers with attachments), procedural gun models shared by the first-person viewmodel and loot, and the animated viewmodel.
 import * as THREE from '../vendor/three.module.min.js';
+import * as TR from '../js/trooper3d.js';
 import {roundBox} from '../js/kit3d/rbox.js';
 const V=THREE.Vector3;
 
@@ -96,9 +97,13 @@ export function lootGunGeo(it){const key=it.w+'|'+it.r+'|'+Object.values(it.mods
 /* ================= first-person viewmodel ================= */
 export class Viewmodel{
  constructor(flashTex){const M=gunMats();this.root=new THREE.Group();this.hold=new THREE.Group();this.root.add(this.hold);this.flashTex=flashTex;this.gun=null;this.key='';
-  const arm=()=>{const g=new THREE.Group();const fa=new THREE.Mesh(new THREE.CylinderGeometry(.036,.048,.34,10),M.sleeve);fa.position.y=.19;g.add(fa);const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.06,10),M.glove);cuff.position.y=.03;g.add(cuff);
-   const hand=box(.07,.05,.1,M.glove,0,-.01,0,g);hand.rotation.x=Math.PI/2;return g;};
-  this.armR=arm();this.armL=arm();this.root.add(this.armR,this.armL);
+  // trooper-kit sleeve + glove (Blender, AO baked) instead of plain cylinders; a cuff band and a watch on the left wrist
+  const sm=new THREE.MeshStandardMaterial({color:0x4e5442,roughness:.92,vertexColors:true}),gm=new THREE.MeshStandardMaterial({color:0x2e2a26,roughness:.8,vertexColors:true});
+  const arm=side=>{const g=new THREE.Group();const sl=TR.limb('sleeve',.36,.05).clone();sl.rotateZ(Math.PI);sl.translate(0,.04,0);g.add(new THREE.Mesh(sl,sm));
+   const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.043,.045,.05,12),gm);cuff.position.y=.05;g.add(cuff);
+   const hand=new THREE.Mesh(TR.glove(side),gm);hand.scale.setScalar(.13);hand.position.y=.075;hand.rotation.y=side>0?Math.PI/2:-Math.PI/2;g.add(hand);
+   if(side>0){const w=new THREE.Mesh(new THREE.CylinderGeometry(.047,.047,.022,12),M.black);w.position.y=.1;g.add(w);}return g;};
+  this.armR=arm(-1);this.armL=arm(1);this.root.add(this.armR,this.armL);
   this.s={ads:0,sprint:0,kick:0,kickX:0,swayX:0,swayY:0,bob:0,reload:0,pump:0,low:0,equip:1,t:0,flashT:0};this._v=new V();this._w=new V();
   // armour plate held during plating
   this.plate=box(.22,.28,.03,new THREE.MeshStandardMaterial({color:0x3a4048,roughness:.5,metalness:.4}),0,0,0,this.root);this.plate.visible=false;}

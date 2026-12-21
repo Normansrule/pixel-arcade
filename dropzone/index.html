@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DROPZONE · Pixel Arcade</title>
-<meta name="description" content="DROPZONE: a 40-player first-person battle royale in the browser. Parachute into the port city of Halvard, loot rarity-tier weapons and armour plates, beat the closing gas, call loadout drops with cash and win the cage to redeploy.">
+<meta name="description" content="DROPZONE: a 40-player first-person battle royale in the browser. Parachute into the port city of Halvard against 13 CPU squads, loot rarity-tier weapons and armour plates, beat the closing gas through clear mornings, golden dusks and storms, call loadout drops with cash and win the cage to redeploy.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <link rel="stylesheet" href="dropzone.css">
@@ -18,7 +18,7 @@
 <!-- ================= HUD ================= -->
 <div id="hud" hidden>
   <div id="mm"><canvas id="mini" width="200" height="200"></canvas><div id="mmi"><span><b id="alive">40</b> ALIVE</span><span id="cage" hidden><b id="cagen">0</b> CAGE</span><span><b id="kills">0</b> KILLS</span></div><div id="pname"></div></div>
-  <div id="top"><canvas id="comp" width="420" height="34"></canvas><div id="gast"><span id="gasl">CIRCLE CLOSES IN</span><b id="gasv">1:35</b><span class="mt">MATCH <b id="mtime">12:00</b></span></div></div>
+  <div id="top"><canvas id="comp" width="420" height="34"></canvas><div id="gast"><span id="gasl">CIRCLE CLOSES IN</span><b id="gasv">1:35</b><span class="mt">MATCH <b id="mtime">12:00</b></span><span class="mt">SQUADS <b id="sqd">14</b></span></div></div>
   <div id="feed"></div>
   <div id="notes"></div>
   <div id="duel" hidden></div>
@@ -61,6 +61,8 @@
       <div class="seg" id="o-diff"><button data-v="0">EASY</button><button data-v="1">NORMAL</button><button data-v="2">HARD</button></div>
       <label>MOUSE SENSITIVITY</label>
       <div class="seg" id="o-sens"><button data-v="0">LOW</button><button data-v="1">MEDIUM</button><button data-v="2">HIGH</button></div>
+      <label>CONDITIONS</label>
+      <div class="seg" id="o-cond"><button data-v="0">AUTO</button><button data-v="1">CLEAR</button><button data-v="2">DUSK</button><button data-v="3">STORM</button></div>
       <button id="go">DEPLOY</button>
       <p id="mbest"></p>
       <div class="ctl">

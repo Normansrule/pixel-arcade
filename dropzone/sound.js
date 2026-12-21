@@ -22,6 +22,10 @@ export class Sound{
   if(sup){this._n(.09,2200,600,1.2,.5*att,'bandpass',{pan,lp});this._n(.05,5000,2000,.8,.25*att,'highpass',{pan});this._o('sine',160,60,.07,.25*att,{pan});return;}
   this._n(G.len,G.f*3,G.f*.4,.7,.9*v*att,'lowpass',{pan,lp,rev:true});this._o('sine',G.b*1.6,G.b*.4,.16,.9*v*att,{pan,lp});this._n(.03,7000,3000,.6,.5*v*att*(near?1:.6),'highpass',{pan});
   this._n(.5+Math.min(1,d/60),G.f*.8,200,.5,.22*v*Math.min(1,att*2.2),'lowpass',{pan,lp:lp*.6,delay:near?.02:Math.min(.4,d/340)*.2,rev:true,brown:true});}
+ // weather + small foley (round 47): rolling thunder, brass tinkle, supply pickup
+ thunder(k=1){if(!this.ac)return;const d=.15+R()*.5;this._n(.25,1800,300,.6,.35*k,'lowpass',{delay:d,brown:true});this._n(2.8+R()*1.5,420,60,.5,.6*k,'lowpass',{delay:d+.05,brown:true,atk:.15,rev:true});this._o('sine',58,32,2.2,.25*k,{delay:d+.1,atk:.2});}
+ casing(shell){if(!this.ac)return;const f=shell?1400:4200+R()*1400;this._o('triangle',f,f*.92,.05,.05,{delay:.32+R()*.12});this._o('triangle',f*1.1,f,.04,.03,{delay:.45+R()*.12});}
+ supply(){this._o('sine',660,990,.08,.18);this._o('sine',990,1320,.1,.14,{delay:.07});}
  crack(pos){if(!this.ac)return;const[d,pan]=this.at(pos);this._n(.04,6000,2500,.7,.35*Math.min(1,10/(d+3)),'highpass',{pan});}
  dry(){this._o('square',1800,1500,.02,.15,{});this._n(.03,3000,1500,2,.2,'bandpass');}
  magOut(){this._n(.06,1800,900,3,.35,'bandpass');this._o('square',300,200,.03,.08,{delay:.02});}

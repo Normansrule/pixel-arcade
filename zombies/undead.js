@@ -3,7 +3,8 @@
 // sprints, a four-legged gallop, board-tearing, window climbing, swipes, directional staggers, knee buckles, a crawl once a
 // leg is shot away, torn-off arms and heads, and a ragdoll-ish fall (topple, crumple or blast) before the ash dissolve.
 import * as THREE from '../vendor/three.module.min.js';
-import {buildCorpse,gib,disposeGib} from './corpse.js';
+import {buildCorpse,gib,disposeGib,helmetGeo,vestGeo,coatGeo,crownY} from './corpse.js';
+let ARM=null;
 const V=THREE.Vector3,R=Math.random,TAU=Math.PI*2,cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 const angDiff=(a,b)=>((b-a+Math.PI*3)%TAU)-Math.PI;
 const ZTOP=1.25,ZCLAW=1.3;// undead clamber onto props up to ZTOP m and claw at feet up to ZCLAW m above their own
@@ -31,19 +32,20 @@ export class Zombie{
   if(type==='boss'){this.addBossGear();this.slamCd=3;this.chargeCd=6;this.charging=0;}
   this.root.position.copy(this.pos);this.root.rotation.y=this.yaw;if(this.state==='rise'){this.root.position.y=-1.8;}this.sph=null;}
  get r(){return this.def.r;}
- addArmor(){const M=new THREE.MeshStandardMaterial({color:0x5a5850,roughness:.45,metalness:.85});M.envMapIntensity=.6;const M2=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.3,metalness:.6});
-  const helm=new THREE.Group();const hb=new THREE.Mesh(new THREE.BoxGeometry(.27,.3,.28),M);hb.position.set(0,.11,.02);helm.add(hb);const vis=new THREE.Mesh(new THREE.BoxGeometry(.2,.04,.02),new THREE.MeshBasicMaterial({color:new THREE.Color(3,1.1,.2)}));vis.position.set(0,.13,.165);helm.add(vis);
-  const rim=new THREE.Mesh(new THREE.BoxGeometry(.29,.04,.3),M2);rim.position.set(0,-.03,.02);helm.add(rim);this.B.head.add(helm);
-  const plate=new THREE.Group();const pf=new THREE.Mesh(new THREE.BoxGeometry(.5,.4,.06),M);pf.position.set(0,.1,.2);pf.rotation.x=-.08;plate.add(pf);const pb=pf.clone();pb.position.z=-.17;plate.add(pb);for(const s of[-1,1]){const st=new THREE.Mesh(new THREE.BoxGeometry(.05,.06,.38),M2);st.position.set(s*.16,.3,0);plate.add(st);}
-  for(const s of[-1,1]){const pad=new THREE.Mesh(new THREE.SphereGeometry(.14,10,6,0,TAU,0,1.3),M);pad.position.set(s*.25,.22,0);pad.rotation.z=s*-.5;plate.add(pad);}this.B.chest.add(plate);
+ addArmor(){// riot gear shrink-wrapped onto the brute sculpt (corpse.js): a dented helmet and a padded vest that come off in pieces
+  if(!ARM){ARM={plate:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.55,side:THREE.DoubleSide}),pad:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:.05,side:THREE.DoubleSide}),strap:new THREE.MeshStandardMaterial({color:0x1e1a16,roughness:.8})};ARM.plate.envMapIntensity=.5;}
+  const H=helmetGeo(this.def.kit),Vt=vestGeo(this.def.kit);
+  const helm=new THREE.Group();helm.add(new THREE.Mesh(H.shell,ARM.plate),new THREE.Mesh(H.visor,ARM.plate));this.B.head.add(helm);
+  const plate=new THREE.Group();plate.add(new THREE.Mesh(Vt.shell,ARM.pad));for(const t of Vt.straps)plate.add(new THREE.Mesh(t,ARM.strap));this.B.chest.add(plate);
   for(const m of[helm,plate])m.traverse(o=>{if(o.isMesh){o.castShadow=true;}});this.helm=helm;this.plate=plate;}
  addBossGear(){const wood=new THREE.MeshStandardMaterial({color:0x4a3220,roughness:.7}),iron=new THREE.MeshStandardMaterial({color:0x3a3a3a,roughness:.4,metalness:.9});
   const sh=new THREE.Group();const handle=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.3,8),wood);handle.position.y=-.35;sh.add(handle);const blade=new THREE.Mesh(new THREE.BoxGeometry(.26,.32,.03),iron);blade.position.y=-1.08;sh.add(blade);sh.rotation.x=1.2;sh.position.set(0,-.08,0);this.B.haR.add(sh);this.shovel=sh;
   const ln=new THREE.Group();const cage=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.16,8,1,true),iron);ln.add(cage);const glass=new THREE.Mesh(new THREE.SphereGeometry(.06,10,8),new THREE.MeshBasicMaterial({color:new THREE.Color(3,2,.6)}));ln.add(glass);
   const hook=new THREE.Mesh(new THREE.TorusGeometry(.04,.008,6,12),iron);hook.position.y=.12;ln.add(hook);ln.position.set(0,-.22,0);this.B.haL.add(ln);this.lantern=ln;sh.traverse(o=>o.isMesh&&(o.castShadow=true));
   // a long gravedigger's coat and a wide hat
-  const coatM=new THREE.MeshStandardMaterial({color:0x221d18,roughness:.95,side:THREE.DoubleSide});const coat=new THREE.Mesh(new THREE.CylinderGeometry(.2,.34,.75,14,1,true),coatM);coat.position.set(0,-.38,0);coat.castShadow=true;this.B.hips.add(coat);this.coat=coat;
-  const hat=new THREE.Group();const brim=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.02,16),coatM);brim.position.y=.2;const crown=new THREE.Mesh(new THREE.CylinderGeometry(.1,.125,.16,12),coatM);crown.position.y=.28;hat.add(brim,crown);this.B.head.add(hat);}
+  const coatM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide});const coat=new THREE.Mesh(coatGeo(this.def.kit),coatM);coat.castShadow=true;this.B.hips.add(coat);this.coat=coat;
+  const hatM=new THREE.MeshStandardMaterial({color:0x1c1814,roughness:.95,side:THREE.DoubleSide});const top=crownY(this.def.kit);
+  const hat=new THREE.Group();const brim=new THREE.Mesh(new THREE.CylinderGeometry(.24,.25,.016,20),hatM);brim.position.y=top-.035;brim.rotation.x=-.08;const crown=new THREE.Mesh(new THREE.CylinderGeometry(.1,.122,.15,14),hatM);crown.position.y=top+.04;hat.add(brim,crown);hat.traverse(o=>o.isMesh&&(o.castShadow=true));this.B.head.add(hat);}
  spheres(){const h=this.rig;if(!this.sph)this.sph=HIT.map(e=>({p:new V(),r:e[4],part:e[5]}));h.root.updateMatrixWorld(true);const sc=h.scale;
   HIT.forEach((e,k)=>{const s=this.sph[k];const lost=e[5]!=='body'&&e[5]!=='head'&&(e[0]==='knL'&&h.lost.knL||e[0]==='knR'&&h.lost.knR||e[0]==='elL'&&h.lost.elL||e[0]==='elR'&&h.lost.elR)||e[0]==='head'&&h.lost.head;
    s.p.set(e[1],e[2],e[3]).applyMatrix4(this.B[e[0]].matrixWorld);s.r=lost?0:e[4]*sc;});return this.sph;}
@@ -70,7 +72,7 @@ export class Zombie{
   if(this.type==='boss'&&!this.enraged&&this.hp<this.hpMax*.4){this.enraged=true;G.onBossEnrage&&G.onBossEnrage(this);}
   return{killed:false,armorHit,amt};}
  // tear a limb away: legs make it crawl, arms just hang off
- sever(G,limb,dir){const bone={legL:'knL',legR:'knR',armL:'elL',armR:'elR',head:'head'}[limb];if(!bone||this.rig.lost[bone])return;this.limbHp[limb]=-1;
+ sever(G,limb,dir){const bone={legL:'knL',legR:'knR',armL:'elL',armR:'elR',head:'head'}[limb];if(!bone||this.rig.lost[bone])return;if(limb==='head'&&this.helm)this.dropArmor(G,'helm',dir);this.limbHp[limb]=-1;
   const m=gib(this.rig,bone);if(!m)return;const d=dir||new V(R()-.5,0,R()-.5);const up=limb==='head'?4.5:2.5;
   G.fx.debris.add(m,new V(d.x*3+(R()-.5)*2,up+R()*2,d.z*3+(R()-.5)*2),new V((R()-.5)*14,(R()-.5)*14,(R()-.5)*14),limb==='head'?2.6:3.6,{r:.08,done:()=>disposeGib(m)});
   const at=this.B[{knL:'thL',knR:'thR',elL:'shL',elR:'shR',head:'neck'}[bone]];at.updateMatrixWorld(true);const wp=m.position.clone();

@@ -32,6 +32,12 @@ export function makeTextures(q){seed=11;const S={};const big=q>=2?1024:512,mid=q
   for(let i=0;i<14;i++)vein(x,w,h,`rgba(${150+R()*40|0},${130+R()*30|0},${110+R()*30|0},${.14+R()*.22})`,1.4+R()*2,40+R()*60|0);for(let i=0;i<4;i++)vein(x,w,h,'rgba(190,150,80,.3)',1.1,50);
   speckle(x,w,h,6000,.05,1);grid(x,w,h,2,'rgba(150,130,100,.5)',2.5);},(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);grid(x,w,h,2,'#3a3a3a',4);},1.2,
   (x,w,h)=>{x.fillStyle='#262626';x.fillRect(0,0,w,h);blotch(x,w,h,12,'rgba(80,80,80,.5)',20,60);grid(x,w,h,2,'#8a8a8a',3);});
+ // polished ballroom marble: a diagonal chequer of cream and nero marble with brass inlay lines (2 m repeat)
+ S.polish=pair(big,(x,w,h)=>{const n=4,c=w/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const dark=(i+j)%2;x.fillStyle=dark?'#1a1716':'#efe6d6';x.fillRect(i*c,j*c,c,c);}
+  x.save();x.beginPath();for(let j=0;j<n;j++)for(let i=0;i<n;i++)if((i+j)%2)x.rect(i*c,j*c,c,c);x.clip();for(let i=0;i<18;i++)vein(x,w,h,`rgba(${200+R()*40|0},${190+R()*40|0},${170+R()*40|0},${.08+R()*.14})`,1+R()*1.6,40+R()*50|0);x.restore();
+  x.save();x.beginPath();for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!((i+j)%2))x.rect(i*c,j*c,c,c);x.clip();blotch(x,w,h,30,'rgba(222,206,180,.45)',30,120);for(let i=0;i<16;i++)vein(x,w,h,`rgba(${140+R()*40|0},${120+R()*30|0},${100+R()*30|0},${.12+R()*.2})`,1.2+R()*1.8,40+R()*60|0);x.restore();
+  grid(x,w,h,n,'rgba(200,160,80,.85)',2.2);speckle(x,w,h,5000,.04,1);},(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);grid(x,w,h,4,'#505050',3);},.8,
+  (x,w,h)=>{x.fillStyle='#141414';x.fillRect(0,0,w,h);blotch(x,w,h,10,'rgba(60,60,60,.4)',20,60);grid(x,w,h,4,'#606060',2);});
  // herringbone parquet
  S.parquet=pair(mid,(x,w,h)=>{x.fillStyle='#3a2416';x.fillRect(0,0,w,h);const pw=w/16,pl=w/4;for(let j=-pl;j<h+pl;j+=pw)for(let i=-pl;i<w+pl;i+=pl){const v=R();for(const flip of[0,1]){x.save();x.translate(i+(flip?pw*2:0)+((j/pw)%2)*pw,j);x.rotate(flip?-Math.PI/4:Math.PI/4);
    x.fillStyle=`rgb(${120+v*40|0},${74+v*26|0},${40+v*16|0})`;x.fillRect(0,0,pl*.7,pw*.7-2);x.strokeStyle='rgba(40,20,8,.35)';for(let k=0;k<4;k++){x.beginPath();x.moveTo(0,2+R()*(pw*.7-4));x.lineTo(pl*.7,2+R()*(pw*.7-4));x.stroke();}x.restore();}}speckle(x,w,h,6000,.06);},null,1.5,

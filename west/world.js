@@ -177,17 +177,25 @@ export class World{
      #include <tonemapping_fragment>
      #include <colorspace_fragment>
     }`}));water.position.y=WATER;water.renderOrder=1;scene.add(water);this.vis.water=water;}
- buildSky(scene){const U=this.skyU={uSun:{value:new V(0,.3,1)},uDusk:{value:0},uT:{value:0}};
+ buildSky(scene){const U=this.skyU={uSun:{value:new V(0,.3,1)},uDusk:{value:0},uT:{value:0},uNight:{value:0}};
   const sky=new THREE.Mesh(new THREE.SphereGeometry(2400,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:U,
    vertexShader:'varying vec3 vP;void main(){vP=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-   fragmentShader:`uniform vec3 uSun;uniform float uDusk,uT;varying vec3 vP;
+   fragmentShader:`uniform vec3 uSun;uniform float uDusk,uT,uNight;varying vec3 vP;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     float fb(vec2 p){float a=0.,w=.5;for(int i=0;i<5;i++){a+=n(p)*w;p=p*2.07+vec2(3.1,1.7);w*=.5;}return a;}
     void main(){vec3 d=normalize(vP);float y=d.y;vec3 top=mix(vec3(.19,.39,.72),vec3(.17,.2,.42),uDusk),hor=mix(vec3(.93,.8,.62),vec3(1.,.56,.3),uDusk),low=mix(vec3(.86,.68,.5),vec3(.75,.38,.24),uDusk);
      float sd=max(dot(d,uSun),0.);vec3 c=mix(hor,top,pow(clamp(y,0.,1.),.5));c=mix(c,low,smoothstep(.0,-.2,y));
      c+=mix(vec3(1.,.72,.42),vec3(1.,.42,.16),uDusk)*(pow(sd,6.)*.45+pow(sd,2.)*.12)*(1.-clamp(y,0.,1.)*.6);
      vec2 cp=d.xz/(max(y,.02)+.12);float cl=fb(cp*vec2(1.1,3.2)+vec2(uT*.006,0.))*.75+fb(cp*3.+vec2(-uT*.01,4.))*.35;float cov=smoothstep(.52,.9,cl)*smoothstep(.02,.18,y);
-     vec3 cc=mix(vec3(1.,.97,.92),vec3(1.,.62,.45),uDusk);cc=mix(cc*.82,cc*1.15+vec3(.2,.1,0.)*uDusk,pow(sd,3.));c=mix(c,cc,cov*.85);
+     vec3 cc=mix(vec3(1.,.97,.92),vec3(1.,.62,.45),uDusk);cc=mix(cc*.82,cc*1.15+vec3(.2,.1,0.)*uDusk,pow(sd,3.));
+     // nightfall: indigo sky with an afterglow toward the set sun, a field of twinkling stars, the band of the galaxy and a moon
+     vec3 nc=mix(vec3(.06,.07,.12),vec3(.008,.014,.045),pow(clamp(y,0.,1.),.35))+vec3(.45,.2,.1)*pow(sd,6.)*.18*(1.-clamp(y*3.,0.,1.));c=mix(c,nc,uNight*.97);
+     cc=mix(cc,vec3(.04,.045,.07)+vec3(.3,.12,.05)*pow(sd,3.),uNight*.9);
+     if(uNight>.01&&y>0.){vec3 sp=d*240.;vec3 ce=floor(sp);float st=fract(sin(dot(ce,vec3(12.99,78.23,45.16)))*43758.55);float fs=smoothstep(.3,.0,length(fract(sp)-.5));
+      float tw=.65+.35*sin(uT*2.3+st*90.);float str=step(.972,st)*fs*tw*(st>.996?1.8:.8);float band=pow(max(0.,1.-abs(dot(d,normalize(vec3(.3,.2,.93))))*2.2),2.)*fb(d.xz*9.+d.y*4.);
+      vec3 md=normalize(vec3(-.35,.42,-.84));float mo=smoothstep(.99955,.9997,dot(d,md));float mh=pow(max(dot(d,md),0.),60.);
+      c+=(vec3(1.,.95,.86)*str*1.4+vec3(.12,.13,.2)*band*.5+vec3(.9,.9,.8)*mo*2.+vec3(.25,.3,.4)*mh*.25)*uNight*smoothstep(0.,.12,y)*(1.-cov*.9);}
+     c=mix(c,cc,cov*.85);
      c=pow(c,vec3(2.2))*1.3;c+=vec3(1.,.9,.7)*pow(sd,900.)*9.;gl_FragColor=vec4(c,1.);
      #include <tonemapping_fragment>
      #include <colorspace_fragment>
@@ -268,7 +276,7 @@ export class World{
   const B=(w,h,d,x,y,z,c,ry=0,rx=0,rz=0)=>[new THREE.BoxGeometry(w,h,d),M(x,y,z,rx,ry,rz),c];
   const bricks=[];
   for(const b of BUILD){const s=b.s,fz=-s*9,bz=fz-s*b.d,cz=(fz+bz)/2,ry=s<0?Math.PI:0,c=b.c,dk=new THREE.Color(c).multiplyScalar(.55).getHex(),trim=0xe8dcc0,list=b.brick?bricks:P;
-   const fy=y0;list.push(B(b.w,b.h,b.d,b.x,fy+b.h/2,cz,c));
+   const fy=y0;if(b.bat)this.buildSaloon(scene,b,fy,fz,bz,s,P,MT,GL,B,put);else list.push(B(b.w,b.h,b.d,b.x,fy+b.h/2,cz,c));
    // false front + cornice
    P.push(B(b.w+.3,b.ff+.4,.3,b.x,fy+b.h+b.ff/2-.2,fz-s*.15,c),B(b.w+.7,.3,.6,b.x,fy+b.h+b.ff,fz-s*.1,trim),B(b.w+.5,.18,.45,b.x,fy+b.h+b.ff-.35,fz-s*.1,dk));
    if(b.barn){P.push(B(b.w*.6,b.h*.3,.2,b.x,fy+b.h+.1,fz-s*.2,c));}
@@ -279,9 +287,8 @@ export class World{
    // corner boards + base
    for(const sx of[-1,1])P.push(B(.25,b.h+b.ff,.25,b.x+sx*b.w/2,fy+(b.h+b.ff)/2,fz-s*.12,trim));P.push(B(b.w+.1,.35,b.d+.1,b.x,fy+.17,cz,0x4a3a2c));
    // door + windows on the front
-   const fl=b.st||1,doorW=b.barn?4:b.bat?2:1.4,doorH=b.barn?4.2:2.5;if(b.bat)GL.push(B(doorW,doorH,.1,b.x,fy+.4+doorH/2,fz+s*.02,0x1b1712));else{P.push(B(doorW,doorH,.1,b.x,fy+.4+doorH/2,fz+s*.03,0x4a3222));for(const py of[.3,.72])P.push(B(doorW*.7,doorH*.28,.04,b.x,fy+.4+doorH*py,fz+s*.09,0x5a3c28));MT.push([new THREE.SphereGeometry(.04,6,5),M(b.x+doorW*.36,fy+1.45,fz+s*.12),0xb09050]);if(!b.barn)GL.push(B(doorW*.5,doorH*.18,.04,b.x,fy+.4+doorH*.86,fz+s*.08,0x1b1712));}P.push(B(doorW+.4,.25,.2,b.x,fy+.45+doorH,fz+s*.05,trim));
+   const fl=b.st||1,doorW=b.barn?4:b.bat?2:1.4,doorH=b.barn?4.2:2.5;if(b.bat){}else{P.push(B(doorW,doorH,.1,b.x,fy+.4+doorH/2,fz+s*.03,0x4a3222));for(const py of[.3,.72])P.push(B(doorW*.7,doorH*.28,.04,b.x,fy+.4+doorH*py,fz+s*.09,0x5a3c28));MT.push([new THREE.SphereGeometry(.04,6,5),M(b.x+doorW*.36,fy+1.45,fz+s*.12),0xb09050]);if(!b.barn)GL.push(B(doorW*.5,doorH*.18,.04,b.x,fy+.4+doorH*.86,fz+s*.08,0x1b1712));}P.push(B(doorW+.4,.25,.2,b.x,fy+.45+doorH,fz+s*.05,trim));
    for(const sx of[-1,1])P.push(B(.2,doorH,.2,b.x+sx*(doorW/2+.1),fy+.4+doorH/2,fz+s*.05,trim));
-   if(b.bat)for(const sx of[-1,1])P.push(B(.95,1.1,.08,b.x+sx*.5,fy+1.7,fz+s*.35,0x6a3a20,sx*s*.5));
    const nw=Math.max(1,Math.floor((b.w-doorW-2)/4));for(let f=0;f<fl;f++){const wy=fy+1.9+f*3.1;for(const sx of[-1,1])for(let k=0;k<nw;k++){if(f===0&&b.barn)continue;const wx=b.x+sx*(doorW/2+1.3+k*2.3);if(f===1&&Math.abs(wx-b.x)<1)continue;
     GL.push(B(1.2,1.5,.1,wx,wy,fz+s*.02,0x1b1712));P.push(B(1.2,.06,.1,wx,wy,fz+s*.07,trim),B(1.5,.15,.25,wx,wy-.8,fz+s*.08,trim),B(1.5,.15,.22,wx,wy+.8,fz+s*.08,trim),B(.12,1.6,.22,wx-.7,wy,fz+s*.08,trim),B(.12,1.6,.22,wx+.7,wy,fz+s*.08,trim),B(.08,1.5,.12,wx,wy,fz+s*.06,trim));}
     if(f===1){GL.push(B(1.2,2.3,.1,b.x,fy+1.4+3.1,fz+s*.02,0x1b1712));}}
@@ -290,14 +297,14 @@ export class World{
    const npost=Math.max(2,Math.round(b.w/4)+1);for(let k=0;k<npost;k++){const px=b.x-b.w/2+.15+k*(b.w-.3)/(npost-1);P.push(B(.22,3.3,.22,px,fy+1.95,fz+s*(pd-.2),0x6a4a30));}
    if(b.bal){RF.push(B(b.w+.6,.12,pd+.5,b.x,fy+6.45,fz+s*(pd/2+.1),0x6a5a4a,0,s*-.12));P.push(B(b.w+.4,.25,pd,b.x,fy+3.7,pz,0x6a4a30));for(let k=0;k<b.w*2.5;k++)P.push(B(.06,.9,.06,b.x-b.w/2+k*.4,fy+4.3,fz+s*(pd-.15),0x5a3a20));P.push(B(b.w+.4,.1,.12,b.x,fy+4.75,fz+s*(pd-.15),0x5a3a20));for(let k=0;k<npost;k++){const px=b.x-b.w/2+.15+k*(b.w-.3)/(npost-1);P.push(B(.18,2.6,.18,px,fy+5,fz+s*(pd-.2),0x6a4a30));}}
    else RF.push(B(b.w+.6,.12,pd+.5,b.x,fy+3.65,fz+s*(pd/2+.1),0x6a5a4a,0,s*-.1));
-   for(let k=0;k<Math.max(2,Math.round(b.w/4)+1);k+=2){const px=b.x-b.w/2+.15+k*(b.w-.3)/(Math.max(2,Math.round(b.w/4)+1)-1);put(lantern(px,fy+2.9,fz+s*(pd-.45)));MT.push(B(.04,.04,.3,px,fy+3.15,fz+s*(pd-.32),0x2a2826));}
+   for(let k=0;k<Math.max(2,Math.round(b.w/4)+1);k+=2){const px=b.x-b.w/2+.15+k*(b.w-.3)/(Math.max(2,Math.round(b.w/4)+1)-1);put(lantern(px,fy+2.9,fz+s*(pd-.45)));(this.lanterns||(this.lanterns=[])).push([px,fy+2.9,fz+s*(pd-.45)]);MT.push(B(.04,.04,.3,px,fy+3.15,fz+s*(pd-.32),0x2a2826));}
    if(r()<.7)put(bench(b.x+(r()<.5?-1:1)*(b.w/2-1.4),fy+.45,fz+s*.55,s<0?Math.PI:0));
    if(r()<.6)put(trough(b.x+2,fy,fz+s*(pd+2.6),0));
    if(b.sign)signAt(b.sign,b.x,fy+b.h+b.ff*.5-.15,fz+s*.2,Math.min(b.w-1.2,b.sign.length>8?10:7),Math.min(1.7,b.ff+.2),ry);
    // hitching rail
    P.push(B(4,.12,.12,b.x+2,fy+1.05,fz+s*(pd+1.4),0x6a4a30));for(const k of[0,4])P.push(B(.14,1.1,.14,b.x+k,fy+.55,fz+s*(pd+1.4),0x5a3a20));
    // colliders: body (front wall at fz), porch walkable, posts
-   const w=this.box(b.x-b.w/2,fy-2,Math.min(fz,bz),b.x+b.w/2,fy+b.h+b.ff,Math.max(fz,bz));w.bld=b;this.box(b.x-b.w/2-.2,fy-2,Math.min(fz,fz+s*pd),b.x+b.w/2+.2,fy+.45,Math.max(fz,fz+s*pd),'porch');
+   if(!b.bat){const w=this.box(b.x-b.w/2,fy-2,Math.min(fz,bz),b.x+b.w/2,fy+b.h+b.ff,Math.max(fz,bz));w.bld=b;}this.box(b.x-b.w/2-.2,fy-2,Math.min(fz,fz+s*pd),b.x+b.w/2+.2,fy+.45,Math.max(fz,fz+s*pd),'porch');
    this.box(b.x+2-2,fy-1,fz+s*(pd+1.4)-.1,b.x+4,fy+1.1,fz+s*(pd+1.4)+.1,'deco');
    b.door={x:b.x,z:fz+s*(pd+.5)};this.town.doors[b.sign||('h'+b.x)]=b;
    if(b.sheriff){this.town.sheriff=b;this.town.board={x:b.x-3.4,y:fy+1.9,z:fz+s*.32,ry,face:ry};
@@ -405,6 +412,37 @@ export class World{
  /* ---------------- dynamic ---------------- */
  // dusk 0 (afternoon) .. 1 (sunset): sun height, colours, fog, window glow
  setTime(u){this.dusk=u;}
+ /* the saloon is hollow: walls with a doorway, a plank floor, the bar with a back bar of bottles and a mirror, card tables and
+    chairs, an upright piano, hanging oil lamps, and two batwing doors on hinges that the game swings when someone walks through */
+ buildSaloon(scene,b,fy,fz,bz,s,P,MT,GL,B,put){const din=-s,t=.3,H1=4.3,x0=b.x-b.w/2,x1=b.x+b.w/2,cz=(fz+bz)/2,zf=fz,dw=1.05,c=b.c,dk=new THREE.Color(c).multiplyScalar(.55).getHex();
+  const Z=v=>zf+din*v,wall=(ax,az,bx2,bz2,h0,h1,col=c)=>{P.push(B(Math.abs(bx2-ax),h1-h0,Math.abs(bz2-az),(ax+bx2)/2,fy+(h0+h1)/2,(az+bz2)/2,col));this.box(Math.min(ax,bx2),fy-2,Math.min(az,bz2),Math.max(ax,bx2),fy+h1+(h1>=H1?b.h-H1+b.ff:0),Math.max(az,bz2));};
+  // shell: front wall either side of and above the doorway, side walls, back wall, the upper storey as one block
+  wall(x0,zf,b.x-dw,Z(t),0,H1);wall(b.x+dw,zf,x1,Z(t),0,H1);P.push(B(dw*2,H1-2.95,t,b.x,fy+(2.95+H1)/2,Z(t/2),c));
+  wall(x0,zf,x0+t,bz,0,H1);wall(x1-t,zf,x1,bz,0,H1);wall(x0,Z(b.d-t),x1,bz,0,H1);
+  P.push(B(b.w,b.h-H1,b.d,b.x,fy+H1+(b.h-H1)/2,cz,c));this.box(x0,fy+H1,Math.min(zf,bz),x1,fy+b.h+b.ff,Math.max(zf,bz));
+  // interior: floor, wainscot, wallpaper bands, ceiling beams
+  P.push(B(b.w-2*t,.1,b.d-2*t,b.x,fy+.4,cz,0x6a4a30));this.box(x0+t,fy-1,Math.min(Z(t),Z(b.d-t)),x1-t,fy+.45,Math.max(Z(t),Z(b.d-t)),'porch');
+  for(const[ax,az,bx2,bz2]of[[x0+t,Z(t),x0+t+.04,Z(b.d-t)],[x1-t-.04,Z(t),x1-t,Z(b.d-t)],[x0+t,Z(b.d-t-.04),x1-t,Z(b.d-t)]]){P.push(B(Math.max(.04,Math.abs(bx2-ax)),1.1,Math.max(.04,Math.abs(bz2-az)),(ax+bx2)/2,fy+1,(az+bz2)/2,0x3a2214));P.push(B(Math.max(.03,Math.abs(bx2-ax)),2.6,Math.max(.03,Math.abs(bz2-az)),(ax+bx2)/2,fy+2.85,(az+bz2)/2,0x7a2a22));}
+  for(let k=1;k<5;k++)P.push(B(b.w-2*t,.22,.18,b.x,fy+H1-.12,Z(k*b.d/5),0x4a3020));
+  // the bar: counter with a brass foot rail, back bar shelves with bottles and a mirror
+  const bv=9.6,bu0=-5.2,bu1=3.4,bl=bu1-bu0,bxm=b.x+(bu0+bu1)/2;P.push(B(bl,1.05,.7,bxm,fy+.95,Z(bv),0x4a2a18),B(bl+.2,.08,.86,bxm,fy+1.5,Z(bv),0x2a1a10));MT.push(B(bl,.05,.05,bxm,fy+.62,Z(bv-.5),0xc8a040));
+  this.box(b.x+bu0,fy-1,Math.min(Z(bv-.36),Z(bv+.36)),b.x+bu1,fy+1.55,Math.max(Z(bv-.36),Z(bv+.36)),'crate');
+  P.push(B(bl+1,2.6,.4,bxm,fy+1.75,Z(b.d-t-.2),0x3a2214));for(const h of[1.4,2.1,2.8])P.push(B(bl+.8,.05,.45,bxm,fy+h,Z(b.d-t-.35),0x5a3a20));
+  MT.push(B(3.2,1,.04,bxm,fy+3.5,Z(b.d-t-.05),0xd0d8e0));const bc=[0x2a6a3a,0x6a2a1a,0x8a6a2a,0x2a3a6a,0xb0a080];for(let i=0;i<34;i++){const h=1.4+(i%3)*.7,u=bu0+.2+((i*.37)%1)*(bl-.4);GL.push([new THREE.CylinderGeometry(.045,.05,.26,6),M(b.x+u,fy+h+.16,Z(b.d-t-.3)),bc[i%5]]);}
+  // spittoon, card tables with chairs, a bottle and cards, the piano
+  MT.push([new THREE.CylinderGeometry(.14,.18,.22,10),M(b.x+bu1+.5,fy+.56,Z(bv-.6)),0xb08a40]);
+  for(const[u,v]of[[-4.6,3.6],[.2,5.2],[4.4,3.2],[-1.8,2.2]]){const x=b.x+u,z=Z(v);P.push([new THREE.CylinderGeometry(.62,.62,.06,16),M(x,fy+1.2,z),0x5a3a22],[new THREE.CylinderGeometry(.07,.12,.75,8),M(x,fy+.82,z),0x3a2414]);
+   for(let k=0;k<4;k++){const a=k*Math.PI/2+.4,cx=x+Math.cos(a)*.95,cz2=z+Math.sin(a)*.95;P.push(B(.42,.06,.42,cx,fy+.92,cz2,0x4a2c18,-a),B(.42,.5,.05,cx+Math.cos(a)*.2,fy+1.2,cz2+Math.sin(a)*.2,0x4a2c18,-a+Math.PI/2));for(const[ox,oz]of[[-.17,-.17],[.17,-.17],[-.17,.17],[.17,.17]])P.push(B(.04,.48,.04,cx+ox,fy+.67,cz2+oz,0x3a2010));}
+   GL.push([new THREE.CylinderGeometry(.04,.045,.24,6),M(x+.2,fy+1.35,z-.1),0x3a5a2a]);P.push(B(.3,.01,.2,x-.15,fy+1.24,z+.1,0xe8e0d0,.3),B(.3,.01,.2,x+.05,fy+1.245,z+.2,0xe8e0d0,-.5));this.addObs({k:'barrel',x,z,r:.75,y0:fy-1,y1:fy+1.25});}
+  {const u=b.w/2-t-.45,x=b.x+u,z=Z(7.5);P.push(B(.7,1.4,2,x,fy+1.15,z,0x2a1810),B(.5,.08,1.9,x-.35,fy+1.25,z,0xe8e0d0),B(.3,.6,2,x+.05,fy+2.1,z,0x2a1810));this.box(x-.4,fy-1,z-1,x+.4,fy+1.9,z+1,'crate');}
+  // hanging lamps (glow at all hours), the batwing doors (separate, hinged)
+  const lampM=new THREE.MeshStandardMaterial({color:0x2a2018,emissive:0xffb050,emissiveIntensity:2.4,roughness:.4});const lamps=[];
+  for(const[u,v]of[[-3,4.4],[3,4.4],[-1,9.2]]){const x=b.x+u,z=Z(v);MT.push([new THREE.CylinderGeometry(.01,.01,.7,4),M(x,fy+H1-.45,z),0x2a2826],[new THREE.ConeGeometry(.3,.18,10),M(x,fy+H1-.85,z),0x2a2826]);const g=new THREE.Mesh(new THREE.CylinderGeometry(.1,.12,.26,8),lampM);g.position.set(x,fy+H1-1.05,z);scene.add(g);lamps.push(new THREE.Vector3(x,fy+H1-1.15,z));}
+  const doorM=new THREE.MeshStandardMaterial({vertexColors:true,map:this.plankT,roughness:.8}),leaves=[];
+  for(const sx of[-1,1]){const g=new THREE.Group();g.position.set(b.x+sx*dw,fy+1.75,zf-s*.02);scene.add(g);const parts=[B(.96,.12,.06,-sx*.49,.5,0,0x5a3018),B(.96,.12,.06,-sx*.49,-.52,0,0x5a3018),B(.08,1.1,.07,-sx*.06,0,0,0x5a3018),B(.08,1.1,.07,-sx*.93,0,0,0x5a3018)];for(let k=0;k<7;k++)parts.push(B(.82,.1,.03,-sx*.49,-.4+k*.13,0,0x7a4a28,0,.5,0));
+   const m=new THREE.Mesh(merge(parts),doorM);m.castShadow=true;g.add(m);leaves.push({g,sx,a:0,v:0});}
+  this.saloon={b,x:b.x,z:zf,y:fy,din,lamps,leaves,bar:{x:b.x+bu0+1.6,z:Z(bv+1.2),y:fy+.45,face:Math.atan2(0,-din)},tonic:{x:b.x+bu0+.8,y:fy+1.56,z:Z(bv)},
+   inside:(x,z,pad=0)=>x>x0-pad&&x<x1+pad&&(din>0?z>zf-pad&&z<bz+pad:z<zf+pad&&z>bz-pad)};}
  setQuality(q){this.q=q;this.setScatterQ(q);for(const m of this.lowOnly||[])m.visible=q===0;for(const m of this.lowHide||[])m.visible=q>0;if(!this.field)return;this.field.visible=q>0;this.field.count=q>=2?16000:7000;this.fieldU.uS.value=q>=2?70:46;}
  update(dt,time,cam,camObj){this.time=time;this.waterU.uT.value=time;this.fieldU.uT.value=time;this.skyU.uT.value=time;this.windU.uT.value=time;this.windU.uWind.value=.75+.35*Math.sin(time*.23)+.2*Math.sin(time*.71);if(cam)this.fieldU.uCam.value.copy(cam);
   if(cam&&camObj){camObj.getWorldDirection(this._fw||(this._fw=new V()));for(const sc of this.scatters)sc.update(cam,this._fw,dt);}if(this.vis.fan)this.vis.fan.rotation.z=time*1.6;

@@ -8,6 +8,8 @@ import {bakePose,POSE,SKIN,HAIR,bodyMaterial,boardGeometry} from './rig.js';
 import {sr,srand} from './tex.js';
 const V=THREE.Vector3;
 export const TOWER={x:0,z:-27};export const ZONE=[-42,42];
+// the waterline rescue rack (rescue board / surfboard swap) and the jet ski's parking spot
+export const RACK={x:TOWER.x+10,z:-4.5};export const SKIPARK={x:TOWER.x-10,z:-2.2};
 const dune=(x,z)=>z<-40?(Math.sin(x*.045)*1.2+Math.sin(x*.11+1)*.6+1.8)*Math.min(1,(-40-z)/14):0;
 export const groundY=(x,z)=>sandY(z)+dune(x,z)+(z<0?.05*Math.sin(x*.3+z*.2)*Math.min(1,-z/8):0);
 function std(o){return new THREE.MeshStandardMaterial(o);}
@@ -105,5 +107,23 @@ export function buildWorld(scene,T,q){srand(42);const root=new THREE.Group();sce
   const mk=(arr,m,cs=true)=>{if(!arr.length)return;const mesh=new THREE.Mesh(mergeGeometries(arr),m);mesh.castShadow=cs;mesh.receiveShadow=true;root.add(mesh);return mesh;};
   mk(can,std({map:T.umb,side:THREE.DoubleSide,roughness:.8}));mk(pole,std({color:0xe8e8e8,roughness:.4,metalness:.6}));mk(tow,std({map:T.towel,roughness:1}),false);mk(cool,std({color:0x2f8fd0,roughness:.4}));
   R.crowd=mk(ppl,bodyMaterial());}
+ // ---------- waterline rescue rack, volleyball court, cabanas, boards planted in the sand ----------
+ {const wood=[],white=[],red=[],net=[],cab=[],stripe=[];
+  {const x=RACK.x,z=RACK.z,y=groundY(x,z);for(const dx of[-1.5,1.5]){wood.push(xform(new THREE.BoxGeometry(.14,1.6,.14),x+dx,y+.8,z));wood.push(xform(new THREE.BoxGeometry(.12,.12,.7),x+dx,y+.75,z));}
+   wood.push(xform(new THREE.BoxGeometry(3.3,.1,.1),x,y+.72,z+.3));wood.push(xform(new THREE.BoxGeometry(3.3,.1,.1),x,y+.72,z-.3));
+   red.push(xform(new THREE.BoxGeometry(1.2,.5,.04),x,y+1.4,z-.08));}
+  // volleyball court: two poles, a net band, boundary tape
+  {const cx=-70,cz=-30,y=groundY(cx,cz);for(const dx of[-4.6,4.6])white.push(xform(new THREE.CylinderGeometry(.06,.06,2.6,6),cx+dx,y+1.3,cz));
+   const ng=new THREE.PlaneGeometry(9.2,1,23,3);net.push(xform(ng,cx,y+2.0,cz));white.push(xform(new THREE.BoxGeometry(9.2,.06,.03),cx,y+2.5,cz));
+   for(const[dx,dz,w,d]of[[0,-6,9,.06],[0,6,9,.06],[-4.5,0,.06,12],[4.5,0,.06,12]])stripe.push(xform(new THREE.BoxGeometry(w,.02,d),cx+dx,y+.02,cz+dz));}
+  // cabanas along the dune line
+  for(let i=0;i<7;i++){const x=40+i*7.5,z=-40-(i%2)*1.2,y=groundY(x,z);const g=new THREE.BoxGeometry(2.6,2.2,2.2);cab.push(xform(g,x,y+1.1,z));const r=new THREE.ConeGeometry(2.1,1,4,1);r.rotateY(Math.PI/4);stripe.push(xform(r,x,y+2.7,z));
+   for(const dx of[-1.2,1.2])white.push(xform(new THREE.BoxGeometry(.1,2.3,.1),x+dx,y+1.15,z+1.15));}
+  // surfboards planted fin-up in the sand beside the rack
+  const bg=boardGeometry(2.0,.52,.07);for(let i=0;i<4;i++){const x=RACK.x+3+i*.9,z=RACK.z-2.5+(i%2)*.4,y=groundY(x,z);const b=bg.clone();b.rotateX(-Math.PI/2+.12);b.rotateY(.2-i*.15);b.translate(x,y+.85,z);(i%2?white:red).push(b);}
+  const mk=(arr,m)=>{if(!arr.length)return;const mesh=new THREE.Mesh(mergeGeometries(arr.map(g=>g.index?g.toNonIndexed():g).map(g=>{if(!g.attributes.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));return g;})),m);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);return mesh;};
+  mk(wood,std({map:T.timber,roughness:.9}));mk(white,std({color:0xf2efe6,roughness:.45}));mk(red,std({color:0xd8261c,roughness:.4}));
+  mk(net,std({color:0x1d2126,roughness:.9,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));
+  mk(cab,std({color:0xf4efe2,roughness:.8}));mk(stripe,std({color:0x2a8fb8,roughness:.6}));}
  R.update=(t)=>{R.flagT.value=t;};
  return R;}

@@ -15,7 +15,7 @@ export function buildParams(spec,own){const u=own.up,t=own.tune;
  const p={mass:spec.mass-u.weight*45,wb:spec.wb,fr:spec.fr,tw:spec.tw,h:spec.h,R:.32};
  p.a=p.wb*(1-p.fr);p.b=p.wb*p.fr;// a = CG->front axle, b = CG->rear axle (fr = front weight share)
  p.Iz=p.mass*(p.a*p.a+p.b*p.b)*.62;
- p.T=spec.torque*(1+u.engine*.13);p.boostMax=spec.boost+u.turbo*.16;p.peak=spec.peak;p.red=spec.red;p.idle=900;
+ p.T=spec.torque*(1+u.engine*.13)*((t.power??100)/100);p.boostMax=spec.boost+u.turbo*.16;p.peak=spec.peak;p.red=spec.red;p.idle=900;
  p.gears=spec.gears;p.final=t.final;p.Ie=.2;p.IwR=2.4;p.IwF=1.7;
  p.maxSteer=t.steer*Math.PI/180;
  const comp=1+u.tires*.05;
@@ -90,7 +90,7 @@ function sub(c,world,dt,thr,brk,clutchIn){const p=c.p,k=c.ctrl;
  // engine / clutch
  const ratio=c.ratio(),R=p.R;
  // axle slip derivative (implicit wheel integration): evaluate tyre force at w and w+eps
- for(let ax=0;ax<2;ax++){const front=ax===0,px=front?p.a:-p.b,mu=front?p.muF:p.muR,ap=front?p.apF:p.apR,I=front?p.IwF:p.IwR;
+ for(let ax=0;ax<2;ax++){const front=ax===0,px=front?p.a:-p.b,mu=(front?p.muF:p.muR)*(world.grip||1),ap=front?p.apF:p.apR,I=front?p.IwF:p.IwR;
   let wv=front?c.wF:c.wR;
   // wheel-frame velocities for both wheels of the axle
   const vl=[];for(let side=0;side<2;side++){const py=side===0?p.tw/2:-p.tw/2;const ux=u-c.r*py,uy=w+c.r*px;

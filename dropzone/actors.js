@@ -2,6 +2,8 @@
 // procedural rig: walk/run/strafe cycles, crouch, aim pitch, two-bone arm IK onto the weapon, reload, recoil, flinch, topple deaths.
 import * as THREE from '../vendor/three.module.min.js';
 import * as TR from '../js/trooper3d.js';
+import {geo} from '../js/head3d.js';
+import {GEAR} from '../js/chars3d/gear.js';
 const V=THREE.Vector3,PI=Math.PI,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const UA=.28,LA=.26,TH=.45,SH=.45;
 const M4=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V(sx,sy,sz));
@@ -39,11 +41,8 @@ function buildBody(type,rnd){const parts=[];const ally=rnd()<.5,vip=type==='vip'
   return parts;}
  // torso: camo shirt + plate carrier with pouches
  add('chest',rbox(.37,.42,.22,.07),M4(0,.13,0),camoW,true);add('spine',rbox(.33,.2,.2,.06),M4(0,.06,0),camoW,true);
- add('chest',rbox(.36,.3,.07,.025),M4(0,.12,.12),gear);add('chest',rbox(.34,.32,.06,.025),M4(0,.13,-.12),gear);add('chest',rbox(.39,.08,.24,.02),M4(0,-.01,0),gear);
- for(let i=-1;i<=1;i++)add('chest',rbox(.09,.12,.055,.015),M4(i*.1,.04,.165),gear2);add('chest',rbox(.07,.09,.05,.015),M4(.12,.2,.155),gear2);
- for(const s of[-1,1])add('chest',rbox(.06,.03,.24,.012),M4(s*.12,.29,0),gear);// shoulder straps
- add('chest',rbox(.06,.16,.06,.015),M4(.2,.12,-.02),gear2);add('chest',CY(.006,.006,.22,4),M4(.2,.3,-.04),0x111111);// radio + antenna
- if(rnd()<.6)add('chest',rbox(.3,.36,.16,.05),M4(0,.12,-.22),ally?0x6a6448:0x2e3032);// backpack
+ // Blender plate carrier + assault pack (tools/blender/gearkit.py), AO baked in, tinted per operator
+ add('chest',geo(GEAR.carrier,'acc'),M4(0,0,0),gear);if(rnd()<.65)add('chest',geo(GEAR.backpack,'acc'),M4(0,0,0),ally?0x6a6448:[0x2e3032,0x4a4636,0x3a3e34][rnd()*3|0]);
  // hips: belt + pouches, pants
  add('hips',rbox(.35,.22,.22,.07),M4(0,-.02,0),pants,true);add('hips',rbox(.37,.06,.24,.02),M4(0,.07,0),gear2);
  for(const s of[-1,1])add('hips',rbox(.06,.1,.06,.015),M4(s*.16,.02,.08),gear2);add('hips',rbox(.06,.12,.06,.015),M4(-.17,.0,-.02),gear);
@@ -69,9 +68,7 @@ function buildBody(type,rnd){const parts=[];const ally=rnd()<.5,vip=type==='vip'
  else{add('head',SP(.118,14,8,0,PI*2,0,PI*.55),M4(0,.115,0),0x26282a);}
  // rifle on the gun bone (+z forward)
  const gc=ally?0x2c2d2f:0x232425,fur=ally?(rnd()<.5?0x8a7a5a:0x2c2d2f):0x3a2a20;
- add('gun',rbox(.05,.08,.34,.012),M4(0,0,.06),gc);add('gun',rbox(.055,.06,.26,.015),M4(0,.0,.33),fur);add('gun',CY(.012,.012,.3,8),M4(0,.01,.58,PI/2),0x18191a);
- add('gun',rbox(.04,.13,.07,.012),M4(0,-.1,.12,.25),0x1e1f20);add('gun',rbox(.035,.1,.04,.01),M4(0,-.09,-.04,-.3),fur);add('gun',rbox(.045,.09,.22,.02),M4(0,-.02,-.2),fur);
- add('gun',rbox(.04,.05,.09,.01),M4(0,.07,.04),0x18191a);
+ add('gun',geo(rnd()<.7?GEAR.rifle:GEAR.smg,'acc'),M4(0,0,.06),rnd()<.3?fur:gc);
  return parts;}
 function assemble(parts){const P=[],N=[],U=[],C=[],SI=[],SW=[];const nm=new THREE.Matrix3(),v=new V(),bind=new THREE.Matrix4();
  for(const pt of parts){const g=pt.geo.index?pt.geo.toNonIndexed():pt.geo,p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,ca=g.attributes.color;bind.makeTranslation(BW[pt.b].x,BW[pt.b].y,BW[pt.b].z).multiply(pt.m);nm.getNormalMatrix(bind);

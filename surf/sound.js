@@ -6,12 +6,17 @@ export class Sound{
  init(){boot(this,ac=>{const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=20000;this.lp=lp;this.master=master(ac,this.vol,-12,4,lp);this.noise=noiseBuf(ac,3);
   this.sfx=gain(ac,1,this.master);this.verb=reverb(ac,2.2,3,.25,this.master);this.mus=gain(ac,.0,this.master);
   this.surf=bed(ac,this.noise,'lowpass',380,.4,this.master,.0);this.surf2=bed(ac,this.noise,'bandpass',1400,.5,this.master,0,1.1);this.wind=bed(ac,this.noise,'highpass',3000,.3,this.master,0,2);
-  this.rail=bed(ac,this.noise,'bandpass',2600,1.2,this.sfx,0,.5);});}
+  this.rail=bed(ac,this.noise,'bandpass',2600,1.2,this.sfx,0,.5);
+  // jet-ski engine: two detuned saws through a lowpass, plus a water-hiss bed
+  const eg=ac.createGain();eg.gain.value=0;const ef=ac.createBiquadFilter();ef.type='lowpass';ef.frequency.value=600;ef.connect(eg);eg.connect(this.sfx);
+  this.eng={g:eg,f:ef,o:[55,56.3].map(fr=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=fr;o.connect(ef);o.start();return o;})};
+  this.jet=bed(ac,this.noise,'bandpass',900,.8,this.sfx,0,.7);});}
  get t(){return this.ac?this.ac.currentTime:0;}
  // per frame: roar from breaking waves near the listener, rail hiss from carving, music clock
  update(dt,o){if(!this.ac)return;const t=this.t,s=(p,v,k=.08)=>p.setTargetAtTime(v,t,k);
   s(this.surf.g.gain,.16+o.roar*.38);s(this.surf.f.frequency,300+o.roar*700,.3);s(this.surf2.g.gain,.03+o.roar*.09);s(this.wind.g.gain,.012+o.speed*.004);
   s(this.rail.g.gain,o.carve*.22,.03);s(this.rail.f.frequency,1800+o.speed*140,.05);s(this.lp.frequency,o.under?420:20000,.06);
+  const sk=o.ski||0;s(this.eng.g.gain,sk?.05+sk*.07:0,.08);for(const[i,os]of this.eng.o.entries())s(os.frequency,(48+sk*95)*(i?1.023:1),.1);s(this.eng.f.frequency,420+sk*1600,.1);s(this.jet.g.gain,sk*.12,.1);
   s(this.mus.gain,this.music&&!o.paused?.18:0,.4);if(this.music)this.groove();
   if(Math.random()<dt*.05)this.gull(Math.random()*.5);}
  crash(vol){if(!this.ac)return;const t=this.t;hiss(this.ac,this.noise,this.sfx,t,2.4,1400,180,.6,Math.min(.55,vol),'lowpass',.05);hiss(this.ac,this.noise,this.verb,t,1.6,3000,600,.5,Math.min(.25,vol*.5),'bandpass',.02);}
@@ -39,6 +44,10 @@ export class Sound{
    case'sting':tone(ac,d,t,'square',1200,500,.18,.06);break;
    case'bump':tone(ac,d,t,'sine',70,40,.4,.35);hiss(ac,n,d,t,.4,900,200,.6,.25,'lowpass');break;
    case'gull':this.gull(.9);break;
+   case'chain':[659,784,988,1319].forEach((f,i)=>tone(ac,d,t+i*.06,'square',f,f,.2,.05));break;
+   case'judge':[0,1,2,3,4].forEach(i=>tone(ac,d,t+i*.11,'triangle',700+i*90,700+i*90,.09,.05));break;
+   case'mount':tone(ac,d,t,'sawtooth',60,140,.5,.08);hiss(ac,n,d,t,.5,1500,500,.6,.08,'bandpass');break;
+   case'skiLand':hiss(ac,n,d,t,.6,1800,300,.6,.3*v,'lowpass');tone(ac,d,t,'sine',90,50,.3,.2*v);break;
    case'event':tone(ac,d,t,'triangle',784,784,.18,.08);tone(ac,d,t+.2,'triangle',988,988,.25,.08);break;}}
  gull(v){if(!this.ac)return;const ac=this.ac,t=this.t;for(let i=0;i<2+Math.random()*3;i++){const s=t+i*.22;tone(ac,this.sfx,s,'sawtooth',1500+Math.random()*300,900,.18,.012*v+.004);tone(ac,this.verb,s,'sine',2600,1500,.16,.01*v);}}
  // 96 bpm: soft kick + shaker, walking bass, clean pluck arpeggio over I–vi–IV–V in E

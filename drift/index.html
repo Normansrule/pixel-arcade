@@ -5,7 +5,7 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sideways · Pixel Arcade</title>
-<meta name="description" content="Sideways: a full 3D drift game in the browser. Rear-wheel-drive tyre physics, clutch kicks and handbrake entries, angle x speed scoring with combo chains, tandem runs behind a CPU lead car, five tunable cars and three night-to-sunset tracks plus a free-roam lot.">
+<meta name="description" content="Sideways: a full 3D drift game in the browser. Rear-wheel-drive tyre physics, clutch kicks and handbrake entries, angle x speed x line scoring with clipping zones and judges' grades, two-run tandem battles against a CPU pro, five tunable cars with paint finishes, a mountain touge, a neon city port, wet or dry tarmac.">
 <link rel="stylesheet" href="drift.css">
 </head>
 <body>
@@ -18,7 +18,7 @@
   <div id="combo"><div id="chainw"><b id="chain"></b><i id="mult"></i></div><div class="gb"><i id="grace"></i></div><div id="tags"></div></div>
   <div id="pops"></div>
   <div id="anglew"><svg viewBox="0 0 200 110"><path class="bg" d="M14 100 A86 86 0 0 1 186 100"/><path id="angarc" class="fg" d="M14 100 A86 86 0 0 1 186 100"/></svg><b id="angle">0°</b><span>DRIFT ANGLE</span></div>
-  <div id="tandem" hidden><span>TANDEM</span><div class="tb"><i id="tandb"></i></div><em id="tandd">—</em><div id="cpuw"><span>LEAD CPU</span><b id="cpus">0</b></div></div>
+  <div id="tandem" hidden><span>TANDEM</span><div class="tb"><i id="tandb"></i></div><em id="tandd">—</em><div id="cpuw"><span id="cpul">LEAD CPU</span><b id="cpus">0</b></div></div>
   <div id="gauge"><svg viewBox="0 0 200 200"><circle class="bg" cx="100" cy="100" r="84"/><circle id="red" class="red" cx="100" cy="100" r="84"/><circle id="rpm" class="fg" cx="100" cy="100" r="84"/></svg>
     <b id="kmh">0</b><span>KM/H</span><i id="gear">1</i><em id="trans">AUTO</em><div class="boost"><i id="boost"></i></div><u id="cam">CHASE</u></div>
   <canvas id="mini" width="300" height="300"></canvas>
@@ -29,11 +29,12 @@
 <div id="menu" class="scr">
   <p class="eye">[ PIXEL ARCADE ] FULL 3D · DRIFT</p>
   <h1>SIDE<br>WAYS<em>.</em></h1>
-  <p class="how">Throw it in, hold the angle, link the corners. Points flow at <b>angle × speed</b>, the chain multiplier grows the longer you stay sideways and banks when you straighten. Touch a wall and it's gone.</p>
+  <p class="how">Throw it in, hold the angle, link the corners. Points flow at <b>angle × speed</b>, more on the judges' <b>line</b>; the chain multiplier grows the longer you stay sideways and banks when you straighten. Touch a wall and it's gone.</p>
   <div class="opts">
     <label>MODE</label><div class="seg" id="o-mode"><button data-v="0" class="on">SOLO</button><button data-v="1">TANDEM BATTLE</button><button data-v="2">CAREER</button></div>
     <label class="fr">TRACK</label><div class="seg fr" id="o-track"></div>
     <label class="fr">TIME</label><div class="seg fr" id="o-tod"><button data-v="auto" class="on">TRACK</button><button data-v="day">DAY</button><button data-v="sunset">SUNSET</button><button data-v="night">NIGHT</button></div>
+    <label class="fr">SURFACE</label><div class="seg fr" id="o-wx"><button data-v="auto" class="on">TRACK</button><button data-v="dry">DRY</button><button data-v="wet">WET</button></div>
     <label class="fr">RUN</label><div class="seg fr" id="o-time"><button data-v="2" class="on">2 MIN</button><button data-v="4">4 MIN</button><button data-v="6">6 MIN</button></div>
     <label class="fr">LEAD CPU</label><div class="seg fr" id="o-diff"><button data-v="0">EASY</button><button data-v="1" class="on">NORMAL</button><button data-v="2">HARD</button></div>
     <label>ASSIST</label><div class="sl"><input type="range" id="o-assist" min="0" max="100" step="5" value="60"><b id="o-assistv">60%</b><span>counter-steer</span></div>
@@ -57,7 +58,7 @@
     <tr><td>Reset to road · pause</td><td><kbd>R</kbd> <kbd>Esc</kbd> <span class="pad">Back Start</span></td></tr>
     <tr><td>Graphics quality</td><td><kbd>G</kbd></td></tr>
   </table>
-  <p>Arrow keys work too. Entry: lift, flick, pull the handbrake or clutch-kick in 2nd. Hold it: throttle steers the rear, the assist counter-steers for you. Drive through the orange <b>clipping zones</b> sideways for multiplier.</p>
+  <p>Arrow keys work too. Entry: lift, flick, pull the handbrake or clutch-kick in 2nd. Hold it: throttle steers the rear, the assist counter-steers for you. Drive through the orange <b>clipping zones</b> sideways for multiplier. Wet tarmac has less grip.</p>
 </div>
 
 <div id="garage" class="scr" hidden>
@@ -77,6 +78,7 @@
   <p class="res" id="ores">0</p>
   <p class="sub">POINTS</p>
   <div id="battle" hidden></div>
+  <div id="judges"></div>
   <table id="stats"></table>
   <p class="tok" id="otok"></p>
   <div class="row"><button id="onext" class="go" hidden>NEXT EVENT →</button><button id="again" class="go">RUN IT BACK</button><button id="ogar" class="ghost">GARAGE</button><button id="omenu" class="ghost">MENU</button><button id="post" class="ghost">POST SCORE</button></div>

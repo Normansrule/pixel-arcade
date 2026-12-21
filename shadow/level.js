@@ -98,19 +98,20 @@ function build(L){
  RM(-6,-31,6,-22,'FOYER');RM(-14,-22,14,-2,'BALLROOM');RM(-14,-31,-6,-22,'STAFF ROOM');RM(-17,-31,-14,-2,'SERVICE CORRIDOR');RM(-30,-22,-17,-2,'KITCHEN',{grp:0});RM(-25,-31,-17,-22,'PANTRY',{grp:0});
  RM(-30,-31,-25,-22,'CELLAR STAIRS');RM(-34,-46,-14,-31,'WINE CELLAR');RM(6,-31,14,-22,'LIBRARY');RM(14,-31,17,-2,'EAST HALL');RM(17,-31,30,-22,'SECURITY ROOM');RM(17,-22,30,-15,'GUARD QUARTERS');RM(17,-15,30,-2,'STUDY');
  RM(-30,-2,30,8,'TERRACE');RM(-62,8,62,31,'GARDEN');RM(-62,-46,-30,8,'SERVICE YARD');RM(-58,-24,-50,-16,'SHED');RM(-14,-46,34,-31,'FRONT COURT');RM(30,-46,62,8,'EAST LAWN');
- RM(-80,-80,80,-46,'DRIVE');RM(48,30,56,46,'CLIFF STAIRS');RM(28,44,64,80,'BOATHOUSE',{grp:1});RM(34,46,48,53,'BOATHOUSE',{grp:1});
+ RM(-80,-80,80,-46,'DRIVE');RM(35,-18,61,-.5,'POOL DECK');RM(-20.5,2.6,-11.5,7.4,'DANCE FLOOR');RM(48,30,56,46,'CLIFF STAIRS');RM(28,44,64,80,'BOATHOUSE',{grp:1});RM(34,46,48,53,'BOATHOUSE',{grp:1});
  // ---------- ground floors
  F(-62,-72,62,-46,0,'gravel',{s:3});                        // arrival drive
  F(-14,-46,34,-31,0,'travertine',{s:2});                    // front court
  F(30,-31,62,8,0,'grass',{s:3});F(34,-46,62,-31,0,'grass',{s:3});F(40,-40,58,-20,.12,'travertine',{s:2,col:0xc8c4bc}); // east lawn + helipad
+ F(35,-18,61,-.5,.02,'travertine',{s:2,col:0xf2eadc});F(-20.5,2.6,-11.5,7.4,.015,'marble',{s:1.5,col:0xd8d0c8});
  F(-62,-46,-34,-31,0,'gravel',{s:3});F(-62,-31,-30,8,0,'gravel',{s:3});F(-46,-24,-34,-6,.03,'terracotta',{s:2,col:0xd8c8b8}); // service yard
  F(-30,-2,30,8,0,'terracotta',{s:2});                       // terrace
  F(-60,10.4,60,30.5,-1.2,'grass',{s:3});                    // garden lawn
  F(-4,8,4,10.4,0,'travertine');L.ramp(-4,8,4,10.4,0,-1.2,'travertine');F(-46,8,-42,10.4,0,'gravel');L.ramp(-46,8,-42,10.4,0,-1.2,'gravel');F(42,8,46,10.4,0,'grass');L.ramp(42,8,46,10.4,0,-1.2,'travertine');
  F(-60,8,-46,10.4,-1.2,'grass',{s:3});F(-42,8,-4,10.4,-1.2,'grass',{s:3});F(4,8,42,10.4,-1.2,'grass',{s:3});F(46,8,60,10.4,-1.2,'grass',{s:3});
  // villa interiors
- F(-6,-31,6,-22,0,'marble',{ceil:5,cmat:'coffer',cs:3});
- F(-14,-22,14,-2,0,'parquet',{ceil:8,cmat:'coffer',cs:3.5});
+ F(-6,-31,6,-22,0,'polish',{ceil:5,cmat:'coffer',cs:3,s:2});
+ F(-14,-22,14,-2,0,'polish',{ceil:8,cmat:'coffer',cs:3.5,s:2});
  F(-14,-31,-6,-22,0,'kitchen',{ceil:3.6,cmat:'stucco',ccol:0xe8e4dc,col:0xc8c4bc,s:1});
  F(-17,-31,-14,-2,0,'kitchen',{ceil:3.6,cmat:'stucco',ccol:0xe8e4dc,col:0xd8d0c0,s:1});
  F(-30,-22,-17,-2,0,'kitchen',{ceil:4.2,cmat:'stucco',ccol:0xf0ece4,s:1});
@@ -170,7 +171,7 @@ function build(L){
  W(-58,-24,-50,-24,0,3,'planks',{t:.2,col:0x9a7a5a,colB:0x9a7a5a,s:1.5});W(-58,-16,-50,-16,0,3,'planks',{t:.2,col:0x9a7a5a,colB:0x9a7a5a,s:1.5});W(-58,-24,-58,-16,0,3,'planks',{t:.2,col:0x9a7a5a,s:1.5});
  W(-50,-24,-50,-16,0,3,'planks',{t:.2,col:0x9a7a5a,colB:0x9a7a5a,doors:[[-20,1.6,2.3]],wins:[[-17.5,1,1.2,2]],s:1.5});F(-58,-24,-50,-16,.02,'planks',{ceil:2.9,cmat:'planks',ccol:0x7a6048});
  // boathouse shell
- W(34,46,34,53,-12,4.5,'planks',{t:.3,col:0xa88a6a,colB:0x8a7058,s:2});W(48,46,48,53,-12,4.5,'planks',{t:.3,col:0xa88a6a,colB:0x8a7058,doors:[[49.5,1.8,2.6]],s:2});
+ W(34,46,34,53,-12,4.5,'planks',{t:.3,col:0xa88a6a,colB:0x8a7058,doors:[[49.5,1.6,2.4]],s:2});W(48,46,48,53,-12,4.5,'planks',{t:.3,col:0xa88a6a,colB:0x8a7058,doors:[[49.5,1.8,2.6]],s:2});
  W(34,53,48,53,-12,4.5,'planks',{t:.3,col:0xa88a6a,colB:0x8a7058,doors:[[37,1.8,2.6],[43,4,3.4]],s:2});
  // ---------- roofs, loggia, chimneys (visual + camera blockers)
  L.vis('roof',{x0:-30.6,z0:-31.6,x1:-14,z1:-1.4,y:H,h:2.6});L.vis('roof',{x0:-14,z0:-31.6,x1:14,z1:-22,y:H,h:2.2});L.vis('roof',{x0:-14.4,z0:-22.4,x1:14.4,z1:-1.6,y:8,h:3.2});
@@ -206,7 +207,7 @@ function build(L){
  S(28.2,-12.5,29.7,-10.5,0,1.05,'panel',0xffffff);S(29.2,-8.2,29.8,-5.2,0,1.4,'stucco',0xd8d0c0);S(19,-5.4,22,-4.4,0,.7,'cloth',0x6a2a24);
  // terrace: bar, tables, planters
  S(19,4.4,25,5.3,0,1.1,'panel',0xffffff);S(18.6,1.2,25.4,1.7,0,2.2,'panel',0xc0a080);L.vis('bottles',{x:22,z0:1.75,z1:1.75,x0:19,x1:25,y:1.3,face:2});
- for(const[x,z]of[[-22,4],[-17,6],[-9,5.4],[9,5.4],[14,4.6],[-26,1],[27,6]])L.vis('table',{x,z,r:.5,y:0,bistro:1}),L.box(x-.45,0,z-.45,x+.45,.8,z+.45,{});
+ for(const[x,z]of[[-23,4],[-9,5.4],[9,5.4],[14,4.6],[-26,1],[27,6]])L.vis('table',{x,z,r:.5,y:0,bistro:1}),L.box(x-.45,0,z-.45,x+.45,.8,z+.45,{});
  for(const x of[-28,-6,6,28])S(x-.5,7,x+.5,7.8,0,.7,'terracotta',0xb86a48);
  // garden: fountain, hedges, gazebo, tables, lookout, string lights
  L.solid(-3,-1.2,15,3,-.6,21,'travertine',0xe0d4bc);L.vis('fountain',{x:0,z:18,y:-1.2});
@@ -227,7 +228,7 @@ function build(L){
  // shed interior
  S(-57.8,-23.8,-55.6,-22.6,0,.95,'planks',0x7a5a3a);S(-57.8,-18,-56.4,-16.4,0,.8,'metal',0x8a3a2a);
  // boathouse: boat cradle, crates, workbench
- S(38,47,44,51.6,-12,-10.6,'planks',0x6a4a30);S(35,51,37,52.6,-12,-10.8,'planks',0x8a6a44);S(46,46.4,47.6,47.6,-12,-9.8,'metal',0x506070);S(44.5,46.4,46,47.2,-12,-11.1,'planks',0x7a5a3a);
+ S(38.4,47.9,43.6,50.9,-12,-10.6,'planks',0x6a4a30);S(35,51,37,52.6,-12,-10.8,'planks',0x8a6a44);S(46.4,46.3,47.6,47.3,-12,-9.8,'metal',0x506070);S(44.8,51.9,46.4,52.6,-12,-11.1,'planks',0x7a5a3a);
  // planters / cypress / olive trees (visual + trunk collision)
  const TREE=(x,z,y,k)=>{L.vis('tree',{x,z,y,k});L.box(x-.3,y,z-.3,x+.3,y+2.5,z+.3,{});};
  for(const[x,z]of[[-58,-42],[-58,-34],[-50,-6],[-58,4],[36,-44],[60,-44],[60,-12],[34,4],[-56,12],[-56,28],[56,12],[46,28],[-36,28],[26,28.5],[-8,-44],[-12,-36],[30,-44],[30,-34]])TREE(x,z,L.h(x,z)||0,'cypress');
@@ -237,8 +238,10 @@ function build(L){
  const WARM=0xffc890,BULB=0xffd8a0;
  // ballroom chandelier (also the opportunity) and sconces
  L.lamp(0,6,-12,0xffe0b0,46,22,{kind:'chand',grp:2});for(const x of[-11,11])L.lamp(x,5.6,-12,0xffd8a8,10,10,{vis:false});
+ for(const[x,z]of[[-7.5,-6.5],[7.5,-6.5],[-7.5,-17.5],[7.5,-17.5]])L.lamp(x,5.8,z,0xffdcb0,16,12,{kind:'crystal'});L.chandeliers=[[-7.5,6.3,-6.5,.62],[7.5,6.3,-6.5,.62],[-7.5,6.3,-17.5,.62],[7.5,6.3,-17.5,.62],[0,3.9,-26.5,.5]];
+ L.lamp(48,1.2,-9.5,0x40e0ff,10,11,{vis:false});L.lamp(58,1.2,-12.6,0x40e0ff,4,6,{vis:false});
  for(const z of[-19,-12,-5]){L.lamp(-13.5,3.4,z,WARM,4,7,{kind:'sconce'});L.lamp(13.5,3.4,z,WARM,4,7,{kind:'sconce'});}
- L.lamp(0,4.2,-26.5,0xffe0b8,16,11,{kind:'chandS'});L.lamp(10,3.8,-26.5,WARM,9,8,{kind:'pendant'});
+ L.lamp(0,4.2,-26.5,0xffe0b8,16,11,{kind:'crystal'});L.lamp(10,3.8,-26.5,WARM,9,8,{kind:'pendant'});
  for(const z of[-28,-20,-12,-5])L.lamp(-15.5,3.3,z,0xfff0dc,4.5,6,{kind:'ceil'});for(const z of[-28,-20,-12,-5])L.lamp(15.5,3.5,z,0xfff0dc,4.5,6,{kind:'ceil'});
  L.lamp(-10,3.3,-26.5,0xf4f6ff,7,8,{kind:'ceil'});
  for(const[x,z]of[[-27,-17],[-21,-17],[-27,-7],[-21,-7]])L.lamp(x,3.9,z,0xf8fbff,7,9,{kind:'ceil',grp:0});L.lamp(-21,3.3,-26.5,0xfff0d0,5,7,{kind:'ceil',grp:0});
@@ -258,18 +261,30 @@ function build(L){
  for(const[x,z]of[[-12,-34],[26,-34],[44,-42],[54,-18]])L.lamp(x,3.2,z,0xffd0a0,4,9,{kind:'post'});
  L.lamp(-31,4.2,-12,0xfff0d0,8,12,{kind:'flood'});L.lamp(-40,4,-38,0xfff0d0,6,11,{kind:'flood'});L.lamp(-54,2.6,-20,0xffe0b0,3,6,{kind:'ceil'});
  for(const[x,z]of[[37,49.5],[44,49.5]])L.lamp(x,-8.4,z,0xffd8a0,6,8,{kind:'ceil',grp:1});for(const z of[56,62,66.5])L.lamp(55,-9.6,z,0xffc890,4,8,{kind:'post'});L.lamp(51.5,-4,38,0xffc890,3,7,{kind:'post'});
+
+ // ---------- the pool party on the east lawn: an infinity pool, a spa, loungers; the junction box for the pool lights
+ L.box(41,-1.5,-14,55,.25,-5,{});L.box(56.6,-1.5,-14,59.4,.45,-11.2,{});L.pool={x0:41,z0:-14,x1:55,z1:-5,y:-.18,spa:{x0:56.6,z0:-14,x1:59.4,z1:-11.2,y:.3}};
+ L.loungers=[];for(const x of[42.5,45.5,48.5,51.5])L.loungers.push({x,z:-2.4}),L.box(x-.4,0,-3.4,x+.4,.5,-1.4,{});
+ L.solid(37.3,0,-11.3,37.8,1.3,-10.7,'metal',0x5a6670);
+ for(const[x,z]of[[39,-16],[57,-3],[39,-3]])L.vis('table',{x,z,r:.5,y:0,bistro:1}),L.box(x-.45,0,z-.45,x+.45,.8,z+.45,{});
+ L.solid(-22.5,0,2.9,-21.2,1.05,4.6,'panel',0x16161a);
+ // the fireworks rack at the garden's east end (the host lights the finale)
+ L.solid(43,-1.2,25.7,45,-.5,26.5,'metal',0x2a2c30);
+ // dance floor crowd on the terrace (instanced dancers, each a small collider so the player can weave between them)
+ L.crowd=[];{let k=0;for(let i=0;i<4;i++)for(let j=0;j<3;j++){if((i+j)%3===2&&k++<2)continue;const x=-19.2+i*2.05+(j%2)*.6,z=3.7+j*1.35;L.crowd.push({x,z});L.box(x-.22,0,z-.22,x+.22,1.7,z+.22,{});}}
  // ---------- containers (hide bodies; closets also hide the player)
  const CT=(x,z,name,o={})=>L.containers.push({x,z,name,closet:!!o.closet,y:o.y??L.h(x,z)??0,body:null,yaw:o.yaw||0});
  CT(-34,-57.6,'CAR TRUNK');CT(-45.5,-50.9,'DUMPSTER');CT(-36,-33.9,'DUMPSTER');CT(-55.9,-22,'TOOL CHEST');CT(-11,-29.7,'LOCKER',{closet:1});CT(-28.9,-6,'WALK-IN FREEZER',{closet:1});
  CT(-21,-29.6,'PANTRY CUPBOARD',{closet:1});CT(-16.7,-42,'WINE CRATE');CT(-5.2,-28.8,'CLOAK CLOSET',{closet:1});CT(18.2,-13.2,'STUDY CLOSET',{closet:1});CT(28.7,-19,'GEAR LOCKER',{closet:1});
  CT(-30,21.4,'GAZEBO CHEST');CT(40.3,10.8,'GARDEN BOX');CT(36,50.3,'CRATE');CT(47.2,48.4,'BOAT LOCKER',{closet:1});CT(53,-22.2,'CARGO CRATE');CT(-26,6,'LINEN HAMPER');
  // ---------- items and interactables
- L.items.push({id:'poison',name:'RAT POISON',x:-19,z:-29.9,y:1.2},{id:'wrench',name:'WRENCH',x:-56.7,z:-23.2,y:.98},{id:'coins',name:'COINS',x:1.6,z:15.6,y:-.55,n:3},{id:'coins',name:'COINS',x:-8.5,z:-25,y:.82,n:2});
+ L.items.push({id:'poison',name:'RAT POISON',x:-19,z:-29.9,y:1.2},{id:'wrench',name:'WRENCH',x:-56.7,z:-23.2,y:.98},{id:'coins',name:'COINS',x:1.6,z:15.6,y:-.55,n:3},{id:'coins',name:'COINS',x:-8.5,z:-25,y:.82,n:2},{id:'poison',name:'RAT POISON',x:-57,z:-23.7,y:1.66},{id:'coins',name:'COINS',x:47,z:-3,y:.42,n:2});
  const U=(id,x,z,y,o)=>L.uses.push({id,x,z,y,...o});
  U('fuse',-30.35,-16.5,1.4,{name:'FUSE BOX',grp:0,room:'KITCHEN'});U('fuse',34.35,49.5,-10.6,{name:'FUSE BOX',grp:1,room:'BOATHOUSE'});
  U('radio',-8.6,-24.9,.85,{name:'RADIO'});U('radio',-56.4,-17,.85,{name:'RADIO'});U('radio',45.3,46.9,-10.85,{name:'RADIO'});U('radio',20.5,-24.6,.85,{name:'RADIO'});
  U('winch',-14.35,-15,1.3,{name:'CHANDELIER WINCH'});U('decanter',28.9,-11.5,1.12,{name:'WHISKEY DECANTER'});U('railing',55,66.2,-11,{name:'PIER RAILING'});
- U('exit',8,-61.8,.6,{name:'YOUR CAR',exit:'car'});U('exit',58.8,58,-11.6,{name:'SPEEDBOAT',exit:'boat'});
+ U('exit',8,-61.8,.6,{name:'YOUR CAR',exit:'car'});U('exit',-53,-49,.6,{name:'CATERING VAN',exit:'van',staff:1});
+ U('poolbox',37.9,-11,.9,{name:'POOL LIGHT JUNCTION'});U('fireworks',44,25.2,-.7,{name:'FIREWORKS RACK'});U('cocktail',21,3.8,1.1,{name:'COCKTAIL STATION'});U('sprinkler',-55.6,24.5,-.7,{name:'SPRINKLER VALVE'});U('radio',-20.9,3.75,1,{name:'DJ DECK',dj:1,face:Math.PI/2});U('exit',57.8,58,-11.6,{name:'SPEEDBOAT',exit:'boat'});
  L.chand={x:0,z:-12,y:6.4,r:2.8};
  // ---------- NPC anchor spots
  const P=(n,x,z,yaw=0)=>L.spot(n,x,z,yaw);

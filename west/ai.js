@@ -4,9 +4,9 @@
 import {V,cl,angDiff} from './util.js';
 
 export const DIFF=[
- {n:'EASY',sight:42,react:1.3,cd:1.7,spread:.085,dmg:8,hp:90,count:4,bounty:.8,duel:1.3,hear:110,flank:0,dyn:0,flee:.5,reinf:55},
- {n:'NORMAL',sight:60,react:.85,cd:1.2,spread:.055,dmg:10,hp:100,count:6,bounty:1,duel:.9,hear:140,flank:.3,dyn:.1,flee:.25,reinf:40},
- {n:'HARD',sight:78,react:.55,cd:1,spread:.038,dmg:12,hp:120,count:8,bounty:1.4,duel:.62,hear:170,flank:.55,dyn:.22,flee:0,reinf:28}];
+ {n:'EASY',sight:42,react:1.3,cd:1.7,spread:.085,dmg:8,hp:90,count:4,bounty:.8,duel:1.3,hear:110,flank:0,dyn:0,flee:.5,reinf:55,runGang:0,runDrain:.045,runT:30},
+ {n:'NORMAL',sight:60,react:.85,cd:1.2,spread:.055,dmg:10,hp:100,count:6,bounty:1,duel:.9,hear:140,flank:.3,dyn:.1,flee:.25,reinf:40,runGang:1,runDrain:.035,runT:40},
+ {n:'HARD',sight:78,react:.55,cd:1,spread:.038,dmg:12,hp:120,count:8,bounty:1.4,duel:.62,hear:170,flank:.55,dyn:.22,flee:0,reinf:28,runGang:2,runDrain:.028,runT:50}];
 const NAMES=['JED','CLEM','AMOS','RUFUS','WADE','HOLT','CASS','BRODY','DUKE','LEFTY','ZEKE','MORGAN','TUCK','SAWYER','BOONE','CALLUM','DECKER','FLINT'];
 export const bName=i=>NAMES[i%NAMES.length];
 const tv=new V();

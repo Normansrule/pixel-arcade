@@ -42,7 +42,11 @@ function threat(G,n){const P=G.player,dis=P.disguise,z=G.L.zoneAt(P.pos.x,P.pos.
   if(n.enforcer&&n.enforcerOf===dis&&dis!=='suit'){const d=n.pos.distanceTo(P.pos);if(d<7){r=Math.max(r,(n.isGuard?1:.8)*(1.4-d/7));why=why||'enforcer';}}
   if(G.compromised&&G.compromised===dis&&n.isGuard){r=Math.max(r,1.6);why='compromised';}
   const d=n.pos.distanceTo(P.pos);if(P.running&&d<7&&!why){r=Math.max(r,.18);why='running';}if(P.crouch&&P.moving&&d<6&&!why&&z!==0){r=Math.max(r,.12);why='sneaking';}
-  if(P.sus&&d<12){r=Math.max(r,P.sus);why=why||'act';}}
+  if(P.sus&&d<12){r=Math.max(r,P.sus);why=why||'act';}
+  // blending into a crowd of guests halves what a disguise-only suspicion builds
+  if(G.blend&&!illegal&&why!=='compromised')r*=.4;}
+ // an area that has already been stirred up (sightings, bodies, gunfire) watches harder
+ r*=1+(G.heatAt?G.heatAt(P.pos.x,P.pos.z):0)*1.25;
  return{r,illegal,why};}
 
 /* ---------- reactions */

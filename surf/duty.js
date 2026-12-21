@@ -46,9 +46,9 @@ export class Duty{
   if(type==='float'){v=this.person(randomLook(r,{kid:true,top:'none'}));v.kind='float';v.x=(r()-.5)*70;v.z=10;this.ring.visible=true;}
   if(!v)return null;v.state='victim';v.vtype=type;v.maxT=this.cfg.timer+Math.hypot(v.x-P.x,v.z-P.z)/4;v.timer=v.maxT;v.t=0;this.victims.push(v);this.ev('incident',v);return v;}
  makeVictim(p,type){if(p.state==='victim'||p.state==='tow')return;p.state='victim';p.vtype=type;p.maxT=this.cfg.timer*.75;p.timer=p.maxT;this.victims.push(p);this.ev('incident',p);}
- tryGrab(S){if(S.tow||(S.state!=='paddle'&&S.state!=='foot'))return null;for(const v of this.victims)if(v.state==='victim'&&Math.hypot(v.x-S.x,v.z-S.z)<3.2){v.state='tow';S.tow=v;if(v.kind==='float')this.ring.visible=false;if(v.kind==='boarder')this.bb.visible=false;this.ev('grab',v);return v;}return null;}
+ tryGrab(S){if(S.tow||(S.state!=='paddle'&&S.state!=='foot'&&S.state!=='ski'))return null;const R=S.state==='ski'?4.6:S.board==='rescue'?4.2:3.2;for(const v of this.victims)if(v.state==='victim'&&Math.hypot(v.x-S.x,v.z-S.z)<R){v.craft=S.state==='ski'?'ski':S.board==='rescue'?'rescue':'board';v.state='tow';S.tow=v;if(v.kind==='float')this.ring.visible=false;if(v.kind==='boarder')this.bb.visible=false;this.ev('grab',v);return v;}return null;}
  drop(S){const v=S.tow;if(!v)return;S.tow=null;v.state='victim';v.timer=Math.max(v.timer,10);v.x=S.x+1.5;v.z=S.z+1;this.ev('drop',v);}
- deliver(S){const v=S.tow;if(!v)return;S.tow=null;v.state='walk';v.x=S.x+.8;v.z=S.z;this.victims=this.victims.filter(o=>o!==v);const pts=1500+Math.round(v.timer/v.maxT*1000)+(v.surfIn?600:0);this.ev('rescue',{v,pts});
+ deliver(S){const v=S.tow;if(!v)return;S.tow=null;v.state='walk';v.x=S.x+.8;v.z=S.z;this.victims=this.victims.filter(o=>o!==v);const pts=1500+Math.round(v.timer/v.maxT*1000)+(v.surfIn?600:0)+(v.craft==='rescue'?300:0);this.ev('rescue',{v,pts});
   const pr=this.partner;pr.state='meet';pr.target=v;}
  whistle(x,z){let n=0;for(const p of this.people)if(p.state==='swim'&&Math.hypot(p.x-x,p.z-z)<26){p.state='exit';n++;}
   let gull=false;const g=this.events.find(e=>e.type==='gull'&&e.phase==='fly');if(g&&this.gull.position.distanceTo(new V(x,this.gull.position.y,z))<16){gull=true;this.endEvent(g,true,'WHISTLED THE GULL DOWN');}
@@ -66,7 +66,7 @@ export class Duty{
   if(type==='child'){e.dur=80;const kx=(r()<.5?-1:1)*(25+r()*60);const k=this.kid=this.person(randomLook(r,{kid:true,top:'tee',topC:'#ffba08'}));k.x=kx;k.z=-2;k.state='cry';k.kind='kid';
    const p=this.parent=this.person(randomLook(r,{cap:'#f4f0e8'}));p.x=kx+(kx>0?-1:1)*(45+r()*40);p.z=-24-r()*8;p.state='search';p.kind='parent';e.follow=false;}
   if(type==='bigset'){e.dur=50;e.warn=12;this.sim.spawnSet(1);e.tumbles=0;}
-  if(type==='heat'){e.dur=90;e.scores={};}
+  if(type==='heat'){e.dur=this.contest?this.contest:90;e.scores={};e.waves={};}
   if(type==='dolphins'){e.dur=60;e.dir=r()<.5?1:-1;e.x=-e.dir*170;e.z=58+r()*12;e.podT=0;e.waveRide=false;this.pod.forEach(d=>d.visible=true);}
   this.events.push(e);this.ev('event',e);return e;}
  endEvent(e,ok,why){if(e.phase==='done')return;e.phase='done';e.ok=ok;e.why=why;this.ev('eventEnd',e);
@@ -75,7 +75,7 @@ export class Duty{
   if(['shark','jelly','bigset'].includes(e.type))for(const p of this.people)if(p.state==='beach'||p.state==='exit')p.back=6+this.rnd()*14;}
  // ---------- update ----------
  update(dt,S,rivals,clockLeft){this.t+=dt;const r=this.rnd;
-  if(clockLeft>25){const heatOn=this.events.some(e=>e.type==='heat'&&e.phase!=='done');this.nextInc-=dt*(heatOn?.35:1);if(this.nextInc<=0){this.nextInc=this.cfg.inc[0]+r()*(this.cfg.inc[1]-this.cfg.inc[0]);if(this.victims.length<this.cfg.maxV)this.incident();}
+  if(clockLeft>25&&!this.contest){const heatOn=this.events.some(e=>e.type==='heat'&&e.phase!=='done');this.nextInc-=dt*(heatOn?.35:1);if(this.nextInc<=0){this.nextInc=this.cfg.inc[0]+r()*(this.cfg.inc[1]-this.cfg.inc[0]);if(this.victims.length<this.cfg.maxV)this.incident();}
    this.nextEv-=dt;if(this.nextEv<=0&&!this.events.some(e=>e.phase!=='done')){this.nextEv=this.cfg.ev[0]+r()*(this.cfg.ev[1]-this.cfg.ev[0]);this.startEvent(this.order[this.oi++%this.order.length]);}}
   for(const e of this.events)if(e.phase!=='done')this.stepEvent(e,dt,S,rivals);
   this.events=this.events.filter(e=>e.phase!=='done'||(e.keep=(e.keep??3)-dt)>0);
@@ -95,7 +95,7 @@ export class Duty{
     if(p.kind==='boarder'){this.bb.position.set(p.x,h+.03,p.z+.5);this.bb.rotation.set(0,p.t*.05,Math.sin(p.t*1.1)*.06);}
     if(p.timer<=0||p.z>150){this.miss(p);return;}break;}
    case'tow':{// lying on the back half of the guard's board, holding on
-    const hx=Math.sin(S.yaw),hz=Math.cos(S.yaw);p.x=S.x-hx*.85;p.z=S.z-hz*.85;p.y=S.y+.05;p.yaw=S.yaw+Math.PI;pose=POSE.lieFront();rig.root.position.set(p.x,p.y,p.z);rig.root.rotation.set(0,S.yaw,0);rig.apply(pose);
+    const hx=Math.sin(S.yaw),hz=Math.cos(S.yaw),bk=S.state==='ski'?2.45:S.board==='rescue'?1.15:.85;p.x=S.x-hx*bk;p.z=S.z-hz*bk;p.y=S.y+(S.state==='ski'?.28:.05);p.yaw=S.yaw+Math.PI;pose=POSE.lieFront();rig.root.position.set(p.x,p.y,p.z);rig.root.rotation.set(0,S.yaw,0);rig.apply(pose);
     if(S.state==='ride'||(S.state==='paddle'&&S.catchT>.6))p.surfIn=true;return;}
    case'exit':{const tz=-2.5;p.vz=-1.3;p.vx*=.95;p.z+=p.vz*dt;p.x+=p.vx*dt;const g=groundY(p.x,p.z);if(h-g<.45){p.state='beach';p.y=g;}else p.y=h;pose=h-g>.9?POSE.swim(p.t):POSE.run(p.t,1.4);p.yaw=Math.PI;if(p.z<tz)p.state='beach';break;}
    case'beach':{p.y=groundY(p.x,p.z);pose=POSE.stand(p.t);p.yaw=Math.sin(p.t*.2)*.3;if(p.back!==undefined){p.back-=dt;if(p.back<=0&&!this.hazard()){p.state='enter';delete p.back;}}break;}

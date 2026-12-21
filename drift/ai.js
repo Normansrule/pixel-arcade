@@ -35,6 +35,15 @@ export class Lead{
   this.v+=cl(tv-this.v,-7*dt,5*dt);this.s=(this.s+this.v*dt)%B.len;
   const ta=this.v>8?this.ang[i]*(this.wob>0?.3+.25*Math.sin(this.wob*9):1):0;this.a+=cl(ta-this.a,-70*dt,70*dt);this.l+=cl(this.lat[i]-this.l,-3*dt,3*dt);
   this.steer=cl(-this.a/40,-1,1);this.wheelRot+=this.v*dt/.32;this.pose(dt);}
+ // second run of a battle: the CPU chases the player. It wants to sit a difficulty-set distance behind, but it is
+ // limited by its own cornering speed, so an easy chaser falls back through fast corners and a hard one stays glued.
+ chase(dt,playerS,pv,go){const B=this.B,i=this.idx();if(!go){this.v=0;this.pose(0);return;}this.ct=(this.ct||0)+dt;
+  const want=this.diff.gap*.55+Math.sin(this.ct*.6)*1.2+(this.wob>0?4:0),gap=sdiff(B,playerS,this.s);
+  let tv=Math.min(this.vt[i]*1.06,Math.max(0,pv+(gap-want)*.8));if(gap<2.5)tv=Math.min(tv,pv*.8);
+  this.errT-=dt;if(this.wob>0)this.wob-=dt;else if(this.errT<=0&&Math.abs(this.ang[i])>15){this.errT=1;if(Math.random()<(this.diff.err||0)/60){this.wob=.9+Math.random()*.6;this.mistakes=(this.mistakes||0)+1;}}
+  this.v+=cl(tv-this.v,-9*dt,6*dt);this.s=(this.s+this.v*dt+B.len)%B.len;
+  const ta=this.v>8?this.ang[i]*(this.wob>0?.3+.25*Math.sin(this.wob*9):1):0;this.a+=cl(ta-this.a,-70*dt,70*dt);this.l+=cl(this.lat[i]-this.l,-3*dt,3*dt);
+  this.steer=cl(-this.a/40,-1,1);this.wheelRot+=this.v*dt/.32;this.pose(dt);}
  // track another car at a fixed distance behind it (showcase / autopilot tandem)
  follow(dt,s,v){const B=this.B;let d=s-this.s;while(d>B.len/2)d-=B.len;while(d<-B.len/2)d+=B.len;this.v=Math.max(0,v+d*.8);this.s=(this.s+this.v*dt+B.len)%B.len;const i=this.idx();
   const ta=this.v>8?this.ang[i]:0;this.a+=cl(ta-this.a,-70*dt,70*dt);this.l+=cl(this.lat[i]-this.l,-3*dt,3*dt);this.steer=cl(-this.a/40,-1,1);this.wheelRot+=this.v*dt/.32;this.pose(dt);}

@@ -81,3 +81,37 @@ export function gib(h,name){if(h.lost[name])return null;const b=h.bones[name];if
  b.matrixWorld.decompose(mesh.position,mesh.quaternion,mesh.scale);
  b.scale.setScalar(.001);return mesh;}
 export function disposeGib(m){m.geometry.dispose();}
+
+// ---------- fitted gear: shells shrink-wrapped onto a kit part so armour, coats and hats follow the sculpt ----------
+// support(d): how far the part's surface reaches along unit direction d from centre c (its convex hull), over verts that pass keep()
+function support(P,c,dx,dy,dz,keep){let m=-1e9;for(let i=0;i<P.length;i+=3){const x=P[i]-c[0],y=P[i+1]-c[1],z=P[i+2]-c[2];if(keep&&!keep(P[i],P[i+1],P[i+2]))continue;const s=x*dx+y*dy+z*dz;if(s>m)m=s;}return m;}
+const dent=(x,y,z,seed)=>{let k=0;for(let i=0;i<5;i++){const a=seed*7.1+i*2.3,cx=Math.sin(a*1.7)*.2,cy=Math.cos(a*2.3)*.2,cz=Math.sin(a*3.1)*.2;const d2=(x-cx)**2+(y-cy)**2+(z-cz)**2;k+=Math.exp(-d2*900)*(.5+.5*Math.sin(a));}return k;};
+function grid(rows,cols,fn,col){// rows x cols lattice; fn(r,c)->[x,y,z,shade]; cols wrap around
+ const n=(rows+1)*cols,P=new Float32Array(n*3),Cc=new Float32Array(n*3),I=[];let j=0;
+ for(let r=0;r<=rows;r++)for(let c=0;c<cols;c++,j++){const[x,y,z,s]=fn(r,c);P[j*3]=x;P[j*3+1]=y;P[j*3+2]=z;Cc[j*3]=col.r*s;Cc[j*3+1]=col.g*s;Cc[j*3+2]=col.b*s;}
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const a=r*cols+c,b=r*cols+(c+1)%cols,d=a+cols,e=b+cols;I.push(a,d,b,b,d,e);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(Cc,3));g.setIndex(I);g.computeVertexNormals();return g;}
+const GEAR=new Map();
+// riot helmet: a dented dome wrapped round the skull, open at the face, with a flared rim and a raised visor band over the brow
+export function helmetGeo(kind='brute'){const key='helm'+kind;if(GEAR.has(key))return GEAR.get(key);const d=dec(kind,'head');const c=[0,.09,0],col=new C(0x3a3e3a);
+ const cols=28,rows=12,g=grid(rows,cols,(r,ci)=>{const u=ci/cols*Math.PI*2,fz=Math.cos(u),maxE=(84-20*fz)*Math.PI/180,e=Math.max(.04,r/rows*maxE);
+  const dx=Math.sin(e)*Math.sin(u),dy=Math.cos(e),dz=Math.sin(e)*Math.cos(u);let h=support(d.P,c,dx,dy,dz)+.022;
+  const x0=dx*h,y0=dy*h,z0=dz*h,dn=dent(x0,y0,z0,3);h-=dn*.012;if(r===rows)h+=.012;// rim flares out
+  return[c[0]+dx*h,c[1]+dy*h,c[2]+dz*h,(r>=rows-1?.6:1)*(1-dn*.35)*(.85+.15*dy)];},col);
+ const vb=grid(2,14,(r,ci)=>{const u=(ci/13-.5)*1.9,e=(62+r*7)*Math.PI/180,dx=Math.sin(e)*Math.sin(u),dy=Math.cos(e),dz=Math.sin(e)*Math.cos(u);const h=support(d.P,c,dx,dy,dz)+.04;return[c[0]+dx*h,c[1]+dy*h,c[2]+dz*h,.45];},new C(0x1c1e20));
+ const out={shell:g,visor:vb};GEAR.set(key,out);return out;}
+// riot vest: horizontal slices of the torso (arms excluded), each wrapped and padded, split into front and back plates by darker seams
+export function vestGeo(kind='brute'){const key='vest'+kind;if(GEAR.has(key))return GEAR.get(key);const d=dec(kind,'chest');const col=new C(0x464a3e);
+ const rows=9,cols=32,y0=-.03,y1=.27,g=grid(rows,cols,(r,ci)=>{const u=ci/cols*Math.PI*2,y=y0+(y1-y0)*r/rows,dx=Math.sin(u),dz=Math.cos(u);
+  const h=Math.max(.06,support(d.P,[0,y,0],dx,0,dz,(x,yy)=>Math.abs(yy-y)<.05&&Math.abs(x)<.2))+.03;const x=dx*h,z=dz*h,dn=dent(x,y,z,7);
+  const seam=Math.abs(dx)>.93||r%3===0?.62:1;return[x*(1-dn*.05),y,z*(1-dn*.05),seam*(1-dn*.3)];},col);
+ // shoulder straps over the top
+ const straps=[];for(const s of[-1,1]){const f=support(d.P,[0,.26,0],0,0,1,(x,yy)=>Math.abs(yy-.26)<.05&&Math.abs(x)<.2)+.03,b=support(d.P,[0,.26,0],0,0,-1,(x,yy)=>Math.abs(yy-.26)<.05&&Math.abs(x)<.2)+.03,top=support(d.P,[s*.13,0,0],0,1,0,(x)=>Math.abs(x-s*.13)<.05)+.02;
+  straps.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V(s*.13,.24,f),new V(s*.13,top,f*.4),new V(s*.13,top,-b*.4),new V(s*.13,.24,-b)]),10,.022,5));}
+ const out={shell:g,straps};GEAR.set(key,out);return out;}
+// gravedigger's coat skirt: hangs from the hips' widest slice and flares to the knees
+export function coatGeo(kind='brute'){const key='coat'+kind;if(GEAR.has(key))return GEAR.get(key);const d=dec(kind,'hips');const col=new C(0x221d18);
+ const g=grid(8,24,(r,ci)=>{const u=ci/24*Math.PI*2,t=r/8,dx=Math.sin(u),dz=Math.cos(u);const top=support(d.P,[0,0,0],dx,0,dz,(x,y)=>y>-.08)+.03;const h=top*(1+t*.55)+Math.sin(u*5+t*3)*.012*t;const torn=r===8?Math.sin(u*11)*.04:0;return[dx*h,.04-t*.78+torn,dz*h,(1-t*.3)*(Math.abs(Math.sin(u))>.97&&dz<0?.5:1)];},col);
+ GEAR.set(key,g);return g;}
+// top of the skull (for seating hats)
+export function crownY(kind='brute'){const d=dec(kind,'head');let m=-1;for(let i=1;i<d.P.length;i+=3)m=Math.max(m,d.P[i]);return m;}

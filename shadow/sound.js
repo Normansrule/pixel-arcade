@@ -47,6 +47,13 @@ export class Sound{
    case 'target':[392,494,587,784].forEach((f,i)=>{this._o('triangle',f,f,.6,.07,i*.13,0,true);this._o('sine',f/2,f/2,.7,.05,i*.13);});break;
    case 'fail':[440,392,330,262].forEach((f,i)=>this._o('triangle',f,f,.5,.07,i*.16,0,true));break;
    case 'win':[523,659,784,1046,1318].forEach((f,i)=>{this._o('triangle',f,f,.6,.07,i*.12,0,true);this._o('sine',f/2,f/2,.6,.05,i*.12);});break;
+   case 'fwLaunch':this._o('sine',900,2600,1.1,.05*v,0,pan,false,null,.05);this._n(.9,3000,5000,3,.04*v,'bandpass',0,pan);break;
+   case 'fwBoom':{const d=o.d||0;this._n(1.6,900,40,.6,.55*v,'lowpass',d,pan,true);this._o('sine',58,30,1.2,.4*v,d,pan);break;}
+   case 'fwCrackle':for(let i=0;i<14;i++)this._n(.03,7000,5000,3,.05*v,'highpass',(o.d||0)+i*.05+Math.random()*.06,pan);break;
+   case 'blast':this._n(2.4,2000,40,.5,1*v,'lowpass',0,pan,true);this._o('sine',50,22,1.6,.7*v,0,pan);for(let i=0;i<20;i++)this._n(.04,7000,5000,3,.08*v,'highpass',.1+i*.06+Math.random()*.08,pan);break;
+   case 'electro':for(let i=0;i<10;i++)this._o('square',90+Math.random()*60,80,.08,.09*v,i*.09,pan);this._n(1.2,5000,1200,1.5,.25*v,'bandpass',0,pan);this._o('sawtooth',60,58,1.2,.12*v,0,pan);break;
+   case 'sprinkler':this._n(2.5,4000,3000,1,.08*v,'bandpass',0,pan);break;
+   case 'heat':this._o('triangle',300,300,.12,.04);this._o('triangle',240,240,.18,.04,.12);break;
    case 'click':this._o('square',1800,1600,.03,.035);break;}}
  // continuous layers: sea by distance to the cliff, crowd near guests, quartet near the ballroom, radios, tension pulse
  tick(dt,G){if(!this.ac)return;const t=this.ac.currentTime,P=G.player.pos;const k=.6;
@@ -55,6 +62,7 @@ export class Sound{
   const qd=Math.hypot(P.x+11.5,P.z+19),qv=G.quartetOn?Math.max(0,1-qd/45)*(ins&&G.L.roomAt(P.x,P.z)===G.L.roomAt(-10,-15)?1:.45):0;this.quartet.gain.setTargetAtTime(qv*.55,t,.5);
   let rv=0;for(const u of G.L.uses)if(u.id==='radio'&&u.on){const d=Math.hypot(P.x-u.x,P.z-u.z);rv=Math.max(rv,1/(1+d/4));}this.radioG.gain.setTargetAtTime(rv*.35,t,.2);
   this.tension+=((G.combatNow?1:G.searching?.5:0)-this.tension)*Math.min(1,dt*.8);
+  {const dd=Math.hypot(P.x+16,P.z-5);this.dv=Math.max(0,1-dd/36)*(ins?.25:1)*(G.djLoud?1.8:1);}
   // quartet waltz: 3/4, i–iv–V–i style progression in D minor/F major, bowed pads + pizzicato bass
   if(this.qNext<t)this.qNext=t+.05;const qb=60/96;
   while(this.qNext<t+.15){const b=this.qBeat++,bar=(b/3|0)%8,beat=b%3,at=this.qNext-t;const prog=[[146.8,174.6,220],[116.5,146.8,174.6],[130.8,164.8,196],[110,138.6,164.8],[146.8,174.6,220],[98,123.5,146.8],[110,138.6,164.8],[146.8,174.6,220]][bar];
@@ -65,5 +73,6 @@ export class Sound{
   // radio jingle (bright, tinny) + tension pulse
   if(this.nextT<t)this.nextT=t+.05;while(this.nextT<t+.12){const b=this.beat++,at=this.nextT-t;
    if(rv>.01){const n=[659,784,880,784,659,587,523,587][(b>>1)%8];if(b%2===0)this._o('square',n,n,.12,.05,at,0,false,this.radioBus);if(b%4===0)this._o('square',n/4,n/4,.15,.06,at,0,false,this.radioBus);if(b%4===2)this._n(.04,6000,4000,2,.05,'highpass',at,0,false,this.radioBus);}
+   if(this.dv>.01){if(b%2===0)this._o('sine',110,42,.22,.22*this.dv,at,0,false,this.mus);if(b%2===1)this._n(.05,9000,7000,3,.035*this.dv,'highpass',at,0,false,this.mus);if(b%4===2)this._n(.12,2200,1200,1.2,.05*this.dv,'bandpass',at,0,false,this.mus);if(b%8===0)this._o('sawtooth',220,220,.5,.02*this.dv,at,0,false,this.mus,.05);}
    if(this.tension>.05){if(b%4===0)this._o('sine',55,48,.4,.18*this.tension,at,0,false,this.mus);if(b%8===4)this._o('sawtooth',110,108,.25,.03*this.tension,at,0,false,this.mus,.05);if(b%2===1)this._n(.03,8000,6000,4,.012*this.tension,'highpass',at,0,false,this.mus);}
    this.nextT+=60/116/2;}}}

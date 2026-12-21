@@ -52,13 +52,13 @@ float oceanH(vec2 p,out float foam,out float hv){float h=ambient(p);foam=0.;hv=0
 float oceanH0(vec2 p){float f,v;return oceanH(p,f,v);}
 `;
 export const GL_SKY=`
-uniform vec3 uSun,uSunC;uniform sampler2D tCloud;uniform float uCloudT;
+uniform vec3 uSun,uSunC,uHor,uHorS,uZen,uGlow,uCloudD,uCloudL;uniform sampler2D tCloud;uniform float uCloudT;
 vec3 skyCol(vec3 d,float clouds){float sd=dot(d,uSun);float y=max(d.y,0.);
- vec3 horC=mix(vec3(.42,.53,.74),vec3(1.0,.7,.45),pow(sd*.5+.5,3.5));
- vec3 zen=vec3(.03,.11,.36);vec3 c=mix(horC,zen,pow(y,.38));
- c+=vec3(1.,.6,.3)*pow(max(sd,0.),12.)*.32+vec3(1.,.78,.5)*pow(max(sd,0.),420.)*1.0;
+ vec3 horC=mix(uHor,uHorS,pow(sd*.5+.5,3.5));
+ vec3 c=mix(horC,uZen,pow(y,.38));
+ c+=uGlow*pow(max(sd,0.),12.)*.32+mix(uGlow,vec3(1.),.45)*pow(max(sd,0.),420.)*1.0;
  if(clouds>0.&&d.y>0.){vec2 uv=d.xz/(d.y+.08)*.11+vec2(uCloudT*.0035,uCloudT*.0012);float n=texture2D(tCloud,uv).r*.65+texture2D(tCloud,uv*2.7+.3).r*.35;
-  float cov=smoothstep(.46,.7,n)*smoothstep(.0,.12,d.y)*clouds;vec3 cc=mix(vec3(.62,.56,.66),vec3(1.35,.95,.66),pow(sd*.5+.5,2.5));cc*=.75+.35*smoothstep(.5,.85,n);c=mix(c,cc,cov*.85);}
+  float cov=smoothstep(.46,.7,n)*smoothstep(.0,.12,d.y)*clouds;vec3 cc=mix(uCloudD,uCloudL,pow(sd*.5+.5,2.5));cc*=.75+.35*smoothstep(.5,.85,n);c=mix(c,cc,cov*.85);}
  if(d.y<0.)c=mix(horC*.72,vec3(.05,.12,.17),smoothstep(0.,-.25,d.y));
  return c;}
 `;
@@ -92,8 +92,16 @@ vec3 shadeWater(vec3 wp,vec3 N,float foam,float hv,float depth,float thin,float 
  return col;}
 `;
 
+// ---------- time of day: shared sky uniforms (every material that shades with skyCol holds the same objects) ----------
+const v3=(a)=>new THREE.Vector3(...a);
+export const SKYU={uHor:{value:v3([.42,.53,.74])},uHorS:{value:v3([1,.7,.45])},uZen:{value:v3([.03,.11,.36])},uGlow:{value:v3([1,.6,.3])},uCloudD:{value:v3([.62,.56,.66])},uCloudL:{value:v3([1.35,.95,.66])}};
+export const TOD=[
+ {name:'SUNRISE',sun:[-.62,.13,.78],sunC:[2.45,1.85,1.75],hor:[.52,.56,.78],horS:[1.05,.66,.6],zen:[.1,.18,.46],glow:[1,.58,.5],cloudD:[.56,.52,.66],cloudL:[1.3,.88,.86],light:0xffd0c0,li:3.0,hemi:[0xb8c6ff,0xd8b0a0,.6],fog:[.5,.55,.76],exp:.8},
+ {name:'GOLDEN HOUR',sun:[.3,.235,1],sunC:[2.7,2.05,1.45],hor:[.42,.53,.74],horS:[1,.7,.45],zen:[.03,.11,.36],glow:[1,.6,.3],cloudD:[.62,.56,.66],cloudL:[1.35,.95,.66],light:0xffd3a0,li:3.4,hemi:[0xa8c4ff,0xd2a878,.55],fog:[.42,.53,.74],exp:.78},
+ {name:'SUNSET',sun:[.16,.075,1],sunC:[2.3,1.12,.58],hor:[.34,.34,.52],horS:[1.15,.52,.26],zen:[.05,.07,.24],glow:[1,.42,.16],cloudD:[.46,.34,.46],cloudL:[1.55,.72,.42],light:0xff9a5a,li:2.8,hemi:[0x8c90c8,0xc07850,.5],fog:[.36,.36,.52],exp:.8}];
+export function applySky(k,sun,sunC){const T=TOD[k];sun.set(...T.sun).normalize();sunC.set(...T.sunC);for(const[n,key]of[['uHor','hor'],['uHorS','horS'],['uZen','zen'],['uGlow','glow'],['uCloudD','cloudD'],['uCloudL','cloudL']])SKYU[n].value.set(...T[key]);return T;}
 // ---------- sky dome ----------
-export function makeSky(T,sun,sunC){const U={uSun:{value:sun},uSunC:{value:sunC},tCloud:{value:T.cloud},uCloudT:{value:0}};
+export function makeSky(T,sun,sunC){const U={uSun:{value:sun},uSunC:{value:sunC},tCloud:{value:T.cloud},uCloudT:{value:0},...SKYU};
  const m=new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,fog:false,
   vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
   fragmentShader:GL_SKY+`varying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=skyCol(d,1.);float sd=dot(d,uSun);c+=vec3(14.,10.,6.)*smoothstep(.99955,.9998,sd);gl_FragColor=vec4(c,1.);
@@ -112,7 +120,7 @@ export class OceanView{
  constructor(scene,T,sun,sunC){this.scene=scene;this.T=T;
   this.W0=[...Array(NW)].map(()=>new THREE.Vector4());this.W1=[...Array(NW)].map(()=>new THREE.Vector4(-99,8,60,0));
   this.U={uW0:{value:this.W0},uW1:{value:this.W1},uT:{value:0},uAmb:{value:1},uTurb:{value:1},uSun:{value:sun},uSunC:{value:sunC},tCloud:{value:T.cloud},uCloudT:{value:0},
-   tWaterN:{value:T.waterN},tFoam:{value:T.foam},uCam:{value:new THREE.Vector3()},uHiQ:{value:1},uCenter:{value:new THREE.Vector2()},uEps:{value:.25},uSwash:{value:0}};
+   tWaterN:{value:T.waterN},tFoam:{value:T.foam},uCam:{value:new THREE.Vector3()},uHiQ:{value:1},uCenter:{value:new THREE.Vector2()},uEps:{value:.25},uSwash:{value:0},...SKYU};
   this.mat=new THREE.ShaderMaterial({uniforms:{},transparent:true,
    vertexShader:GL_WAVES+`uniform vec2 uCenter;uniform float uEps;varying vec3 vWP,vN;varying float vFoam,vHv;
     void main(){vec2 p=position.xz+uCenter;float f,hv;float h=oceanH(p,f,hv);float e=uEps*(1.+length(position.xz)*.02);
@@ -145,7 +153,7 @@ export class OceanView{
       float q=clamp(ab/TLIP,0.,1.);float fe=smoothstep(-.8,.05,ab);
       float L=a*(.3*fe+1.2*pow(q,.6)),D=a*1.08*q*q;
       float dz=-L*b+a*.25*pow(b,3.)*q*q,dy=a*.42*b*(1.-b)*q-D*pow(b,2.2)-a*.06;
-      alpha=fe*(1.-smoothstep(TLIP,TLIP+.4,ab))*step(.4,a)*step(0.,B.x-ab);tip=smoothstep(.72,1.,b)*q*.85+smoothstep(TLIP-.3,TLIP+.2,ab)*.6*smoothstep(.3,.7,b);
+      alpha=fe*(1.-smoothstep(TLIP,TLIP+.4,ab))*step(.4,a)*step(0.,B.x-ab);tip=smoothstep(.6,1.,b)*(.35+.75*q)+smoothstep(.85,1.,b)*.5+smoothstep(TLIP-.5,TLIP+.1,ab)*.75*smoothstep(.15,.6,b)+q*q*.18;
       return vec3(x,hc+dy+a*.04,A.x+dz+a*.12-b*a*.04);}
      void main(){float al=uv.x,b=1.-uv.y;float alpha,tip,a2,t2;vec3 p=lipPos(al,b,alpha,tip);
       vec3 pa=lipPos(min(al+.02,1.),b,a2,t2)-lipPos(max(al-.02,0.),b,a2,t2);vec3 pb=lipPos(al,min(b+.05,1.),a2,t2)-lipPos(al,max(b-.05,0.),a2,t2);
@@ -154,7 +162,11 @@ export class OceanView{
       }`,
     fragmentShader:GL_WAVES+GL_SKY+GL_SHADE+`varying vec3 vWP,vN;varying float vFoam,vAl,vB;
       void main(){if(vAl<.01)discard;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
-      float ff=gl_FrontFacing?1.:0.;vec3 c=shadeWater(vWP,N,vFoam*1.1,mix(.25,.45+vB*.4,ff),8.,mix(.12,.35+vB*.4,ff),1.);c*=mix(vec3(.55,.8,.78),vec3(1.),ff);gl_FragColor=vec4(c,clamp(vAl*(.97-vB*.15),0.,1.));
+      // the throwing lip: a curl of face water (same body colour), lit through where it thins at the tip, feathering into foam
+      float ff=gl_FrontFacing?1.:0.;vec3 c=shadeWater(vWP,N,vFoam*1.25,.55+vB*.35,2.6-vB*1.4,.06+vB*.22,1.);if(ff<.5){// the inside of the curl: light glowing through green water, darker at the root, whitening to the tip
+       vec3 V=normalize(uCam-vWP);float bk=pow(clamp(dot(V,-uSun)*.5+.5,0.,1.),2.);vec3 inner=mix(vec3(.008,.07,.08),vec3(.03,.3,.28),.25+.6*vB)*(skyCol(vec3(0.,1.,0.),0.)*.9+uSunC*.18)+vec3(.05,.5,.4)*uSunC*bk*(.1+.4*vB);
+       c=mix(inner,c,smoothstep(.3,.95,vFoam)*.85);}
+      float edge=smoothstep(.0,.08,vAl);gl_FragColor=vec4(c,clamp(edge*(1.-smoothstep(.9,1.,vB)*.35),0.,1.));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`});

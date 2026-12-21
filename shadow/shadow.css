@@ -14,6 +14,9 @@ kbd{font:.6rem var(--mono);border:1px solid #6a655c;border-radius:4px;padding:1p
 #dis span{display:block;font-size:.52rem;letter-spacing:.3em;color:var(--mut)}#dis b{display:block;font:400 1.35rem/1.05 var(--disp);letter-spacing:.04em}
 #zone{margin:6px 0 0;font-size:.6rem;letter-spacing:.22em;display:flex;align-items:center;gap:8px;background:rgba(10,10,14,.5);padding:5px 12px;border-radius:999px;width:max-content}
 #zone em{width:8px;height:8px;border-radius:50%;background:var(--ok)}#zone.tres em{background:var(--warn)}#zone.tres{color:var(--warn)}#zone.host em{background:var(--r)}#zone.host{color:var(--r)}
+#heat{margin:5px 0 0;font-size:.52rem;letter-spacing:.22em;display:flex;align-items:center;gap:8px;background:rgba(10,10,14,.45);padding:4px 12px;border-radius:999px;width:max-content;color:#cfc8bb}#heat b{font-weight:700;color:var(--ok);min-width:44px}#heat i{display:block;width:70px;height:4px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}#heat u{display:block;height:100%;width:0;background:var(--ok)}
+#heat.mid b{color:var(--warn)}#heat.mid u{background:var(--warn)}#heat.hi b{color:var(--r)}#heat.hi u{background:var(--r)}
+#oppl li.oh{margin:6px 0 2px;font-size:.5rem;letter-spacing:.3em;color:var(--r);font-weight:700}#oppl li.oh:first-child{margin-top:0}#oppl li.on b{color:var(--g)}
 #enf{margin:6px 0 0;font-size:.58rem;letter-spacing:.2em;color:#fff;background:rgba(227,40,58,.35);padding:5px 12px;border-radius:999px;width:max-content;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.55}}
 /* first objective */
@@ -117,3 +120,6 @@ body.playing a.back{display:none}
  #tr{top:84px;right:10px;width:calc(44vw - 14px)}.tg{padding:6px 8px;gap:7px}.tg i{width:24px;height:24px;font-size:.75rem}.tg b{font-size:.85rem}.tg span{font-size:.48rem;letter-spacing:.08em}
  #feed{top:auto;bottom:32%;right:10px;left:10px;width:auto;font-size:.56rem}#banner b{font-size:2.2rem}#banner span{letter-spacing:.16em}
  #inv{right:10px;bottom:10px}#hp{bottom:10px;width:40vw}#stats{min-width:0;width:100%}.rating{font-size:3rem}}
+/* results: the longer ledger runs in two columns on wide screens so the rating never clips */
+@media (min-width:900px){#stats{min-width:780px}#stats tbody{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}#stats tr{display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.07)}#stats td{border:0}}
+#over{overflow-y:auto}

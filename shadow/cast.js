@@ -9,11 +9,11 @@ export function makeCast(diff,low){const C=[];let id=0;const add=o=>{o.id=id++;C
  /* ---- targets */
  const vane=add({role:'target',kind:'civ',look:'vane',name:'DARIO VANE',target:'vane',x:1.5,z:13.6,yaw:PI,speed:1.25,hp:100,routine:[
   {x:1.5,z:13.6,yaw:PI,act:'talk',dur:40,on:'vaneGarden'},{x:-8,z:4.6,yaw:-PI/2,act:'drink',dur:22},
-  {x:0,z:-11.1,yaw:0,act:'speech',dur:42,on:'speechStart',off:'speechEnd'},{x:27.5,z:-11.5,yaw:PI/2,act:'idle',dur:26,during:'vaneDrink',off:'vaneDrinkEnd'},
+  {x:0,z:-11.1,yaw:0,act:'speech',dur:42,on:'speechStart',off:'speechEnd'},{x:44,z:24.4,yaw:0,act:'use',dur:14,during:'vaneFireworks',off:'stepOff'},{x:27.5,z:-11.5,yaw:PI/2,act:'idle',dur:26,during:'vaneDrink',off:'vaneDrinkEnd'},
   {x:-23.5,z:-38.6,yaw:PI,act:'drink',dur:32,on:'tasting'},{x:-2,z:-25,yaw:0,act:'talk',dur:14}]});
  const corvo=add({role:'target',kind:'civ',look:'corvo',name:'INES CORVO',target:'corvo',x:22,z:6.2,yaw:PI,speed:1.2,hp:100,routine:[
-  {x:22,z:6.2,yaw:PI,act:'drink',dur:36},{x:14,z:29.7,yaw:0,act:'lean',dur:24},{x:55,z:65.7,yaw:0,act:'lean',dur:36,during:'corvoRail',on:'pierArrive'},
-  {x:45.6,z:50.2,yaw:-PI/2,act:'talk',dur:18},{x:-30,z:18.3,yaw:0,act:'talk',dur:34},{x:6,z:-14,yaw:-PI/2,act:'drink',dur:26}]});
+  {x:22,z:6.2,yaw:PI,act:'drink',dur:36,during:'corvoBar',off:'stepOff'},{x:14,z:29.7,yaw:0,act:'lean',dur:24},{x:55,z:65.7,yaw:0,act:'lean',dur:36,during:'corvoRail',on:'pierArrive'},
+  {x:45.6,z:50.2,yaw:-PI/2,act:'talk',dur:18},{x:-30,z:18.3,yaw:0,act:'talk',dur:34},{x:6,z:-14,yaw:-PI/2,act:'drink',dur:26},{x:58,z:-10.75,yaw:PI,act:'sit',dur:30,during:'corvoSpa'},{x:52,z:-3.2,yaw:PI,act:'talk',dur:14}]});
  /* ---- security (enforcers: gate senior, chief, Vane's bodyguard) */
  const G=(x,z,yaw,o={})=>add({role:'guard',kind:'guard',look:o.look||'guard',seed:Math.round(x*3+z*5),x,z,yaw,speed:1.45,hp:100,act:'idle',...o});
  const pat=(pts,dur=4)=>pts.map(([x,z,yaw])=>({x,z,yaw,act:'look',dur}));
@@ -32,7 +32,7 @@ export function makeCast(diff,low){const C=[];let id=0;const add=o=>{o.id=id++;C
  /* ---- guests */
  group(-6.2,15.6,[[-7.3,14.6],[-5.2,15.2],[-6.6,16.8]]);group(7.2,16,[[6.2,14.8],[8.2,15],[7.8,17]]);group(-20.2,17,[[-21.2,16.2],[-19.1,16],[-20.2,18.1]]);
  group(16,17,[[15,16],[17.1,16.2],[16.4,18.2]]);group(-30,20,[[-31.6,18.6],[-28.5,21.5]]);group(12.6,28.4,[[11.6,29.2],[13.6,28.6]],{acts:['lean','drink']});
- group(-41,17.6,[[-41.8,17.8],[-40.2,18]],{acts:['drink','talk']});group(-19.5,5.2,[[-20.6,4.4],[-18.4,6]]);group(19.6,6.3,[[19.4,6.6]],{acts:['drink']});
+ group(-41,17.6,[[-41.8,17.8],[-40.2,18]],{acts:['drink','talk']});group(-24.5,6.4,[[-25.4,5.6],[-23.6,7]]);group(47,-16.2,[[46,-16.6],[48,-16.4],[47.2,-15.2]]);group(57.5,-6,[[56.8,-6.4],[58.3,-5.6]],{acts:['drink','talk']});group(19.6,6.3,[[19.4,6.6]],{acts:['drink']});
  group(-5.6,-8,[[-6.4,-7.4],[-4.8,-8.6]]);group(5.4,-8.2,[[4.4,-7.6],[6.4,-7.6],[5.4,-9.2]]);group(-3,-18.6,[[-3.8,-18],[-2.2,-19.2]]);group(9.6,-27.2,[[9,-26.6],[10.4,-27.6]]);
  if(!low){group(28,-20+40,[[27.4,20.4],[28.6,19.6]]);group(-12,24,[[-12.8,23.6],[-11.2,24.4]]);group(2,-15.6,[[1.2,-15.2],[2.8,-16]]);group(36,2,[[35.2,2.4],[36.8,1.6]]);}
  // wandering couple
@@ -54,6 +54,8 @@ export function makeCast(diff,low){const C=[];let id=0;const add=o=>{o.id=id++;C
  S('chef',-26,-9.8,0,'use',{enforcer:true,name:'HEAD CHEF',routine:[]});S('chef',-24,-15,0,'use',{routine:[]});S('chef',-22,-11.4,PI,'use',{routine:[{x:-22,z:-11.4,yaw:PI,act:'use',dur:20},{x:-21,z:-28.6,yaw:PI,act:'use',dur:8},{x:-28.4,z:-17,yaw:-PI/2,act:'use',dur:14}]});
  S('somm',-21.8,-38.6,PI,'idle',{enforcer:true,name:'SOMMELIER',routine:[{x:-21.8,z:-38.6,yaw:PI,act:'idle',dur:30},{x:-29,z:-42,yaw:-PI/2,act:'use',dur:12},{x:-19,z:-35.4,yaw:PI,act:'use',dur:12}]});
  S('gardener',-46,-20,0,'idle',{routine:[{x:-46,z:-20,yaw:0,act:'look',dur:10},{x:-53.5,z:-20,yaw:-PI/2,act:'use',dur:12},{x:-40,z:-2,yaw:0,act:'idle',dur:10},{x:-50,z:20,yaw:0,act:'kneel',dur:14}]});
+ S('mech',41.5,24,PI/2,'idle',{name:'PYROTECHNICIAN',routine:[{x:41.5,z:24,yaw:PI/2,act:'idle',dur:30},{x:44,z:24.6,yaw:0,act:'use',dur:12},{x:36,z:20,yaw:0,act:'look',dur:14}]});
+ S('waiter',39,-12.5,PI/2,'tray',{routine:tray([[39,-12.5,8],[56,-4,8],[40,-3,6],[22,3.4,4]])});
  S('mech',44,49.6,-PI/2,'use',{routine:[{x:44.6,z:49.6,yaw:-PI/2,act:'use',dur:20},{x:55,z:56,yaw:PI/2,act:'look',dur:8},{x:36.4,z:48.6,yaw:PI,act:'use',dur:12}]});
  // outside the walls: a late guest smoking by his car, the catering runner at the van, the valet
  add({role:'guest',kind:'civ',look:'guest',seed:4243,name:'LATE GUEST',x:-37.4,z:-59.4,yaw:-PI/2,act:'smoke',prop:'cig',routine:[]});

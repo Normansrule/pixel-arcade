@@ -27,6 +27,12 @@ export class Spray{
  mist(x,y,z,a){this.emit(x+(Math.random()-.5)*3,y+Math.random()*.3,z,(Math.random()-.5)*.8,.6+Math.random()*.8,2.4+Math.random()*2.2,.4+Math.random()*a*.3,1.2+Math.random(),{g:-.2,drag:.6,a:.2,grow:2.6,c:[1,.98,.95]});}
  splash(x,y,z,n=40,pow=5){for(let k=0;k<n;k++){const a=Math.random()*6.28,r=Math.random();this.emit(x,y+.2,z,Math.cos(a)*r*pow*.6,2+Math.random()*pow,Math.sin(a)*r*pow*.6,.15+Math.random()*.3,.6+Math.random()*.6,{g:9,drag:1,a:.85});}}
  wake(x,y,z){this.emit(x+(Math.random()-.5)*.3,y+.04,z+(Math.random()-.5)*.3,(Math.random()-.5)*.4,.15,(Math.random()-.5)*.4,.22+Math.random()*.16,1.6,{g:0,drag:2,a:.55,grow:2.5});}
+ // the barrel spits: a blast of mist out of the tube as it collapses behind the rider
+ spit(x,y,z,dir,k=1){const n=Math.round(14+26*k);for(let i=0;i<n;i++){const sp=5+Math.random()*9*k;this.emit(x-dir*(1+Math.random()*2),y+Math.random()*.6,z+(Math.random()-.5)*.8,dir*sp,.4+Math.random()*1.8,(Math.random()-.5)*2-1,.25+Math.random()*.4,.9+Math.random()*.8,{g:.6,drag:1.3,a:.3,grow:2.8,c:[1,.99,.97]});}}
+ // the jet ski's rooster tail
+ rooster(x,y,z,bx,bz,sp){for(let i=0;i<2;i++)this.emit(x+(Math.random()-.5)*.3,y,z+(Math.random()-.5)*.3,bx*sp*(.25+Math.random()*.15)+(Math.random()-.5),2.5+Math.random()*2.5,bz*sp*(.25+Math.random()*.15)+(Math.random()-.5),.12+Math.random()*.16,.8+Math.random()*.5,{g:8,drag:.9,a:.75});}
+ // lip curtain: water sheeting off the throwing lip, falling in front of the face
+ curtain(x,y,z,a,dir){this.emit(x+(Math.random()-.5)*1.2,y,z,dir*(.5+Math.random())+(Math.random()-.5)*.6,-.5-Math.random()*1.5,-1.5-Math.random()*1.8,.07+Math.random()*.1,.45+Math.random()*.35,{g:7,drag:.3,a:.7,grow:.8});}
  paddle(x,y,z){for(let k=0;k<5;k++)this.emit(x,y+.05,z,(Math.random()-.5)*1.4,1+Math.random()*1.5,(Math.random()-.5)*1.4,.06+Math.random()*.08,.4,{g:9,drag:1,a:.8});}
 }
 export class Rings{

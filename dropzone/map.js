@@ -103,7 +103,10 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
  // interior dressing + loot spots for one floor
  function furnish(d,f,y,xMin){const{x0,z0,x1,z1}=d,in_=.6;const k=d.kind||'bld';const n=Math.max(2,Math.round((x1-x0)*(z1-z0)/55));
   for(let i=0;i<n;i++){const x=xMin+.4+R()*Math.max(.5,x1-in_-xMin-.8),z=z0+in_+.4+R()*(z1-z0-in_*2-.8);if(Math.abs(x-(x0+x1)/2-1.5)<1.2)continue;
-   const r=R();if(k==='ware'){if(r<.5)shelf(x,z,y,R()<.5);else crateStack(x,z,y,1+(R()*2|0));}
+   const r=R();if(k==='ware'){if(r<.35)shelf(x,z,y,R()<.5);else if(r<.6)pallets(x,z,y);else if(r<.75)machine(x,z,y);else crateStack(x,z,y,1+(R()*2|0));}
+   else if(k==='house'){if(r<.25)bed(x,z,y);else if(r<.45)table(x,z,y,1.2,.8);else if(r<.65)sofa(x,z,y);else if(r<.8)counter(x,z,y,0xd8d0c0);else shelf(x,z,y,R()<.5);}
+   else if(k==='office'){if(r<.45)desk(x,z,y);else if(r<.6)cabinet(x,z,y);else if(r<.75)table(x,z,y);else if(r<.88)sofa(x,z,y);else shelf(x,z,y,R()<.5);}
+   else if(k==='shop'){if(r<.3)counter(x,z,y,pick([0x8a3a2a,0x2a4a6a,0x6a6a62]));else if(r<.7)shelf(x,z,y,R()<.5);else crateStack(x,z,y,1);}
    else if(r<.35)table(x,z,y);else if(r<.55)shelf(x,z,y,R()<.5);else if(r<.7)sofa(x,z,y);else if(r<.82)crateStack(x,z,y,1);}
   // loot on the floor
   const ls=1+(R()*2.4|0)+(k==='ware'?1:0);for(let i=0;i<ls;i++){const x=xMin+.5+R()*Math.max(.3,x1-in_-xMin-1),z=z0+in_+.5+R()*(z1-z0-in_*2-1);spots.push({x,y:y+.02,z,lvl:f?1:0});}
@@ -114,6 +117,15 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
   for(const s of[-1,1])Vb(rot?x-w/2:x+s*(w/2-.03)-.03,y,rot?z+s*(dd/2-.03)-.03:z-dd/2,rot?x+w/2:x+s*(w/2-.03)+.03,y+h,rot?z+s*(dd/2-.03)+.03:z+dd/2,'steel',c,{ind:.8});
   for(let l=0;l<3;l++)for(let a=0;a<3;a++)if(R()<.7){const bw=.35+R()*.2;const cx=rot?x:x-.65+a*.65,cz=rot?z-.65+a*.65:z;Vb(cx-bw/2,y+.14+l*.62,cz-bw/2*(rot?1:.8),cx+bw/2,y+.14+l*.62+.25+R()*.2,cz+bw/2*(rot?1:.8),'fabric',pick([0xa88a62,0x8a6a48,0x6a7a5a,0xb0a080,0x5a6a7a]),{ind:.75});}
   Cb(x-w/2,y,z-dd/2,x+w/2,y+h,z+dd/2,3,1);}
+ // round 47 interiors: beds, office desks with lit monitors, filing cabinets, shop counters, pallets and machinery
+ function bed(x,z,y){const c=pick([0x6a7a9a,0x9a6a5a,0x7a8a6a,0xb8b0a0]);S(x-1,y,z-.8,x+1,y+.45,z+.8,'wood',0x6a4a34,{ind:.8,f:2});Vb(x-.95,y+.45,z-.75,x+.95,y+.62,z+.75,'fabric',0xe8e4dc,{ind:.85});Vb(x-.5,y+.62,z-.76,x+.95,y+.68,z+.76,'fabric',c,{ind:.8});Vb(x-.95,y+.62,z-.55,x-.62,y+.74,z+.55,'fabric',0xf4f0ea,{});Vb(x-1.06,y,z-.82,x-.96,y+1.1,z+.82,'wood',0x5a3e2a,{ind:.75});}
+ function desk(x,z,y){const t=pick(WOODT);S(x-.8,y+.72,z-.4,x+.8,y+.77,z+.4,'wood',t,{ind:.85,f:2});for(const sx of[-1,1])Vb(x+sx*.74-.04,y,z-.38,x+sx*.74+.04,y+.72,z+.38,'steel',0x4a4e52,{ind:.7});Cb(x-.75,y,z-.35,x+.75,y+.72,z+.35,1);
+  Vb(x-.28,y+.77,z-.12,x+.28,y+1.12,z-.08,'dark',0x111111,{});Vb(x-.25,y+.8,z-.08,x+.25,y+1.09,z-.075,'screen',pick([0x88aaff,0xffffff,0x66ffcc]),{});Vb(x-.04,y+.77,z-.1,x+.04,y+.82,z-.02,'steel',0x333333,{});Vb(x-.22,y+.77,z+.05,x+.22,y+.79,z+.2,'dark',0x222222,{});
+  Vb(x-.25,y,z+.55,x+.25,y+.48,z+1,'fabric',0x2a2c30,{ind:.8});Vb(x-.25,y+.48,z+.92,x+.25,y+1,z+1,'fabric',0x2a2c30,{ind:.8});}
+ function cabinet(x,z,y){const c=pick([0x8a8e92,0x6a7a6a,0xa8a49a]);S(x-.25,y,z-.3,x+.25,y+1.3,z+.3,'steel',c,{ind:.85});for(let l=0;l<4;l++)Vb(x-.08,y+.2+l*.3,z+.3,x+.08,y+.24+l*.3,z+.33,'steel',0x2a2a2a,{});}
+ function counter(x,z,y,c){S(x-1.4,y,z-.35,x+1.4,y+.95,z+.35,'wood',c,{ind:.8});Vb(x-1.45,y+.95,z-.4,x+1.45,y+1.,z+.4,'tile',0xd8d8d0,{});if(R()<.6)Vb(x-.2,y+1,z-.15,x+.2,y+1.3,z+.15,'steel',0x2a2c2e,{});}
+ function pallets(x,z,y){const n=1+(R()*3|0);for(let k=0;k<n;k++){Vb(x-.6,y+k*.15,z-.5,x+.6,y+k*.15+.13,z+.5,'wood',0xa88a5a,{ind:.85});}const h=.6+R()*.7;S(x-.55,y+n*.15,z-.45,x+.55,y+n*.15+h,z+.45,'fabric',pick([0xc8b890,0x8a9aa0,0xb8a070]),{ind:.85});Cb(x-.6,y,z-.5,x+.6,y+n*.15,z+.5,1);}
+ function machine(x,z,y){const c=pick([0x3a6a8a,0x8a6a2a,0x5a7a4a]);S(x-1.1,y,z-.7,x+1.1,y+1.5,z+.7,'metal',c,{ind:.85});Vb(x-.9,y+1.5,z-.5,x+.3,y+2.1,z+.5,'metal',c,{});Vb(x+.4,y+.9,z+.7,x+.9,y+1.3,z+.73,'screen',0xffffff,{});Vb(x-1.15,y,z-.75,x+1.15,y+.12,z+.75,'steel',0x2a2a2a,{});}
  function sofa(x,z,y){const c=pick([0x6a3a32,0x3a4a5a,0x5a5a4a,0x7a6a52]);S(x-1,y,z-.45,x+1,y+.45,z+.45,'fabric',c,{ind:.8,s:.8});Vb(x-1,y+.45,z+.25,x+1,y+.9,z+.45,'fabric',c,{ind:.75,s:.8});}
  function crateStack(x,z,y,n=2,t=0xa08060){for(let k=0;k<n;k++){const s=1-k*.1,o=(R()-.5)*.15;S(x-s/2+o,y+k*.98,z-s/2,x+s/2+o,y+k*.98+.98,z+s/2,'wood',t,{});}}
 
@@ -138,6 +150,10 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
  function car(x,z,rot){const sw=Math.abs(Math.sin(rot))>.5;const cc=pick([0x8a2a22,0x2a4a7a,0xd8d8d0,0x3a3e44,0x5a6a4a,0x9a8a5a,0x1a1c20,0x6a6e74]);if(props.some(p=>(p.k==='tree'||p.k==='car')&&Math.hypot(p.x-x,p.z-z)<3.4))return;props.push({k:'car',x,y:0,z,r:rot,c:cc});const hx=sw?2.15:.9,hz=sw?.9:2.15;Cb(x-hx,0,z-hz,x+hx,1.45,z+hz,3,1);}
  function dumpster(x,z,rot){props.push({k:'dump',x,y:0,z,r:rot,c:pick([0x2a5a3a,0x2a3e6a,0x6a4a2a])});const sw=Math.abs(Math.sin(rot))>.5;Cb(x-(sw?.7:1),0,z-(sw?1:.7),x+(sw?.7:1),1.3,z+(sw?1:.7),3,1);}
  function barrel(x,z,y=0){props.push({k:'barrel',x,y,z,r:0,c:pick([0x3a5a8a,0x8a3a2a,0x4a5a3a,0x6a6a6a])});Cb(x-.3,y,z-.3,x+.3,y+.92,z+.3,3,1);}
+ // boulders (round 47): props + a squat collision box; never inside a footprint, tree or another boulder
+ function rock(x,z,sz){if(foot.some(f=>x>f.x0-sz-1&&x<f.x1+sz+1&&z>f.z0-sz-1&&z<f.z1+sz+1)||props.some(p=>(p.k==='tree'||p.k==='rock'||p.k==='car')&&Math.hypot(p.x-x,p.z-z)<sz+2.2)||keepOut.some(([a,b,c])=>Math.hypot(a-x,b-z)<c+sz+1))return;
+  for(const q of ROADS)if(Math.abs(x-q)<RW+SW+sz+.5||Math.abs(z-q)<RW+SW+sz+.5)return;
+  props.push({k:'rock',x,y:-.15*sz,z,r:R()*6.28,s:sz});const h=sz*.55;if(sz>.55)Cb(x-sz*.62,0,z-sz*.62,x+sz*.62,h,z+sz*.62,3,0);}
  function lamp(x,z,r){props.push({k:'lamp',x,y:0,z,r});Cb(x-.12,0,z-.12,x+.12,7,z+.12,3,1);}
 
  /* ================= GROUND + ROADS ================= */
@@ -174,10 +190,11 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
    bld({x0:hx,z0:hz,x1:hx+w,z1:hz+dd,fl:2,h:3.1,ext:e,et:e==='plaster'?pick(PLT):pick(FT),front:j?'s':'n',kind:'house',flr:'wood',ft:0xd0b090,win:3.2});
    // yard fence + trees
    const fx0=hx-2,fz0=hz-2,fx1=hx+26,fz1=hz+24;if(R()<.7){fence(fx0,j?fz0:fz1,fx1,j?fz0:fz1,1.4);}tree(hx+w+5+R()*6,hz+3+R()*12,.8+R()*.5);tree(hx+3+R()*8,hz+dd+4+R()*6,.8+R()*.5);
-   if(R()<.5)car(hx+w+4,hz+dd/2,0);spots.push({x:hx+w+3,y:0,z:hz+dd+3,lvl:0});}}
+   if(R()<.6)rock(hx+w+6+R()*8,hz+dd+3+R()*6,.4+R()*.8);if(R()<.5)car(hx+w+4,hz+dd/2,0);spots.push({x:hx+w+3,y:0,z:hz+dd+3,lvl:0});}}
  function park(b){const{x0,x1,z0,z1}=b;parks.push([x0,z0,x1,z1]);keepOut.push([(x0+x1)/2,(z0+z1)/2,5.5]);for(let i=0;i<26;i++)tree(x0+4+R()*(x1-x0-8),z0+4+R()*(z1-z0-8),.9+R()*.7);
   const cx=(x0+x1)/2,cz=(z0+z1)/2;geo.cyl(cx,0,cz,5,.6,'conc',0xb8b4aa,24);geo.cyl(cx,.6,cz,4.4,.05,'paint',0x4a7a8a,24);W.add(cx-4,0,cz-4,cx+4,.6,cz+4,1,0);
   for(let i=0;i<4;i++){const a=i*Math.PI/2;props.push({k:'bench',x:cx+Math.cos(a)*9,y:0,z:cz+Math.sin(a)*9,r:-a+Math.PI/2});}
+  for(let i=0;i<7;i++)rock(x0+5+R()*(x1-x0-10),z0+5+R()*(z1-z0-10),.5+R()*1.1);
   // small pavilion
   bld({x0:x0+6,z0:z1-16,x1:x0+18,z1:z1-6,fl:1,h:3.4,ext:'wood',et:0xa08060,front:'n',kind:'house',roof:false,part:false});for(let i=0;i<5;i++)spots.push({x:x0+8+R()*(x1-x0-16),y:0,z:z0+8+R()*(z1-z0-16),lvl:0});}
  function warehouse(x0,z0,x1,z1,o={}){bld({x0,z0,x1,z1,fl:1,h:o.h||8,ext:'corr',et:o.c??pick([0xc8ccd0,0xb8c4c8,0xd0c0a8,0xa8b4a0]),inm:'corr',it:0xb0b4b8,flr:'conc',ft:0xc8c4bc,big:true,front:o.front||'n',kind:'ware',win:7,part:false,roof:o.roof??false,eo:{su:3,sv:3}});}
@@ -254,7 +271,7 @@ export function buildMap(mats){const geo=new Geo();geo.uvs=UVS;const W=new World
  const done=new Set(['7','40','50','60','51','61','10','20','33','43','34','44','21','27','37','47','57','02','12','03','13','04','14','05','15','06','16','55','23']);
  for(const b of blocks){const key=''+b.bi+b.bj;if(done.has(key))continue;if(b.bi===7)continue;
   if(b.bi===0||b.bj===0||b.bj===7){// outskirts: lighter density near the coast
-   if(R()<.5){mixed(b,{tower:false});}else{const{x0,x1,z0,z1}=b;warehouse(x0+6,z0+6,x0+6+26+(R()*8|0),z0+6+18+(R()*6|0),{front:b.bj===0?'s':'n'});for(let k=0;k<4;k++)tree(x0+4+R()*(x1-x0-8),z1-6-R()*10,.9+R()*.5);crates.push({x:x1-12,y:0,z:z1-12,q:0});spots.push({x:x1-16,y:0,z:z1-14,lvl:0});}}
+   if(R()<.5){mixed(b,{tower:false});}else{const{x0,x1,z0,z1}=b;warehouse(x0+6,z0+6,x0+6+26+(R()*8|0),z0+6+18+(R()*6|0),{front:b.bj===0?'s':'n'});for(let k=0;k<4;k++)tree(x0+4+R()*(x1-x0-8),z1-6-R()*10,.9+R()*.5);for(let k=0;k<4;k++)rock(x0+4+R()*(x1-x0-8),z1-4-R()*12,.5+R()*1.2);crates.push({x:x1-12,y:0,z:z1-12,q:0});spots.push({x:x1-16,y:0,z:z1-14,lvl:0});}}
   else mixed(b);}
  poi('OLD TOWN',-40,-120,60);poi('MIDTOWN',120,-80,60);poi('SOUTH END',120,200,60);poi('WEST DOCKS',-270,-260,40);
  // --- DEPOTS (buy stations) ---

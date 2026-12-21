@@ -1,7 +1,10 @@
 // DROPZONE — environment: ground + beach, sea shader, sky dome, the toxic gas wall, instanced street props, the transport plane, parachutes, supply crates, rovers.
 import * as THREE from '../vendor/three.module.min.js';
+import {geo as GG} from '../js/head3d.js';
+import {GEAR} from '../js/chars3d/gear.js';
 import {Geo,LAND,WATER} from './world.js';
 import {untile} from '../js/kit3d/untile.js';
+import {grassAt,treeGeo} from './nature.js';
 const V=THREE.Vector3;
 const sst=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
 const n2=(x,z)=>Math.sin(x*.071+Math.sin(z*.05))*Math.cos(z*.063-Math.sin(x*.04))*.5+.5;
@@ -13,7 +16,7 @@ export function buildGround(T,MAP){const g=new THREE.Group();
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);let h=groundH(x,z);if(!inner&&Math.abs(x)<LAND+30&&Math.abs(z)<LAND+30)h-=6;p.setY(i,h);uv.setXY(i,x/7,z/7);
    const e=Math.max(Math.abs(x),Math.abs(z))-LAND;const nn=n2(x,z),n3=n2(x*3.1+40,z*2.7);
    let r=.25+nn*.06+n3*.03,gg=.24+nn*.05+n3*.02,b=.22+nn*.04;// dusty gravel lots (darker so the sun no longer bleaches them white)
-   const grassy=(x<-170&&z>-170&&z<230)||MAP.parks.some(q=>x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]);if(grassy){const k=.75+n3*.25;r=.33*k+.06;gg=.43*k+.04;b=.2*k;}
+   const gs=grassAt(x,z,MAP.parks);if(gs>0){const k=.75+n3*.25;r+=(.3*k+.05-r)*gs;gg+=(.4*k+.05-gg)*gs;b+=(.16*k-b)*gs;}
    if(z<-246&&x>40)r*=.88,gg*=.86,b*=.84;// foundry soot
    const sd=sst(-14,-2,e);r+=(.7-r)*sd;gg+=(.64-gg)*sd;b+=(.5-b)*sd;const wt=sst(0,6,e);r+=(.42-r)*wt;gg+=(.38-gg)*wt;b+=(.31-b)*wt;
    col[i*3]=r;col[i*3+1]=gg;col[i*3+2]=b;}
@@ -66,7 +69,7 @@ export function buildGas(scene){const U={uT:{value:0},uR:{value:400},uC:{value:n
   fragmentShader:`uniform float uT,uR,uL;uniform vec2 uC;varying vec2 vUv;varying vec3 vW;${NOISE}
    void main(){float t=uT*(1.-uL*.4)+uL*13.,a=vUv.x*6.2832*uR,y=vW.y;vec2 q=vec2(a*.02,y*.014);vec2 w=vec2(fb(q+vec2(t*.05,-t*.12)),fb(q*1.3+vec2(4.1,-t*.16)));float f=fb(q*2.1+w*1.7+vec2(-t*.08,-t*.22));
     vec3 c=mix(vec3(.42,.3,.05),vec3(1.,.62,.12),smoothstep(.3,.8,f));c=mix(c,vec3(1.,.86,.45),smoothstep(.65,.92,f)*.6);float seam=exp(-max(y,0.)*.12);c+=seam*vec3(1.,.55,.1)*.5;
-    float d=length(cameraPosition-vW);float al=(.34+.4*f)*(1.-uL*.4)*(1.-smoothstep(90.,300.,y))*(.25+.75*smoothstep(1.5,30.,d));al=clamp(al+seam*.25,0.,.9);gl_FragColor=vec4(c*1.1,al);
+    float d=length(cameraPosition-vW);float al=(.22+.5*f*f)*(1.-uL*.45)*(1.-smoothstep(90.,300.,y))*(.25+.75*smoothstep(1.5,30.,d));al=clamp(al+seam*.25,0.,.9);gl_FragColor=vec4(c*1.1,al);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`});
@@ -91,16 +94,16 @@ export const PROPG={
  dump:()=>pg(g=>{g.box(-1,0,-.7,1,1.2,.7,'p',0xffffff);g.box(-1.05,1.2,-.75,1.05,1.3,.75,'p',0x222222);g.box(-1.08,.3,-.72,1.08,.4,.72,'p',0x333333);}),
  barrel:()=>pg(g=>{g.cyl(0,0,0,.3,.92,'p',0xffffff,12);g.cyl(0,.3,0,.31,.04,'p',0x333333,12,'y',{open:true});g.cyl(0,.62,0,.31,.04,'p',0x333333,12,'y',{open:true});}),
  lamp:()=>pg(g=>{g.cyl(0,0,0,.09,7,'p',0x5a5e60,8);g.box(-.1,6.8,-.1,.1,7,1.3,'p',0x5a5e60);g.box(-.18,6.7,.7,.18,6.8,1.3,'p',0xfff8e0);}),
- tree:()=>pg(g=>{g.cyl(0,0,0,.18,3.2,'p',0x5a4636,7);for(let k=0;k<3;k++){const r=2.6-k*.6,y=2.2+k*1.5;g.cyl(0,y,0,r,2.4,'p',[0xa8c890,0xb8d498,0xc8e0a4][k],9,'y',{r2:.25});}}),
+ tree:()=>treeGeo('broad'),pine:()=>treeGeo('pine'),
  ac:()=>pg(g=>{g.box(-.7,0,-.5,.7,1,.5,'p',0xa8acb0);g.cyl(0,1,0,.38,.06,'p',0x333333,12);g.box(-.72,.1,-.52,.72,.2,.52,'p',0x6a6e72);}),
  water:()=>pg(g=>{for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])g.box(a*1-.08,0,b*1-.08,a*1+.08,2,b*1+.08,'p',0x4a3a2a);g.cyl(0,2,0,1.4,2.2,'p',0x8a6a4a,12);g.cyl(0,4.2,0,1.5,.5,'p',0x5a4a3a,12,'y',{r2:.2});}),
  bench:()=>pg(g=>{g.box(-1,.42,-.25,1,.5,.25,'p',0x8a6a4a);g.box(-1,.5,.2,1,.95,.26,'p',0x8a6a4a);for(const a of[-.85,.85])g.box(a-.04,0,-.22,a+.04,.42,.22,'p',0x333333);}),
  dish:()=>pg(g=>{g.cyl(0,0,0,1.6,.5,'p',0xe8e8e8,16,'z',{r2:.4});g.box(-.05,-.05,.2,.05,.05,1.4,'p',0x888888);}),
  amb:()=>pg(g=>{g.box(-1.1,.4,-2.6,1.1,2.6,2.6,'p',0xf0f0ec);g.box(-1.12,1.4,-2.62,1.12,1.7,2.62,'p',0xd02a2a);g.box(-1,1.6,-2.62,1,2.3,-1.6,'p',0x1a2028);for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])g.cyl(a*1.05,.4,b*1.7,.4,.25,'p',0x141414,10,'x');g.box(-.3,2.6,-.3,.3,2.75,.3,'p',0x3060ff);}),
 };
-export function buildProps(MAP,T){const by={};for(const p of MAP.props)(by[p.k]||(by[p.k]=[])).push(p);const group=new THREE.Group();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new V(),pos=new V(),c=new THREE.Color(),Y=new V(0,1,0);
+export function buildProps(MAP,T){const by={};let tn=0;for(const p of MAP.props){const k=p.k==='tree'&&(tn++%3===0)?'pine':p.k;(by[k]||(by[k]=[])).push(p);}const group=new THREE.Group();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new V(),pos=new V(),c=new THREE.Color(),Y=new V(0,1,0);
  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.2,map:T.conc.map});const tmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,map:T.grass.map});
- for(const k in by){const list=by[k];const geo=PROPG[k]();const im=new THREE.InstancedMesh(geo,k==='tree'?tmat:mat,list.length);list.forEach((p,i)=>{q.setFromAxisAngle(Y,p.r||0);const sc=p.s||1;s.set(sc,sc,sc);pos.set(p.x,p.y||0,p.z);m4.compose(pos,q,s);im.setMatrixAt(i,m4);c.set(p.c??0xffffff);im.setColorAt(i,c);});
+ for(const k in by){if(!PROPG[k])continue;const list=by[k];const geo=PROPG[k]();const im=new THREE.InstancedMesh(geo,k==='tree'||k==='pine'?tmat:mat,list.length);list.forEach((p,i)=>{q.setFromAxisAngle(Y,p.r||0);const sc=p.s||1;s.set(sc,sc,sc);pos.set(p.x,p.y||0,p.z);m4.compose(pos,q,s);im.setMatrixAt(i,m4);c.set(p.c??0xffffff);im.setColorAt(i,c);});
   im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.castShadow=true;im.receiveShadow=true;im.computeBoundingSphere();group.add(im);}return group;}
 
 /* ---------- transport plane ----------
@@ -177,9 +180,11 @@ export function makePlane(){const g=new THREE.Group();
 
 /* ---------- parachute canopy ---------- */
 let CANOPY=null;
-export function makeChute(col=0xd8402a){if(!CANOPY){const geo=new THREE.SphereGeometry(3.2,14,6,0,Math.PI*2,0,Math.PI*.36);geo.scale(1,.55,.75);const cc=new Float32Array(geo.attributes.position.count*3);for(let i=0;i<geo.attributes.position.count;i++){const x=geo.attributes.position.getX(i),z=geo.attributes.position.getZ(i);const a=Math.atan2(z,x);const s=Math.floor((a+Math.PI)/(Math.PI*2)*14)%2;cc.set(s?[1,1,1]:[.85,.85,.85],i*3);}geo.setAttribute('color',new THREE.BufferAttribute(cc,3));
-  const lines=[];for(let k=0;k<8;k++){const a=k/8*Math.PI*2;lines.push(0,-3.6,0,Math.cos(a)*2.9,.2,Math.sin(a)*2.1);}const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));CANOPY={geo,lg,lm:new THREE.LineBasicMaterial({color:0x222222,transparent:true,opacity:.6})};}
- const g=new THREE.Group();const m=new THREE.Mesh(CANOPY.geo,new THREE.MeshStandardMaterial({color:col,vertexColors:true,roughness:.8,side:THREE.DoubleSide}));m.position.y=4;m.castShadow=true;g.add(m);const l=new THREE.LineSegments(CANOPY.lg,CANOPY.lm);l.position.y=4;g.add(l);g.visible=false;return g;}
+export function makeChute(col=0xd8402a){if(!CANOPY){// Blender ram-air wing (tools/blender/gearkit.py): AO baked, cells striped by span position
+  const geo=GG(GEAR.canopy,'acc').clone(),p=geo.attributes.position,c=geo.attributes.color;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);const th=Math.atan2(x,y+5.2),cell=Math.floor((th/1.346+.5)*7+.001);const k=cell%2?1:.72,bot=y<Math.cos(th)*5.2-5.2-.02?.8:1;c.setXYZ(i,c.getX(i)*k*bot,c.getY(i)*k*bot,c.getZ(i)*k*bot);}
+  const lines=[];for(let k=0;k<=8;k++){const th=(k/8-.5)*1.3,lx=Math.sin(th)*5.05,ly=Math.cos(th)*5.05-5.2;for(const z of[1.1,-.2,-1.2])lines.push(Math.sign(lx)*.18,-3.55,.1,lx,ly,z);}
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lines,3));CANOPY={geo,lg,lm:new THREE.LineBasicMaterial({color:0x2a2a2a,transparent:true,opacity:.55})};}
+ const g=new THREE.Group();const m=new THREE.Mesh(CANOPY.geo,new THREE.MeshStandardMaterial({color:col,vertexColors:true,roughness:.75,side:THREE.DoubleSide}));m.position.y=4;m.castShadow=true;g.add(m);const l=new THREE.LineSegments(CANOPY.lg,CANOPY.lm);l.position.y=4;g.add(l);g.visible=false;return g;}
 
 /* ---------- loadout / supply crate ---------- */
 export function makeCrate(){const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0x3a4a3a,roughness:.6,metalness:.3}),o=new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:.5,emissive:0x401800}),d=new THREE.MeshStandardMaterial({color:0x1a1c1e,roughness:.5});

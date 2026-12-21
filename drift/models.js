@@ -279,15 +279,18 @@ export function makeCar(spec,look,num){const sh=SHAPES[spec.shape],F=bodyFn(spec
  const hm=new THREE.Mesh(merge(H),head),tm=new THREE.Mesh(merge(Tl),tail);body.add(hm,tm);
  // wheels
  const rimMat=new THREE.MeshStandardMaterial({color:look.rims,vertexColors:true,metalness:.85,roughness:.26,envMapIntensity:1.25});
- const calMat=new THREE.MeshPhysicalMaterial({color:0xd01818,roughness:.35,metalness:.3,clearcoat:1});
+ const calMat=new THREE.MeshPhysicalMaterial({color:look.cal||0xd01818,roughness:.35,metalness:.3,clearcoat:1});
  const tw=spec.tw/2+sh.flare*.6,tirew=spec.shape==='sparrow'?.2:sh.flare>.05?.27:.235,R=.32,wheels=[];
  for(const[z,front]of[[F.a,1],[-F.b,0]])for(const s of[1,-1]){const wh=makeWheel(R,tirew,look.rim|0,rimMat,calMat,s<0);wh.piv.position.set(s*tw,R,z);wh.front=!!front;wh.base=R;g.add(wh.piv);wheels.push(wh);}
  // ground contact shadow blob
  const blob=new THREE.Mesh(new THREE.PlaneGeometry(F.sec(0).w*2.6,F.len*1.1),new THREE.MeshBasicMaterial({map:blobTex(),transparent:true,depthWrite:false,opacity:.82,color:0x000000}));
  blob.rotation.x=-Math.PI/2;blob.position.y=.03;g.add(blob);
- g.userData={body,paint,rimMat,wheels,head,tail,exhaust:exP,zF:F.zF,zR:F.zR,len:F.len,halfW:F.sec(0).w,bodyM,tw,R,spec,blob,glass:gm,
+ g.userData={body,paint,rimMat,calMat,wheels,head,tail,exhaust:exP,zF:F.zF,zR:F.zR,len:F.len,halfW:F.sec(0).w,bodyM,tw,R,spec,blob,glass:gm,
   frontLamp:new V(0,hs.yt-.1,hz),rearLamp:new V(0,F.sec(F.zR+.06).ys,F.zR)};
  return g;}
 let _blob=null;function blobTex(){if(_blob)return _blob;_blob=ctex(64,128,(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.6,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.save();x.scale(1,2);x.fillStyle=g;x.fillRect(0,0,w,h/2);x.restore();},{clamp:true,srgb:false});return _blob;}
-export function setLook(car,look){const u=car.userData;u.paint.color.set(look.paint);u.paint.userData.U.uLiv.value=look.livery|0;u.paint.userData.U.uLivCol.value.set(look.liv);u.rimMat.color.set(look.rims);if(u.glass){u.glass.userData.U.uBand.value.set(look.liv);u.glass.userData.U.uPaint.value.set(look.paint);}}
+// paint finishes: metalness / roughness / clearcoat (+ iridescence for pearl)
+export const FINISHES=[{n:'METALLIC',m:.55,r:.32,cc:1,ccr:.04,ir:0},{n:'GLOSS',m:.04,r:.2,cc:1,ccr:.02,ir:0},{n:'MATTE',m:.12,r:.66,cc:0,ccr:.6,ir:0},{n:'PEARL',m:.3,r:.24,cc:1,ccr:.03,ir:.85},{n:'CHROME',m:1,r:.07,cc:1,ccr:.02,ir:0}];
+export function setLook(car,look){const u=car.userData;{const f=FINISHES[look.finish|0]||FINISHES[0],p=u.paint,irOn=p.iridescence>0;Object.assign(p,{metalness:f.m,roughness:f.r,clearcoat:f.cc,clearcoatRoughness:f.ccr,iridescence:f.ir,iridescenceIOR:1.6});p.iridescenceThicknessRange=[180,520];if(irOn!==(f.ir>0))p.needsUpdate=true;}
+ if(u.calMat)u.calMat.color.set(look.cal||'#d01818');u.paint.color.set(look.paint);u.paint.userData.U.uLiv.value=look.livery|0;u.paint.userData.U.uLivCol.value.set(look.liv);u.rimMat.color.set(look.rims);if(u.glass){u.glass.userData.U.uBand.value.set(look.liv);u.glass.userData.U.uPaint.value.set(look.paint);}}
 export function disposeCar(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}

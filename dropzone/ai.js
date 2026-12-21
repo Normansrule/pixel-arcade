@@ -65,12 +65,14 @@ export function thinkBot(a,G,dt){const ai=a.ai,I=a.in;I.fire=false;I.jump=false;
 
 function think(a,G){const ai=a.ai,me=a.pos;const gas=G.gas;
  // ---- perception
- let best=null,bd=1e9;const cands=[];for(const b of G.actors){if(b===a||!b.alive||b.inGulag!==a.inGulag)continue;if(b.state!=='ground'&&b.state!=='chute')continue;const d=Math.abs(b.pos.x-me.x)+Math.abs(b.pos.z-me.z);if(d>160)continue;cands.push([d,b]);}
- cands.sort((p,q)=>p[0]-q[0]);let checks=0;const cur=a.guns[a.cur],er=cur?Math.min(115,WPN[cur.w].range[1]*1.5):12;ai.far=null;
+ let best=null,bd=1e9;const cands=[];for(const b of G.actors){if(b===a||!b.alive||b.inGulag!==a.inGulag)continue;if(b.state!=='ground'&&b.state!=='chute')continue;if(G.mates&&G.mates(a,b))continue;const d=Math.abs(b.pos.x-me.x)+Math.abs(b.pos.z-me.z);if(d>160)continue;cands.push([d,b]);}
+ cands.sort((p,q)=>p[0]-q[0]);let checks=0;const cur=a.guns[a.cur],er=(cur?Math.min(115,WPN[cur.w].range[1]*1.5):12)*(G.vis||1);ai.far=null;
  for(const[d,b]of cands){if(checks++>=3)break;if(canSee(a,b,G)){const hb=b===ai.attacker&&G.time-ai.hurtT<5;const dd=a.pos.distanceTo(b.pos);
    // far targets are ignored unless they are shooting at us (keeps early-game bots looting instead of plinking across the map)
    if(dd>er&&!hb&&!a.inGulag&&!(b===ai.target&&G.time-ai.seenT<2)){ai.far=b;continue;}let s=d;if(hb)s*=.5;if(b===ai.target)s*=.7;if(s<bd){bd=s;best=b;}}}
- if(best){if(ai.target!==best||G.time-ai.seenT>1.5){ai.seenStart=G.time;ai.react=(best.isPlayer?G.diff:SKIRM).react*rr(.8,1.3);}ai.target=best;ai.seenT=G.time;ai.last=best.pos.clone();ai.lastT=G.time;}
+ if(best){if(ai.target!==best||G.time-ai.seenT>1.5){ai.seenStart=G.time;ai.react=(best.isPlayer?G.diff:SKIRM).react*rr(.8,1.3);}ai.target=best;ai.seenT=G.time;ai.last=best.pos.clone();ai.lastT=G.time;
+  // squad callout: mates without a fight of their own move on the spotted enemy
+  if(a.sq&&!a.inGulag&&G.time-(ai.callT||-9)>2){ai.callT=G.time;for(const m of G.actors){if(!G.mates(a,m)||!m.alive||!m.ai||m.isPlayer)continue;if(G.time-m.ai.seenT<1.5||m.pos.distanceTo(me)>70)continue;m.ai.target=best;m.ai.last=best.pos.clone();m.ai.lastT=G.time;}}}
  // got shot by someone unseen: turn toward them
  if(!best&&ai.attacker&&ai.attacker.alive&&G.time-ai.hurtT<1.5){ai.last=ai.attacker.pos.clone();ai.lastT=G.time;}
  // ---- weapon management
@@ -100,6 +102,11 @@ function think(a,G){const ai=a.ai,me=a.pos;const gas=G.gas;
  const far=dn-gas.next.r;if((outside&&far>35||far>65&&(gas.state==='shrink'||gas.left<80||gunScore(a.guns[a.cur])>=1))&&G.time>(ai.carCD||0)&&gas.next.r>20){const c=freeCar(a,G,Math.min(200,25+far*1.3),gas.next,dn);if(c){c.claim=a;c.claimT=G.time;G.stats.rover.claim++;setGoal(a,c.pos.x,c.pos.z,G,'car',c);planPath(a,G);return;}}
  // ---- gas: rotate inside
  if(outside){rotate(a,G);return;}
+ // ---- supply crates: low on reserve ammo (or hurt) and one is close: go and take it
+ if(G.sup){const cg=a.guns[a.cur],low=cg&&a.ammo[WPN[cg.w].ammo]<wstats(cg).mag,hurt=a.hp<55;if(low||hurt){let bs=null,bd=50;for(const it of G.sup){if(it.t>0||(it.kind==='ammo'?!low:!hurt))continue;const d=Math.abs(it.x-me.x)+Math.abs(it.z-me.z);if(d<bd&&Math.abs(it.y-me.y)<1.5){bd=d;bs=it;}}
+  if(bs){if(ai.goalKind!=='sup'||G.time-ai.pathT>4){setGoal(a,bs.x,bs.z,G,'sup');planPath(a,G);}return;}}}
+ // ---- squad: stay within reach of the leader (who keeps looting / rotating for the team)
+ {const ld=G.leaderOf&&G.leaderOf(a);if(ld&&ld!==a&&!a.inGulag){const d=Math.hypot(ld.pos.x-me.x,ld.pos.z-me.z);if(d>30&&Math.abs(ld.pos.y-me.y)<8){if(ai.goalKind!=='regroup'||G.time-ai.pathT>3){setGoal(a,ld.pos.x+rr(-6,6),ld.pos.z+rr(-6,6),G,'regroup');planPath(a,G);}return;}}}
  // ---- third party: go toward recent gunfire if healthy
  if(ai.heard&&G.time-ai.heardT<8&&tot>120&&a.guns[a.cur]&&a.id%3!==0){if(ai.goalKind!=='third'||G.time-ai.pathT>4){setGoal(a,ai.heard.x+rr(-10,10),ai.heard.z+rr(-10,10),G,'third');planPath(a,G);}return;}
  // ---- depot shopping

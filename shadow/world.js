@@ -132,7 +132,7 @@ function lightGrid(L,bake){const n=160,g=new Float32Array(n*n*4);for(let j=0;j<n
 /* ================================================================== build */
 export function buildWorld(L,TX,q){const G=new THREE.Group();seed=5;
  const tm=(t,o={})=>bakeMat({map:t.map,normalMap:t.normalMap??null,roughnessMap:t.roughnessMap??null,vertexColors:true,roughness:o.r??.85,metalness:o.m??0,normalScale:new THREE.Vector2(o.ns??1,o.ns??1),side:o.side??THREE.FrontSide});
- const M={stucco:tm(TX.stucco,{r:.92}),marble:tm(TX.marble,{r:.35}),parquet:tm(TX.parquet,{r:.45}),terracotta:tm(TX.terracotta,{r:.8}),roof:tm(TX.roof,{r:.75}),travertine:tm(TX.travertine,{r:.8}),
+ const M={stucco:tm(TX.stucco,{r:.92}),marble:tm(TX.marble,{r:.35}),polish:tm(TX.polish,{r:.14}),parquet:tm(TX.parquet,{r:.45}),terracotta:tm(TX.terracotta,{r:.8}),roof:tm(TX.roof,{r:.75}),travertine:tm(TX.travertine,{r:.8}),
   rock:tm(TX.rock,{r:.95,ns:1.4}),grass:tm(TX.grass,{r:.95}),gravel:tm(TX.gravel,{r:.95}),planks:tm(TX.planks,{r:.75}),kitchen:tm(TX.kitchen,{r:.3}),carpet:tm(TX.carpet,{r:1}),panel:tm(TX.panel,{r:.5}),
   brick:tm(TX.brick,{r:.9}),metal:tm(TX.metal,{r:.4,m:.2}),cloth:tm(TX.cloth,{r:.9}),coffer:tm(TX.coffer,{r:.7}),books:tm({map:TX.books},{r:.8}),screens:tm({map:TX.screens},{r:.4}),
   plain:bakeMat({vertexColors:true,roughness:.7}),gloss:bakeMat({vertexColors:true,roughness:.25,metalness:.1}),gold:bakeMat({vertexColors:true,roughness:.3,metalness:.9,color:0xffffff}),
@@ -293,7 +293,7 @@ function dressInteriors(gb,c,em,TX,L){const P=gb('plain'),Gd=gb('gold'),Pn=gb('p
  for(const z of[-18.5,-15,-8.5,-5])for(const x of[-13.76,13.76]){gb('stucco').box(x-.12,0,z-.32,x+.12,7.6,z+.32,c(0xf6eedc),{s:2});Gd.box(x-.15,7.2,z-.36,x+.15,7.45,z+.36,c(0xd0a858));}
  const painting=(x,y,z,w,h,ry,k)=>{const m=M4(x,y,z,0,ry,0);Gd.add(BX(w+.2,h+.2,.06),m,c(0xc8a050));const pm=new THREE.MeshBasicMaterial({map:TX.paint[k]});void pm;gb('cloth').add(new THREE.PlaneGeometry(w,h),m.clone().multiply(M4(0,0,.035)),c([0x9a7a5a,0x7a5a4a,0x6a7a5a,0x8a4a3a][k]));};
  painting(-13.8,4,-12,2.2,2.8,PI/2,0);painting(13.8,4,-12,2.2,2.8,-PI/2,1);painting(5.9,2.6,-26.5,1,1.3,-PI/2,2);painting(-3.5,2.8,-30.8,1.2,1.5,0,3);painting(3.5,2.8,-30.8,1.2,1.5,0,1);painting(29.8,2.4,-8,1.2,1.5,-PI/2,0);
- Cl.box(-6,0,-16,6,.012,-7,c(0x8a2a2a),{s:2});Gd.box(-6.1,0,-16.1,6.1,.008,-6.9,c(0xc8a050));
+ Gd.add(new THREE.RingGeometry(3.1,3.25,48).rotateX(-PI/2),M4(0,.006,-12),c(0xd8b060));Gd.add(new THREE.RingGeometry(1.2,1.3,40).rotateX(-PI/2),M4(0,.006,-12),c(0xd8b060));
  for(let i=0;i<3;i++){const x=-12.6+i*1.1,z=-19.4+(i%2)*.5;chair(Gd,x,.3,z,PI*.5-.3+i*.3,c(0xc8a050));P.add(CY(.01,.01,1.1,4),M4(x+.5,.85,z),c(0x1a1a1a));P.add(BX(.36,.26,.02),M4(x+.5,1.4,z,-.4,PI/2,0),c(0x1a1a1a));}
  Pl.box(9.5,0,-14,13.6,.22,-13.4,c(0x8a5a3a));P.add(CY(.012,.012,1.4,5),M4(0,1.6,-10),c(0x1a1a1a));P.add(SP(.04,6,4),M4(0,2.3,-10.05),c(0x2a2a2a));
  // foyer: grand staircase dressing (to an upper landing), plants, console
