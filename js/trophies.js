@@ -27,6 +27,7 @@ function award(id, m) {
 A.medalRound = (cur, g, won) => {
   if (!cur || !g || A.silent) return;
   const base = cur.base || cur.id, meta = rd(MM, {}), m = meta[base] || (meta[base] = { r: 0, w: 0, pb: 0 }); m.r++; if (won) m.w++; wr(MM, meta);
+  { const pp = rd('pxd_passport', {}); if (!(base in pp)) { pp[base] = Date.now(); wr('pxd_passport', pp); } } // arcade passport stamp (js/passport.js)
   let got = 1;
   if (cur.vs) { if (E.hot || !A.cpu) got = 1; else if (won) got = A.lvl >= 2 ? 3 : A.lvl >= 1 ? 2 : 1; }
   else if (cur.low) { if (won) got = m.w >= 3 ? 3 : 2; }

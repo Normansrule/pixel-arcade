@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48` and `round49`)
 
+### Round 49, batch 4 (v165): Crate Workshop puzzle editor and the arcade passport
+- CRATE WORKSHOP (workshop/, also a card in Your arcade): draw your own Crate Pusher rooms up to 14 by 10 with walls, floor, bays, crates and the worker; drag to paint, right click to erase, undo and redo, and one press to wrap a room in walls.
+- A room check lists what is missing (worker, crates matching bays, walls closed all round), and a built-in solver proves the room can be beaten, with the fewest pushes where it can search that far. WATCH SOLUTION plays the solver's answer step by step, and TEST lets you play the room right on the page.
+- Share codes: every room becomes a short code such as CRATE-754J-94J0-0091-SG4G-0029-4J9Y. The letters avoid look-alikes, case and spaces do not matter, and a check letter catches typos. Links carry the room name and maker. Rooms can be saved on the device, and the eight factory rooms can be remixed.
+- PLAY IT IN THE ARCADE runs a workshop room as a real Crate Pusher round with the round clock, results screen and its own best score. Crate Pusher now handles bigger rooms by shrinking its tiles.
+- ARCADE PASSPORT: a stamp for every game you finish a round of, in ten regions (one per category, each with its own ink and place name), a visa at a quarter of a region, a gold seal for all of it, and ranks from Day tripper to Legend of the arcade. Each stamp has its own shape, tilt and date; empty slots open the game. Games played before the passport existed get an EARLY stamp. The data travels in the save backup.
+- New files workshop/ (core.js has no page code, so tests/workshop.test.mjs runs it in Node), js/passport.js, js/workshoproom.js and tests/workshop.e2e.js.
+
 ### Round 49, batch 3 (v164): realistic people in Breach Point, Exfil, Siege and Halcyon Heist
 - BREACH POINT, EXFIL, SIEGE and HALCYON HEIST now use the realistic skinned people (the MakeHuman-based body from Round 48) instead of the old segmented figures: proper faces, eyes and hair, cloth with crisp hems, and men and women of different builds.
 - Tactical gear is modelled on top: plate carriers with front and back plates, shoulder straps and side panels, magazine pouches, radios, knee pads, helmets with rails and night-vision mounts, caps, beanies, face masks and visors. Heist keeps the crew's hand-made masks, now fitted to the new faces, plus suits with ties, guard and police badges, and glasses.

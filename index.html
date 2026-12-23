@@ -267,7 +267,28 @@
         <ul class="pz-grid" id="pz-grid" role="tabpanel" aria-labelledby="pz-h"></ul>
         <p class="bk-msg" id="pz-msg" aria-live="polite"></p>
       </article>
+      <article class="yc passport" id="pp-card" aria-labelledby="pp-h">
+        <div class="pp-cover" aria-hidden="true"><span>ARCADE</span><i></i><span>PASSPORT</span></div>
+        <div class="pp-txt">
+          <p class="yc-k">Arcade passport</p>
+          <h3 id="pp-h"><span id="pp-rank">Day tripper</span></h3>
+          <p class="bk-txt">A stamp for every game you finish a round of, a visa for every region you explore. <b id="pp-n">0</b> of <span id="pp-total">0</span> stamped, <span id="pp-visas">0</span> visas. <span id="pp-next"></span>.</p>
+          <ul class="pp-peek" id="pp-peek" aria-label="Latest stamps"></ul>
+          <ul class="pp-mini" id="pp-mini" aria-label="Regions"></ul>
+          <div class="yc-acts"><button type="button" class="btn yc-go" id="pp-open">Open the passport</button></div>
+        </div>
+      </article>
+      <article class="yc workshop" aria-labelledby="ws-h">
+        <div class="ws-art" aria-hidden="true"><img src="docs/cards/workshop.jpg" alt="" width="480" height="300" loading="lazy"></div>
+        <div class="ws-txt">
+          <p class="yc-k">Crate Workshop</p>
+          <h3 id="ws-h">Build a puzzle, share the code</h3>
+          <p class="bk-txt">Draw your own Crate Pusher rooms. A solver checks each one can be beaten and shows the answer. Send friends a short code like CRATE-754J-94J0 or a link, and play their rooms in the arcade.</p>
+          <div class="yc-acts"><a class="btn yc-go" href="workshop/">Open the workshop</a><a class="btn" href="#crates">Play Crate Pusher</a></div>
+        </div>
+      </article>
     </div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="pp-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feComponentTransfer in="n" result="m"><feFuncA type="discrete" tableValues="1 1 .55 1 1 .35 1"/></feComponentTransfer><feComposite in="d" in2="m" operator="in"/></filter></svg>
     <dialog class="troom qr-d" id="qrsave" aria-labelledby="qr-h">
       <header><h2 id="qr-h">Save as QR codes</h2><button type="button" class="btn" id="qr-close" aria-label="Close">Close</button></header>
       <div class="qr-v" id="qr-showv"><div class="qr-frame"><canvas id="qr-canvas" width="560" height="560" role="img" aria-label="QR code with part of your save"></canvas></div>
@@ -304,6 +325,13 @@
       <p class="al-empty" id="al-empty" hidden>No pictures yet. Open any 3D world, press F4 and take one.</p>
       <ul class="al-grid" id="al-grid"></ul>
       <div class="al-view" id="al-view" hidden><img id="al-big" alt=""><div class="al-vbar"><span id="al-cap"></span><button type="button" class="btn yc-go" id="al-dl">Download</button><button type="button" class="btn" id="al-del">Delete</button><button type="button" class="btn" id="al-back">Back</button></div></div>
+    </dialog>
+    <dialog class="troom pp-d" id="passport" aria-labelledby="pp-dh">
+      <header><h2 id="pp-dh">Arcade passport</h2><button type="button" class="btn" id="pp-close" aria-label="Close the passport">Close</button></header>
+      <div class="pp-book">
+        <aside class="pp-left"><div class="pp-id" id="pp-id"></div><p class="pp-k">Regions</p><ul class="pp-regions" id="pp-regions"></ul></aside>
+        <section class="pp-right"><h3 class="pp-page-h" id="pp-page-h"></h3><ul class="pp-grid" id="pp-grid"></ul></section>
+      </div>
     </dialog>
     <dialog class="troom" id="troom" aria-labelledby="tr-h">
       <header><h2 id="tr-h">Trophy room</h2><label><span class="vh">Category</span><select id="tr-cat"><option value="ALL">Every category</option></select></label><button type="button" class="btn" id="tr-close" aria-label="Close the trophy room">Close</button></header>
@@ -601,6 +629,8 @@
 <script src="js/album.js"></script>
 <script src="js/albumui.js"></script>
 <script src="js/prizes.js"></script>
+<script src="js/passport.js"></script>
+<script src="js/workshoproom.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="js/qrsave.js"></script>
 <script src="js/accessui.js"></script>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://github.com https://avatars.githubusercontent.com; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' https://api.github.com wss://0.peerjs.com https://0.peerjs.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crate Workshop · Pixel Arcade</title>
+<meta name="description" content="Build your own Crate Pusher rooms, check they can be solved, and share them as a short code or a link.">
+<meta name="theme-color" content="#0a0a0c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23000'/><rect x='24' y='24' width='52' height='52' rx='6' fill='%23c8823c'/><path d='M30 30L70 70M70 30L30 70' stroke='%235a3814' stroke-width='7'/></svg>">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="workshop.css">
+<script src="../js/access.js"></script>
+</head>
+<body>
+<header class="ws-top">
+  <a class="brand" href="../#crates" aria-label="Back to the Pixel Arcade"><i aria-hidden="true"></i><b>PIXEL</b>ARCADE</a>
+  <span class="badge">CRATE WORKSHOP</span>
+  <label class="nm"><span>Room name</span><input id="name" type="text" maxlength="24" spellcheck="false" autocomplete="off" placeholder="UNTITLED ROOM"></label>
+  <label class="nm by"><span>Made by</span><input id="by" type="text" maxlength="16" spellcheck="false" autocomplete="off" placeholder="YOUR NAME"></label>
+  <a class="btn ghost" href="../#crates">Play Crate Pusher</a>
+</header>
+
+<div class="ws-banner" id="banner" hidden role="status"><span id="banner-t"></span><button type="button" class="x" id="banner-x" aria-label="Dismiss">×</button></div>
+
+<main class="ws">
+  <section class="stage" aria-label="Room">
+    <div class="bar">
+      <div class="modes" role="tablist" aria-label="Mode">
+        <button type="button" role="tab" data-mode="build" aria-selected="true">Build</button>
+        <button type="button" role="tab" data-mode="test" aria-selected="false">Test</button>
+        <button type="button" role="tab" data-mode="watch" aria-selected="false" id="watch-tab">Watch solution</button>
+      </div>
+      <div class="tools" id="tools" role="toolbar" aria-label="Tiles"></div>
+      <div class="hist" role="group" aria-label="History">
+        <button type="button" class="ib" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+        <button type="button" class="ib" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+      </div>
+    </div>
+    <div class="board" id="board">
+      <canvas id="cv" width="616" height="440" aria-label="Room editor. Pick a tile, then click or drag on the grid." tabindex="0"></canvas>
+      <div class="hud" id="hud" hidden><span id="hud-l"></span><span id="hud-r"></span></div>
+      <div class="win" id="win" hidden><b>ROOM CLEAR!</b><span id="win-t"></span><div class="row"><button type="button" class="btn go" id="win-again">Play again</button><button type="button" class="btn" id="win-build">Back to building</button></div></div>
+    </div>
+    <div class="foot" id="foot">
+      <span id="hint">Pick a tile, then click or drag. Right click erases. Keys 1 to 6 pick tiles.</span>
+      <span class="sp"></span>
+      <button type="button" class="btn sm" id="wrap">Wrap in walls</button>
+      <button type="button" class="btn sm" id="clear">Clear</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card" aria-labelledby="chk-h">
+      <h2 id="chk-h">Room check</h2>
+      <ul class="checks" id="checks"></ul>
+      <div class="solve" id="solve" aria-live="polite"><span class="dot" id="solve-dot"></span><span id="solve-t">Not checked yet</span></div>
+    </section>
+    <section class="card share" aria-labelledby="sh-h">
+      <h2 id="sh-h">Share</h2>
+      <p class="sub">Anyone can type this code into their own workshop, or open the link.</p>
+      <output class="code" id="code" aria-label="Share code">-</output>
+      <div class="row">
+        <button type="button" class="btn" id="copy-code">Copy code</button>
+        <button type="button" class="btn" id="copy-link">Copy link</button>
+        <button type="button" class="btn" id="save">Save to my rooms</button>
+      </div>
+      <button type="button" class="btn go wide" id="arcade">Play it in the arcade</button>
+      <p class="msg" id="sh-msg" aria-live="polite"></p>
+    </section>
+    <section class="card" aria-labelledby="ld-h">
+      <h2 id="ld-h">Load a code</h2>
+      <form class="load" id="load-f"><input id="load-in" type="text" spellcheck="false" autocomplete="off" placeholder="CRATE-XXXX-XXXX-..." aria-label="Share code"><button class="btn" type="submit">Load</button></form>
+      <p class="msg" id="ld-msg" aria-live="polite"></p>
+    </section>
+  </aside>
+</main>
+
+<section class="shelf" aria-labelledby="mine-h">
+  <header><h2 id="mine-h">My rooms</h2><p>Saved on this device. Click one to open it.</p></header>
+  <ul class="rooms" id="mine"></ul>
+  <p class="empty" id="mine-empty">No saved rooms yet. Build one and press Save to my rooms.</p>
+</section>
+<section class="shelf" aria-labelledby="fac-h">
+  <header><h2 id="fac-h">Remix a factory room</h2><p>The eight rooms of Crate Pusher. Open one, change it, make it yours.</p></header>
+  <ul class="rooms" id="factory"></ul>
+</section>
+<footer class="ws-foot"><a href="../">Pixel Arcade</a> · Rooms and names stay on this device until you share them.</footer>
+<script type="module" src="workshop.js"></script>
+</body>
+</html>

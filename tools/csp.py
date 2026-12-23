@@ -12,7 +12,7 @@ in js/online/config.js.
 """
 import base64, hashlib, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PAGES = ['index.html', 'builder/index.html']
+PAGES = ['index.html', 'builder/index.html', 'workshop/index.html']
 
 def signal_hosts():
     cfg = open(os.path.join(ROOT, 'js', 'online', 'config.js'), encoding='utf-8').read()

@@ -30,6 +30,7 @@ function medalRound(id, pb) {
   try {
     const meta = JSON.parse(localStorage.getItem('pxd_medal_meta') || '{}') || {}, m = meta[id] || (meta[id] = { r: 0, w: 0, pb: 0 });
     m.r++; if (pb) m.pb++; localStorage.setItem('pxd_medal_meta', JSON.stringify(meta));
+    const pp = JSON.parse(localStorage.getItem('pxd_passport') || '{}') || {}; if (!(id in pp)) { pp[id] = Date.now(); localStorage.setItem('pxd_passport', JSON.stringify(pp)); } // arcade passport stamp
     const got = m.pb >= 3 ? 3 : m.r >= 3 ? 2 : 1, all = JSON.parse(localStorage.getItem('pxd_medals') || '{}') || {};
     if ((all[id] | 0) < got) { all[id] = got; localStorage.setItem('pxd_medals', JSON.stringify(all)); const log = JSON.parse(localStorage.getItem('pxd_medal_log') || '{"l":[]}'); log.l = [{ id, m: got, t: Date.now() }].concat(log.l || []).slice(0, 24); localStorage.setItem('pxd_medal_log', JSON.stringify(log)); }
   } catch (e) {}
