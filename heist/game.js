@@ -64,7 +64,7 @@ class Agent{constructor(type,o={}){const S=STATS[type]||STATS.civ;Object.assign(
  headY(){return this.pos.y+(this.down?.75:1.67-this.crouchV*.6);}}
 function newGun(id){const d=WPN[id];return{id,def:d,mag:d.mag,res:d.res};}
 function addAgent(type,c,r,o={}){const a=new Agent(type,o);const p=L.P([c,r]);a.pos.set(p.x+(o.jit?(R()-.5)*o.jit:0),0,p.z+(o.jit?(R()-.5)*o.jit:0));a.yaw=o.yaw??R()*6.28;a.brain.lastP={x:a.pos.x,z:a.pos.z};G.agents.push(a);return a;}
-function clearAgents(){for(const a of G.agents)scene.remove(a.rig.root);G.agents=[];G.crew=[];G.player=null;}
+function clearAgents(){for(const a of G.agents){scene.remove(a.rig.root);a.rig.dispose();}G.agents=[];G.crew=[];G.player=null;}
 
 /* ================= map loading + reset ================= */
 function loadMap(i){const def=MAPS[i];const mood=def.mood;if(world)scene.remove(world.group);
@@ -485,7 +485,7 @@ function step(dt){dt=Math.min(dt,.1);if(G.app==='paused'||G.app==='over'){visual
  for(const a of G.agents)if(a.alive)updateAgent(a,dt);
  if(G.app==='play'){stepUse(P,dt);stepDetection(dt);stepWaves(dt);stepDrill(dt);}
  stepBags(dt);stepDoors(dt);stepNades(dt);G.hostN=hostages().length;
- for(let i=G.agents.length-1;i>=0;i--){const a=G.agents[i];if(!a.alive&&a.team==='law'&&G.time-a.diedAt>25&&G.loud){scene.remove(a.rig.root);G.agents.splice(i,1);}}
+ for(let i=G.agents.length-1;i>=0;i--){const a=G.agents[i];if(!a.alive&&a.team==="law"&&G.time-a.diedAt>25&&G.loud){scene.remove(a.rig.root);a.rig.dispose();G.agents.splice(i,1);}}
  if(G.events.length>60)G.events.splice(0,G.events.length-60);
  G.policeNear=G.loud&&G.wave.phase==='assault';snd.tick(dt,G);visuals(dt);}
 

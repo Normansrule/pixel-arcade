@@ -97,7 +97,7 @@ function newPlayer(sp){const lo=prof().lo;const y=W.groundAt(sp.x,sp.z,40,.3);
  return{pos:new V(sp.x,y,sp.z),vel:new V(),yaw:sp.yaw,pitch:0,onGround:true,crouch:0,crouchV:0,lean:0,leanV:0,sprinting:false,stamina:100,stamT:0,hp:{...HPMAX},max:HPMAX,bleed:{},frac:{},pain:0,stim:0,alive:true,
   ads:false,adsV:0,cur:lo.primary?'primary':'secondary',mode:{primary:0,secondary:0},fireT:0,shot:0,reload:0,reloadDur:0,reloadKind:'',recP:0,recY:0,lastShot:-9,use:null,light:false,swapT:0,airY:y,stepD:0,hurt:0,deathT:0,killer:null,speed:0,bob:0,punch:0,supp:0,leanOff:0};}
 const PT={isPlayer:true,fac:'player',get pos(){return P.pos;},get alive(){return !!P&&P.alive&&G.app==='raid';},get crouchV(){return P.crouchV;},get speed(){return P.speed;},get light(){return P.light;},get yaw(){return P.yaw;},get leanV(){return P.leanV;},
- aimPoint(out,head){const s=1-P.crouchV*.36;return out.set(P.pos.x+Math.cos(P.yaw)*P.leanV*.3,P.pos.y+(head?1.63:1.25)*s,P.pos.z-Math.sin(P.yaw)*P.leanV*.3);}};
+ aimPoint(out,head){const s=(1-P.crouchV*.36)*(P.rig&&P.rig.hk||1);return out.set(P.pos.x+Math.cos(P.yaw)*P.leanV*.3,P.pos.y+(head?1.63:1.25)*s,P.pos.z-Math.sin(P.yaw)*P.leanV*.3);}};
 const wpn=()=>P&&prof().lo[P.cur]||null;G.wpn=wpn;
 let wsKey='';function refreshWs(){const w=wpn();const k=w?w.u+Object.values(w.mods||{}).map(m=>m?m.id:'').join(','):'';if(k!==wsKey){wsKey=k;G.ws=w?wstats(w):null;VM.set(w);}return G.ws;}
 const grids=()=>loGrids(prof().lo);
@@ -114,7 +114,7 @@ function looseMesh(it){const d=ITEMS[it.id];const g=new THREE.Group();let m;cons
  else if(d.r>=2)m=new THREE.Mesh(new THREE.BoxGeometry(.1*d.w,.06,.1*d.h),mat(0xb8903a));else m=new THREE.Mesh(new THREE.BoxGeometry(.11*d.w,.08,.11*d.h),mat(0x6a6458));
  m.position.y=.04;m.rotation.y=R()*3;m.castShadow=true;g.add(m);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:SPR.glow,color:new THREE.Color(RAR[d.r].c),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.5}));sp.scale.setScalar(.32);sp.position.y=.12;g.add(sp);g.userData.sp=sp;return g;}
 function addLoose(x,y,z,it){const m=looseMesh(it);m.position.set(x,y,z);lootG.add(m);const L={x,y,z,it,mesh:m};loose.push(L);return L;}
-function clearWorld(){for(const b of G.bots){scene.remove(b.rig.root);}G.bots.length=0;G.bodies.length=0;for(const l of loose)lootG.remove(l.mesh);loose.length=0;fx.clear();
+function clearWorld(){for(const b of G.bots){scene.remove(b.rig.root);b.rig.dispose();}G.bots.length=0;G.bodies.length=0;for(const l of loose)lootG.remove(l.mesh);loose.length=0;fx.clear();
  for(const d of MAP.doors){d.unlocked=!d.lock;const op=d.startOpen&&R()<.85;d.open=op;d.tgt=op?(R()<.5?1:-1)*1.45:0;d.ang=d.tgt;d.mesh.rotation.y=d.ang;W.on[d.box]=op?0:1;}
  W.on[W.gateBox]=1;MAP.gateMesh.position.x=31;G.gateOpen=false;heli.visible=false;
  nav.refresh(-128,-110,132,100);}
@@ -365,7 +365,7 @@ function step(dt){dt=Math.min(dt,.1);G.time+=dt;
  const raid=G.raid;raid.t+=dt;
  raidStep(dt);if(G.app!=='raid')return;
  const vis=Math.min(170,G.visRange*1.25+10);for(const b of G.bots){b.update(dt);if(b.gone)continue;const d=b.pos.distanceTo(cam.position);b.rig.root.visible=d<vis;}
- if(G.bots.some(b=>b.gone)){for(const b of G.bots)if(b.gone)scene.remove(b.rig.root);G.bots=G.bots.filter(b=>!b.gone);}
+ if(G.bots.some(b=>b.gone)){for(const b of G.bots)if(b.gone){scene.remove(b.rig.root);b.rig.dispose();}G.bots=G.bots.filter(b=>!b.gone);}
  G.targets=[PT,...G.bots.filter(b=>b.alive)];
  fx.update(dt);animDoors(dt);ambient(dt);
  // loose glints

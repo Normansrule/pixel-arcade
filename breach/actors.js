@@ -4,6 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {sTo,opLife,fallEase} from '../js/anim/loose.js';
 import {OPS,OP_FITS,OP_SKEL} from '../js/chars3d/operators.js';
+import {humanize,disposeHuman} from '../js/kit3d/humanop.js';
 const V=THREE.Vector3;
 const UA=OP_SKEL.UA,LA=OP_SKEL.LA,TH=OP_SKEL.TH,SH=OP_SKEL.SH,SHX=OP_SKEL.shoulder[0],SHY=OP_SKEL.shoulder[1],NECK=OP_SKEL.neck;
 
@@ -50,7 +51,7 @@ const HOLD={rifle:{l:[0,.0,.26],mz:.66,two:true},smg:{l:[0,-.01,.19],mz:.39,two:
 
 /* ---------- two-bone IK (bones hang along -y) */
 const _a=new V(),_e=new V(),_d=new V(),_p=new V(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),DOWN=new V(0,-1,0);
-function ik(up,lo,S,T,pole){_d.subVectors(T,S);let d=_d.length();d=Math.min(d,UA+LA-.005);_d.normalize();const x=(UA*UA-LA*LA+d*d)/(2*d),h=Math.sqrt(Math.max(0,UA*UA-x*x));
+function ik(up,lo,S,T,pole,UA=OP_SKEL.UA,LA=OP_SKEL.LA){_d.subVectors(T,S);let d=_d.length();d=Math.min(d,UA+LA-.005);_d.normalize();const x=(UA*UA-LA*LA+d*d)/(2*d),h=Math.sqrt(Math.max(0,UA*UA-x*x));
  _p.copy(pole).addScaledVector(_d,-pole.dot(_d)).normalize();_e.copy(S).addScaledVector(_d,x).addScaledVector(_p,h);
  _a.subVectors(_e,S).normalize();up.quaternion.setFromUnitVectors(DOWN,_a);_a.subVectors(T,_e).normalize();_q.setFromUnitVectors(DOWN,_a);_q2.copy(up.quaternion).invert();lo.quaternion.copy(_q2.multiply(_q));}
 
@@ -59,28 +60,38 @@ const blobMat=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.34,
 export const OPERATOR_NAMES={cinA:'CINDER · HOODIE',cinB:'CINDER · BOMBER',cinC:'CINDER · RUNNER',aegA:'AEGIS · POINTMAN',aegB:'AEGIS · BREACHER',aegC:'AEGIS · PATROL'};
 export function opFor(side,variant){return(side==='atk'?['cinA','cinB','cinC']:['aegA','aegB','aegC'])[variant%3];}
 
+// realistic people: Cinder attackers in street clothes with chest rigs, Aegis defenders in helmets and plate carriers
+const HAIRS=[0x2a1d14,0x161210,0x5a3a22,0x8a6a40,0x3a2a1c];
+const PEOPLE={
+ cinA:(skin,v)=>({skin,hair:HAIRS[v%5],top:0x5d6168,pants:0x40587e,boots:0x3a3a40,gloves:0x232323,vest:0x2c2c2c,pouches:0x3a3a36,head:'beanie',headC:0x2a2a2d,mask:0x26262a}),
+ cinB:(skin,v)=>({skin,hair:HAIRS[(v+1)%5],top:0x5e6c42,pants:0x8c8164,boots:0x60442e,gloves:0x4a4436,vest:0x5c5c4e,pouches:0x767056,head:'cap',headC:0x3c4030,radio:true,kneepads:0x3a3a30}),
+ cinC:(skin,v)=>({female:true,skin,hair:HAIRS[(v+2)%5],top:0x9a3128,pants:0x2e3038,boots:0x303034,gloves:0x2a2a2a,vest:0xa8966e,pouches:0x80724e,head:'none',belt:0x2a2420}),
+ aegA:(skin,v)=>({skin,hair:HAIRS[v%5],top:0x36425e,pants:0x38404f,boots:0x1e1e22,gloves:0x1a1a1c,vest:0x2b3039,pouches:0x323844,head:'helmet',headC:0x2a303a,radio:true,kneepads:0x22262c}),
+ aegB:(skin,v)=>({skin,hair:HAIRS[(v+3)%5],top:0x2e3548,pants:0x2e3548,boots:0x1e1e22,gloves:0x1a1a1c,vest:0x444a55,pouches:0x363b46,head:'helmet',headC:0x3a404a,mask:0x18191c,kneepads:0x22262c}),
+ aegC:(skin,v)=>({female:true,skin,hair:HAIRS[(v+4)%5],top:0x55688e,pants:0x363d4c,boots:0x1e1e22,gloves:0x1a1a1c,vest:0x2e333c,pouches:0x343a44,head:'cap',headC:0x232833,radio:true})};
 export class Rig{
  constructor(side,variant=0,skin){this.root=new THREE.Group();this.side=side;this.op=opFor(side,variant);const fit=OP_FITS[this.op];const sk=skin??(variant*7+(side==='atk'?1:2))%SKINS.length;
   const pal=palette(LOOKS[this.op],SKINS[sk]),key=this.op+sk;
   const mk=(name,p,x=0,y=0,z=0,mir=false)=>{const g=partGeo(name,pal,key);if(!g)return null;const o=new THREE.Mesh(g,RIGMAT);o.position.set(x,y,z);if(mir)o.scale.x=-1;o.castShadow=true;p.add(o);return o;};
-  this.hips=new THREE.Group();this.hips.position.y=.95;this.root.add(this.hips);mk(fit.hips,this.hips);
-  this.spine=new THREE.Group();this.spine.position.y=.05;this.hips.add(this.spine);mk(fit.torso,this.spine);
-  this.neck=new THREE.Group();this.neck.position.set(0,NECK,0);this.spine.add(this.neck);mk(fit.head,this.neck);
+  this.hips=new THREE.Group();this.hips.position.y=.95;this.root.add(this.hips);
+  this.spine=new THREE.Group();this.spine.position.y=.05;this.hips.add(this.spine);
+  this.neck=new THREE.Group();this.neck.position.set(0,NECK,0);this.spine.add(this.neck);
   // breach charge strapped to the back (hidden unless this operator carries it)
   this.pack=propMesh('charge');this.pack.rotation.set(-Math.PI/2,0,Math.PI/2);this.pack.position.set(0,.3,-.16);this.pack.scale.setScalar(1.1);this.spine.add(this.pack);this.pack.visible=false;
   // defuse kit on the belt
   this.kit=propMesh('kit');this.kit.position.set(.12,-.04,-.13);this.kit.rotation.y=Math.PI*.8;this.hips.add(this.kit);this.kit.visible=false;
-  this.arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*SHX,SHY,0);this.spine.add(sh);const up=new THREE.Group();sh.add(up);mk(fit.armU,up,0,0,0,s<0);
-   const lo=new THREE.Group();lo.position.y=-UA;up.add(lo);mk(fit.armF,lo,0,0,0,s<0);this.arms.push({sh,up,lo,s});}
-  this.legs=[];for(const s of[-1,1]){const th=new THREE.Group();th.position.set(s*.1,0,0);this.hips.add(th);mk(fit.thigh,th,0,0,0,s<0);const kn=new THREE.Group();kn.position.y=-TH;th.add(kn);mk(fit.shin,kn,0,0,0,s<0);
-   const an=new THREE.Group();an.position.y=-SH;kn.add(an);mk(fit.boot,an,0,0,0,s<0);this.legs.push({th,kn,an});}
+  this.arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*SHX,SHY,0);this.spine.add(sh);const up=new THREE.Group();sh.add(up);
+   const lo=new THREE.Group();lo.position.y=-UA;up.add(lo);this.arms.push({sh,up,lo,s});}
+  this.legs=[];for(const s of[-1,1]){const th=new THREE.Group();th.position.set(s*.1,0,0);this.hips.add(th);const kn=new THREE.Group();kn.position.y=-TH;th.add(kn);
+   const an=new THREE.Group();an.position.y=-SH;kn.add(an);this.legs.push({th,kn,an});}
+  humanize(this,PEOPLE[this.op](SKINS[sk],variant));
   this.gun=new THREE.Group();this.spine.add(this.gun);this.gunMeshes={};for(const k in GUN_PART){const g=k==='bomb'?partGeo('charge',PROPPAL.charge,'prop'):gunGeo(k,side);const m=new THREE.Mesh(g,k==='bomb'?PROPMAT:GUNMAT);m.castShadow=true;this.gun.add(m);m.visible=false;this.gunMeshes[k]=m;}
   this.gunMeshes.bomb.scale.setScalar(.9);this.gunMeshes.bomb.rotation.x=-.4;
   this.muzzle=new THREE.Object3D();this.gun.add(this.muzzle);
   this.blob=new THREE.Mesh(blobGeo,blobMat);this.blob.renderOrder=1;this.blob.position.y=.02;this.root.add(this.blob);
   this.phase=Math.random()*6;this.die=0;this.dieDir=1;this.flinch=0;this._s=new V();this._t=new V();this._pole=new V();this.kneel=0;this.throwT=0;this.cls='rifle';this.setGun('rifle');}
  setGun(cls){if(this.cls===cls&&this._set)return;this._set=true;this.cls=cls;for(const k in this.gunMeshes)this.gunMeshes[k].visible=k===cls;const H=HOLD[cls]||HOLD.rifle;this.muzzle.position.set(0,.04,H.mz);
-  const one=!H.two;this.gun.position.set(one?-.05:-.085,one?.3:.31,one?.4:.2);this.gun.rotation.set(0,0,0);this.poseArms(0);}
+  const one=!H.two;this.gun.position.set(one?-.05:-.085,(one?.3:.31)+(this.gunDy||0),one?.4:.2);this.gun.rotation.set(0,0,0);this.poseArms(0);}
  setKit(on){this.kit.visible=!!on;}
  poseArms(reload){const g=this.gun.position,H=HOLD[this.cls]||HOLD.rifle,one=!H.two;
   for(const a of this.arms){const S=this._s.copy(a.sh.position);const T=this._t;
@@ -88,11 +99,12 @@ export class Rig{
    else if(a.s<0)T.set(g.x,g.y-.045,g.z);                                   // trigger hand on the grip
    else if(one){if(this.cls==='pistol')T.set(g.x+.035,g.y-.06,g.z+.0);else T.set(SHX*.6,g.y-.2,g.z-.12);}
    else if(reload>0)T.set(g.x+.04,g.y-.18,g.z+.12+Math.sin(reload*9)*.04);else T.set(g.x+H.l[0]+.012,g.y+H.l[1]-.035,g.z+H.l[2]);
-   ik(a.up,a.lo,S,T,this._pole.set(a.s*.9,-.6,-.25));}}
+   ik(a.up,a.lo,S,T,this._pole.set(a.s*.9,-.6,-.25),this.ua,this.la);}}
  // st: {speed, crouch, pitch, dead, reload, kneel}
- update(dt,st){const r=this.root;if(st.dead){this.die=Math.min(1,this.die+dt*2.4);const e=fallEase(this.die);r.rotation.x=-e*1.5*this.dieDir;this.hips.position.y=.95-e*.68;this.spine.rotation.x=e*.25;for(const l of this.legs){l.th.rotation.x=-e*.4;l.kn.rotation.x=e*.8;}this.arms[0].up.rotation.z=-e*.6;this.blob.visible=false;return;}
+ update(dt,st){this._update(dt,st);this.hu.sync();}
+ _update(dt,st){const r=this.root;if(st.dead){this.die=Math.min(1,this.die+dt*2.4);const e=fallEase(this.die);r.rotation.x=-e*1.5*this.dieDir;this.hips.position.y=this.hipY-e*.68*this.hk;this.spine.rotation.x=e*.25;for(const l of this.legs){l.th.rotation.x=-e*.4;l.kn.rotation.x=e*.8;}this.arms[0].up.rotation.z=-e*.6;this.blob.visible=false;return;}
   this.die=0;r.rotation.x=0;this.blob.visible=true;this.hips.position.x=0;this.spine.rotation.z=0;const sp=st.speed,cr=Math.max(st.crouch,st.kneel||0);this.phase+=dt*(sp>.2?(2.6+sp*1.25):0);const amp=Math.min(1,sp/3.5)*(sp>4?.7:.5),ph=this.phase;
-  const hy=.95-cr*.38+(sp>.3?Math.abs(Math.sin(ph))*.035:0);this.hips.position.y=sTo(this.V||(this.V={}),'hp',this.hips.position.y,hy,14,.45,dt);
+  const hy=this.hipY-cr*.38*this.hk+(sp>.3?Math.abs(Math.sin(ph))*.035:0);this.hips.position.y=sTo(this.V||(this.V={}),'hp',this.hips.position.y,hy,14,.45,dt);
   this.legs.forEach((l,i)=>{const p=ph+i*Math.PI;let th=Math.sin(p)*amp,kn=Math.max(0,Math.sin(p+1.2))*amp*1.4+.05;th=th*(1-cr)+(-1.15+Math.sin(p)*amp*.4)*cr;kn=kn*(1-cr)+(1.55+Math.max(0,Math.sin(p+1.2))*.3)*cr;if(cr>.5&&i===0){th=-1.25;kn=1.6;}if(cr>.5&&i===1&&sp<.3){th=-.4;kn=2.3;}
    l.th.rotation.x=sTo(this.V,'t'+i,l.th.rotation.x,th,16,.6,dt);l.kn.rotation.x=sTo(this.V,'k'+i,l.kn.rotation.x,kn,15,.55,dt);
    // keep the sole roughly flat: the ankle undoes the leg's pitch (toes pointed when kneeling on that knee)
@@ -101,11 +113,11 @@ export class Rig{
   this.spine.rotation.x=sTo(this.V,'sx',this.spine.rotation.x,-st.pitch*.75+lean+this.flinch*.35,10,.5,dt);this.spine.rotation.y=Math.sin(ph)*amp*.07;this.neck.rotation.x=-st.pitch*.25-lean*.6;
   if(this.throwT>0)this.throwT=Math.max(0,this.throwT-dt*2.5);
   opLife(this,dt,st,sp,amp,ph,cr,this.gun,()=>this.poseArms(st.reload||0));}
- dispose(){}
+ dispose(){disposeHuman(this);}
 }
 
 // ray vs operator hit volumes. a: {pos, crouchV}; returns {t, part} or null. Parts: head chest stomach legs
-export function hitActor(a,ox,oy,oz,dx,dy,dz,maxT){const p=a.pos,cr=a.crouchV||0,top=1.5-cr*.42,hy=1.67-cr*.44;
+export function hitActor(a,ox,oy,oz,dx,dy,dz,maxT){const p=a.pos,cr=a.crouchV||0,hk=a.rig&&a.rig.hk||1,top=(1.5-cr*.42)*hk,hy=(1.67-cr*.44)*hk;
  let best=null;{const cx=p.x-ox,cy=p.y+hy-oy,cz=p.z-oz,b=cx*dx+cy*dy+cz*dz,c=cx*cx+cy*cy+cz*cz-.15*.15,disc=b*b-c;if(disc>0){const t=b-Math.sqrt(disc);if(t>0&&t<maxT)best={t,part:'head'};}}
- const fx=ox-p.x,fz=oz-p.z,A=dx*dx+dz*dz,B=fx*dx+fz*dz,C=fx*fx+fz*fz-.27*.27,D=B*B-A*C;if(D>0&&A>1e-9){const t=(-B-Math.sqrt(D))/A;if(t>0&&t<maxT&&(!best||t<best.t)){const y=oy+dy*t-p.y;if(y>0&&y<top)best={t,part:y<.86-cr*.32?'legs':y<1.1-cr*.38?'stomach':'chest'};}}
+ const fx=ox-p.x,fz=oz-p.z,A=dx*dx+dz*dz,B=fx*dx+fz*dz,C=fx*fx+fz*fz-.27*.27,D=B*B-A*C;if(D>0&&A>1e-9){const t=(-B-Math.sqrt(D))/A;if(t>0&&t<maxT&&(!best||t<best.t)){const y=oy+dy*t-p.y;if(y>0&&y<top)best={t,part:y<(.86-cr*.32)*hk?'legs':y<(1.1-cr*.38)*hk?'stomach':'chest'};}}
  return best;}

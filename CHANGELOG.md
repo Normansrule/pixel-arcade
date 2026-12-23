@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48` and `round49`)
 
+### Round 49, batch 3 (v164): realistic people in Breach Point, Exfil, Siege and Halcyon Heist
+- BREACH POINT, EXFIL, SIEGE and HALCYON HEIST now use the realistic skinned people (the MakeHuman-based body from Round 48) instead of the old segmented figures: proper faces, eyes and hair, cloth with crisp hems, and men and women of different builds.
+- Tactical gear is modelled on top: plate carriers with front and back plates, shoulder straps and side panels, magazine pouches, radios, knee pads, helmets with rails and night-vision mounts, caps, beanies, face masks and visors. Heist keeps the crew's hand-made masks, now fitted to the new faces, plus suits with ties, guard and police badges, and glasses.
+- Hands land exactly on every weapon's grips: the body's limbs are aligned to the rigs' inverse kinematics (new align option in js/human3d.js), and each rig uses the body's real arm lengths.
+- Hit boxes and AI aim points scale with each body's height, so shorter characters are hit where they are drawn.
+- Smoother skin on every realistic person in the arcade (Dustwater, Long Shot, Silent Contract and Wild Quest too): the baked shadowing is averaged over neighbouring points, which removes the dark streaks on necks and chests.
+- Halcyon Heist bank crowds use the lighter body so a full bank stays fast. New shared module js/kit3d/humanop.js. New Breach Point card picture.
+
 ### Round 49, batch 2 (v163): shareable ghost replays
 - SHARE GHOST in Critter Kart, Kart Grand Prix and Runline: after a Time Trial, the results screen has a SHARE GHOST button that copies a link (or opens the phone share sheet). The whole run travels inside the link: frames are rounded to centimetres, stored as small changes from frame to frame and compressed, so a 3-lap kart ghost is about 3 KB of text. Nothing is uploaded.
 - Opening a ghost link starts a Time Trial on the same track and engine class against your friend's ghost, labelled with their arcade name (HUD, ghost tag and a banner). Beating it shows on the results; a friend's ghost never replaces your own saved best.

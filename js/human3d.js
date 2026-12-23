@@ -31,7 +31,15 @@ const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3
 // and the vertex shader puffs each garment off the skin by a smooth amount, so there are no cliffs at the edges.
 // The vertex colour keeps the skin with its lips and brows; the AO goes in its own attribute.
 const PUFF=[.007,.0065,.011,.011,.003,.01];// pants shirt boots belt gloves vest
-function dress(src,H,o){const g=src.g.clone(),P=g.attributes.position,N=g.attributes.normal,n=P.count,col=new Float32Array(n*3),hem=new Float32Array(n*4),hem2=new Float32Array(n*2),ao=new Float32Array(n);
+// the baked occlusion is noisy per vertex (dark streaks on necks and chests): a few neighbour-averaging passes over the
+// mesh keep the real creases (armpits, under the chin) and drop the speckle
+const AOS=new Map();
+function smoothAO(src){if(AOS.has(src))return AOS.get(src);const I=src.g.index.array,n=src.g.attributes.position.count;let a=Float32Array.from(src.ao,v=>v/255);
+ const deg=new Float32Array(n);for(let t=0;t<I.length;t+=3)for(let e=0;e<3;e++){deg[I[t+e]]+=2;}
+ for(let it=0;it<4;it++){const s=new Float32Array(n);for(let t=0;t<I.length;t+=3){const x=I[t],y=I[t+1],z=I[t+2];s[x]+=a[y]+a[z];s[y]+=a[x]+a[z];s[z]+=a[x]+a[y];}
+  const b=new Float32Array(n);for(let i=0;i<n;i++)b[i]=deg[i]?a[i]*.4+.6*s[i]/deg[i]:a[i];a=b;}
+ AOS.set(src,a);return a;}
+function dress(src,H,o){const aoS=smoothAO(src),g=src.g.clone(),P=g.attributes.position,N=g.attributes.normal,n=P.count,col=new Float32Array(n*3),hem=new Float32Array(n*4),hem2=new Float32Array(n*2),ao=new Float32Array(n);
  const SI=g.attributes.skinIndex,SW=g.attributes.skinWeight,idx={};H.bones.forEach((b,i)=>idx[b.n]=i);const bh=nm=>H.bones[idx[nm]].h;
  const W=(i,names)=>{let s=0;for(let k=0;k<4;k++){const b=SI.getComponent(i,k);if(names.has(b))s+=SW.getComponent(i,k);}return s;};
  const set=(...a)=>new Set(a.map(x=>idx[x]));const ARM=set('armL','foreL','handL','armR','foreR','handR'),HEAD=set('head'),LEG=set('legL','kneeL','footL','legR','kneeR','footR');
@@ -58,7 +66,7 @@ function dress(src,H,o){const g=src.g.clone(),P=g.attributes.position,N=g.attrib
    if(J&&arm>.5){const[t,l]=armT(p);dV=smin((.88-t)*l,neckD-.012);}
    else{const front=p.z>neck[2]-.01,open=front?Math.abs(p.x)-(J?sp(p.y-(waist+(o.jacketV??.2)))*.3-.004:.008+sp(p.y-(waist+.2))*.3):1;
     const hole=J?1:(.185-sp(p.y-(waist+.16))*.55)-Math.abs(p.x);dV=smin(smin(p.y-(waist-(J?o.jacketHem??.12:.035)),neckD-.012),smin(open,hole));}}
-  hem[i*4]=dP;hem[i*4+1]=dS;hem[i*4+2]=dB;hem[i*4+3]=dBelt;hem2[i*2]=dG;hem2[i*2+1]=dV;ao[i]=.55+.45*src.ao[i]/255;
+  hem[i*4]=dP;hem[i*4+1]=dS;hem[i*4+2]=dB;hem[i*4+3]=dBelt;hem2[i*2]=dG;hem2[i*2+1]=dV;ao[i]=.6+.4*aoS[i];
   cover[i]=Math.max(smooth(-.01,.02,dP),o.shirt!=null?smooth(-.01,.02,dS):0,(o.vest??o.jacket)!=null?smooth(-.01,.02,dV):0);
   col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
  // cloth hides the anatomy underneath: Laplacian-smooth the covered surface and shade it with the smoothed normals
@@ -123,6 +131,7 @@ function hairTex(){if(HAIRTX)return HAIRTX;const cv=document.createElement('canv
  HAIRTX=new THREE.CanvasTexture(cv);HAIRTX.wrapS=HAIRTX.wrapT=THREE.RepeatWrapping;return HAIRTX;}
 
 const MAP={hips:'hips',spine:'spine',chest:'chest',neck:'neck',head:'head'};
+const LIMB={armL:'foreL',foreL:'handL',armR:'foreR',foreR:'handR',legL:'kneeL',kneeL:'footL',legR:'kneeR',kneeR:'footR'};
 for(const s of['L','R'])for(const k of['sh','arm','fore','hand','leg','knee','foot'])MAP[k+s]=k+s;
 
 export const humanHeight=(body='m')=>HUMAN[body].height;
@@ -152,11 +161,20 @@ export function makeHuman(o={}){const H=HUMAN[o.body??'m'],lod=o.lod??'hi';
   link(map,o2={}){this.map=map;const byObj=new Map(Object.entries(map).map(([k,v])=>[v,k])),hd=n=>H.bones.find(x=>x.n===n).h;
    for(const[k,obj]of Object.entries(map)){let p=obj.parent,pk=null;while(p&&!(pk=byObj.get(p)))p=p.parent;const h=hd(k);
     if(pk){const ph=hd(pk);obj.position.set(h[0]-ph[0],h[1]-ph[1],h[2]-ph[2]);}else if(o2.fitRoot!==false)obj.position.set(h[0],h[1],h[2]);}
+   // align: the rig's limb pivots hang straight down (-y) the way segment rigs and their IK are built, while this body's
+   // limbs hang along their own rest directions (elbows a little back, knees a little out). A[k] turns bone k's rest
+   // direction onto -y, so the skin follows the rig exactly: bone = A[parent]^-1 * pivot * A[k]. The child pivots are
+   // re-placed straight below their parents at this body's segment lengths; lens tells the rig those lengths for its IK.
+   if(o2.align){this.A={};this.lens={};const D=new THREE.Vector3(0,-1,0);
+    for(const[k,c]of Object.entries(LIMB)){if(!map[k])continue;const a=hd(k),e=hd(c),d=new THREE.Vector3(e[0]-a[0],e[1]-a[1],e[2]-a[2]);this.lens[k]=d.length();this.A[k]=new THREE.Quaternion().setFromUnitVectors(d.normalize(),D);}
+    this.Ai={};for(const k in this.A)this.Ai[k]=this.A[k].clone().invert();
+    this.par={};for(const k of Object.keys(map)){let p=H.bones.find(x=>x.n===k).p;while(p>=0&&!map[H.bones[p].n])p=H.bones[p].p;if(p>=0)this.par[k]=H.bones[p].n;}
+    for(const k of Object.keys(map)){const p=this.par[k];if(p&&this.A[p]){const h=hd(k),ph=hd(p);map[k].position.set(h[0]-ph[0],h[1]-ph[1],h[2]-ph[2]).applyQuaternion(this.A[p]);}}}
    // bones with no pivot of their own keep their rest rotation; a bone whose pivot also carries its child (a neck that
    // turns the head) passes the turn on through the chain naturally
    this.rootRest=map.hips?map.hips.position.clone():null;return this;},
   // the hips pivot may also move (a bob, a crouch, a ragdoll): its offset from where link put it moves the hips bone
-  sync(){const m=this.map;if(!m)return;for(const k in m){const bn=b[k];if(bn)bn.quaternion.copy(m[k].quaternion);}
+  sync(){const m=this.map;if(!m)return;const A=this.A;for(const k in m){const bn=b[k];if(!bn)continue;bn.quaternion.copy(m[k].quaternion);if(A){const p=this.par[k];if(p&&A[p])bn.quaternion.premultiply(this.Ai[p]);if(A[k])bn.quaternion.multiply(A[k]);}}
    if(this.rootRest)b.hips.position.copy(rest.hips).add(m.hips.position).sub(this.rootRest);},
   // copy joint rotations from a segment rig that uses the arcade's standard joint names
   drive(j,hipsY0){for(const k in MAP){const src=j[k],bn=b[MAP[k]];if(src&&bn)bn.quaternion.copy(src.quaternion);}

@@ -49,10 +49,10 @@ class Agent{constructor(id,name,squad,human){Object.assign(this,{id,name,squad,h
   slots:{1:null,2:newGun('kestrel'),3:KNIFE()},nades:{frag:0,smoke:0,flash:0,inc:0},nadeSel:'frag',hasBomb:false,cur:2,prev:3,nextFire:0,sprayN:0,lastShot:-9,reloadT:0,switchT:0,recoil:{x:0,y:0},blind:0,blindMax:1,
   planting:false,plantT:0,defusing:false,defuseT:0,stepAcc:0,eyeY:1.62,dmgBy:{},rk:0,spotT:{atk:-9,def:-9},ctl:{mx:0,mz:0,walk:false,crouch:false,jump:false,fire:false,reload:false,use:false,slot:null,throwKind:null,throwTarget:null},
   stats:{k:0,d:0,a:0,dmg:0,hs:0,mvp:0,score:0},brain:null,rig:null,flinch:0,airT:0,lastHurt:-9,killer:null,variant:id%3,zoom:0});if(!human)this.brain=new Brain(this);}
- headY(){return this.pos.y+1.67-this.crouchV*.44;}get eye(){return 1.62-this.crouchV*.46;}
+ headY(){return this.pos.y+(1.67-this.crouchV*.44)*(this.rig&&this.rig.hk||1);}get eye(){return 1.62-this.crouchV*.46;}
  gun(){return this.cur===1?this.slots[1]:this.cur===2?this.slots[2]:this.cur===3?this.slots[3]:null;}
  cls(){const g=this.gun();return g?g.def.cls:this.cur===4?'nade':this.cur===5?'bomb':'pistol';}}
-function makeRig(a){if(a.rig)scene.remove(a.rig.root);a.rig=new Rig(G.side(a),a.variant);scene.add(a.rig.root);a.rig.setGun(a.cls());a.rig.root.visible=true;}
+function makeRig(a){if(a.rig){scene.remove(a.rig.root);a.rig.dispose();}a.rig=new Rig(G.side(a),a.variant);scene.add(a.rig.root);a.rig.setGun(a.cls());a.rig.root.visible=true;}
 
 function roster(attract){for(const a of G.agents)if(a.rig)scene.remove(a.rig.root);G.agents=[];const names=NAMES.slice().sort(()=>R()-.5);let id=0;
  let user=userName();

@@ -56,7 +56,7 @@ class Agent{constructor(id,name,squad,human){Object.assign(this,{id,name,squad,h
 G.Agent=Agent;
 const newGun=id=>({id,def:WPN[id],mag:WPN[id].mag,res:WPN[id].res});
 function loadout(a,opId){a.opId=opId;a.op=OPS[opId];a.slots[1]=newGun(a.op.pri);a.slots[2]=newGun(a.op.sec);a.gn=a.op.gn;a.un=a.op.un;a.maxHp=ARM[a.op.arm].hp;a.hp=a.maxHp;a.cur=1;a.prev=2;
- if(a.rig)scene.remove(a.rig.root);a.rig=new Rig(side(a),a.op,a.variant);scene.add(a.rig.root);a.rig.setGun(a.cls());applyShadowMode();}
+ if(a.rig){scene.remove(a.rig.root);a.rig.dispose();}a.rig=new Rig(side(a),a.op,a.variant);scene.add(a.rig.root);a.rig.setGun(a.cls());applyShadowMode();}
 const fwd=a=>new V(-Math.sin(a.yaw),0,-Math.cos(a.yaw));
 const viewDir=(a,out=new V())=>{const y=a.yaw+a.recoil.x*D2R,p=a.pitch+a.recoil.y*D2R;return out.set(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));};
 const eyePos=a=>{const r=new V(Math.cos(a.yaw),0,-Math.sin(a.yaw));return new V(a.pos.x+r.x*a.leanV*.36,a.pos.y+a.eye,a.pos.z+r.z*a.leanV*.36);};

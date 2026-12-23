@@ -15,7 +15,7 @@ export class Bot{
   this.stuckT=0;this.lastP=this.pos.clone();this.voiceT=3+R()*10;this.healT=0;this.healed=0;this.investT=0;this.mode='walk';this.lookT=0;this.lookYaw=this.yaw;this.kills=0;this.st=this.weapon?wstats(this.weapon):null;this.eyeV=new V();this._v=new V();this._w=new V();
   this.mag=this.weapon?this.weapon.ammo:0;this.spd=0;}
  get eye(){return this.eyeV.set(this.pos.x,this.pos.y+1.6-this.crouchV*.55,this.pos.z);}
- aimPoint(out,head){const s=1-this.crouchV*.36;return out.set(this.pos.x,this.pos.y+(head?1.63:1.25)*s,this.pos.z);}
+ aimPoint(out,head){const s=(1-this.crouchV*.36)*(this.rig&&this.rig.hk||1);return out.set(this.pos.x,this.pos.y+(head?1.63:1.25)*s,this.pos.z);}
  total(){return this.hp.head+this.hp.thorax+this.hp.stomach+this.hp.arm+this.hp.leg;}
  /* ---------- perception ---------- */
  canSee(t,maxR){const G=this.G,e=this.eye,tp=t.aimPoint(this._v,false);const dx=tp.x-e.x,dz=tp.z-e.z,d=Math.hypot(dx,dz);if(d>maxR)return false;

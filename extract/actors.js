@@ -1,11 +1,12 @@
 // EXFIL — procedural humanoid rigs (articulated limbs, 2-bone IK arms on the gun, walk/run/crouch/lean/death), gear dressing and hit volumes.
 import * as THREE from '../vendor/three.module.min.js';
 import {sTo,opLife,fallEase} from '../js/anim/loose.js';
+import {humanize,disposeHuman} from '../js/kit3d/humanop.js';
 import {gunModel} from './weapons.js';
 import {RAID,RAID_SKEL} from '../js/chars3d/raiders.js';
 const V=THREE.Vector3;const UA=RAID_SKEL.UA,LA=RAID_SKEL.LA,TH=RAID_SKEL.TH,SH=RAID_SKEL.SH,SHX=RAID_SKEL.shoulder[0],SHY=RAID_SKEL.shoulder[1],NECK=RAID_SKEL.neck;
 const _a=new V(),_e=new V(),_d=new V(),_p=new V(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),DOWN=new V(0,-1,0);
-function ik(up,lo,S,T,pole){_d.subVectors(T,S);let d=_d.length();d=Math.min(d,UA+LA-.005);_d.normalize();const x=(UA*UA-LA*LA+d*d)/(2*d),h=Math.sqrt(Math.max(0,UA*UA-x*x));
+function ik(up,lo,S,T,pole,UA=RAID_SKEL.UA,LA=RAID_SKEL.LA){_d.subVectors(T,S);let d=_d.length();d=Math.min(d,UA+LA-.005);_d.normalize();const x=(UA*UA-LA*LA+d*d)/(2*d),h=Math.sqrt(Math.max(0,UA*UA-x*x));
  _p.copy(pole).addScaledVector(_d,-pole.dot(_d)).normalize();_e.copy(S).addScaledVector(_d,x).addScaledVector(_p,h);
  _a.subVectors(_e,S).normalize();up.quaternion.setFromUnitVectors(DOWN,_a);_a.subVectors(T,_e).normalize();_q.setFromUnitVectors(DOWN,_a);_q2.copy(up.quaternion).invert();lo.quaternion.copy(_q2.multiply(_q));}
 
@@ -44,34 +45,45 @@ export function lookFor(fac,armor,helmet,bag,r=Math.random){const ac=armor?+armo
  const heavy=ac>=5;const t=heavy?'rdHeavy':ac>=3?'rdPlate':'rdRig';const head=hc>=5?'rdVisor':hc>=4?'rdNvg':hc?'rdHelm':'rdCap';
  return{fac,skin:pk(SKIN,r),col:pk(RAIDCOL,r),fit:{torso:t,hips:'rdHips',head,armU:heavy?'guardU':t==='rdRig'?'bombU':'rdU',armF:heavy?'padF':t==='rdRig'?'bombF':'rdF',thigh:'rdT',shin:'cargoSP',boot:'bootT',pack:bl>=4?'packHauler':bl>=2?'packAssault':bl?'packSling':null}};}
 let KEYN=0;
+// the realistic person under a look: helmets, caps and beanies from the head piece, a plate carrier for vests and plates
+const HEADOF={scvHelm:'helmet',rdHelm:'helmet',rdNvg:'helmet',rdVisor:'helmet',scvBeanie:'beanie',scvHood:'beanie',scvCap:'cap',rdCap:'cap',rdPatrolCap:'cap'};
+const HAIR=[0x2a1d14,0x161210,0x5a3a22,0x8a6a40,0x3a2a1c,0x6a4a2a];
+function personFor(look){const c=look.col,f=look.fit,t=f.torso||'',plate=/Plate|Heavy|Vest|Rig|Patrol/.test(t);if(look.female==null)look.female=look.fac!=='player'&&Math.random()<.3;
+ if(look.hair==null)look.hair=HAIR[(Math.random()*HAIR.length)|0];
+ return{female:look.female,skin:look.skin,hair:look.hair,top:c.top,pants:c.pants,boots:c.boot??0x2a2622,gloves:look.fac==='drifter'?null:0x1e1e1c,vest:plate?c.gear:null,pouches:plate?c.pouch??c.gear:null,
+  ...(t==='scvJacket'?{jacket:c.top,top:0xd8d4c8,jacketHem:.12}:{}),
+  head:HEADOF[f.head]||'none',headC:f.head==='rdVisor'||f.head==='rdNvg'?0x2a2e30:c.gear,mask:look.fac==='raider'&&/Heavy|Visor/.test(t+f.head)?c.mask:null,radio:look.fac==='patrol',kneepads:/Heavy|Plate/.test(t)?0x2a2a28:null,belt:0x2a2420};}
 export class Rig{
  constructor(look,wid,mods,flashTex){this.root=new THREE.Group();this.look=look;const fit=look.fit,pal=palette(look.col,look.skin),key=look.key||(look.key='k'+(KEYN++));
   const mk=(name,p,x=0,y=0,z=0,mir=false)=>{if(!name)return null;const g=partGeo(name,pal,key);if(!g)return null;const o=new THREE.Mesh(g,RIGMAT);o.position.set(x,y,z);if(mir)o.scale.x=-1;o.castShadow=true;p.add(o);return o;};
-  this.hips=new THREE.Group();this.hips.position.y=.95;this.root.add(this.hips);mk(fit.hips,this.hips);
-  this.spine=new THREE.Group();this.spine.position.y=.05;this.hips.add(this.spine);mk(fit.torso,this.spine);mk(fit.pack,this.spine);
-  this.neck=new THREE.Group();this.neck.position.set(0,NECK,0);this.spine.add(this.neck);mk(fit.head,this.neck);
-  this.arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*SHX,SHY,0);this.spine.add(sh);const up=new THREE.Group();sh.add(up);mk(fit.armU,up,0,0,0,s<0);
-   const lo=new THREE.Group();lo.position.y=-UA;up.add(lo);mk(fit.armF,lo,0,0,0,s<0);this.arms.push({sh,up,lo,s});}
-  this.legs=[];for(const s of[-1,1]){const th=new THREE.Group();th.position.set(s*.1,0,0);this.hips.add(th);mk(fit.thigh,th,0,0,0,s<0);const kn=new THREE.Group();kn.position.y=-TH;th.add(kn);mk(fit.shin,kn,0,0,0,s<0);
-   const an=new THREE.Group();an.position.y=-SH;kn.add(an);mk(fit.boot,an,0,0,0,s<0);this.legs.push({th,kn,an});}
+  this.hips=new THREE.Group();this.hips.position.y=.95;this.root.add(this.hips);
+  this.spine=new THREE.Group();this.spine.position.y=.05;this.hips.add(this.spine);const pack=mk(fit.pack,this.spine);
+  this.neck=new THREE.Group();this.neck.position.set(0,NECK,0);this.spine.add(this.neck);
+  this.arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*SHX,SHY,0);this.spine.add(sh);const up=new THREE.Group();sh.add(up);
+   const lo=new THREE.Group();lo.position.y=-UA;up.add(lo);this.arms.push({sh,up,lo,s});}
+  this.legs=[];for(const s of[-1,1]){const th=new THREE.Group();th.position.set(s*.1,0,0);this.hips.add(th);const kn=new THREE.Group();kn.position.y=-TH;th.add(kn);
+   const an=new THREE.Group();an.position.y=-SH;kn.add(an);this.legs.push({th,kn,an});}
+  humanize(this,personFor(look));if(pack){pack.position.y+=this.gunDy;pack.position.z-=.035;}
   this.phase=Math.random()*6;this.die=0;this.dieDir=1;this.dieSide=0;this.flinch=0;this._s=new V();this._t=new V();this._pole=new V();this.lastPose='';
-  this.gunG=new THREE.Group();this.gunG.position.set(.0,.36,.22);this.spine.add(this.gunG);this.setGun(wid,mods,flashTex);}
+  this.gunG=new THREE.Group();this.gunG.position.set(.0,.36+this.gunDy,.22);this.spine.add(this.gunG);this.setGun(wid,mods,flashTex);}
  setGun(wid,mods,flashTex){if(this.gun)this.gunG.remove(this.gun.g);this.gun=null;if(!wid)return;this.gun=gunModel(wid,mods||{},flashTex);mergeGun(this.gun);this.gun.g.rotation.y=Math.PI;this.gunG.add(this.gun.g);this.wid=wid;this.pose(0);}
  // gun-space hand targets -> spine space
- pose(reload){const gp=this.gunG.position;if(!this.gun){for(const a of this.arms){ik(a.up,a.lo,this._s.copy(a.sh.position),this._t.set(a.s*.25,.0,.05),this._pole.set(a.s,-.3,-.5));}return;}
+ pose(reload){const gp=this.gunG.position;if(!this.gun){for(const a of this.arms){ik(a.up,a.lo,this._s.copy(a.sh.position),this._t.set(a.s*.25,.0,.05),this._pole.set(a.s,-.3,-.5),this.ua,this.la);}return;}
   const P=this.gun.P;for(const a of this.arms){const S=this._s.copy(a.sh.position);const h=a.s<0?P.hands[0]:P.hands[1];
    // gun is rotated PI around Y: local (x,y,z) -> (-x,y,-z)
    const T=this._t.set(gp.x-h.x,gp.y+h.y,gp.z-h.z);if(reload>0&&a.s>0){T.set(gp.x+.04,gp.y-.18,gp.z+.12+Math.sin(reload*9)*.04);}
-   ik(a.up,a.lo,S,T,this._pole.set(a.s*.9,-.6,-.2));}}
+   ik(a.up,a.lo,S,T,this._pole.set(a.s*.9,-.6,-.2),this.ua,this.la);}}
  flash(){if(this.gun&&this.gun.P.flash){this.gun.P.flash.visible=true;this.gun.P.flash.rotation.z=Math.random()*6;this.flT=.05;}}
  // st: {speed, crouch, pitch, lean, reload, dead, sprint, aim}
- update(dt,st){if(this.flT>0){this.flT-=dt;if(this.flT<=0&&this.gun&&this.gun.P.flash)this.gun.P.flash.visible=false;}
+ update(dt,st){this._update(dt,st);this.hu.sync();}
+ dispose(){disposeHuman(this);}
+ _update(dt,st){if(this.flT>0){this.flT-=dt;if(this.flT<=0&&this.gun&&this.gun.P.flash)this.gun.P.flash.visible=false;}
   const r=this.root;if(st.dead){if(this.die===0){this.dieDir=Math.random()<.5?1:-1;}this.die=Math.min(1,this.die+dt*2.4);const e=fallEase(this.die);
-   r.rotation.x=-e*1.48*this.dieDir;r.rotation.z=e*.2*this.dieDir;this.hips.position.y=.95-e*.72;this.spine.rotation.x=e*.25;this.neck.rotation.x=e*.4*this.dieDir;
+   r.rotation.x=-e*1.48*this.dieDir;r.rotation.z=e*.2*this.dieDir;this.hips.position.y=this.hipY-e*.72*this.hk;this.spine.rotation.x=e*.25;this.neck.rotation.x=e*.4*this.dieDir;
    for(let i=0;i<2;i++){const l=this.legs[i];l.th.rotation.x=-e*(.3+i*.4);l.kn.rotation.x=e*(.6+i*.5);}
    for(const a of this.arms){a.up.rotation.set(-e*1.2,0,a.s*e*.6);a.lo.rotation.set(-e*.4,0,0);}if(this.gun&&e>.4){this.gunG.position.set(.25*this.dieDir,.1,.5);this.gunG.rotation.set(1.2,.5,1.4);}return;}
   this.die=0;r.rotation.x=0;r.rotation.z=0;const sp=st.speed,cr=st.crouch;this.phase+=dt*(sp>.2?(2.6+sp*1.15):0);const run=sp>4.6,amp=Math.min(1,sp/3.4)*(run?.85:.55),ph=this.phase;
-  const hy=.95-cr*.38+(sp>.3?Math.abs(Math.sin(ph))*.04:0)-(run?.04:0);this.hips.position.y=sTo(this.V||(this.V={}),'hp',this.hips.position.y,hy,14,.45,dt);
+  const hy=this.hipY-cr*.38*this.hk+(sp>.3?Math.abs(Math.sin(ph))*.04:0)-(run?.04:0);this.hips.position.y=sTo(this.V||(this.V={}),'hp',this.hips.position.y,hy,14,.45,dt);
   this.legs.forEach((l,i)=>{const p=ph+i*Math.PI;let th=Math.sin(p)*amp,kn=Math.max(0,Math.sin(p+1.2))*amp*1.4+.05;th=th*(1-cr)+(-1.15+Math.sin(p)*amp*.4)*cr;kn=kn*(1-cr)+(1.55+Math.max(0,Math.sin(p+1.2))*.3)*cr;
    if(cr>.5&&sp<.3){th=i===0?-1.3:-.35;kn=i===0?1.65:2.3;}l.th.rotation.x=sTo(this.V,'t'+i,l.th.rotation.x,th,16,.6,dt);l.kn.rotation.x=sTo(this.V,'k'+i,l.kn.rotation.x,kn,15,.55,dt);});
   this.flinch=Math.max(0,this.flinch-dt*4);const lean=(run?.25:sp>.3?.08:0)+cr*.12;const ln=st.lean||0;
@@ -92,7 +104,7 @@ function mergeGun(gm){const g=gm.g;g.updateMatrixWorld(true);const inv=new THREE
  for(const[o]of list)o.parent.remove(o);if(gm.P.mag&&gm.P.mag.parent)gm.P.mag.parent.remove(gm.P.mag);g.add(bake(list));}
 /* ---------- hit volumes ---------- */
 // a: {pos, yaw, crouch(0..1), lean}; ray o+d*t; returns {t, part} or null. part: head | thorax | stomach | arm | leg
-export function hitActor(a,ox,oy,oz,dx,dy,dz,maxT){const p=a.pos,cr=a.crouchV||0,s=1-cr*.36,lx=Math.cos(a.yaw)*(a.leanV||0)*.3,lz=-Math.sin(a.yaw)*(a.leanV||0)*.3;let best=null;
+export function hitActor(a,ox,oy,oz,dx,dy,dz,maxT){const p=a.pos,cr=a.crouchV||0,s=(1-cr*.36)*(a.rig&&a.rig.hk||1),lx=Math.cos(a.yaw)*(a.leanV||0)*.3,lz=-Math.sin(a.yaw)*(a.leanV||0)*.3;let best=null;
  // head
  {const hx=p.x+lx,hy=p.y+1.63*s,hz=p.z+lz;const cx=hx-ox,cy=hy-oy,cz=hz-oz,b=cx*dx+cy*dy+cz*dz,c=cx*cx+cy*cy+cz*cz-.15*.15,disc=b*b-c;if(disc>0){const t=b-Math.sqrt(disc);if(t>0&&t<maxT)best={t,part:'head'};}}
  // body cylinder
