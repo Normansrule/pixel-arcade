@@ -1,0 +1,15 @@
+/* VANTAGE — additions on top of ../sky/sky.css: hangar loadout editor, stores strip, steel-blue accent */
+:root{--o:#ff6a1a}
+#brief{max-height:94vh;overflow:auto;scrollbar-width:thin}
+#hangar{margin:14px 0 6px;padding:14px 16px;background:rgba(8,10,16,.6);border:1px solid rgba(255,255,255,.08);border-radius:12px;max-width:760px}
+#hangar .lab{display:block;margin:10px 0 6px;font-size:.58rem;letter-spacing:.24em;color:var(--mut)}#hangar .lab:first-child{margin-top:0}
+#hangar .seg{flex-wrap:wrap}
+#hg-st .st{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px;margin:5px 0}
+#hg-st label{font-size:.62rem;letter-spacing:.16em;color:var(--fg)}#hg-st label small{margin-left:6px;color:var(--mut);letter-spacing:0}
+#hg-st .seg button{min-width:52px}
+#hg-info{margin:12px 0 0;font-size:.64rem;line-height:1.7;color:var(--mut);letter-spacing:.06em}#hg-info b{color:var(--fg);font-weight:700}
+#w-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;max-width:230px}
+#w-list span{font-size:.56rem;letter-spacing:.08em;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.08);color:var(--mut)}
+#w-list span.on{background:var(--o);color:#fff}#w-list span.pod{background:rgba(77,163,255,.2);color:#a8d4ff}
+#w-bmb-row.low b{color:var(--red);animation:pulse 1s infinite}
+#brief{justify-content:safe flex-end}
