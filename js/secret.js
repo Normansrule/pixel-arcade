@@ -35,7 +35,7 @@ const game={id:'nightmail',name:'NIGHT MAIL',cat:'ACTION',time:150,secret:1,stor
  how:'UP/DOWN FLY. A DROPS A PARCEL ON A HOUSE WITH ITS FLAG UP. FLY LOW OVER A POST OFFICE TO REFILL. DODGE STORMS AND GEESE.',
  tags:'secret plane mail delivery night flight',make(){
  const g={over:null,score:0},fx=X.fx();
- let x=0,spd=1.7,py=110,vy=0,tilt=0,lives=3,inv=0,bag=8,del=0,combo=0,comboT=0,prop=0,zoneShown=-1,zoneT=0;
+ let x=0,spd=1.7,py=110,vy=0,tilt=0,lives=3,inv=0,bag=8,del=0,combo=0,comboT=0,prop=0,zoneShown=-1,zoneT=0,emptyT=-99;
  const houses=[],parcels=[],letters=[],storms=[],geese=[],posts=[],trail=[];
  let nextH=180,nextL=260,nextS=700,nextG=1100;
  // post offices at the start of every region
@@ -54,7 +54,7 @@ const game={id:'nightmail',name:'NIGHT MAIL',cat:'ACTION',time:150,secret:1,stor
   while(nextS<x+W+80){storms.push({x:nextS,y:40+hsh(nextS)*90,r:16+hsh(nextS+9)*8,zap:0});nextS+=Math.max(260,560-x/60)+hsh(nextS+3)*300;}
   while(nextG<x+W+80){const gy=50+hsh(nextG)*110;for(let k=0;k<3+Math.floor(hsh(nextG+4)*3);k++)geese.push({x:nextG+k*14,y:gy+(k%2)*8+k*2,ph:k});nextG+=Math.max(420,900-x/40)+hsh(nextG+8)*500;}
   // drop a parcel
-  if(t.a){if(bag>0){bag--;parcels.push({x:x+40,y:py+8,vx:spd*.85,vy:vy*.5,r:0});S('blip');}else{S('hit');fx.pop(60,py-14+0,'BAG EMPTY','#ff8a8a');}}
+  if(t.a){if(bag>0){bag--;parcels.push({x:x+40,y:py+8,vx:spd*.85,vy:vy*.5,r:0});S('blip');}else if(A.t-emptyT>45){emptyT=A.t;S('hit');fx.pop(60,py-14,'BAG EMPTY','#ff8a8a');}}
   for(const p of parcels){p.vy+=.16;p.x+=p.vx;p.y+=p.vy;p.r+=.12;p.vx*=.995;
    const hs=houses.find(q=>p.x>q.x-2&&p.x<q.x+q.w+2&&p.y>GROUND-q.h-6);
    if(hs){p.dead=1;if(hs.want&&!hs.got){hs.got=1;del++;combo++;comboT=240;const pts=100+Math.min(5,combo-1)*25;g.score+=pts;S('coin');fx.spark(hs.x+hs.w/2-x,GROUND-hs.h-4,'#ffcf3f',14,2.4);fx.ring(hs.x+hs.w/2-x,GROUND-hs.h-4,'#fff3c0',22);fx.pop(hs.x+hs.w/2-x,GROUND-hs.h-16,combo>1?'+'+pts+' x'+combo:'+'+pts,'#ffcf3f');}

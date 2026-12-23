@@ -131,7 +131,7 @@ export class Rig{
    const top=vip?0xe8e6e0:ally?[0x7a6c4e,0x6a6448,0x5e6a48][rnd()*3|0]:[0x3a3e34,0x2e3034,0x44403a][rnd()*3|0],pants=vip?0x2a3040:ally?[0x6e6446,0x5e5a40][rnd()*2|0]:[0x34362e,0x2a2c2e][rnd()*2|0];
    humanizeBones(this,this.b,mesh,vip?{female:false,skin,hair:0x2a2018,top,sleeve:'long',pants,boots:0x3a2a20,jacket:0x3a4048,glasses:true,head:'none',lod:det>0?'hi':'lo'}
     :{female:fem,skin,hair:[0x2a1a10,0x4a3020,0x111111,0x6a4a2a][rnd()*4|0],top,pants,boots:ally?0x7a6448:0x26262a,gloves:ally?0x4e4232:0x1e1f21,belt:ally?0x4a4634:0x222426,vest:ally?[0x7a6c4e,0x6e6648][rnd()*2|0]:[0x46483c,0x2e3030][rnd()*2|0],pouches:ally?0x6a6046:0x2a2c2a,radio:rnd()<.5,
-     head:'helmet',headC:ally?[0x7e7052,0x6a6648][rnd()*2|0]:[0x34373a,0x40423e][rnd()*2|0],kneepads:rnd()<.6?(ally?0x5a5440:0x222426):null,mask:!ally&&rnd()<.3?0x1e1f21:null,glasses:rnd()<.3,lod:det>0?'hi':'lo'});}
+     head:'helmet',headC:ally?[0x7e7052,0x6a6648][rnd()*2|0]:[0x34373a,0x40423e][rnd()*2|0],kneepads:rnd()<.6?(ally?0x5a5440:0x222426):null,glasses:rnd()<.1,lod:det>0?'hi':'lo'});}
   this.flash=new THREE.Mesh(new THREE.PlaneGeometry(.45,.45),KIT.flash);this.flash.position.set(0,.01,.82);this.flash.visible=false;const f2=new THREE.Mesh(new THREE.PlaneGeometry(.55,.3),KIT.flash);f2.rotation.y=PI/2;f2.position.z=.12;this.flash.add(f2);if(type!=='vip')this.b.gun.add(this.flash);else this.b.gun.visible=false;
   this.phase=rnd()*6;this.die=0;this.dieDir=1;this.flinch=0;this.kick=0;this.aimK=0;this.sprK=0;this.relK=0;this.ang=0;this.angV=0;this.throwT=0;this.hy=this.hipY||.95;this.idleT=rnd()*10;}
  // st: {speed, vf, vs (local fwd/side speed), crouch, pitch, aim (0/1), sprint, reload (0..1 progress or -1), dead}

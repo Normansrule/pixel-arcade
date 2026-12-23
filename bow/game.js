@@ -72,7 +72,7 @@ function newPlayer(team,name,bot,loadout){const p={id:G.players.length,team,name
  swing:0,block:false,throwT:0,bombAim:false,stun:0,swapT:0,carrying:null,inp:{f:0,s:0,jump:false,sprint:false,yaw:0,pitch:0,fire:false,alt:false,slot:null},prevFire:false,
  stats:{kills:0,deaths:0,caps:0,returns:0,score:0,heads:0,shots:0,hits:0,dmg:0},killer:null,killHow:'',stepT:0,supplyCD:0,wobY:0,wobP:0,aimADS:false,camY:0,dip:0};
  p.rig=new Rig(team,G.players.length*7+team);scene.add(p.rig.root);G.players.push(p);return p;}
-function clearPlayers(){for(const p of G.players)scene.remove(p.rig.root);G.players=[];G.me=null;}
+function clearPlayers(){for(const p of G.players){scene.remove(p.rig.root);p.rig.dispose&&p.rig.dispose();}G.players=[];G.me=null;}
 function setupPlayers(attract){clearPlayers();const names=NAMES.slice().sort(()=>rnd()-.5);const pickLoad=()=>{const r=rnd();return r<.42?'long':r<.75?'short':'cross';};
  if(!attract)G.me=newPlayer(0,'YOU',false,G.opt.load);
  const roles=[['attack','defend','attack','mid','attack'],['attack','defend','attack','mid','attack']];

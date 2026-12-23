@@ -4,6 +4,12 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48` and `round49`)
 
+### Round 49, batch 6 (v167): realistic people in Dropzone and Longbow Keep
+- DROPZONE: all 39 rival operators are now realistic skinned people (women and men, six skin tones) in their squad's kit colours, with plate carriers, pouches, radios, helmets, caps or beanies, gloves and knee pads. Weapons, aiming and hit boxes follow each person's own arm length and height.
+- LONGBOW KEEP: knights and archers are now realistic people in team tabards over grey mail, with leather gloves, belts and boots. Each keeps their own helmet, and bows, swords, shields and fire pots now sit in the person's hands. The old block bodies are gone.
+- Soldiers in Frontline Ops and Dropzone no longer wear floating face masks, and fewer wear glasses.
+- NIGHT MAIL: the BAG EMPTY message no longer stacks up when you press drop repeatedly.
+
 ### Round 49, batch 5 (v166): the Grand Tour, a secret game, and realistic soldiers
 - GRAND TOUR: a light campaign in the arcade passport. Finish one round in each of the ten regions (sports, classics, versus, retro 3D, board, puzzle, action, cards, sim and party). The passport card shows the tour as ten dots, and the passport book lists each leg with a TRY button that opens a game you have not stamped yet.
 - NIGHT MAIL, the secret game, unlocks when the tour is done. Fly a mail biplane through the night over all ten regions, each with its own skyline. Drop parcels on houses with their flag up, grab loose letters, refill the bag at post offices, and dodge storms and geese. It has 150 seconds, three lives, combo scoring and a results screen. It stays out of the game list until it is earned, and the passport (or #nightmail) opens it after that.

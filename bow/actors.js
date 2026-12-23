@@ -4,6 +4,8 @@ import {V,C,TEAMS,merge,mat4,boxGeo,clothMat} from './gfx.js';
 import {KIT} from '../js/chars3d/kit.js';
 import {geo as kitGeo} from '../js/head3d.js';
 import * as TR from '../js/trooper3d.js';
+import {humanizeBones,disposeHuman} from '../js/kit3d/humanop.js';
+import {humanBone,humanEye} from '../js/human3d.js';
 
 const SKIN=[0xf0c8a0,0xd9a77e,0xb07a52,0x8a5a3a,0xf5d2b5];
 const charMat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.62,metalness:.12});
@@ -29,7 +31,7 @@ function shieldGeo(team){const t=TEAMS[team];return merge([[new THREE.CylinderGe
 export class Rig{
  constructor(team,seed=0){const T=TEAMS[team],sk=SKIN[seed%SKIN.length],hat=seed%3;items();this.team=team;
   const root=this.root=new THREE.Group();const body=this.body=new THREE.Group();root.add(body);
-  const mk=(list)=>{const m=new THREE.Mesh(merge(list),charMat);m.castShadow=true;return m;};
+  const old=this.old=[];const mk=(list)=>{const m=new THREE.Mesh(merge(list),charMat);m.castShadow=true;old.push(m);return m;};
   const hips=this.hips=new THREE.Group();hips.position.y=.95;body.add(hips);
   hips.add(mk([[box(.36,.22,.24),T.dark,[0,0,0]],[box(.4,.07,.27),DLEATHER,[0,.1,0]],[box(.08,.07,.03),GOLD,[0,.1,-.14]],[box(.34,.3,.03),T.col,[0,-.16,-.12]],[box(.34,.3,.03),T.col,[0,-.16,.12]]]));
   const spine=this.spine=new THREE.Group();spine.position.y=.08;hips.add(spine);
@@ -60,9 +62,37 @@ export class Rig{
   this.pot=bowM(I.pot);this.pot.position.set(0,-.08,0);this.R.hand.add(this.pot);
   this.nock=new THREE.Mesh(arrowGeo(),charMat);this.nock.visible=false;this.L.hand.add(this.nock);this.nock.rotation.set(Math.PI/2,0,0);
   this.flagSlot=new THREE.Group();this.flagSlot.position.set(-.05,.2,.24);this.flagSlot.rotation.set(.35,0,.15);spine.add(this.flagSlot);
-  this.ph=Math.random()*6;this.deadT=0;this.blend=0;this.swingVis=0;}
+  this.ph=Math.random()*6;this.deadT=0;this.blend=0;this.swingVis=0;this.hipY=.95;
+  if(KIT.people!==false)this.makePerson(T,sk,seed,helm);}
+
+ /* round 49: a realistic skinned person in the team's tabard. This rig faces -z and the person faces +z, so a hidden
+    proxy skeleton, turned half round, carries the person: each frame the rig's pivot rotations are copied onto it
+    mirrored (x and z angles negated), and the rig's pivots are moved onto the person's joints so bows, swords and
+    shields sit in the person's hands. The old block body is hidden; the helmet moves onto the person's head. */
+ makePerson(T,sk,seed,helm){const G=()=>new THREE.Group(),px=this.px=G();px.rotation.y=Math.PI;this.body.add(px);
+  const B={hips:G(),spine:G(),chest:G(),neck:G(),head:G()};B.hips.add(B.spine);B.spine.add(B.chest);B.chest.add(B.neck);B.neck.add(B.head);px.add(B.hips);
+  for(const sd of['L','R']){B['arm'+sd]=G();B['fore'+sd]=G();B['hand'+sd]=G();B.chest.add(B['arm'+sd]);B['arm'+sd].add(B['fore'+sd]);B['fore'+sd].add(B['hand'+sd]);
+   B['thigh'+sd]=G();B['shin'+sd]=G();B['foot'+sd]=G();B.hips.add(B['thigh'+sd]);B['thigh'+sd].add(B['shin'+sd]);B['shin'+sd].add(B['foot'+sd]);}
+  const fem=seed%4===3,SK=[0xc89070,0x8a5a3c,0xe0b090,0x6a4430,0xb07850,0xf0c8a8];
+  const hu=humanizeBones(this,B,px,{female:fem,skin:SK[seed%SK.length],hair:[0x3a2416,0x1a1410,0x6a4a2a][seed%3],top:0x8c929c,jacket:T.col,pants:T.dark,boots:0x3a2616,gloves:0x4a3020,belt:0x2e1e12,head:'none',lod:'lo'});
+  this.PB=B;for(const m of this.old)m.visible=false;
+  // the rig's pivots onto the person's joints (mirrored into the rig's -z facing frame)
+  const mir=(dst,v)=>dst.position.set(-v.x,v.y,-v.z),add=(a,b)=>a.position.clone().add(b.position);
+  mir(this.neck,add(B.chest,B.neck));mir(this.L.sh,add(B.chest,B.armL));mir(this.R.sh,add(B.chest,B.armR));
+  for(const[r,sd]of[[this.L,'L'],[this.R,'R']]){mir(r.el,B['fore'+sd].position);mir(r.hand,B['hand'+sd].position);}
+  for(const[r,sd]of[[this.LL,'L'],[this.RL,'R']]){mir(r.th,B['thigh'+sd].position);mir(r.kn,B['shin'+sd].position);}
+  this.hipY=this.hipY0=hu.hipY;
+  // helmet from the old head, on the person's head bone, centred on the skull
+  const K=fem?'f':'m',hb=humanBone(K,'head').h,ey=humanEye(K)[1]-hb[1];const hm=new THREE.Mesh(merge(helm),charMat);hm.castShadow=true;
+  hm.rotation.y=Math.PI;hm.position.set(0,ey-.13+.05,-.01);hm.scale.setScalar(fem?.86:.92);hu.b.head.add(hm);this.helmM=hm;}
+ syncPerson(){const B=this.PB;if(!B)return;const cp=(d,s)=>{d.rotation.set(-s.rotation.x,s.rotation.y,-s.rotation.z,s.rotation.order);};
+  B.hips.position.set(-this.hips.position.x,this.hips.position.y,-this.hips.position.z);cp(B.hips,this.hips);cp(B.spine,this.spine);cp(B.neck,this.neck);
+  cp(B.armL,this.L.sh);cp(B.foreL,this.L.el);cp(B.handL,this.L.hand);cp(B.armR,this.R.sh);cp(B.foreR,this.R.el);cp(B.handR,this.R.hand);
+  cp(B.thighL,this.LL.th);cp(B.shinL,this.LL.kn);cp(B.thighR,this.RL.th);cp(B.shinR,this.RL.kn);this.hu.sync();}
+ dispose(){disposeHuman(this);if(this.helmM)this.helmM.geometry.dispose();}
  setWeapon(w,load){this.bow.visible=w==='bow'&&load==='long';this.sbow.visible=w==='bow'&&load==='short';this.xbow.visible=w==='bow'&&load==='cross';this.sword.visible=w==='sword';this.pot.visible=w==='bomb';this.w=w;}
- animate(s,dt){const k=Math.min(1,s.spd/6),air=!s.ground&&!s.climb;this.ph+=dt*(4+s.spd*1.25)*(s.ground?1:.3);const ph=this.ph,sw=Math.sin(ph);
+ animate(s,dt){this._animate(s,dt);this.syncPerson();}
+ _animate(s,dt){const k=Math.min(1,s.spd/6),air=!s.ground&&!s.climb;this.ph+=dt*(4+s.spd*1.25)*(s.ground?1:.3);const ph=this.ph,sw=Math.sin(ph);
   const L=this.L,R=this.R,LL=this.LL,RL=this.RL;
   if(s.dead){this.deadT+=dt;const t=Math.min(1,this.deadT/.55);const e=t<1?t*t*(3-2*t):1;this.body.rotation.x=-e*1.45;this.body.position.y=-e*.15+Math.sin(Math.min(1,this.deadT/.7)*Math.PI)*.05;
    L.sh.rotation.set(-.4*e,0,-.9*e);R.sh.rotation.set(-.4*e,0,.9*e);L.el.rotation.x=0;R.el.rotation.x=0;LL.th.rotation.x=.3*e;RL.th.rotation.x=-.1*e;LL.kn.rotation.x=.2;RL.kn.rotation.x=.4;this.neck.rotation.x=-.3*e;
@@ -72,7 +102,7 @@ export class Rig{
   if(s.climb){const c=Math.sin(s.t*7);LL.th.rotation.x=.9+c*.5;RL.th.rotation.x=.9-c*.5;LL.kn.rotation.x=-1.2;RL.kn.rotation.x=-1.2;}
   else if(air){LL.th.rotation.x=.55;RL.th.rotation.x=-.2;LL.kn.rotation.x=-.9;RL.kn.rotation.x=-.5;}
   else{LL.th.rotation.x=sw*.75*k;RL.th.rotation.x=-sw*.75*k;LL.kn.rotation.x=-Math.max(0,-Math.cos(ph))*1.1*k-.05;RL.kn.rotation.x=-Math.max(0,Math.cos(ph))*1.1*k-.05;}
-  this.hips.position.y=.95+Math.abs(Math.cos(ph))*.045*k-(s.block?.06:0);this.hips.rotation.y=sw*.12*k;
+  this.hips.position.y=this.hipY+Math.abs(Math.cos(ph))*.045*k-(s.block?.06:0);this.hips.rotation.y=sw*.12*k;
   const p=s.pitch||0;this.spine.rotation.x=p*.45+(k*.08);this.spine.rotation.y=-sw*.1*k;this.neck.rotation.x=p*.45;
   // arms by stance
   const w=s.weapon;
