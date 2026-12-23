@@ -91,9 +91,14 @@ function makeHoop(H,o){const g=new THREE.Group(),s=H.s;const street=o.street;
  g.traverse(m=>{if(m.isMesh&&m!==board&&m!==net)m.castShadow=true;});return g;}
 
 /* ---------- crowd ---------- */
-function crowdGeo(legs){const parts=[[new THREE.BoxGeometry(.46,.5,.3),M4(0,.3,0),0,0],[new THREE.BoxGeometry(.21,.23,.21),M4(0,.68,.02),0,1],[new THREE.BoxGeometry(.1,.4,.1),M4(.29,.38,0),1,0],[new THREE.BoxGeometry(.1,.4,.1),M4(-.29,.38,0),1,0]];
- if(legs){parts.forEach(p=>p[1].premultiply(M4(0,.82,0)));parts.push([new THREE.BoxGeometry(.4,.86,.24),M4(0,.43,0),0,2]);}
- const gs=parts.map(([g,m,a,h])=>{g=g.toNonIndexed();g.applyMatrix4(m);const c=g.attributes.position.count;g.setAttribute('arm',new THREE.Float32BufferAttribute(new Float32Array(c).fill(a),1));g.setAttribute('head',new THREE.Float32BufferAttribute(new Float32Array(c).fill(h),1));return g;});
+// round 49: rounded fans instead of boxes: a tapered torso with sloped shoulders, a smooth round head on a neck,
+// round arms, and two legs for the standing street crowd. Same heights as before, so the shader's skin, hair and sleeve
+// bands still land in the same places. About 3x the old vertex count.
+function crowdGeo(legs){const torso=new THREE.CylinderGeometry(.2,.17,.5,9,2);torso.scale(1,1,.6);{const p=torso.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);if(y>.2){p.setX(i,p.getX(i)*.86);p.setY(i,y-.025*Math.abs(p.getX(i))/.2);}}}
+ const head=new THREE.IcosahedronGeometry(.11,1);head.scale(.9,1.08,.98);const neck=new THREE.CylinderGeometry(.045,.05,.09,6);const armG=()=>new THREE.CylinderGeometry(.045,.04,.4,6);
+ const parts=[[torso,M4(0,.3,0),0,0],[head,M4(0,.68,.015),0,1,1],[neck,M4(0,.57,0),0,1],[armG(),M4(.255,.38,0,0,0,.06),1,0],[armG(),M4(-.255,.38,0,0,0,-.06),1,0]];
+ if(legs){parts.forEach(p=>p[1].premultiply(M4(0,.82,0)));for(const x of[.1,-.1])parts.push([new THREE.CylinderGeometry(.08,.065,.86,7),M4(x,.43,0),0,2]);}
+ const gs=parts.map(([g,m,a,h,smooth])=>{g=g.index?g.toNonIndexed():g;if(smooth){const p0=g.attributes.position,nn=g.attributes.normal,v=new V();for(let i=0;i<p0.count;i++){v.fromBufferAttribute(p0,i).normalize();nn.setXYZ(i,v.x,v.y,v.z);}}g.applyMatrix4(m);const c=g.attributes.position.count;g.setAttribute('arm',new THREE.Float32BufferAttribute(new Float32Array(c).fill(a),1));g.setAttribute('head',new THREE.Float32BufferAttribute(new Float32Array(c).fill(h),1));return g;});
  let n=0;gs.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3),arm=new Float32Array(n),hd=new Float32Array(n);let o=0;
  for(const g of gs){pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);arm.set(g.attributes.arm.array,o);hd.set(g.attributes.head.array,o);o+=g.attributes.position.count;}
  const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(pos,3));r.setAttribute('normal',new THREE.BufferAttribute(nor,3));r.setAttribute('arm',new THREE.BufferAttribute(arm,1));r.setAttribute('head',new THREE.BufferAttribute(hd,1));return r;}

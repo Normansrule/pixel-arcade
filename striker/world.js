@@ -378,8 +378,8 @@ float gvn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ghs(
 // spectator: torso + head + two arms (arm vertices tagged so the shader can raise them)
 function crowdGeo(q){// LOW: four boxes with shoulders tapered (no extra triangles); ULTRA: rounded torso, smooth head, seated thighs;
  // MEDIUM+: a scarf strip between the hands, collapsed unless the spectator holds one up
- const hi=q>=2;const parts=hi?[[(()=>{const g=new THREE.CylinderGeometry(.225,.19,.5,8,1,false);g.scale(1,1,.62);return g;})(),M4(0,.3,0),0,0],[(()=>{const g=new THREE.IcosahedronGeometry(.112,0);g.scale(.92,1.08,1);return g;})(),M4(0,.69,.02),0,1],
-  [new THREE.BoxGeometry(.085,.4,.085),M4(.27,.38,0),1,0],[new THREE.BoxGeometry(.085,.4,.085),M4(-.27,.38,0),1,0],[new THREE.BoxGeometry(.36,.11,.38),M4(0,.08,.17),0,0]]
+ const hi=q>=2;const parts=hi?[[(()=>{const g=new THREE.CylinderGeometry(.225,.19,.5,8,1,false);g.scale(1,1,.62);return g;})(),M4(0,.3,0),0,0],[(()=>{const g=new THREE.IcosahedronGeometry(.112,1);g.scale(.92,1.08,1);return g;})(),M4(0,.69,.02),0,1],
+  [new THREE.CylinderGeometry(.045,.04,.4,6),M4(.26,.38,0,0,0,.06),1,0],[new THREE.CylinderGeometry(.045,.04,.4,6),M4(-.26,.38,0,0,0,-.06),1,0],[new THREE.BoxGeometry(.36,.11,.38),M4(0,.08,.17),0,0]]
   :[[new THREE.BoxGeometry(.46,.5,.3),M4(0,.3,0),0,0],[new THREE.BoxGeometry(.21,.23,.21),M4(0,.68,.02),0,1],[new THREE.BoxGeometry(.1,.4,.1),M4(.29,.38,0),1,0],[new THREE.BoxGeometry(.1,.4,.1),M4(-.29,.38,0),1,0]];
  if(q>=1)parts.push([new THREE.PlaneGeometry(.66,.13),M4(0,1.0,.05),0,0,1]);
  const gs=parts.map(([g,m,a,h,sc=0])=>{g=g.index?g.toNonIndexed():g;const p0=g.attributes.position;

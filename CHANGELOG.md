@@ -4,6 +4,12 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48` and `round49`)
 
+### Round 49, batch 8 (v169): rounder arena crowds, fresh hub pictures, survey of every 3D world
+- COURT KINGS: the arena and street crowds are no longer stacks of boxes. Each fan now has a tapered torso with sloped shoulders, a round head on a neck and round arms, and the standing street crowd has two legs. They still cheer, jump and wave in their own shirt, skin and hair colours.
+- STRIKER 11: supporters get round heads and round, slightly angled arms in place of the boxy ones.
+- New hub card pictures for eight worlds that changed this round: Court Kings, Striker 11, Breach Point, Exfil, Fort Breach, Halcyon Heist, Silent Contract and Dustwater. They now show the realistic people and current lighting.
+- A screenshot survey of all 57 3D worlds found no broken or blank worlds.
+
 ### Round 49, batch 7 (v168): realistic players in Court Kings and Striker 11, links grass
 - A screenshot survey across 35 3D worlds and all 544 2D game pictures picked the weakest-looking spots. The two sports games still had blocky stick-limbed players.
 - COURT KINGS: all ten players, both benches and the referees are now realistic skinned people in team tank tops, long shorts and sneakers, each with their own skin tone and hair. Dribbles, jump shots, dunks and the ball in hand follow each person's own arm length.
