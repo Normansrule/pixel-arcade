@@ -18,7 +18,7 @@ let PID=0;const R=Math.random;
 export class Person{
  constructor(L,s){this.L=L;this.s=s;this.id=s.id||('p'+(++PID));this.role=s.role||'civ';this.name=s.name||'';
   const base=randomLook(L.rand);this.o={...base,topT:'shirt',top:0x8a8c90,pants:0x2a2c30,...(s.look||{})};if(s.look&&s.look.hair===undefined&&this.o.hat==='none')this.o.hair=base.hair;
-  this.rig=new Rig(this.o,s.h||(.94+L.rand()*.1));L.scene.add(this.rig.root);
+  this.rig=new Rig(this.o,s.h||(.94+L.rand()*.1),this.role==='target'?'hi':'lo');L.scene.add(this.rig.root);
   const at=L.pt(s.at);this.pos=at.clone();this.pos.y=L.world.groundAt(at.x,at.z,at.y+.3);this.yaw=s.yaw??L.rand()*6.28;this.spd=0;this.ph=L.rand()*6;this.walk=(s.walk||1.25)+(L.rand()-.5)*.25;
   this.routine=s.routine||null;this.ri=-1;this.path=[];this.wait=s.wait??(L.rand()*4);this.act=s.act||'idle';this.faceP=null;this.state=s.follow?'follow':s.routine?'routine':s.wander?'wander':'idle';this.home=this.state;
   this.alive=true;this.wounded=false;this.alert=0;this.lookP=null;this.vehicle=null;this.seat=-1;this.tag=false;this.found=false;this.hidden=false;this.gone=false;this.react=0;this.fireT=2+R()*2;this.losT=0;this.los=false;
@@ -61,7 +61,7 @@ export class Person{
   const d=Math.hypot(t.x-p.x,t.z-p.z);if(d<this.best-.25){this.best=d;this.stk=0;}else if(d<1.2&&this.stk>.5){this.path.shift();if(!this.path.length)this.arrive();}else if((this.stk+=dt)>4){if(this.state==='wander'){this.path=[];this.arrive();}else if(this.state==='follow')this.path=[];else this.ghost=true;this.stk=0;}else if(this.stk>1.8&&this.stk-dt<=1.8)this.side=-this.side;
   return Math.min(sp,Math.hypot(p.x-x0,p.z-z0)/Math.max(dt,1e-4));}
  turn(a,dt,rate){let d=a-this.yaw;d=((d+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;this.yaw+=clamp(d,-rate*dt,rate*dt);}
- seatPos(){const v=this.vehicle,s=v.dims.seats[this.seat]||v.dims.seats[0];const p=new V(s[0],s[1]-.49,s[2]).applyMatrix4(v.g.matrixWorld);this.pos.copy(p);this.yaw=v.yaw+(v.type==='chair'?0:0);this.rig.root.position.copy(p);this.rig.root.rotation.set(0,this.yaw,0);
+ seatPos(){const v=this.vehicle,s=v.dims.seats[this.seat]||v.dims.seats[0];const p=new V(s[0],s[1]-.49+(.96-this.rig.hipY)*this.rig.h,s[2]).applyMatrix4(v.g.matrixWorld);this.pos.copy(p);this.yaw=v.yaw+(v.type==='chair'?0:0);this.rig.root.position.copy(p);this.rig.root.rotation.set(0,this.yaw,0);
   if(v.type!=='chair'&&v.g.rotation.z)this.rig.root.rotation.z=v.g.rotation.z;}
  arrive(){if(this.onArrive){const f=this.onArrive;this.onArrive=null;f();return;}
   if(this.state==='routine'){const st=this.routine[this.ri];if(st){this.act=st.act||'idle';this.wait=st.wait??5;this.faceP=st.face?this.L.pt(st.face):null;}}
@@ -108,8 +108,8 @@ export class Person{
   const imp=info.dir?info.dir.clone().multiplyScalar(info.force||3.5):new V();imp.y+=info.lift||.6;this.rig.startRagdoll(L.world,imp,info.part||'torso',info.extra||this.vel.clone().multiplyScalar(.8));
   for(const k of['rifle','umbrella','drink','briefcase','clipboard'])if(this.rig.props[k]&&k!=='briefcase'&&k!=='clipboard')this.rig.props[k].visible=false;}
  // hit volumes in world space (cached per frame)
- hitVolumes(){const L=this.L;if(this.hvT===L.frame&&this.hv)return this.hv;const b=this.rig.bones;this.rig.root.updateMatrixWorld(true);const w=i=>b[i].getWorldPosition(new V());const loc=(i,y)=>new V(0,y,0).applyMatrix4(b[i].matrixWorld);
-  const hv={head:loc(4,.16),neck:w(4),hips:w(1),chest:loc(3,.15),eL:loc(6,0),eR:loc(8,0),hL:loc(6,-.3),hR:loc(8,-.3),sL:w(5),sR:w(7),kL:w(10),kR:w(12),fL:loc(10,-.45),fR:loc(12,-.45),thL:w(9),thR:w(11)};this.hv=hv;this.hvT=L.frame;return hv;}
+ hitVolumes(){const L=this.L;if(this.hvT===L.frame&&this.hv)return this.hv;const b=this.rig.bones;this.rig.root.updateMatrixWorld(true);const w=i=>b[i].getWorldPosition(new V());const loc=(i,y)=>new V(0,y,0).applyMatrix4(b[i].matrixWorld),O=this.rig.off,lv=(i,v)=>v.clone().applyMatrix4(b[i].matrixWorld);
+  const hv={head:lv(4,O.head),neck:w(4),hips:w(1),chest:loc(3,.15),eL:loc(6,0),eR:loc(8,0),hL:lv(6,O.hL),hR:lv(8,O.hR),sL:w(5),sR:w(7),kL:w(10),kR:w(12),fL:lv(10,O.fL),fR:lv(12,O.fR),thL:w(9),thR:w(11)};this.hv=hv;this.hvT=L.frame;return hv;}
  // segment a→b (V) → {t, part} or null
  hit(a,b){if(this.gone||this.hidden&&this.s.hiddenUntil)return null;const c=this.rig.rag?this.rig.rag.pts[0]:this.pos;const mx=a.x-b.x,mz=a.z-b.z;
   // coarse: distance from body centre to the segment
@@ -118,7 +118,7 @@ export class Person{
   test(segSphere(a,b,hv.head,.125*s),'head');test(segCap(a,b,hv.hips,hv.chest,.19*s),'torso');test(segCap(a,b,hv.chest,hv.neck,.15*s),'torso');
   test(segCap(a,b,hv.sL,hv.hL,.065*s),'arm');test(segCap(a,b,hv.sR,hv.hR,.065*s),'arm');test(segCap(a,b,hv.thL,hv.kL,.09*s),'leg');test(segCap(a,b,hv.thR,hv.kR,.09*s),'leg');test(segCap(a,b,hv.kL,hv.fL,.07*s),'leg');test(segCap(a,b,hv.kR,hv.fR,.07*s),'leg');
   return best;}
- remove(){this.L.scene.remove(this.rig.root);this.rig.mesh.geometry.dispose();}
+ remove(){this.L.scene.remove(this.rig.root);this.rig.dispose();}
 }
 // ---- segment geometry helpers ----
 const _d=new V(),_m=new V();

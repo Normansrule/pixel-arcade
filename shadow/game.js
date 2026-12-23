@@ -89,7 +89,7 @@ bindQualityKey(()=>Q,q=>applyQuality(q));
 function start(o={}){Object.assign(G.opt,o);const d=G.opt.diff|0;G.diff=DIFF[d];G.limit=G.timeLeft=o.time??G.diff.time;G.over=false;G.combatEver=false;G.compromised=null;G.dark={0:false,1:false};U.grp.value=[1,1,1,1];
  for(const n of G.npcs){scene.remove(n.rig.root);}G.npcs=[];G.npcById={};G.bodies=[];G.paths.clear();G.fx=[];G.pl=[];
  G.stats={kills:0,ko:0,bodiesFound:0,accidents:0,disguises:0,shots:0,spotted:0,reports:0,start:performance.now()};
- for(const c of makeCast(d,Q===0)){const n=new NPC(c);n.lookType=c.look;n.lk=look(c.look,c.seed??c.id);if(c.prop)n.lk={...n.lk,prop:c.prop};n.rig=new Rig(n.lk,cloth);scene.add(n.rig.root);n.y=L.h(n.pos.x,n.pos.z)||0;
+ for(const c of makeCast(d,Q===0)){const n=new NPC(c);n.lookType=c.look;n.lk=look(c.look,c.seed??c.id);if(c.prop)n.lk={...n.lk,prop:c.prop};n.rig=new Rig(n.lk,cloth,c.role==='target'?'hi':'lo');scene.add(n.rig.root);n.y=L.h(n.pos.x,n.pos.z)||0;
   n.enforcerOf=n.enforcer?DISGUISE[c.look]:null;n.speed=c.speed||n.speed;if(n.kind==='guard')n.hp=100;G.npcs.push(n);G.npcById[n.id]=n;}
  G.targets=G.npcs.filter(n=>n.role==='target').map(n=>({npc:n,name:n.name,how:null}));G.lateGuest=G.npcs.find(n=>n.name==='LATE GUEST');G.objDone=false;
  G.opps=[{id:'chand',t:'VANE',name:'CRYSTAL FALL',steps:['Unbolt the chandelier winch (service corridor)','Release it during Vane\'s toast'],at:0},{id:'poison',t:'VANE',name:'LAST DRAM',steps:['Rat poison: pantry or garden shed','Poison the study decanter','Vane takes a nightcap'],at:0},

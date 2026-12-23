@@ -3,9 +3,10 @@
 import * as THREE from '../vendor/three.module.min.js';
 import {addFace,blink} from '../js/face3d.js';
 import {makeHead} from '../js/head3d.js';
+import {makeHuman,humanBone} from '../js/human3d.js';
 import {makeHand,makeBoot,kitGeo,limbGeo} from '../js/body3d.js';
 import {springJoints,idleLife} from '../js/anim/loose.js';
-import {dressHeroCast,dressBruteCast,dressSentinelCast,makeSlimeRig,makeWeaponCast,makeShieldCast} from './cast.js';
+import {heroPauldron,dressHeroCast,dressBruteCast,dressSentinelCast,makeSlimeRig,makeWeaponCast,makeShieldCast} from './cast.js';
 const V=THREE.Vector3,G=()=>new THREE.Group();
 const std=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,flatShading:!!o.flat});
 function mesh(geo,mat,parent,x=0,y=0,z=0,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;parent.add(m);return m;}
@@ -202,7 +203,20 @@ function dressBoss(r){const{j,S}=r;const iron=std(0x24242a,{m:.85,r:.38}),iron2=
 
 
 /* ---------------- Blender cast dressing ---------------- */
-function dressHeroK(r){const{j,S}=r;dressHeroCast(r);
+// the hero is the realistic skinned human (js/human3d.js) in a teal tunic over dark sleeves, linked to this rig's joints;
+// the rig's limb lengths are refitted to the body so strides, the cloak and held gear line up
+function dressHeroHuman(r){const{j,S}=r;const hu=makeHuman({body:'m',lod:'hi',skin:0xe2b28c,hair:0x4a2e18,hairStyle:'crop',iris:0x3a6a8a,
+  shirt:0x1e3a2e,jacket:0x1d6b66,jacketHem:.06,jacketV:.34,pants:0x3e4654,boots:0x4a2e1a,belt:0x5a3a1c,gloves:0x6a4024});
+ r.root.add(hu.root);const m={};for(const n of JOINTS)if(hu.b[n])m[n]=j[n];hu.link(m);r.human=hu;r.mat=hu.mesh.material;
+ const h=n=>humanBone('m',n).h,d=(a,b)=>Math.hypot(h(a)[0]-h(b)[0],h(a)[1]-h(b)[1],h(a)[2]-h(b)[2]);
+ Object.assign(S,{hip:j.hips.position.y,sp:h('chest')[1]-h('spine')[1],ch:h('neck')[1]-h('chest')[1],shW:h('armL')[0],ua:d('armL','foreL'),fa:d('foreL','handL'),th:d('legL','kneeL'),sh:d('kneeL','footL')});r.hy=S.hip;
+ heroPauldron(r);
+ // the tunic's flared skirt and the scarf's collar are rigid pieces on the hips and neck
+ const hp=h('hips'),nk=h('neck'),wy=hp[1]+.085,tun=new THREE.MeshStandardMaterial({color:0x1d6b66,roughness:.85,map:tex().weave,bumpMap:tex().weave,bumpScale:.6,side:THREE.DoubleSide});
+ const sk=new THREE.LatheGeometry([[.158,.02],[.165,-.06],[.19,-.18],[.215,-.27]].map(([x,y])=>new THREE.Vector2(x,y)),20);sk.scale(1,1,.8);
+ mesh(sk,tun,j.hips,0,wy-hp[1]-.02,.012);mesh(new THREE.TorusGeometry(.212,.012,5,24).rotateX(Math.PI/2).scale(1,1,.8),new THREE.MeshStandardMaterial({color:0xe6d8b0,roughness:.7}),j.hips,0,wy-hp[1]-.29,.012);
+ mesh(new THREE.TorusGeometry(.062,.028,8,18).rotateX(Math.PI/2-.35).scale(1,1,.9),new THREE.MeshStandardMaterial({color:0xd8602a,roughness:.85,map:tex().weave}),j.neck,0,-.04,.012);}
+function dressHeroK(r){const{j,S}=r;dressHeroHuman(r);
  // scarf tail + cloak stay procedural (they move every frame)
  const scarf=new THREE.MeshStandardMaterial({color:0xd8602a,roughness:.85,map:tex().weave});r.scarf=G();j.neck.add(r.scarf);r.scarf.position.set(.05,.02,-.1);mesh(new THREE.BoxGeometry(.08,.3,.018,1,4,1),scarf,r.scarf,0,-.15,0);
  makeCloak(r,j.chest,S);r.cloak.top=S.ch*.97;
@@ -273,7 +287,8 @@ export function animate(r,st,dt){if(r.slime)return animSlime(r,st,dt);zero();bli
  // secondary motion: scarf/cape
  if(r.scarf){r.sv=r.sv||0;const target=-.5-Math.min(1.3,sp*.13)-(mode==='glide'?1.:0)-(mode==='air'&&st.vy<0?.8:0);r.scarf.rotation.x+=(target+Math.sin(t*9)*.08*(.3+sp*.1)-r.scarf.rotation.x)*Math.min(1,dt*8);r.scarf.rotation.z=Math.sin(t*6.3)*.15;}
  if(r.cloak)updateCloak(r,st,dt);
- if(r.cape){r.cape.rotation.x+=(-.12-Math.min(.6,sp*.08)+Math.sin(t*2)*.05-r.cape.rotation.x)*Math.min(1,dt*5);}}
+ if(r.cape){r.cape.rotation.x+=(-.12-Math.min(.6,sp*.08)+Math.sin(t*2)*.05-r.cape.rotation.x)*Math.min(1,dt*5);}
+ if(r.human)r.human.sync();}
 // world positions of a gear tip/base (for hit trails)
 export function gearPoints(obj,a,b){obj.updateWorldMatrix(true,false);a.copy(obj.userData.base).applyMatrix4(obj.matrixWorld);b.copy(obj.userData.tip).applyMatrix4(obj.matrixWorld);}
 

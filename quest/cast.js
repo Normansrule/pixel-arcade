@@ -64,6 +64,8 @@ export function dressHeroCast(r){const j=r.j,m=castMat({rim:0x30281c}),P=PAL.her
  put(j.head,"heroHead",P,m).scale.setScalar(1.08);
  pair(j,'arm',(p,mir)=>put(p,'heroArmU',P,m,mir));put(j.armL,'heroPauldron',P,m);pair(j,'fore',(p,mir)=>put(p,'heroArmF',P,m,mir));
  pair(j,'leg',(p,mir)=>put(p,'heroThigh',P,m,mir));pair(j,'knee',(p,mir)=>put(p,'heroShin',P,m,mir));pair(j,'foot',(p,mir)=>put(p,'heroFoot',P,m,mir));}
+// the realistic hero keeps only the cast's leather pauldron
+export function heroPauldron(r){return put(r.j.armL,'heroPauldron',PAL.hero,castMat({rim:0x30281c}));}
 // brute & archer share the brute skeleton (rig S.grunt)
 export function dressBruteCast(r,archer,red){const j=r.j,P=archer?PAL.archer:red?PAL.bruteRed:PAL.brute,m=castMat({rim:0x1c2410});r.mat=m;
  put(j.hips,'bruteHips',P,m);put(j.spine,'bruteSpine',P,m);put(j.chest,'bruteChest',P,m);put(j.head,"bruteHead",P,m);

@@ -51,11 +51,15 @@ function dress(src,H,o){const g=src.g.clone(),P=g.attributes.position,N=g.attrib
    dP=waist-p.y;if(o.shorts)dP=Math.min(dP,p.y-(kneeY+.16));
    const hemY=o.tuck?waist:waist-.06;dS=smin(p.y-hemY,neckD);
    if(leg>.5)dB=bootTop-p.y;dBelt=.028-Math.abs(p.y-waist);}
-  if(o.vest!=null&&leg<.5&&head<.5){// a waistcoat: open armholes, a V at the front, ends just under the belt
-   const front=p.z>neck[2]-.01,open=front?Math.abs(p.x)-(.008+sp(p.y-(waist+.2))*.3):1;
-   const hole=(.185-sp(p.y-(waist+.16))*.55)-Math.abs(p.x);dV=smin(smin(p.y-(waist-.035),neckD-.012),smin(open,hole));}
+  // a waistcoat: open armholes, a V at the front, ends just under the belt. A jacket (suit, uniform, coat) is the same
+  // open V with long sleeves instead of armholes and a hem that drops jacketHem below the waist
+  const J=o.jacket!=null;
+  if((o.vest!=null||J)&&head<.5&&(leg<.5||J)){
+   if(J&&arm>.5){const[t,l]=armT(p);dV=smin((.88-t)*l,neckD-.012);}
+   else{const front=p.z>neck[2]-.01,open=front?Math.abs(p.x)-(J?sp(p.y-(waist+(o.jacketV??.2)))*.3-.004:.008+sp(p.y-(waist+.2))*.3):1;
+    const hole=J?1:(.185-sp(p.y-(waist+.16))*.55)-Math.abs(p.x);dV=smin(smin(p.y-(waist-(J?o.jacketHem??.12:.035)),neckD-.012),smin(open,hole));}}
   hem[i*4]=dP;hem[i*4+1]=dS;hem[i*4+2]=dB;hem[i*4+3]=dBelt;hem2[i*2]=dG;hem2[i*2+1]=dV;ao[i]=.55+.45*src.ao[i]/255;
-  cover[i]=Math.max(smooth(-.01,.02,dP),o.shirt!=null?smooth(-.01,.02,dS):0,o.vest!=null?smooth(-.01,.02,dV):0);
+  cover[i]=Math.max(smooth(-.01,.02,dP),o.shirt!=null?smooth(-.01,.02,dS):0,(o.vest??o.jacket)!=null?smooth(-.01,.02,dV):0);
   col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
  // cloth hides the anatomy underneath: Laplacian-smooth the covered surface and shade it with the smoothed normals
  const I=g.index.array,nb=Array.from({length:n},()=>new Set());for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2];nb[a].add(b).add(c);nb[b].add(a).add(c);nb[c].add(a).add(b);}
@@ -67,8 +71,8 @@ function dress(src,H,o){const g=src.g.clone(),P=g.attributes.position,N=g.attrib
  g.setAttribute('cOff',new THREE.BufferAttribute(off,3));g.setAttribute('cNrm',sg.attributes.normal);
  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('hem',new THREE.BufferAttribute(hem,4));g.setAttribute('hem2',new THREE.BufferAttribute(hem2,2));g.setAttribute('aoc',new THREE.BufferAttribute(ao,1));return g;}
 
-function clothMat(o){const has=k=>o[k]!=null,cols=[o.pants??0x2e3440,o.shirt??0,o.boots??0,o.belt??0,o.gloves??0,o.vest??0].map(c=>C(c));
- const on=new THREE.Vector4(1,has('shirt')?1:0,has('boots')?1:0,has('belt')?1:0),on2=new THREE.Vector2(has('gloves')?1:0,has('vest')?1:0);
+function clothMat(o){const has=k=>o[k]!=null,cols=[o.pants??0x2e3440,o.shirt??0,o.boots??0,o.belt??0,o.gloves??0,o.vest??o.jacket??0].map(c=>C(c));
+ const on=new THREE.Vector4(1,has('shirt')?1:0,has('boots')?1:0,has('belt')?1:0),on2=new THREE.Vector2(has('gloves')?1:0,(o.vest??o.jacket)!=null?1:0);
  const m=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.6,metalness:0,sheen:.3,sheenRoughness:.6,sheenColor:new THREE.Color(0x7a2a1a)});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uOn:{value:on},uOn2:{value:on2},uC:{value:cols},uPuff:{value:PUFF}});
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 hem;attribute vec2 hem2;attribute float aoc;attribute vec3 cOff;attribute vec3 cNrm;varying vec4 vHem;varying vec2 vHem2;varying float vAo;uniform vec4 uOn;uniform vec2 uOn2;uniform float uPuff[6];')
@@ -82,8 +86,10 @@ function clothMat(o){const has=k=>o[k]!=null,cols=[o.pants??0x2e3440,o.shirt??0,
      vec3 c=diffuseColor.rgb;c=mix(c,uC[0],k.x);c=mix(c,uC[1],k.y);c=mix(c,uC[5],k2.y);c=mix(c,uC[2],k.z);c=mix(c,uC[3],k.w);c=mix(c,uC[4],k2.x);
      clothK=max(max(max(k.x,k.y),max(k.z,k.w)),max(k2.x,k2.y));diffuseColor.rgb=c*mix(vAo,mix(1.,vAo,.45),clothK);}`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.86,clothK);')
-   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.sheenColor*=1.-clothK;');};
- m.customProgramCacheKey=()=>'human-cloth2';return m;}
+   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.sheenColor*=1.-clothK;');if(o.shade)o.shade(sh);};
+ m.customProgramCacheKey=()=>'human-cloth2'+(o.shadeKey||'');return m;}
+// a game's own lighting tweak (o.shade(shader), with o.shadeKey naming it) also reaches the eyes and hair
+const shaded=(m,o,k)=>{if(o.shade){m.onBeforeCompile=o.shade;m.customProgramCacheKey=()=>k+o.shadeKey;}return m;};
 
 // short hair: the scalp of the body mesh itself, copied a few millimetres out, with a hairline above the brow, ears and nape
 function hairShell(src,H,o){const g=src.g,P=g.attributes.position,N=g.attributes.normal,n=P.count,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight;
@@ -121,6 +127,7 @@ for(const s of['L','R'])for(const k of['sh','arm','fore','hand','leg','knee','fo
 
 export const humanHeight=(body='m')=>HUMAN[body].height;
 export const humanBone=(body,name)=>HUMAN[body].bones.find(b=>b.n===name);
+export const humanEye=(body,side='L')=>HUMAN[body].eyes[side];
 
 export function makeHuman(o={}){const H=HUMAN[o.body??'m'],lod=o.lod??'hi';
  const bones=H.bones.map(d=>{const b=new THREE.Bone();b.name=d.n;return b;});
@@ -131,14 +138,14 @@ export function makeHuman(o={}){const H=HUMAN[o.body??'m'],lod=o.lod??'hi';
  const b={};bones.forEach(x=>b[x.name]=x);const head=b.head,hh=H.bones.find(x=>x.n==='head').h;
  const parts=[];// head parts are children of the head bone, positioned from rest-space coordinates
  const onHead=(m,x,y,z)=>{m.position.set(x-hh[0],y-hh[1],z-hh[2]);head.add(m);parts.push(m);return m;};
- {const em=new THREE.MeshPhysicalMaterial({map:irisTex(o.iris??0x5a3a22),roughness:.12,clearcoat:1,clearcoatRoughness:.05});
+ {const em=shaded(new THREE.MeshPhysicalMaterial({map:irisTex(o.iris??0x5a3a22),roughness:.12,clearcoat:1,clearcoatRoughness:.05}),o,'human-eye');
   for(const s of['L','R']){const e=H.eyes[s];const m=new THREE.Mesh(new THREE.SphereGeometry(e[3]*.98,20,14),em);m.rotation.y=-Math.PI/2;onHead(m,e[0],e[1],e[2]);}
-  if(lod==='hi')for(const s of['L','R']){const lg=decode(H['lash'+s]).g.clone();lg.translate(-hh[0],-hh[1],-hh[2]);const m=new THREE.Mesh(lg,new THREE.MeshStandardMaterial({color:0x140c08,roughness:.8,side:THREE.DoubleSide}));head.add(m);parts.push(m);}}
- if((o.hairStyle??'crop')!=='bald'){const t=hairTex();const hm=new THREE.SkinnedMesh(hairShell(decode(H[lod]),H,o),new THREE.MeshStandardMaterial({color:o.hair??0x3a2618,vertexColors:true,roughness:.5,map:t,bumpMap:t,bumpScale:1.5,alphaTest:.5}));
+  if(lod==='hi')for(const s of['L','R']){const lg=decode(H['lash'+s]).g.clone();lg.translate(-hh[0],-hh[1],-hh[2]);const m=new THREE.Mesh(lg,shaded(new THREE.MeshStandardMaterial({color:0x140c08,roughness:.8,side:THREE.DoubleSide}),o,'human-lash'));head.add(m);parts.push(m);}}
+ if((o.hairStyle??'crop')!=='bald'){const t=hairTex();const hm=new THREE.SkinnedMesh(hairShell(decode(H[lod]),H,o),shaded(new THREE.MeshStandardMaterial({color:o.hair??0x3a2618,vertexColors:true,roughness:.5,map:t,bumpMap:t,bumpScale:1.5,alphaTest:.5}),o,'human-hair'));
   hm.castShadow=true;hm.frustumCulled=false;root.add(hm);hm.bind(skel,mesh.bindMatrix);parts.push(hm);}
  const rest={};bones.forEach(x=>rest[x.name]=x.position.clone());
  const H0=H.bones[0].h[1];
- return {root,mesh,bones,b,parts,height:H.height,hipY:H0,rest,
+ return {root,mesh,bones,b,parts,o,height:H.height,hipY:H0,rest,
   // link(map): map is {boneName: rig pivot}. The pivots are moved onto this body's joints (so held gear meets the skinned
   // hands) and sync() then copies the pivots' rotations onto the bones every frame. The root pivot keeps its own height
   // offset unless fitRoot is set.
@@ -147,9 +154,28 @@ export function makeHuman(o={}){const H=HUMAN[o.body??'m'],lod=o.lod??'hi';
     if(pk){const ph=hd(pk);obj.position.set(h[0]-ph[0],h[1]-ph[1],h[2]-ph[2]);}else if(o2.fitRoot!==false)obj.position.set(h[0],h[1],h[2]);}
    // bones with no pivot of their own keep their rest rotation; a bone whose pivot also carries its child (a neck that
    // turns the head) passes the turn on through the chain naturally
-   return this;},
-  sync(){const m=this.map;if(!m)return;for(const k in m){const bn=b[k];if(bn)bn.quaternion.copy(m[k].quaternion);}},
+   this.rootRest=map.hips?map.hips.position.clone():null;return this;},
+  // the hips pivot may also move (a bob, a crouch, a ragdoll): its offset from where link put it moves the hips bone
+  sync(){const m=this.map;if(!m)return;for(const k in m){const bn=b[k];if(bn)bn.quaternion.copy(m[k].quaternion);}
+   if(this.rootRest)b.hips.position.copy(rest.hips).add(m.hips.position).sub(this.rootRest);},
   // copy joint rotations from a segment rig that uses the arcade's standard joint names
   drive(j,hipsY0){for(const k in MAP){const src=j[k],bn=b[MAP[k]];if(src&&bn)bn.quaternion.copy(src.quaternion);}
    if(j.hips&&hipsY0!=null){const d=j.hips.position.y-hipsY0;b.hips.position.set(rest.hips.x+j.hips.position.x,rest.hips.y+d*(H0/hipsY0),rest.hips.z+j.hips.position.z);}},
-  dispose(){geo.dispose();skinMat.dispose();}};}
+  dispose(){geo.dispose();skinMat.dispose();for(const m of parts){m.geometry.dispose();m.material.dispose();}}};}
+
+// bake a posed human into one static, vertex-coloured geometry (in `space`'s frame) for instanced crowds: the cloth
+// layers are coloured per vertex (no crisp shader hems, fine at a distance) and the hair shell is kept where it is opaque
+const _v=new THREE.Vector3(),_m=new THREE.Matrix4();
+export function bakeHuman(hu,space){space.updateMatrixWorld(true);const inv=_m.clone().copy(space.matrixWorld).invert(),o=hu.o,pos=[],col=[],idx=[];
+ const has=k=>o[k]!=null,cc=[o.pants??0x2e3440,o.shirt,o.boots,o.belt,o.gloves,o.vest??o.jacket].map(c=>c==null?null:C(c));
+ const add=(m,colour)=>{const g=m.geometry,P=g.attributes.position,n=P.count,base=pos.length/3,toS=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld);
+  const H=g.attributes.hem,H2=g.attributes.hem2,CO=g.attributes.cOff,A=g.attributes.aoc,VC=g.attributes.color;
+  for(let i=0;i<n;i++){_v.fromBufferAttribute(P,i);let c;
+   if(H){const h=[H.getX(i),H.getY(i),H.getZ(i),H.getW(i)],h2=[H2.getX(i),H2.getY(i)];let k=0;c=new THREE.Color().fromBufferAttribute(VC,i);
+    const lay=[[h[0]>0,0],[h[1]>0&&has('shirt'),1],[h2[1]>0&&cc[5],5],[h[2]>0&&has('boots'),2],[h[3]>0&&has('belt'),3],[h2[0]>0&&has('gloves'),4]];
+    for(const[on,s]of lay)if(on){c.copy(cc[s]);k=1;}if(k)_v.addScaledVector(new THREE.Vector3().fromBufferAttribute(CO,i),1);c.multiplyScalar(k?.82+.18*A.getX(i):A.getX(i));}
+   else{c=colour.clone().multiplyScalar(VC?VC.getX(i):1);}
+   m.applyBoneTransform(i,_v);_v.applyMatrix4(toS);pos.push(_v.x,_v.y,_v.z);col.push(c.r,c.g,c.b);}
+  const I=g.index.array,al=VC&&VC.itemSize===4?VC:null;for(let t=0;t<I.length;t+=3){if(al&&(al.getW(I[t])<.5||al.getW(I[t+1])<.5||al.getW(I[t+2])<.5))continue;idx.push(base+I[t],base+I[t+1],base+I[t+2]);}};
+ add(hu.mesh);for(const p of hu.parts)if(p.isSkinnedMesh)add(p,C(o.hair??0x3a2618));
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;}

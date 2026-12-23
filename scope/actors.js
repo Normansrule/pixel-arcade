@@ -1,6 +1,7 @@
 // LONG SHOT — procedural people: one skinned mesh per person (rigid-skinned parts, vertex-coloured outfit),
 // bone-attached props, a pose library (walk/run/talk/phone/drink/smoke/sit/guard/ski/cower…) and a verlet ragdoll.
 import * as THREE from '../vendor/three.module.min.js';
+import {makeHuman,humanBone,humanHeight,humanEye} from '../js/human3d.js';
 const V=THREE.Vector3,Q=THREE.Quaternion,M4=THREE.Matrix4;
 const C=h=>new THREE.Color(h);
 const CY=(r1,r2,h,s=10,open=false)=>new THREE.CylinderGeometry(r1,r2,h,s,1,open),BX=(w,h,d)=>new THREE.BoxGeometry(w,h,d),SP=(r,a=12,b=10,t0=0,t1=Math.PI)=>new THREE.SphereGeometry(r,a,b,0,Math.PI*2,t0,t1);
@@ -16,63 +17,53 @@ export function randomLook(r=Math.random){return{skin:pick(SKIN,r),hair:pick(HAI
 
 const MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:0});
 function addPart(acc,g,col,bone,m){g=g.index?g.toNonIndexed():g.clone();if(m)g.applyMatrix4(m);acc.push({g,col:C(col),bone});}
-// outfit → geometry (bind pose, bone-local parts are moved by the bone's bind matrix)
-function buildGeo(o,bindW){const P=[];const f=o.female,puff=o.topT==='ski'||o.topT==='parka'?1.13:1,top=o.top,pants=o.pants,shoes=o.shoes??0x1c1a18,skin=o.skin;
- const sleeve=o.topT==='tee'?skin:top,hand=o.gloves??skin,legC=o.topT==='dress'?skin:o.topT==='ski'?top:pants;
- // pelvis + abdomen + chest
- addPart(P,CY(f?.165:.155,.15*puff,.2),pants,B.hips,mtx(0,-.02,0,0,0,0,puff,1,.72*puff));
- addPart(P,CY(.15*puff,(f?.145:.155)*puff,.22),o.topT==='vest'||o.topT==='suit'?o.shirt??0xf0f0f0:top,B.spine,mtx(0,.08,0,0,0,0,1,1,.7));
- addPart(P,CY((f?.17:.19)*puff,.155*puff,.3),top,B.chest,mtx(0,.13,0,0,0,0,1,1,.64));
- for(const s of[-1,1])addPart(P,SP(.072*puff,8,6),top,B.chest,mtx(s*.165,.235,0));
- if(f&&o.topT!=='ski'&&o.topT!=='parka')addPart(P,SP(.06,8,6),top,B.chest,mtx(0,.12,.07,0,0,0,1.5,.8,.8));
- // jackets / coats / dresses
- if(o.topT==='suit'||o.topT==='uniform'){addPart(P,CY(.165,.168,.2,10,true),top,B.hips,mtx(0,-.02,0,0,0,0,1,1,.74));
-  addPart(P,BX(.1,.17,.012),o.shirt??0xf2f2f2,B.chest,mtx(0,.16,.105));for(const s of[-1,1])addPart(P,BX(.045,.2,.012),top,B.chest,mtx(s*.045,.14,.112,0,0,s*.35));}
- if(o.topT==='vest')addPart(P,CY(.162,.158,.42,10,true),top,B.spine,mtx(0,.2,0,0,0,0,1,1,.7));
- if(o.tie)addPart(P,BX(.035,.26,.012),o.tie,B.chest,mtx(0,.07,.118));
- if(o.topT==='coat'){addPart(P,CY(.175,.235,.62,12,true),top,B.hips,mtx(0,-.26,0,0,0,0,1,1,.78));addPart(P,CY(.162,.162,.04),o.belt??0x2a2420,B.spine,mtx(0,.03,0,0,0,0,1,1,.72));for(const s of[-1,1])addPart(P,BX(.05,.24,.014),top,B.chest,mtx(s*.05,.14,.108,0,0,s*.3));}
- if(o.topT==='dress')addPart(P,CY(.16,.28,.52,12,true),top,B.hips,mtx(0,-.22,0,0,0,0,1,1,.8));
- if(o.topT==='hivis'||o.vest){const vc=o.vestC??0xff7a10;addPart(P,CY(.2,.168,.36,10,true),vc,B.chest,mtx(0,.08,0,0,0,0,1,1,.68));addPart(P,CY(.202,.2,.035,10,true),0xd8dde0,B.chest,mtx(0,.04,0,0,0,0,1,1,.69));addPart(P,CY(.18,.172,.035,10,true),0xd8dde0,B.chest,mtx(0,-.05,0,0,0,0,1,1,.69));}
- if(o.topT==='uniform'){for(const s of[-1,1])addPart(P,BX(.1,.02,.08),0xd8b040,B.chest,mtx(s*.17,.29,0));if(o.medals)for(let i=0;i<4;i++)addPart(P,BX(.025,.04,.01),[0xd04030,0x3060d0,0xd8b040,0x30a050][i],B.chest,mtx(.06+i*.028,.2,.112));addPart(P,CY(.16,.16,.04),0x2a2420,B.spine,mtx(0,.02,0,0,0,0,1,1,.72));}
- if(o.topT==='ski')addPart(P,CY(.214,.214,.04,10,true),o.stripe??0xf0f0f0,B.chest,mtx(0,.12,0,0,0,0,1,1,.7));
- if(o.scarf)addPart(P,new THREE.TorusGeometry(.075,.032,6,12),o.scarf,B.head,mtx(0,.02,0,Math.PI/2,0,0,1,1,.9)),addPart(P,BX(.07,.2,.03),o.scarf,B.chest,mtx(.06,.16,.12,0,0,.1));
- // neck + head
- addPart(P,CY(.048,.055,.1,8),skin,B.head,mtx(0,.04,0));
- addPart(P,SP(.1,14,12),skin,B.head,mtx(0,.155,.005,0,0,0,.95,1.12,1.05));
- addPart(P,BX(.024,.045,.035),skin,B.head,mtx(0,.145,.105,.2));for(const s of[-1,1])addPart(P,SP(.022,6,5),skin,B.head,mtx(s*.097,.155,0,0,0,0,.6,1,1));
- for(const s of[-1,1])addPart(P,BX(.022,.012,.01),0x1a1410,B.head,mtx(s*.036,.18,.101));
- addPart(P,BX(.04,.008,.01),0x8a4a3a,B.head,mtx(0,.11,.1));
- const hs=o.hs,hc=o.hair;
- if(hs!=='bald'||o.hat==='none'){if(hs!=='bald')addPart(P,SP(.108,14,8,0,Math.PI*.5),hc,B.head,mtx(0,.162,-.012,-.5,0,0,.98,1.1,1.08));}
- if(hs==='long')addPart(P,BX(.2,.26,.07),hc,B.head,mtx(0,.08,-.075));
- if(hs==='bun')addPart(P,SP(.052,8,6),hc,B.head,mtx(0,.25,-.08));
- if(hs==='pony')addPart(P,CY(.03,.015,.22,6),hc,B.head,mtx(0,.08,-.12,.3));
- const hat=o.hat||'none',hC=o.hatC??0x2a2a2a;
- if(hat==='fedora'){addPart(P,CY(.17,.17,.014,16),hC,B.head,mtx(0,.235,0));addPart(P,CY(.095,.11,.11,12),hC,B.head,mtx(0,.29,0));addPart(P,CY(.112,.112,.024,12),o.band??0x161210,B.head,mtx(0,.255,0));}
- else if(hat==='wide'){addPart(P,CY(.25,.25,.012,18),hC,B.head,mtx(0,.235,0));addPart(P,CY(.1,.115,.1,12),hC,B.head,mtx(0,.285,0));addPart(P,CY(.117,.117,.022,12),o.band??0x3a2a1a,B.head,mtx(0,.25,0));}
- else if(hat==='cap'){addPart(P,SP(.115,12,8,0,Math.PI*.5),hC,B.head,mtx(0,.19,0));addPart(P,BX(.16,.015,.11),hC,B.head,mtx(0,.195,.12,-.1));}
- else if(hat==='beanie'){addPart(P,SP(.116,12,8,0,Math.PI*.55),hC,B.head,mtx(0,.18,0,0,0,0,1,1.12,1));addPart(P,SP(.035,6,5),o.pom??0xf0f0f0,B.head,mtx(0,.31,0));}
- else if(hat==='hardhat'){addPart(P,SP(.125,14,8,0,Math.PI*.5),hC,B.head,mtx(0,.2,0));addPart(P,CY(.15,.15,.014,16),hC,B.head,mtx(0,.205,.02));addPart(P,BX(.03,.03,.24),hC,B.head,mtx(0,.32,0));}
- else if(hat==='helmet'){addPart(P,SP(.13,14,8,0,Math.PI*.55),hC,B.head,mtx(0,.17,-.005));}
- else if(hat==='skihelm'){addPart(P,SP(.128,14,10,0,Math.PI*.62),hC,B.head,mtx(0,.16,-.01,-.2));}
- else if(hat==='peaked'){addPart(P,CY(.13,.105,.07,14),hC,B.head,mtx(0,.28,.01,-.08));addPart(P,CY(.107,.107,.035,12),o.band??0x1a1a1a,B.head,mtx(0,.25,0));addPart(P,BX(.15,.012,.07),0x101010,B.head,mtx(0,.235,.11,-.25));addPart(P,BX(.05,.03,.01),0xd8b040,B.head,mtx(0,.285,.12,-.08));}
- else if(hat==='beret'){addPart(P,SP(.12,12,6,0,Math.PI*.4),hC,B.head,mtx(.02,.2,0,0,0,-.2,1,.7,1));}
- const gl=o.glasses;if(gl==='sun')addPart(P,BX(.16,.035,.018),0x050505,B.head,mtx(0,.18,.104));
- else if(gl==='goggles'){addPart(P,BX(.19,.06,.035),o.goggleC??0xd8a020,B.head,mtx(0,.18,.1));addPart(P,CY(.118,.118,.03,14,true),0x1a1a1a,B.head,mtx(0,.18,0,0,0,0,1,1,1.05));}
- // arms
- for(const[ua,fa,s]of[[B.uaL,B.faL,1],[B.uaR,B.faR,-1]]){const u=CY(.054*puff,.046*puff,.29,8);u.translate(0,-.145,0);addPart(P,u,sleeve,ua);
-  const l=CY(.046*puff,.04*puff,.25,8);l.translate(0,-.125,0);addPart(P,l,sleeve,fa);if(o.topT==='suit'||o.topT==='uniform')addPart(P,CY(.043,.043,.025,8),o.shirt??0xf2f2f2,fa,mtx(0,-.245,0));
-  addPart(P,BX(.055,.09,.042),hand,fa,mtx(0,-.3,0));addPart(P,BX(.02,.05,.02),hand,fa,mtx(s*.03,-.27,.02,0,0,s*.4));}
- // legs
- for(const[th,sh]of[[B.thL,B.shL],[B.thR,B.shR]]){const t=CY(.078*puff,.06*puff,.44,8);t.translate(0,-.22,0);addPart(P,t,legC,th);
-  const s=CY(.057*puff,.045*puff,.44,8);s.translate(0,-.22,0);addPart(P,s,legC,sh);addPart(P,BX(.085,.075,.24),o.boots??shoes,sh,mtx(0,-.47,.04));}
- // merge into one skinned geometry
- let n=0;for(const p of P)n+=p.g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),si=new Uint16Array(n*4),sw=new Float32Array(n*4);
- let k=0;const v=new V(),nn=new V(),nm=new THREE.Matrix3();for(const p of P){const pa=p.g.attributes.position.array,na=p.g.attributes.normal.array,W=bindW[p.bone];nm.getNormalMatrix(W);
-  for(let i=0;i<pa.length;i+=3){v.set(pa[i],pa[i+1],pa[i+2]).applyMatrix4(W);nn.set(na[i],na[i+1],na[i+2]).applyMatrix3(nm).normalize();pos[k*3]=v.x;pos[k*3+1]=v.y;pos[k*3+2]=v.z;nor[k*3]=nn.x;nor[k*3+1]=nn.y;nor[k*3+2]=nn.z;
-   col[k*3]=p.col.r;col[k*3+1]=p.col.g;col[k*3+2]=p.col.b;si[k*4]=p.bone;sw[k*4]=1;k++;}p.g.dispose();}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
- g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));return g;}
+// ---- people: the realistic skinned human (js/human3d.js) wears the outfit; hats, glasses, ties, medals, skirts and
+// bun/pony hair stay small rigid pieces on the rig's pivots ----
+const IRIS=[0x4a2e18,0x3a6a8a,0x4a6a3a,0x2a1a10,0x6a5030];
+function humanFor(o,lod){const K=o.female?'f':'m',t=o.topT,top=o.top;
+ const opt={body:K,lod,skin:o.skin,hair:o.hair,hairStyle:{long:'long',bald:'bald'}[o.hs]??'crop',iris:IRIS[((o.hair|0)>>>4)%IRIS.length],
+  pants:o.pants,shirt:top,sleeve:'long',boots:o.boots??o.shoes??0x1c1a18,bootH:o.boots?undefined:humanBone(K,'footL').h[1]+.05,gloves:o.gloves??null};
+ if(t==='tee')opt.sleeve='short';
+ if(t==='suit'||t==='uniform'){const lt=C(top);opt.shirt=o.shirt??(lt.r+lt.g+lt.b>2.2?0x262a36:0xf2f2f2);opt.jacket=top;opt.tuck=true;{const a=C(top),b=C(o.pants);if(Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b)<.25)opt.pants=b.multiplyScalar(.5).getHex();}if(t==='uniform')opt.belt=0x2a2420;}
+ if(t==='coat'){opt.shirt=o.shirt??0xe8e4dc;opt.jacket=top;opt.jacketHem=.1;opt.jacketV=.24;opt.belt=o.belt??0x2a2420;}
+ if(t==='vest'){opt.shirt=o.shirt??0xf0f0f0;opt.vest=top;opt.tuck=true;}
+ if(t==='hivis'||o.vest)opt.vest=o.vestC??0xff7a10;
+ if(t==='dress'){opt.sleeve='none';opt.pants=top;opt.shorts=true;opt.tuck=true;}
+ if(t==='ski')opt.pants=top;
+ return makeHuman(opt);}
+// rigid extras, merged per pivot into one vertex-coloured mesh
+function mergeParts(list){let n=0;for(const p of list)n+=p.g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);let k=0;
+ for(const p of list){const pa=p.g.attributes.position.array,na=p.g.attributes.normal.array;pos.set(pa,k*3);nor.set(na,k*3);for(let i=0;i<pa.length/3;i++){col[(k+i)*3]=p.col.r;col[(k+i)*3+1]=p.col.g;col[(k+i)*3+2]=p.col.b;}k+=pa.length/3;p.g.dispose();}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;}
+function extras(o,K){const P={head:[],face:[],chest:[],hips:[]};const add=(k,g,col,m)=>{g=g.clone();if(m)g.applyMatrix4(m);if(g.index)g=g.toNonIndexed();P[k].push({g,col:C(col)});};
+ const f=K==='f',t=o.topT,top=o.top,hc=o.hair,fz=f?0:.066;// fz: how far this chest's front sits ahead of the old cast's
+ // chest pieces (chest pivot space)
+ if(o.tie)add('chest',BX(.034,.25,.014),o.tie,f?mtx(0,.05,.1,-.25):mtx(0,.01,.19,-.14));
+ if(t==='uniform'){const a=humanBone(K,'armL').h,c=humanBone(K,'chest').h;for(const s of[-1,1])add('chest',BX(.1,.02,.08),0xd8b040,mtx(s*(a[0]-.035),a[1]-c[1]+.035,a[2]-c[2]));
+  if(o.medals)for(let i=0;i<4;i++)add('chest',BX(.025,.04,.01),[0xd04030,0x3060d0,0xd8b040,0x30a050][i],mtx(.05+i*.026,f?.1:.07,f?.07:.165));}
+ if(t==='coat')add('hips',CY(f?.19:.185,f?.26:.25,.52,14,true),top,mtx(0,-.2,f?.015:0,0,0,0,1,1,.78));
+ if(t==='dress')add('hips',CY(.17,.28,.5,14,true),top,mtx(0,-.2,f?.0:.01,0,0,0,1,1,.82));
+ if(o.scarf){add('head',new THREE.TorusGeometry(.072,.03,6,12),o.scarf,mtx(0,-.02,0,Math.PI/2,0,0,1,1,.9));add('chest',BX(.07,.2,.03),o.scarf,mtx(.06,.12,.13+fz*.5,0,0,.1));}
+ // head pieces (placed as the old cast's head; the head group fits them to this head)
+ if(o.hs==='bun')add('head',SP(.05,8,6),hc,mtx(0,.25,-.085));
+ if(o.hs==='pony')add('head',CY(.028,.014,.22,6),hc,mtx(0,.08,-.125,.3));
+ const hat=o.hat||'none',hC=o.hatC??0x2a2a2a,H=(g,c,m)=>add('head',g,c,m);
+ if(hat==='fedora'){H(CY(.17,.17,.014,16),hC,mtx(0,.235,0));H(CY(.095,.11,.11,12),hC,mtx(0,.29,0));H(CY(.112,.112,.024,12),o.band??0x161210,mtx(0,.255,0));}
+ else if(hat==='wide'){H(CY(.25,.25,.012,18),hC,mtx(0,.235,0));H(CY(.1,.115,.1,12),hC,mtx(0,.285,0));H(CY(.117,.117,.022,12),o.band??0x3a2a1a,mtx(0,.25,0));}
+ else if(hat==='cap'){H(SP(.115,12,8,0,Math.PI*.5),hC,mtx(0,.19,0));H(BX(.16,.015,.11),hC,mtx(0,.195,.12,-.1));}
+ else if(hat==='beanie'){H(SP(.116,12,8,0,Math.PI*.55),hC,mtx(0,.18,0,0,0,0,1,1.12,1));H(SP(.035,6,5),o.pom??0xf0f0f0,mtx(0,.31,0));}
+ else if(hat==='hardhat'){H(SP(.125,14,8,0,Math.PI*.5),hC,mtx(0,.2,0));H(CY(.15,.15,.014,16),hC,mtx(0,.205,.02));H(BX(.03,.03,.24),hC,mtx(0,.32,0));}
+ else if(hat==='helmet')H(SP(.13,14,8,0,Math.PI*.55),hC,mtx(0,.17,-.005));
+ else if(hat==='skihelm')H(SP(.128,14,10,0,Math.PI*.62),hC,mtx(0,.16,-.01,-.2));
+ else if(hat==='peaked'){H(CY(.13,.105,.07,14),hC,mtx(0,.28,.01,-.08));H(CY(.107,.107,.035,12),o.band??0x1a1a1a,mtx(0,.25,0));H(BX(.15,.012,.07),0x101010,mtx(0,.235,.11,-.25));H(BX(.05,.03,.01),0xd8b040,mtx(0,.285,.12,-.08));}
+ else if(hat==='beret')H(SP(.12,12,6,0,Math.PI*.4),hC,mtx(.02,.2,0,0,0,-.2,1,.7,1));
+ // glasses sit on this face's eyes (neck pivot space)
+ const E=HUMAN_EYES(K),gl=o.glasses;
+ if(gl==='sun'){for(const s of[-1,1])add('face',BX(.05,.028,.01),0x050505,mtx(s*E.x,E.y,E.z+.016));add('face',BX(.03,.008,.008),0x050505,mtx(0,E.y+.006,E.z+.018));}
+ else if(gl==='goggles'){add('face',BX(.15,.05,.03),o.goggleC??0xd8a020,mtx(0,E.y,E.z+.01));add('head',CY(.118,.118,.03,14,true),0x1a1a1a,mtx(0,.18,0,0,0,0,1,1,1.05));}
+ const out={};for(const k in P)if(P[k].length){const m=new THREE.Mesh(mergeParts(P[k]),MAT);m.castShadow=true;out[k]=m;}return out;}
+const EYES={};
+function HUMAN_EYES(K){if(EYES[K])return EYES[K];const L=humanEye(K),n=humanBone(K,'neck').h;return EYES[K]={x:L[0],y:L[1]-n[1],z:L[2]-n[2]+L[3]};}
 
 // shared prop meshes
 let PROPS=null;
@@ -97,30 +88,43 @@ const propGeo=k=>props().G[k];
 
 const _v=new V(),_v2=new V(),_q=new Q(),_q2=new Q(),_m=new M4();
 export class Rig{
- constructor(o,height=1){this.o=o;const bones=[];for(let i=0;i<13;i++){const b=new THREE.Bone();b.position.fromArray(BIND[i]);bones.push(b);if(PARENT[i]>=0)bones[PARENT[i]].add(b);}
-  this.bones=bones;bones[0].updateMatrixWorld(true);const bindW=bones.map(b=>b.matrixWorld.clone());
-  const g=buildGeo(o,bindW);this.mesh=new THREE.SkinnedMesh(g,MAT);this.mesh.add(bones[0]);this.mesh.updateMatrixWorld(true);this.mesh.bind(new THREE.Skeleton(bones));
-  this.mesh.castShadow=true;this.mesh.receiveShadow=false;this.mesh.boundingSphere=new THREE.Sphere(new V(0,.9,0),2.4);this.root=new THREE.Group();this.root.add(this.mesh);this.root.scale.setScalar(height);this.h=height;
+ constructor(o,height=1,lod='hi'){this.o=o;const K=o.female?'f':'m';this.K=K;const bones=[];for(let i=0;i<13;i++){const b=new THREE.Bone();b.position.fromArray(BIND[i]);bones.push(b);if(PARENT[i]>=0)bones[PARENT[i]].add(b);}
+  this.bones=bones;this.mesh=new THREE.Group();this.mesh.add(bones[0]);
+  const hu=humanFor(o,lod);this.human=hu;this.mesh.add(hu.root);
+  hu.link({hips:bones[1],spine:bones[2],chest:bones[3],neck:bones[4],armL:bones[5],foreL:bones[6],armR:bones[7],foreR:bones[8],legL:bones[9],kneeL:bones[10],legR:bones[11],kneeR:bones[12]});
+  this.hipY=bones[1].position.y;
+  // where the hands and feet sit in their pivots' rest space, and each segment's rest direction (for the ragdoll)
+  const bh=n=>new V().fromArray(humanBone(K,n).h),rel=(a,b)=>bh(b).sub(bh(a));
+  this.off={hL:rel('foreL','handL'),hR:rel('foreR','handR'),fL:rel('kneeL','footL'),fR:rel('kneeR','footR'),head:new V(0,humanBone(K,'head').h[1]-humanBone(K,'neck').h[1]+.07,.03)};
+  this.rd={uaL:rel('armL','foreL').normalize(),faL:rel('foreL','handL').normalize(),uaR:rel('armR','foreR').normalize(),faR:rel('foreR','handR').normalize(),
+   thL:rel('legL','kneeL').normalize(),shL:rel('kneeL','footL').normalize(),thR:rel('legR','kneeR').normalize(),shR:rel('kneeR','footR').normalize()};
+  const X=extras(o,K);this.extras=X;
+  if(X.chest){X.chest.position.z=K==='f'?0:0;bones[3].add(X.chest);}if(X.hips)bones[1].add(X.hips);if(X.face)bones[4].add(X.face);
+  if(X.head){// the old cast's head pieces: scale to this head and lift to its crown
+   const crown=humanHeight(K)-humanBone(K,'neck').h[1],hz=humanBone(K,'head').h[2]-humanBone(K,'neck').h[2];X.head.scale.set(.86,.9,.92);X.head.position.set(0,crown-.267*.9+.004,hz-.012);bones[4].add(X.head);}
+  this.root=new THREE.Group();this.root.add(this.mesh);this.root.scale.setScalar(height);this.h=height;
   this.P=new Float32Array(24);this.T=new Float32Array(24);this.props={};
-  if(o.umbrella){const u=propGeo('umbrella').clone();u.position.set(-.16,.12,.26);this.bones[B.chest].add(u);this.props.umbrella=u;if(o.umbrellaC)u.children[1].material=props().m.canopyR;}
-  if(o.rifle){const r=propGeo('rifle').clone();r.position.set(-.1,.05,.2);r.rotation.set(.45,0,0);this.bones[B.chest].add(r);this.props.rifle=r;}
-  if(o.briefcase){const b=propGeo(o.briefcase==='black'?'case':'briefcase').clone();b.position.set(0,-.31,0);this.bones[B.faR].add(b);this.props.briefcase=b;}
-  if(o.clipboard){const c=propGeo('clipboard').clone();c.position.set(-.02,-.3,.06);c.rotation.set(-1.3,0,1.45);this.bones[B.faL].add(c);this.props.clipboard=c;}
-  if(o.drink){const d=propGeo('drink').clone();d.position.set(0,-.33,.04);this.bones[B.faR].add(d);this.props.drink=d;}
-  if(o.skis){for(const b of[B.shL,B.shR]){const s=propGeo('ski').clone();s.position.set(0,-.5,.25);this.bones[b].add(s);(this.props.skis=this.props.skis||[]).push(s);}
-   for(const b of[B.faL,B.faR]){const p=propGeo('pole').clone();p.position.set(0,-.3,0);p.rotation.x=.5;this.bones[b].add(p);(this.props.poles=this.props.poles||[]).push(p);}}
-  const ph=propGeo('phone').clone();ph.position.set(.02,-.31,.03);ph.visible=false;this.bones[B.faR].add(ph);this.props.phone=ph;
-  const cg=propGeo('cig').clone();cg.position.set(0,-.33,.03);cg.visible=false;this.bones[B.faR].add(cg);this.props.cig=cg;
+  const fz=K==='f'?-.01:.066,at=(side,x,y,z)=>this.off['h'+side].clone().addScaledVector(this.rd['fa'+side],.075).add(new V(x,y+.3,z));
+  if(o.umbrella){const u=propGeo('umbrella').clone();u.position.set(-.16,.12,.26+fz);this.bones[B.chest].add(u);this.props.umbrella=u;if(o.umbrellaC)u.children[1].material=props().m.canopyR;}
+  if(o.rifle){const r=propGeo('rifle').clone();r.position.set(-.1,.05,.2+fz);r.rotation.set(.45,0,0);this.bones[B.chest].add(r);this.props.rifle=r;}
+  if(o.briefcase){const b=propGeo(o.briefcase==='black'?'case':'briefcase').clone();b.position.copy(at('R',0,-.31,0));this.bones[B.faR].add(b);this.props.briefcase=b;}
+  if(o.clipboard){const c=propGeo('clipboard').clone();c.position.copy(at('L',-.02,-.3,.06));c.rotation.set(-1.3,0,1.45);this.bones[B.faL].add(c);this.props.clipboard=c;}
+  if(o.drink){const d=propGeo('drink').clone();d.position.copy(at('R',0,-.33,.04));this.bones[B.faR].add(d);this.props.drink=d;}
+  if(o.skis){for(const[b,sd]of[[B.shL,'L'],[B.shR,'R']]){const s=propGeo('ski').clone();s.position.copy(this.off['f'+sd]).add(new V(0,-.065,.21));this.bones[b].add(s);(this.props.skis=this.props.skis||[]).push(s);}
+   for(const[b,sd]of[[B.faL,'L'],[B.faR,'R']]){const p=propGeo('pole').clone();p.position.copy(at(sd,0,-.3,0));p.rotation.x=.5;this.bones[b].add(p);(this.props.poles=this.props.poles||[]).push(p);}}
+  const ph=propGeo('phone').clone();ph.position.copy(at('R',.02,-.31,.03));ph.visible=false;this.bones[B.faR].add(ph);this.props.phone=ph;
+  const cg=propGeo('cig').clone();cg.position.copy(at('R',0,-.33,.03));cg.visible=false;this.bones[B.faR].add(cg);this.props.cig=cg;
   this.rag=null;}
+ dispose(){this.human.dispose();for(const k in this.extras)this.extras[k].geometry.dispose();}
  setProp(k,on){const p=this.props[k];if(p&&p.visible!==on)p.visible=on;}
  // apply pose array (smoothed) to bones
  apply(dt,rate=10){const P=this.P,T=this.T,k=dt<0?1:Math.min(1,dt*rate);for(let i=0;i<24;i++)P[i]+=(T[i]-P[i])*k;const b=this.bones;
-  b[1].position.y=.96+P[0];b[1].rotation.set(P[1],0,P[22]);b[2].rotation.set(P[2],P[3],P[23]);b[3].rotation.set(P[4],P[3]*.6,0);b[4].rotation.set(P[5],P[6],0);
+  b[1].position.y=this.hipY+P[0];b[1].rotation.set(P[1],0,P[22]);b[2].rotation.set(P[2],P[3],P[23]);b[3].rotation.set(P[4],P[3]*.6,0);b[4].rotation.set(P[5],P[6],0);
   b[5].rotation.set(P[7],P[8],P[9]);b[6].rotation.set(P[10],0,0);b[7].rotation.set(P[11],P[12],P[13]);b[8].rotation.set(P[14],0,0);
-  b[9].rotation.set(P[15],0,P[16]);b[10].rotation.set(P[17],0,0);b[11].rotation.set(P[18],0,P[19]);b[12].rotation.set(P[20],0,0);this.mesh.rotation.z=P[21];}
+  b[9].rotation.set(P[15],0,P[16]);b[10].rotation.set(P[17],0,0);b[11].rotation.set(P[18],0,P[19]);b[12].rotation.set(P[20],0,0);this.mesh.rotation.z=P[21];this.human.sync();}
  // ---- ragdoll ----
- startRagdoll(world,imp,hitPart,extra){const b=this.bones;this.root.updateMatrixWorld(true);const wp=i=>b[i].getWorldPosition(new V());const loc=(i,x,y,z)=>new V(x,y,z).applyMatrix4(b[i].matrixWorld);
-  const pts=[wp(B.hips),loc(B.thL,0,0,0),loc(B.thR,0,0,0),wp(B.head),loc(B.uaL,0,0,0),loc(B.uaR,0,0,0),loc(B.head,0,.16,0),loc(B.faL,0,0,0),loc(B.faR,0,0,0),loc(B.faL,0,-.3,0),loc(B.faR,0,-.3,0),loc(B.shL,0,0,0),loc(B.shR,0,0,0),loc(B.shL,0,-.47,0),loc(B.shR,0,-.47,0)];
+ startRagdoll(world,imp,hitPart,extra){const b=this.bones;this.root.updateMatrixWorld(true);const wp=i=>b[i].getWorldPosition(new V());const loc=(i,x,y,z)=>new V(x,y,z).applyMatrix4(b[i].matrixWorld),lv=(i,v)=>v.clone().applyMatrix4(b[i].matrixWorld);
+  const pts=[wp(B.hips),loc(B.thL,0,0,0),loc(B.thR,0,0,0),wp(B.head),loc(B.uaL,0,0,0),loc(B.uaR,0,0,0),lv(B.head,this.off.head),loc(B.faL,0,0,0),loc(B.faR,0,0,0),lv(B.faL,this.off.hL),lv(B.faR,this.off.hR),loc(B.shL,0,0,0),loc(B.shR,0,0,0),lv(B.shL,this.off.fL),lv(B.shR,this.off.fR)];
   // 0 pelvis 1 hipL 2 hipR 3 neck 4 shL 5 shR 6 head 7 elbL 8 elbR 9 handL 10 handR 11 kneeL 12 kneeR 13 footL 14 footR
   const vel=pts.map(()=>new V());const weight=[.7,.5,.5,.9,.8,.8,1,.9,.9,1,1,.4,.4,.2,.2];const hitIdx={head:6,torso:3,arm:8,leg:12}[hitPart]??3;
   pts.forEach((p,i)=>{const d=p.distanceTo(pts[hitIdx]);const f=Math.max(.15,1-d*.7)*weight[i];vel[i].copy(imp).multiplyScalar(f);if(extra)vel[i].add(extra);});
@@ -138,10 +142,12 @@ export class Rig{
  poseFromRag(){const r=this.rag,b=this.bones,P=r.pts;this.mesh.updateMatrixWorld(true);r.inv.copy(this.mesh.matrixWorld).invert();const L=P.map(p=>p.clone().applyMatrix4(r.inv));
   const up=_v.subVectors(L[3],L[0]).normalize(),side=_v2.subVectors(L[1],L[2]);side.addScaledVector(up,-side.dot(up)).normalize();const fw=new V().crossVectors(side,up);
   _m.makeBasis(side,up,fw);const hq=new Q().setFromRotationMatrix(_m);b[1].position.copy(L[0]);b[1].quaternion.copy(hq);b[2].quaternion.identity();b[3].quaternion.identity();b[0].quaternion.identity();b[0].position.set(0,0,0);
-  const chestQ=hq,inv=chestQ.clone().invert();const dirQ=(from,to,down)=>{_v.subVectors(L[to],L[from]).normalize();return new Q().setFromUnitVectors(down?new V(0,-1,0):new V(0,1,0),_v);};
-  b[4].quaternion.copy(inv).multiply(dirQ(3,6,false));
-  for(const[ua,fa,s,e,h]of[[5,6,4,7,9],[7,8,5,8,10]]){const uw=dirQ(s,e,true);b[ua].quaternion.copy(inv).multiply(uw);const ui=uw.clone().invert();b[fa].quaternion.copy(ui).multiply(dirQ(e,h,true));}
-  for(const[th,sh,hp,kn,ft]of[[9,10,1,11,13],[11,12,2,12,14]]){const tw=hq.clone().multiply(new Q());const thw=dirQ(hp,kn,true);b[th].quaternion.copy(inv).multiply(thw);const ti=thw.clone().invert();b[sh].quaternion.copy(ti).multiply(dirQ(kn,ft,true));}}
+  const chestQ=hq,inv=chestQ.clone().invert();const dirQ=(from,to,rest)=>{_v.subVectors(L[to],L[from]).normalize();return new Q().setFromUnitVectors(rest,_v);},rd=this.rd;
+  b[4].quaternion.copy(inv).multiply(dirQ(3,6,new V(0,1,0)));
+  // each segment turns from its rest direction to where the ragdoll put it (the human's arms and shins don't rest straight down)
+  for(const[ua,fa,s,e,h,u,f]of[[5,6,4,7,9,rd.uaL,rd.faL],[7,8,5,8,10,rd.uaR,rd.faR]]){const uw=dirQ(s,e,u);b[ua].quaternion.copy(inv).multiply(uw);const ui=uw.clone().invert();b[fa].quaternion.copy(ui).multiply(dirQ(e,h,f));}
+  for(const[th,sh,hp,kn,ft,u,f]of[[9,10,1,11,13,rd.thL,rd.shL],[11,12,2,12,14,rd.thR,rd.shR]]){const thw=dirQ(hp,kn,u);b[th].quaternion.copy(inv).multiply(thw);const ti=thw.clone().invert();b[sh].quaternion.copy(ti).multiply(dirQ(kn,ft,f));}
+  this.human.sync();}
  get ragPelvis(){return this.rag?this.rag.pts[0]:null;}
 }
 
@@ -149,7 +155,7 @@ export class Rig{
 // indices: 0 hipsY 1 hipsX 2 spineX 3 spineY 4 chestX 5 headX 6 headY 7-9 uaL xyz 10 faL 11-13 uaR xyz 14 faR 15 thLx 16 thLz 17 shL 18 thRx 19 thRz 20 shR 21 roll 22 hipsZ 23 spineZ
 export function pose(rig,act,ph,sp,t,o={}){const T=rig.T;T.fill(0);const s=Math.sin(ph),c=Math.cos(ph);
  // base: relaxed arms
- T[7]=.05;T[9]=.12;T[10]=-.18;T[11]=.05;T[13]=-.12;T[14]=-.18;T[5]=.02;
+ T[7]=.05;T[9]=.03;T[10]=-.18;T[11]=.05;T[13]=-.03;T[14]=-.18;T[5]=.02;
  const breathe=Math.sin(t*1.7+ph*.1)*.02;T[4]=breathe;
  if(sp>.15&&act!=='ski'&&act!=='ride'){const run=sp>2.6,A=run?.75:.42+sp*.03;T[15]=-s*A;T[18]=s*A;T[17]=Math.max(0,Math.sin(ph-1.3))*(run?1.5:.85)+.08;T[20]=Math.max(0,Math.sin(ph+Math.PI-1.3))*(run?1.5:.85)+.08;
   T[0]=-Math.abs(c)*(run?.05:.025)-(run?.06:0);T[3]=s*.08;T[2]=run?.22:.04;T[7]=s*(run?.8:.38);T[11]=-s*(run?.8:.38);T[10]=run?-1.45:-.3;T[14]=run?-1.45:-.3;
