@@ -4,6 +4,12 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48` and `round49`)
 
+### Round 49, batch 7 (v168): realistic players in Court Kings and Striker 11, links grass
+- A screenshot survey across 35 3D worlds and all 544 2D game pictures picked the weakest-looking spots. The two sports games still had blocky stick-limbed players.
+- COURT KINGS: all ten players, both benches and the referees are now realistic skinned people in team tank tops, long shorts and sneakers, each with their own skin tone and hair. Dribbles, jump shots, dunks and the ball in hand follow each person's own arm length.
+- STRIKER 11: all 22 players, keepers and referees are now realistic people in club shirts, shorts and socks, with goalkeeper gloves and long sleeves, and a soft contact shadow under each player.
+- FAIRWAY LEGENDS: the rough's grass clumps are redrawn as tapered blades that fan out from a tight base, with gaps between them, so they no longer read as solid blocks.
+
 ### Round 49, batch 6 (v167): realistic people in Dropzone and Longbow Keep
 - DROPZONE: all 39 rival operators are now realistic skinned people (women and men, six skin tones) in their squad's kit colours, with plate carriers, pouches, radios, helmets, caps or beanies, gloves and knee pads. Weapons, aiming and hit boxes follow each person's own arm length and height.
 - LONGBOW KEEP: knights and archers are now realistic people in team tabards over grey mail, with leather gloves, belts and boots. Each keeps their own helmet, and bows, swords, shields and fire pots now sit in the person's hands. The old block bodies are gone.

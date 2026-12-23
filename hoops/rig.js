@@ -3,6 +3,7 @@
 // Poses come from procedural basketball animation: dribble, jumper, layup, dunk + rim hang, block, steal, screens, falls.
 import * as THREE from '../vendor/three.module.min.js';
 import {spring,idleLife} from '../js/anim/loose.js';
+import {humanizeBones,disposeHuman} from '../js/kit3d/humanop.js';
 const O=()=>new THREE.Object3D();
 export const X=0,Y=1,Z=2,YAW=3,PIT=4,ROL=5,HY=6,LEAN=7,TW=8,HD=9,LSX=10,LSZ=11,LEL=12,RSX=13,RSZ=14,REL=15,LHX=16,LHZ=17,LKN=18,RHX=19,RHZ=20,RKN=21,SC=22,VIS=23,LAN=24,RAN=25,NP=26;
 const HIP=.95;
@@ -78,7 +79,7 @@ export class Squad{
   const sm=toneMat(.7,'shorts');sm.normalMap=fabric();sm.normalScale=new THREE.Vector2(.3,.3);
   this.torso=mk(torsoG,kit,1);this.shorts=mk(shortsG,sm,1,true);this.head=mk(mergeGeo([headG,neck,noseG,...earG]),toneMat(.55,'head'),1,true);this.hair=mk(hairG,std(.95),1);
   this.uarm=mk(uarmG,toneMat(.55,'arm'),2,true);this.farm=mk(farmG,toneMat(.55,'farm'),2,true);this.thigh=mk(thighG,toneMat(.6,'thigh'),2,true);this.shin=mk(shinG,toneMat(.7,'shin'),2,true);this.boot=mk(bootG,toneMat(.4,'boot'),2,true);
-  this.rigs=[];for(let i=0;i<max;i++)this.rigs.push(makeRig());this.hidden=new THREE.Matrix4().makeScale(0,0,0);}
+  this.scene=scene;this.people=PEOPLE;this.rigs=[];for(let i=0;i<max;i++)this.rigs.push(makeRig());this.hidden=new THREE.Matrix4().makeScale(0,0,0);}
  // look: {c1,c2,pat,sh,sh2,so,skin,hair,shoe,sole,num,sleeve,band,bald}
  setLook(i,L){const c=new THREE.Color(),g=this.torso.geometry.attributes;this.torso.setColorAt(i,c.set(L.c1));c.set(L.c2);g.aK2.setXYZW(i,c.r,c.g,c.b,L.pat||0);
   const nb=new THREE.Color(L.c1),lum=nb.r*.3+nb.g*.59+nb.b*.11;g.aNum.setXYZ(i,L.num==null?-1:L.num,lum>.55?.06:.97,0);c.set(L.skin);g.aSkin.setXYZ(i,c.r,c.g,c.b);
@@ -87,8 +88,16 @@ export class Squad{
   for(let s=0;s<2;s++){const j=i*2+s,sl=L.sleeve&&s===1;this.uarm.setColorAt(j,c.set(L.skin));t2(this.uarm,j,sl?L.sleeve:L.skin,sl?1:0);this.farm.setColorAt(j,c.set(L.skin));t2(this.farm,j,sl?L.sleeve:L.skin,sl?1:0);
    this.thigh.setColorAt(j,c.set(L.skin));t2(this.thigh,j,L.sh);this.shin.setColorAt(j,c.set(L.skin));t2(this.shin,j,L.so||'#f2f2f2');this.boot.setColorAt(j,c.set(L.shoe));t2(this.boot,j,L.sole||'#f4f4f0');}
   for(const m of[this.shorts,this.head,this.uarm,this.farm,this.thigh,this.shin,this.boot])m.geometry.attributes.aC2.needsUpdate=true;
-  this.rigs[i].bald=!!L.bald;for(const m of this.meshes)m.instanceColor.needsUpdate=true;g.aK2.needsUpdate=g.aNum.needsUpdate=g.aSkin.needsUpdate=true;}
- pose(i,P){const r=this.rigs[i];if(!P[VIS]){for(const m of[this.torso,this.shorts,this.head,this.hair])m.setMatrixAt(i,this.hidden);for(const m of[this.uarm,this.farm,this.thigh,this.shin,this.boot]){m.setMatrixAt(i*2,this.hidden);m.setMatrixAt(i*2+1,this.hidden);}return;}
+  this.rigs[i].bald=!!L.bald;if(this.people)this.person(i,L);for(const m of this.meshes)m.instanceColor.needsUpdate=true;g.aK2.needsUpdate=g.aNum.needsUpdate=g.aSkin.needsUpdate=true;}
+ /* round 49: a realistic skinned player in the team's kit. The pivot rig is re-hung under a base that stands on the
+    floor (yaw and scale), the hip pivot carries pitch and roll, and the person's bones follow the pivots each frame */
+ person(i,L){const r=this.rigs[i];if(r.hu){r.base.removeFromParent();disposeHuman(r);}
+  if(!r.base){r.base=O();r.base.add(r.root);}r.root.position.set(0,0,0);r.root.rotation.set(0,0,0);r.root.scale.setScalar(1);
+  const B={hips:r.root,spine:r.spine,neck:r.neck,armL:r.sh[0],foreL:r.el[0],armR:r.sh[1],foreR:r.el[1],thighL:r.hp[0],shinL:r.kn[0],footL:r.an[0],thighR:r.hp[1],shinR:r.kn[1],footR:r.an[1]};
+  const K=c=>new THREE.Color(c).getHex(),ref=L.num==null&&L.pat===2;
+  humanizeBones(r,B,r.base,{female:!!L.female,skin:K(L.skin),hair:K(L.hair),hairStyle:L.bald?'bald':'crop',top:K(L.c1),sleeve:L.sleeve?'short':'none',shorts:!ref,pants:K(L.sh),boots:K(L.shoe),bootH:.13,head:L.band?'none':'none',lod:'lo'});
+  r.base.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});this.scene.add(r.base);}
+ pose(i,P){const r=this.rigs[i];if(r.hu)return this.posePerson(i,r,P);if(!P[VIS]){for(const m of[this.torso,this.shorts,this.head,this.hair])m.setMatrixAt(i,this.hidden);for(const m of[this.uarm,this.farm,this.thigh,this.shin,this.boot]){m.setMatrixAt(i*2,this.hidden);m.setMatrixAt(i*2+1,this.hidden);}return;}
   const s=P[SC];r.root.position.set(P[X],P[Y]+(HIP+P[HY])*s,P[Z]);r.root.rotation.set(P[PIT],P[YAW],P[ROL],'YXZ');r.root.scale.setScalar(s);
   r.spine.rotation.set(P[LEAN],P[TW],0);r.neck.rotation.set(-P[LEAN]*.5,P[HD],0);
   r.sh[0].rotation.set(-P[LSX],0,P[LSZ]);r.el[0].rotation.x=-P[LEL];r.sh[1].rotation.set(-P[RSX],0,-P[RSZ]);r.el[1].rotation.x=-P[REL];
@@ -96,11 +105,20 @@ export class Squad{
   r.root.updateMatrixWorld(true);
   this.torso.setMatrixAt(i,r.spine.matrixWorld);this.shorts.setMatrixAt(i,r.root.matrixWorld);this.head.setMatrixAt(i,r.neck.matrixWorld);this.hair.setMatrixAt(i,r.bald?this.hidden:r.neck.matrixWorld);
   for(let k=0;k<2;k++){const j=i*2+k;this.uarm.setMatrixAt(j,r.sh[k].matrixWorld);this.farm.setMatrixAt(j,r.el[k].matrixWorld);this.thigh.setMatrixAt(j,r.hp[k].matrixWorld);this.shin.setMatrixAt(j,r.kn[k].matrixWorld);this.boot.setMatrixAt(j,r.an[k].matrixWorld);}}
- hand(i,k,out){return out.set(0,-.34,.01).applyMatrix4(this.rigs[i].el[k].matrixWorld);}
+ posePerson(i,r,P){for(const m of[this.torso,this.shorts,this.head,this.hair])m.setMatrixAt(i,this.hidden);for(const m of[this.uarm,this.farm,this.thigh,this.shin,this.boot]){m.setMatrixAt(i*2,this.hidden);m.setMatrixAt(i*2+1,this.hidden);}
+  r.base.visible=!!P[VIS];if(!P[VIS])return;const s=P[SC];r.base.position.set(P[X],P[Y]+P[HY]*s,P[Z]);r.base.rotation.set(0,P[YAW],0);r.base.scale.setScalar(s);
+  r.root.position.set(0,r.hipY,0);r.root.rotation.set(P[PIT],0,P[ROL],'XZY');
+  r.spine.rotation.set(P[LEAN],P[TW],0);r.neck.rotation.set(-P[LEAN]*.5,P[HD],0);
+  r.sh[0].rotation.set(-P[LSX],0,P[LSZ]);r.el[0].rotation.x=-P[LEL];r.sh[1].rotation.set(-P[RSX],0,-P[RSZ]);r.el[1].rotation.x=-P[REL];
+  r.hp[0].rotation.set(-P[LHX],0,P[LHZ]);r.kn[0].rotation.x=P[LKN];r.an[0].rotation.x=P[LAN];r.hp[1].rotation.set(-P[RHX],0,-P[RHZ]);r.kn[1].rotation.x=P[RKN];r.an[1].rotation.x=P[RAN];
+  r.base.updateMatrixWorld(true);r.hu.sync();}
+ hand(i,k,out){const r=this.rigs[i];return out.set(0,r.hu?-(r.la||.27):-.34,.01).applyMatrix4(r.el[k].matrixWorld);}
  headPos(i,out){return out.set(0,.16,0).applyMatrix4(this.rigs[i].neck.matrixWorld);}
  commit(){for(const m of this.meshes)m.instanceMatrix.needsUpdate=true;}
  // second set of instanced meshes sharing the same buffers, for the mirrored reflection under the glossy floor
  mirror(group){const out=[];for(const m of this.meshes){const im=new THREE.InstancedMesh(m.geometry,m.material,m.count);im.instanceMatrix=m.instanceMatrix;im.instanceColor=m.instanceColor;im.frustumCulled=false;im.castShadow=false;im.receiveShadow=false;im.userData.keep=true;group.add(im);out.push(im);}return out;}}
+// realistic players everywhere unless a page turns them off (window.PXD_BLOCK_PLAYERS) for speed
+const PEOPLE=!(typeof window!=='undefined'&&window.PXD_BLOCK_PLAYERS);
 function makeRig(){const root=O(),spine=O(),neck=O();root.add(spine);spine.add(neck);neck.position.y=.6;
  const sh=[O(),O()],el=[O(),O()],hp=[O(),O()],kn=[O(),O()],an=[O(),O()];
  for(let k=0;k<2;k++){const s=k?-1:1;sh[k].position.set(s*.225,.52,0);spine.add(sh[k]);el[k].position.y=-.33;sh[k].add(el[k]);

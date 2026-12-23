@@ -77,11 +77,12 @@ function buildGear(K,o,hu,P){
    `parent` (the rig's skinned mesh, so whole-body death topples carry it). Sets R.hipY, R.hk, R.ua, R.la like humanize. */
 export function humanizeBones(R,B,parent,o={}){const K=o.female?'f':'m';const covered=o.head==='helmet'||o.head==='beanie';
  if(o.top!=null&&o.skin!=null){const a=C(o.top),b=C(o.skin);if(Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b)<.35)o={...o,top:a.multiplyScalar(.55).getHex()};}
- const hu=makeHuman({body:K,lod:o.lod??'hi',skin:o.skin,hair:o.hair,iris:o.iris,hairStyle:covered?'bald':o.hairStyle??'crop',
+ const hu=makeHuman({body:K,lod:o.lod??'hi',skin:o.skin,hair:o.hair,iris:o.iris,hairStyle:covered?'bald':o.hairStyle??'crop',shorts:!!o.shorts,bootH:o.bootH,
   shirt:o.top,sleeve:o.sleeve??'long',pants:o.pants,boots:o.boots??0x1e1e22,gloves:o.gloves??null,belt:o.belt??null,tuck:!!o.vest,jacket:o.jacket??null,shade:o.shade,shadeKey:o.shadeKey});
  parent.add(hu.root);R.hipY=hu.hipY;R.hk=hu.height/1.7381;B.hips.position.y=hu.hipY;
- hu.link({hips:B.hips,spine:B.spine,chest:B.chest,neck:B.neck,head:B.head,armL:B.armL,foreL:B.foreL,handL:B.handL,armR:B.armR,foreR:B.foreR,handR:B.handR,
-  legL:B.thighL,kneeL:B.shinL,footL:B.footL,legR:B.thighR,kneeR:B.shinR,footR:B.footR},{fitRoot:false,align:true});
+ const map=Object.fromEntries(Object.entries({hips:B.hips,spine:B.spine,chest:B.chest,neck:B.neck,head:B.head,armL:B.armL,foreL:B.foreL,handL:B.handL,armR:B.armR,foreR:B.foreR,handR:B.handR,
+  legL:B.thighL,kneeL:B.shinL,footL:B.footL,legR:B.thighR,kneeR:B.shinR,footR:B.footR}).filter(e=>e[1]));// rigs without a chest, hand or foot pivot leave those bones at rest
+ hu.link(map,{fitRoot:false,align:true});
  R.ua=hu.lens.armL;R.la=hu.lens.foreL+.075;
  R.hu=hu;R.gear=buildGear(K,o,hu,{head:hu.b.head,chest:B.spine,kneeL:B.shinL,kneeR:B.shinR});
  return hu;}

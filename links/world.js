@@ -155,8 +155,10 @@ let A=null;function assets(){if(A)return A;A={};const t0=performance.now();
   for(let i=0;i<120;i++){const cx=w*(.15+R()*.7),cy=h*(.12+R()*.6);x.fillStyle=`hsl(${44+R()*10},95%,${48+R()*16}%)`;x.beginPath();x.ellipse(cx,cy,2.4+R()*2,1.8+R()*1.5,R()*3,0,7);x.fill();}});
  // grass atlas: left half marram (tall, blue-green to straw), right half fescue wisps with seed heads
  A.grassT=ctex(512,512,(x,w,h)=>{x.clearRect(0,0,w,h);const R=rng(9);
-  for(let i=0;i<70;i++){const bx=w*.25+(R()-.5)*w*.3,lean=(R()-.3)*w*.22,top=h*(.04+R()*.35);const g=x.createLinearGradient(0,h,0,top);const dry=R();
-   g.addColorStop(0,`hsl(${80+dry*10},30%,14%)`);g.addColorStop(.5,dry<.5?`hsl(${85},26%,${34+R()*10}%)`:`hsl(48,40%,${46+R()*10}%)`);g.addColorStop(1,`hsl(${46+dry*8},${38+R()*15}%,${62+R()*16}%)`);x.strokeStyle=g;x.lineWidth=1.4+R()*2.2;x.beginPath();x.moveTo(bx,h);x.quadraticCurveTo(bx+lean*.25,h*.55,bx+lean,top);x.stroke();}
+  // marram: tapered blades that fan out from a tight base, with air between them (round 49: the old even strokes read as solid blocks)
+  for(let i=0;i<46;i++){const bx=w*.25+(R()-.5)*w*.1,lean=(R()-.5)*w*.42,top=h*(.03+R()*.5),bw=2.2+R()*2.6;const g=x.createLinearGradient(0,h,0,top);const dry=R();
+   g.addColorStop(0,`hsl(${80+dry*10},30%,12%)`);g.addColorStop(.45,dry<.5?`hsl(${85},28%,${30+R()*10}%)`:`hsl(48,40%,${42+R()*10}%)`);g.addColorStop(1,`hsl(${46+dry*8},${38+R()*15}%,${62+R()*16}%)`);x.fillStyle=g;
+   const mx=bx+lean*.3,my=h*.55+(top-h*.55)*.1;x.beginPath();x.moveTo(bx-bw,h);x.quadraticCurveTo(mx-bw*.6,my,bx+lean,top);x.quadraticCurveTo(mx+bw*.6,my,bx+bw,h);x.closePath();x.fill();}
   for(let i=0;i<60;i++){const bx=w*.75+(R()-.5)*w*.36,lean=(R()-.4)*w*.25,top=h*(.08+R()*.45);x.strokeStyle=`hsl(${40+R()*25},${30+R()*20}%,${40+R()*30}%)`;x.lineWidth=.9+R()*1.2;x.beginPath();x.moveTo(bx,h);x.quadraticCurveTo(bx+lean*.3,h*.6,bx+lean,top);x.stroke();
    if(R()<.45){x.fillStyle=`hsl(${18+R()*20},${40+R()*25}%,${45+R()*20}%)`;x.beginPath();x.ellipse(bx+lean,top+6,2.2,8,lean/w,0,7);x.fill();}}},{clamp:true});
  A.barkT=ctex(128,256,(x,w,h)=>{x.fillStyle='#4a3b2e';x.fillRect(0,0,w,h);const R=rng(3);for(let i=0;i<500;i++){x.fillStyle=`rgba(${R()<.5?20:120},${R()<.5?14:100},${R()<.5?10:80},${.12+R()*.2})`;x.fillRect(R()*w,R()*h,2+R()*5,4+R()*20);}
