@@ -28,6 +28,7 @@ jobs:
       - run: node tests/tourney.test.js
       - run: node tests/net.test.js
       - run: node tests/pressagain.test.mjs
+      - run: node tests/kindlewild.test.mjs
       - run: python3 tools/csp.py --check
       # README counts, the 3D table, docs/GAMES.md and index.html's script tags must match the registry
       - run: python3 tools/gen_docs.py --check

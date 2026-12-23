@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47` and `round48`)
 
+### Round 48, batch 4 (v159): KINDLEWILD, a creature-collecting survival world
+- KINDLEWILD ([`kindle/`](kindle/)): a new 3D open world, the arcade's 59th. Wash up on a 300 metre volcanic island with six biomes (meadow, forest, highland, beach, ash fields and the smoking crater), punch trees and rocks for wood, stone, fibre and ore, then craft axes, picks, a spear, healing salve and Bond Stones.
+- 16 original Kindlings across six elements (ember, tide, leaf, stone, frost, storm) with element matchups, tempers (shy ones flee, calm ones fight back, fierce ones charge), levels and a Kindledex. Weaken one and throw a Bond Stone: it wobbles, then joins your party of four or breaks free. Your partner follows, fights with melee and an element skill, and helps chop and mine.
+- BASE BUILDING: ten buildings (campfire, workbench, Kindling den, lumber yard, quarry, garden, bed, wall, floor, torch) on a snapping placement grid. Send Kindlings home and they work by their skill: chopping, mining, farming, cooking roasts and guarding.
+- SURVIVAL: hunger, stamina and health; a full day and night cycle with stars and moon; shadowy Gloomlings roam at night and avoid firelight; sleep in a bed to skip to dawn. Collapse and you wake at camp with half your gear.
+- Three alpha Kindlings guard the forest, highland and ash fields, and the legendary Ashdrake waits in the glowing crater: win its trust to finish the run. Ten goals, three difficulties, scores and tokens on the results screen.
+- Graphics: smooth instanced trees with wind sway and see-through dithering near the camera, 26,000 grass blades, a depth-shaded sea with surf and foam, lava cracks and drifting smoke in the crater, real-time shadows and firelight. Works offline. New tests `tests/kindlewild.test.mjs` (data and island shape, run in CI) and `tests/kindlewild.e2e.js` (a full scripted playthrough). Desktop app 1.8.0.
+
 ### Round 48, batch 3 (v158): Pet Brawl's pets, rebuilt cute and lifelike
 - PET BRAWL: all 66 pets and their summons are rebuilt in Blender (`tools/blender/petkit.py` -> `js/chars3d/pets.js`). Four-legged pets now have a real body shape (chest, waist, haunches, shoulders and thighs), longer legs that taper through the knee to padded paws with toes, hind legs that bend at the hock, fuller cheeks, proper muzzles with whisker pads and a chin, a little mouth, and whiskers on cats, foxes, wolves and other whiskered pets. Foxes and wolves have long snouts.
 - Soft fur: furry pets are drawn with stacked fur shells (`pets/rig.js`), with a fur length set per species (long wool on the yak, sheep and mammoth, short coats on the cow and otter, none on scaly or bare-skinned pets). Far away the coat turns into an even fuzz instead of sparkling. Birds get soft down; the bee is fuzzy.

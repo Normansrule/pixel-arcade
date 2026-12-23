@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kindlewild · Pixel Arcade</title>
+<meta name="description" content="Kindlewild: an open-world creature-collecting survival game. Gather and craft, befriend Kindlings with Bond Stones, build a base where they work for you, survive the night and win the trust of the Ashdrake in the smoking crater.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="kindle.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tags"></div><div id="ktags"></div>
+<div id="hurtfx"></div><div id="fade"></div>
+<div id="hud" hidden>
+  <div id="clock"><div class="ct"><span id="tod">☀</span><b id="tleft">15:00</b><span id="hrs">08:00</span></div><div class="bar"><i id="tfill"></i></div><span id="area">HEARTHMEADOW</span></div>
+  <div id="vitals"><div class="vb hp"><span>❤</span><div><i id="hpf"></i></div></div><div class="vb hg"><span>🍖</span><div><i id="hgf"></i></div></div><div class="vb st"><span>⚡</span><div><i id="stf"></i></div></div></div>
+  <div id="side"><canvas id="mini" width="200" height="200"></canvas></div>
+  <div id="goal"></div>
+  <div id="team"></div>
+  <div id="inv"></div>
+  <div id="keyhint"><kbd>F</kbd> hit · <kbd>E</kbd> use · <kbd>Q</kbd> bond stone · <kbd>R</kbd> eat · <kbd>H</kbd> salve · <kbd>B</kbd> build · <kbd>C</kbd> craft · <kbd>K</kbd> Kindlings</div>
+  <div id="prompt" hidden><kbd>E</kbd><span id="ptext"></span></div>
+  <div id="buildhint" hidden><b id="bhname"></b><span id="bhcost"></span><span class="k"><kbd>R</kbd> rotate · click/<kbd>E</kbd> place · <kbd>Esc</kbd> cancel</span><button id="bhx">✕</button></div>
+  <div id="toasts"></div>
+  <div id="touchui"><div id="stick"><i id="knob"></i></div><div id="tbtns"><button id="tAtk">⚔<small>HIT</small></button><button id="tE">E<small>USE</small></button><button id="tQ">◉<small>BOND</small></button><button id="tEat">🍖<small>EAT</small></button><button id="tB">⌂<small>BUILD</small></button><button id="tC">⚒<small>CRAFT</small></button><button id="tK">✦<small>KIN</small></button></div><button id="tPause">II</button></div>
+</div>
+<div id="panel" hidden><div class="pin"><p class="eye" id="peye"></p><h2 id="ptitle"></h2><div id="pbody"></div><div class="row"><button id="pclose" class="go">DONE <small>Esc</small></button></div></div></div>
+<div id="banner"><b id="bt"></b><span id="bs"></span></div>
+<div id="menu">
+  <p class="eye">[ PIXEL ARCADE ] FULL 3D · CREATURE SURVIVAL</p>
+  <h1>KINDLE<br>WILD<em>.</em></h1>
+  <p class="how">You wash up on a wild island with one loyal <b>Emberkit</b>. Punch trees and rocks for materials, craft tools and <b>Bond Stones</b>, weaken wild <b>Kindlings</b> with your partner and befriend them, then build a camp where they <b>chop, mine, gather and cook</b> for you. Keep a fire lit when the <b>Gloomlings</b> come out at night, face the alphas, and win the trust of the <b>Ashdrake</b> in the smoking crater.</p>
+  <div class="opts">
+    <label>ISLAND</label><div class="seg" id="o-diff"><button data-v="0">RELAXED · 20:00</button><button data-v="1">NORMAL · 15:00</button><button data-v="2">HARD · 12:00</button></div>
+    <label>EFFECTS</label><div class="seg" id="o-fx"><button data-v="0">FULL</button><button data-v="1">REDUCED</button></div>
+  </div>
+  <div class="row"><button id="go" class="go">SET OUT ▸</button><button id="wipe" class="ghost sm">RESET KINDLEDEX</button></div>
+  <p class="prog" id="mbest"></p>
+  <div id="dex"></div>
+</div>
+<div class="card" id="keys">
+  <h3>HOW TO PLAY<em>.</em></h3>
+  <table>
+    <tr><td>Move · sprint · jump</td><td><kbd>WASD</kbd> <kbd>Shift</kbd> <kbd>Space</kbd> <span class="pad">L-stick</span></td></tr>
+    <tr><td>Hit, gather, chop</td><td><kbd>F</kbd> or click <span class="pad">X</span></td></tr>
+    <tr><td>Pick up · use · sleep</td><td><kbd>E</kbd> <span class="pad">A</span></td></tr>
+    <tr><td>Throw a Bond Stone</td><td><kbd>Q</kbd> or right-click <span class="pad">B</span></td></tr>
+    <tr><td>Eat · salve</td><td><kbd>R</kbd> <kbd>H</kbd> <span class="pad">Y</span></td></tr>
+    <tr><td>Build · craft · Kindlings</td><td><kbd>B</kbd> <kbd>C</kbd> <kbd>K</kbd> <span class="pad">Back</span></td></tr>
+    <tr><td>Partner</td><td><kbd>Tab</kbd> <kbd>1</kbd>–<kbd>4</kbd> <span class="pad">LB RB</span></td></tr>
+    <tr><td>Camera · zoom</td><td>drag · <kbd>←</kbd><kbd>→</kbd> · wheel <span class="pad">R-stick</span></td></tr>
+    <tr><td>Pause · graphics</td><td><kbd>P</kbd> <kbd>G</kbd> <span class="pad">Start</span></td></tr>
+  </table>
+  <p>The lower a Kindling's health, the likelier it trusts you: the tag shows the chance. Great Bond Stones work twice as well on alphas. EMBER beats LEAF and FROST, TIDE beats EMBER and STONE, LEAF beats TIDE and STONE, SPARK beats TIDE and GALE, STONE beats SPARK and EMBER. Kindlings you send home work at the matching station.</p>
+</div>
+<div id="pause" hidden><p class="eye">PAUSED</p><h1>CAMP<br>REST<em>.</em></h1><p class="how">The island waits while you rest.</p><div class="row"><button id="resume" class="go">RESUME</button><button id="prestart" class="ghost">RESTART</button><button id="pmenu" class="ghost">MENU</button></div></div>
+<div id="over" hidden>
+  <p class="eye" id="oeye"></p>
+  <p class="res" id="ores"></p>
+  <div class="ostats" id="ostats"></div>
+  <p class="lbl">YOUR PARTY</p>
+  <div id="opals"></div>
+  <p class="tok" id="otok"></p>
+  <div class="row"><button id="again" class="go">PLAY AGAIN</button><button id="omenu" class="ghost">MENU</button><button id="post" class="ghost">POST SCORE</button></div>
+</div>
+<a class="back" href="../">← ARCADE</a>
+<script type="module" src="game.js"></script>
+</body>
+</html>
