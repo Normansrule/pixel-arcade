@@ -54,6 +54,7 @@ Can't decide? Hit **Surprise me** on the front page (or the dice in the top bar)
 - **A real opponent.** The CPU (central processing unit, so the computer player) comes in easy, normal and hard, and board games use proper search, not random moves. Or play a friend on the same keyboard.
 - **Light on hardware.** The cabinets draw on a small 320×240 screen and scale it up; the 3D worlds have three graphics levels (press **G**). Nothing to download before you play.
 - **Plays anywhere, even offline.** Install it as a PWA (progressive web app), save every game for offline play, or grab the desktop app for Windows, macOS and Linux.
+- **Medals for everything.** Every game awards bronze, silver and gold; a Daily Challenge gives everyone the same game and layout each day; your progress saves to a file you can take to another device.
 - **Even with no computer.** The [Paper Edition](paper/) is a printable book of pencil puzzles, paper duels and cut-out boards made from the arcade's games.
 - **Scores on GitHub.** Post a score and it becomes a GitHub issue tied to your account, so the global top 10 is real.
 - **Real sound, six screens.** 76 recorded CC0 sound effects play in every cabinet (press **X** for retro beeps), and **V** redraws any game on a curved arcade tube, a dithered handheld, an eight-colour micro, a photocopy or ASCII art.
@@ -467,6 +468,7 @@ The **[Game Builder](https://normansrule.github.io/pixel-arcade/builder/)** is a
 | **Browser** | [normansrule.github.io/pixel-arcade](https://normansrule.github.io/pixel-arcade/): nothing to install. |
 | **Install as an app** | Click **Install app** in the top bar (Chrome, Edge, Android), or *Share → Add to Home Screen* on iPhone and iPad. It opens full-screen with its own icon. |
 | **Offline** | Click **Save every game offline** in the Play anywhere section (or **Save all offline** at the bottom of the hub). Every game is cached and the arcade runs with no internet. |
+| **Medals and dailies** | Your arcade, on the hub: today's Daily Challenge, your trophy cabinet and the trophy room, and Save backup to move your progress between devices. |
 | **On paper** | Open the [Paper Edition](paper/) and print it, or download the PDF (A4 or US Letter): 56 pencil puzzles, paper duels, cut-out boards and a catalogue of every game. |
 | **Desktop app** | Installers for **Windows, macOS and Linux** on the [Releases](https://github.com/Normansrule/pixel-arcade/releases) page, built automatically by GitHub Actions. |
 | **One file** | `python3 tools/build.py` → `dist/pixel-arcade.html`, the canvas arcade in a single file. |

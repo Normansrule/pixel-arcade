@@ -216,6 +216,44 @@
     </div>
   </section>
 
+  <section class="sect you" id="you" aria-labelledby="you-h">
+    <header class="sec-head"><h2 id="you-h">Your arcade</h2><p>A new challenge every day, a medal for every game, and your progress saved to a file you can take anywhere.</p></header>
+    <div class="you-grid">
+      <article class="yc daily" aria-labelledby="dc-h">
+        <div class="dc-art"><img id="dc-img" src="docs/thumbs/snake.jpg" alt="" width="320" height="240"><span class="dc-tag">Daily Challenge</span></div>
+        <div class="dc-body">
+          <p class="yc-k" id="dc-h">Today, for everyone</p>
+          <h3 id="dc-name">Loading</h3>
+          <p class="dc-how" id="dc-how"></p>
+          <dl class="dc-stats"><div><dt>Your best today</dt><dd id="dc-best">-</dd></div><div><dt>Gold target</dt><dd id="dc-goal">-</dd></div><div><dt>Day streak</dt><dd id="dc-streak">0</dd></div><div><dt>Next challenge</dt><dd id="dc-clock">-</dd></div></dl>
+          <p class="dc-note">Same game and the same layout for every player, all day. Play as often as you like; your best counts.</p>
+          <div class="yc-acts"><button type="button" class="btn yc-go" id="dc-play">Play today's challenge</button><button type="button" class="btn" id="dc-board">Today's leaderboard</button></div>
+          <div class="dc-lb" id="dc-lb" hidden aria-live="polite"></div>
+        </div>
+      </article>
+      <article class="yc trophy" aria-labelledby="tc-h">
+        <p class="yc-k">Trophy cabinet</p>
+        <h3 id="tc-h"><span id="tc-pct">0%</span> complete</h3>
+        <div class="tc-bar" id="tc-bar" role="presentation"><i></i></div>
+        <ul class="tc-counts"><li class="m3"><b id="tc-gold">0</b>gold</li><li class="m2"><b id="tc-silver">0</b>silver</li><li class="m1"><b id="tc-bronze">0</b>bronze</li><li><b id="tc-total">602</b>games</li></ul>
+        <p class="tc-sub">Latest medals</p>
+        <ul class="tc-shelf" id="tc-shelf"></ul>
+        <div class="yc-acts"><button type="button" class="btn yc-go" id="tc-open">Open the trophy room</button></div>
+      </article>
+      <article class="yc backup" aria-labelledby="bk-h">
+        <p class="yc-k">Save backup</p>
+        <h3 id="bk-h">Take your progress anywhere</h3>
+        <p class="bk-txt">Scores, medals, tokens, unlocks and settings, saved to one small file. Load it on another browser, phone or the desktop app to carry on where you left off.</p>
+        <div class="yc-acts"><button type="button" class="btn yc-go" id="bk-save">Save to a file</button><button type="button" class="btn" id="bk-load">Load a save</button><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
+        <p class="bk-msg" id="bk-msg" aria-live="polite"></p>
+      </article>
+    </div>
+    <dialog class="troom" id="troom" aria-labelledby="tr-h">
+      <header><h2 id="tr-h">Trophy room</h2><label><span class="vh">Category</span><select id="tr-cat"><option value="ALL">Every category</option></select></label><button type="button" class="btn" id="tr-close" aria-label="Close the trophy room">Close</button></header>
+      <ul class="tr-grid" id="tr-grid"></ul>
+    </dialog>
+  </section>
+
   <div class="mqwrap" aria-hidden="true"><div class="marquee" data-from=".fgrid .fc b"></div></div>
   <section class="sect rebuilt" id="rebuilt" aria-labelledby="rb-h" hidden>
     <header class="sec-head rb-head"><h2 id="rb-h">Rebuilt this round</h2><span class="cnt" id="rbcount"></span>
@@ -500,6 +538,8 @@
 <script src="js/spot.js"></script>
 <script src="js/filmstrip.js"></script>
 <script src="js/hubnav.js"></script>
+<script src="js/medalpar.js"></script>
+<script src="js/trophies.js"></script>
 <script src="vendor/anime.umd.min.js"></script>
 <script src="js/motion.js"></script>
 <script src="js/fx.js"></script>

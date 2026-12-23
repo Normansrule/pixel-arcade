@@ -15,6 +15,7 @@ function step(){E.poll();if(E.netIn)E.netIn();E.sT++;const h=E.hitS[0];
    if(E.hot){E.ts[E.turn]=E.g.score;E.state=E.turn===0?'swap':'over';}
    else{E.state='over';if(!E.cur.vs){prev=E.getHS();last=E.getLast?E.getLast():null;if(prev===null||(E.cur.low?E.g.score<prev:E.g.score>prev)){if(!(E.cur.low&&E.g.lost)){E.setHS(E.g.score);E.record=true;}}if(E.setLast&&typeof E.g.score==='number'&&isFinite(E.g.score))E.setLast(E.g.score);}}
    E.res=E.mkRes?E.mkRes({prev,last,won,tok0}):null;
+   if(A.medalRound&&!(E.hot&&E.state==='swap'))try{A.medalRound(E.cur,E.g,won);}catch(e){}
    if(won)A.confetti();A.sfx(E.record||/WIN|CLEAR/.test(E.g.over)?'win':'lose');}}
  else if(E.state==='swap'){E.overT++;A.fxStep();if(E.resStep)E.resStep();if(E.overT>30&&h.a){E.turn=1;E.begin();}}
  else if(E.state==='over'){E.overT++;A.fxStep();if(E.resStep)E.resStep();if(E.resNav&&E.rBtns&&E.rBtns.length)E.resNav(h);else if(E.overT>30&&h.a&&!(E.onAgain&&E.onAgain())){if(E.hot){E.turn=0;E.ts=[0,0];}E.begin();}}
