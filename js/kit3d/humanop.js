@@ -32,7 +32,11 @@ export function humanize(R,o={}){const K=o.female?'f':'m';const covered=o.head==
  for(const a of R.arms){a.sh.position.copy(a.up.position);a.up.position.set(0,0,0);}
  R.gunDy=R.hk-(hu.hipY+humanBone(K,'spine').h[1]-humanBone(K,'hips').h[1]);// keep held guns where the old 1.0 m spine had them (scaled to this body)
  R.ua=hu.lens.armL;R.la=hu.lens.foreL+.075;R.th=hu.lens.legL;R.shin=hu.lens.kneeL;
- // gear
+ R.hu=hu;R.gear=buildGear(K,o,hu,{head:hu.b.head,chest:R.spine,kneeL:legL.kn,kneeR:legR.kn});
+ return hu;}
+
+// tactical gear as rigid vertex-coloured meshes: head gear on the head bone, chest gear in spine-pivot space, knee pads on the knee pivots
+function buildGear(K,o,hu,P){
  const hb=humanBone(K,'head').h,sp=humanBone(K,'spine').h,ch=humanBone(K,'chest').h,top=humanHeight(K)-hb[1],eye=humanEye(K),f=K==='f';
  const head=[],chest=[],hips=[],kneeL=[],kneeR=[];const add=(list,g,c,m,ao=.35)=>{g=g.toNonIndexed?g.toNonIndexed():g;if(m)g.applyMatrix4(m);list.push({g,c:C(c),ao});};
  const hc=o.headC??0x2c3036,cy=top-.085,cz=-.018;
@@ -65,8 +69,21 @@ export function humanize(R,o={}){const K=o.female?'f':'m';const covered=o.head==
  if(o.kneepads!=null){const kn=humanBone(K,'kneeL').h,lg=humanBone(K,'legL').h;
   for(const [list] of[[kneeL],[kneeR]])add(list,new THREE.SphereGeometry(.055,14,8,0,Math.PI*2,0,Math.PI*.5),o.kneepads,mtx(0,0,.048,Math.PI/2,0,0,1,1.2,.6),.15);}
  const out=[];const put=(list,parent,space)=>{if(!list.length)return;const m=new THREE.Mesh(merge(list),MAT);m.castShadow=true;parent.add(m);out.push(m);};
- put(head,hu.b.head);put(chest,R.spine);put(kneeL,legL.kn);put(kneeR,legR.kn);
- R.hu=hu;R.gear=out;
+ put(head,P.head);put(chest,P.chest);put(kneeL,P.kneeL);put(kneeR,P.kneeR);
+ return out;}
+
+/* The same person on a THREE.Bone rig whose bones use the arcade's standard names (Frontline Ops and Iron Vanguard):
+   B = {hips, spine, chest, neck, head, armL, foreL, handL, armR, ..., thighL, shinL, footL, ...}. The person hangs under
+   `parent` (the rig's skinned mesh, so whole-body death topples carry it). Sets R.hipY, R.hk, R.ua, R.la like humanize. */
+export function humanizeBones(R,B,parent,o={}){const K=o.female?'f':'m';const covered=o.head==='helmet'||o.head==='beanie';
+ if(o.top!=null&&o.skin!=null){const a=C(o.top),b=C(o.skin);if(Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b)<.35)o={...o,top:a.multiplyScalar(.55).getHex()};}
+ const hu=makeHuman({body:K,lod:o.lod??'hi',skin:o.skin,hair:o.hair,iris:o.iris,hairStyle:covered?'bald':o.hairStyle??'crop',
+  shirt:o.top,sleeve:o.sleeve??'long',pants:o.pants,boots:o.boots??0x1e1e22,gloves:o.gloves??null,belt:o.belt??null,tuck:!!o.vest,jacket:o.jacket??null,shade:o.shade,shadeKey:o.shadeKey});
+ parent.add(hu.root);R.hipY=hu.hipY;R.hk=hu.height/1.7381;B.hips.position.y=hu.hipY;
+ hu.link({hips:B.hips,spine:B.spine,chest:B.chest,neck:B.neck,head:B.head,armL:B.armL,foreL:B.foreL,handL:B.handL,armR:B.armR,foreR:B.foreR,handR:B.handR,
+  legL:B.thighL,kneeL:B.shinL,footL:B.footL,legR:B.thighR,kneeR:B.shinR,footR:B.footR},{fitRoot:false,align:true});
+ R.ua=hu.lens.armL;R.la=hu.lens.foreL+.075;
+ R.hu=hu;R.gear=buildGear(K,o,hu,{head:hu.b.head,chest:B.spine,kneeL:B.shinL,kneeR:B.shinR});
  return hu;}
 
 export function disposeHuman(R){if(R.hu){R.hu.dispose();R.hu=null;}for(const m of R.gear||[])m.geometry.dispose();R.gear=[];}

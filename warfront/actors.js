@@ -2,6 +2,7 @@
 // procedural rig: walk/run/strafe cycles, crouch, aim pitch, two-bone arm IK onto the weapon, reload, recoil, flinch, topple deaths.
 import * as THREE from '../vendor/three.module.min.js';
 import * as TR from '../js/trooper3d.js';
+import {humanizeBones,disposeHuman} from '../js/kit3d/humanop.js';
 const V=THREE.Vector3,PI=Math.PI,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const UA=.28,LA=.26,TH=.45,SH=.45;
 const M4=(x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V(sx,sy,sz));
@@ -100,13 +101,22 @@ const tq=new THREE.Quaternion(),tq2=new THREE.Quaternion(),tE=new THREE.Euler(),
 export class Rig{
  constructor(type,seed=Math.random(),cls='assault'){const{mats}=KIT;let s=seed*2147483646+1|0;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
   this.type=type;this.root=new THREE.Group();const bones=BONES.map(b=>{const o=new THREE.Bone();o.name=b[0];o.position.set(b[2],b[3],b[4]);return o;});BONES.forEach((b,i)=>{if(b[1]>=0)bones[b[1]].add(bones[i]);});
-  const geo=assemble(buildBody(type,rnd,cls));const mesh=new THREE.SkinnedMesh(geo,type==='ally'?mats.A:type==='vip'?mats.V:mats.B);mesh.add(bones[0]);mesh.castShadow=true;mesh.receiveShadow=true;
+  // round 49: a realistic skinned person wears the uniform; the rig's own mesh keeps only the weapon
+  const people=KIT.people!==false,allParts=buildBody(type,rnd,cls),gunParts=allParts.filter(p=>p.b===BI.gun);
+  const geo=assemble(people&&gunParts.length?gunParts:allParts);const mesh=new THREE.SkinnedMesh(geo,type==='ally'?mats.A:type==='vip'?mats.V:mats.B);mesh.add(bones[0]);mesh.castShadow=true;mesh.receiveShadow=true;
   this.root.add(mesh);mesh.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones));mesh.boundingSphere=new THREE.Sphere(new V(0,.9,0),2.3);this.mesh=mesh;
   this.b={};for(const o of bones)this.b[o.name]=o;
+  this.hipY=.95;this.hk=1;this.ua=UA;this.la=LA;
+  if(people&&gunParts.length){const ally=type==='ally',SK=[0xc89070,0x8a5a3c,0xe0b090,0x6a4430,0xb07850,0xf0c8a8],skin=SK[rnd()*SK.length|0],fem=rnd()<.2;
+   const top=ally?[0x7a6c4e,0x6a6448,0x5e6a48][rnd()*3|0]:[0x3a3e34,0x2e3034,0x44403a][rnd()*3|0],pants=ally?[0x6e6446,0x5e5a40][rnd()*2|0]:[0x34362e,0x2a2c2e][rnd()*2|0];
+   humanizeBones(this,this.b,mesh,{female:fem,skin,hair:[0x2a1a10,0x4a3020,0x111111][rnd()*3|0],top,pants,boots:ally?0x7a6448:0x26262a,gloves:ally?0x4e4232:0x1e1f21,belt:ally?0x4a4634:0x222426,vest:ally?[0x7a6c4e,0x6e6648][rnd()*2|0]:[0x46483c,0x2e3030][rnd()*2|0],pouches:ally?0x6a6046:0x2a2c2a,radio:rnd()<.4,
+    head:'helmet',headC:ally?[0x7e7052,0x6a6648][rnd()*2|0]:[0x34373a,0x40423e][rnd()*2|0],kneepads:rnd()<.5?(ally?0x5a5440:0x222426):null,lod:'lo'});}
   this.flash=new THREE.Mesh(new THREE.PlaneGeometry(.45,.45),KIT.flash);this.flash.position.set(0,.01,.82);this.flash.visible=false;const f2=new THREE.Mesh(new THREE.PlaneGeometry(.55,.3),KIT.flash);f2.rotation.y=PI/2;f2.position.z=.12;this.flash.add(f2);if(type!=='vip')this.b.gun.add(this.flash);else this.b.gun.visible=false;
-  this.phase=rnd()*6;this.die=0;this.dieDir=1;this.flinch=0;this.kick=0;this.aimK=0;this.sprK=0;this.relK=0;this.ang=0;this.angV=0;this.throwT=0;this.hy=.95;this.idleT=rnd()*10;}
+  this.phase=rnd()*6;this.die=0;this.dieDir=1;this.flinch=0;this.kick=0;this.aimK=0;this.sprK=0;this.relK=0;this.ang=0;this.angV=0;this.throwT=0;this.hy=this.hipY;this.idleT=rnd()*10;}
  // st: {speed, vf, vs (local fwd/side speed), crouch, pitch, aim (0/1), sprint, reload (0..1 progress or -1), dead, seat (seated crew pose: thighs level, rifle stowed), stow (rifle stowed only: hatch commander)}
- update(dt,st){const B=this.b,r=this.root;this.idleT+=dt;
+ update(dt,st){this._update(dt,st);if(this.hu)this.hu.sync();}
+ dispose(){disposeHuman(this);}
+ _update(dt,st){const B=this.b,r=this.root;this.idleT+=dt;
   if(st.dead){this.topple(dt);return;}
   if(this.die){this.die=0;this.ang=0;this.angV=0;this.mesh.rotation.set(0,0,0);this.mesh.position.set(0,0,0);}
   const sp=st.speed||0,cr=st.crouch||0;const moving=sp>.25;
@@ -115,7 +125,7 @@ export class Rig{
   this.sprK+=((st.sprint?1:0)-this.sprK)*Math.min(1,dt*6);this.aimK+=((st.aim?1:0)-this.aimK)*Math.min(1,dt*7);const rel=st.reload>=0?1:0;this.relK+=(rel-this.relK)*Math.min(1,dt*8);
   // hips / spine
   const vf=st.vf??sp,vs=st.vs??0,fk=sp>.2?vf/sp:1,sk=sp>.2?vs/sp:0;
-  const hy=.95-cr*.37-(moving?Math.abs(Math.sin(ph))*.04*amp:Math.sin(this.idleT*1.6)*.004)-this.sprK*.03;this.hy+=(hy-this.hy)*k;B.hips.position.y=this.hy;
+  const hy=this.hipY-cr*.37-(moving?Math.abs(Math.sin(ph))*.04*amp:Math.sin(this.idleT*1.6)*.004)-this.sprK*.03;this.hy+=(hy-this.hy)*k;B.hips.position.y=this.hy;
   B.hips.rotation.y=Math.sin(ph)*.12*amp*fk;B.hips.rotation.z=Math.sin(ph)*.04*amp;
   this.flinch=Math.max(0,this.flinch-dt*5);this.kick=Math.max(0,this.kick-dt*14);
   const lean=this.sprK*.28+(moving?.06:0)+cr*.18;const pitch=st.pitch||0;
@@ -133,17 +143,17 @@ export class Rig{
   g.position.set(-.085+this.sprK*.1,.14*a+.03*lr+.05*this.sprK-.04*this.relK,.3*a+.3*lr+.2*this.sprK-this.kick*.05);
   tE.set(.5*lr+.25*this.sprK-pitch*.55*a+.15*this.relK-this.kick*.12+Math.sin(this.idleT*1.1)*.01*lr,.95*this.sprK-.05*a,-.6*this.relK*Math.min(1,st.reload>=0?Math.sin(Math.max(0,st.reload)*PI)*1.5:1));g.quaternion.setFromEuler(tE);
   // IK: right hand on pistol grip, left on handguard (or magazine during reload)
-  const gripR=tv.set(0,-.07,.1).applyQuaternion(g.quaternion).add(g.position);ik(B.armR,B.foreR,B.armR.position,gripR,tPole.set(-.8,-.6,-.3));
+  const gripR=tv.set(0,-.07,.1).applyQuaternion(g.quaternion).add(g.position);ik(B.armR,B.foreR,B.armR.position,gripR,tPole.set(-.8,-.6,-.3),this.ua,this.la);
   let left;if(this.relK>.05&&st.reload>=0){const t=st.reload,down=t>.15&&t<.65?Math.sin((t-.15)/.5*PI):0;left=tv2.set(0,-.12-down*.18,.08).applyQuaternion(g.quaternion).add(g.position);left.x+=down*.08;left.z-=down*.1;}
   else left=tv2.set(0,-.04,.36).applyQuaternion(g.quaternion).add(g.position);
   if(this.throwT>0){this.throwT-=dt;const t=1-this.throwT/.6,arc=Math.sin(t*PI);left=tv2.set(.12,.2+arc*.25,.05+t*.4);}
-  ik(B.armL,B.foreL,B.armL.position,left,tPole.set(.8,-.6,-.3));
+  ik(B.armL,B.foreL,B.armL.position,left,tPole.set(.8,-.6,-.3),this.ua,this.la);
   // hands follow the weapon orientation
   for(const s of['L','R']){tq.copy(B['arm'+s].quaternion).multiply(B['fore'+s].quaternion).invert();tq2.copy(g.quaternion).multiply(HANDQ);B['hand'+s].quaternion.copy(tq.multiply(tq2));}}
  vipArms(dt){const B=this.b;const t=this.idleT;for(const s of['L','R']){const sx=s==='L'?1:-1;B['arm'+s].rotation.set(.15+Math.sin(this.phase+(s==='L'?0:PI))*.3*Math.min(1,this.hy<.9?0:1),0,sx*.08);B['fore'+s].rotation.set(-.35,0,0);B['hand'+s].rotation.set(0,0,0);}void t;}
  // death: knees buckle, then the body topples about the feet with gravity and a small bounce
  topple(dt){const B=this.b,m=this.mesh;if(!this.die){this.die=1e-4;this.ang=0;this.angV=this.dieDir*1.8;}this.die=Math.min(3,this.die+dt);
-  const crumple=Math.min(1,this.die*3.5);B.hips.position.y=.95-crumple*.32;
+  const crumple=Math.min(1,this.die*3.5);B.hips.position.y=this.hipY-crumple*.32;
   for(const s of['L','R']){B['thigh'+s].rotation.x=-.9*crumple*(s==='L'?1:.6);B['shin'+s].rotation.x=1.5*crumple;}
   if(this.die>.06){const tq_=Math.sin(Math.abs(this.ang))*18+5;this.angV+=Math.sign(this.dieDir)*tq_*dt;this.ang+=this.angV*dt;if(Math.abs(this.ang)>1.42){this.ang=Math.sign(this.ang)*1.42;this.angV*=-.22;if(Math.abs(this.angV)<.3)this.angV=0;}}
   const e=Math.abs(this.ang)/1.42;m.rotation.x=-this.ang;m.position.y=e*.16;B.spine.rotation.x=.25*e*Math.sign(this.dieDir);B.neck.rotation.x=.4*e;
@@ -153,7 +163,7 @@ export class Rig{
 }
 
 // ray vs soldier hit volumes. a: actor with pos, crouchV (0..1); returns {t, part} or null
-export function hitActor(a,ox,oy,oz,dx,dy,dz,maxT){const p=a.pos,cr=a.crouchV||0,top=1.48-cr*.42,hy=1.68-cr*.4;
+export function hitActor(a,ox,oy,oz,dx,dy,dz,maxT){const p=a.pos,cr=a.crouchV||0,hk=(a.rig&&a.rig.hk)||1,top=(1.48-cr*.42)*hk,hy=(1.68-cr*.4)*hk;
  let best=null;{const cx=p.x-ox,cy=p.y+hy-oy,cz=p.z-oz,b=cx*dx+cy*dy+cz*dz,c=cx*cx+cy*cy+cz*cz-.15*.15,disc=b*b-c;if(disc>0){const t=b-Math.sqrt(disc);if(t>0&&t<maxT)best={t,part:'head'};}}
  const fx=ox-p.x,fz=oz-p.z,A=dx*dx+dz*dz,B=fx*dx+fz*dz,C=fx*fx+fz*fz-.29*.29,D=B*B-A*C;if(D>0&&A>1e-9){const t=(-B-Math.sqrt(D))/A;if(t>0&&t<maxT&&(!best||t<best.t)){const y=oy+dy*t-p.y;if(y>0&&y<top)best={t,part:y<.85-cr*.3?'legs':'body'};}}
  return best;}

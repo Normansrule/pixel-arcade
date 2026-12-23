@@ -47,7 +47,7 @@ function dress(src,H,o){const aoS=smoothAO(src),g=src.g.clone(),P=g.attributes.p
  const eL=H.eyes.L,eR=H.eyes.R,ey=(eL[1]+eR[1])/2,ez=(eL[2]+eR[2])/2,hipY=bh('hips')[1],kneeY=bh('kneeL')[1],neck=bh('neck'),ankY=bh('footL')[1];
  const waist=hipY+.085,bootTop=o.bootH??(ankY+(kneeY-ankY)*.62),sleeve=o.sleeve??'long',p=new THREE.Vector3(),nn=new THREE.Vector3(),tmp=new THREE.Vector3();
  const armT=p=>{const sx=p.x>0?'L':'R',a=bh('arm'+sx),h=bh('hand'+sx);tmp.set(h[0]-a[0],h[1]-a[1],h[2]-a[2]);const l=tmp.length();return[((p.x-a[0])*tmp.x+(p.y-a[1])*tmp.y+(p.z-a[2])*tmp.z)/(l*l),l];};
- const cut={short:.34,long:.9,none:-1}[sleeve]??.9;const cover=new Float32Array(n);
+ const cut={short:.34,long:.9,none:-1}[sleeve]??.9;const cover=new Float32Array(n),foot=new Uint8Array(n);
  for(let i=0;i<n;i++){p.fromBufferAttribute(P,i);nn.fromBufferAttribute(N,i);let c=skin;
   const arm=W(i,ARM),leg=W(i,LEG),head=W(i,HEAD);let dP=-1,dS=-1,dB=-1,dBelt=-1,dG=-1,dV=-1;const nr=Math.hypot(p.x-neck[0],(p.z-neck[2])*.8),neckD=smin(neck[1]+.01-p.y,neck[1]-.035-sp(p.z-neck[2])*.6+sp(nr-.07)*1.4-p.y);
   if(head>.5){const dx=Math.abs(p.x),fy=p.y-ey;dS=neckD;
@@ -67,13 +67,24 @@ function dress(src,H,o){const aoS=smoothAO(src),g=src.g.clone(),P=g.attributes.p
    else{const front=p.z>neck[2]-.01,open=front?Math.abs(p.x)-(J?sp(p.y-(waist+(o.jacketV??.2)))*.3-.004:.008+sp(p.y-(waist+.2))*.3):1;
     const hole=J?1:(.185-sp(p.y-(waist+.16))*.55)-Math.abs(p.x);dV=smin(smin(p.y-(waist-(J?o.jacketHem??.12:.035)),neckD-.012),smin(open,hole));}}
   hem[i*4]=dP;hem[i*4+1]=dS;hem[i*4+2]=dB;hem[i*4+3]=dBelt;hem2[i*2]=dG;hem2[i*2+1]=dV;ao[i]=.6+.4*aoS[i];
-  cover[i]=Math.max(smooth(-.01,.02,dP),o.shirt!=null?smooth(-.01,.02,dS):0,(o.vest??o.jacket)!=null?smooth(-.01,.02,dV):0);
+  if(o.boots!=null&&dB>0&&p.y<ankY+.04){foot[i]=1;ao[i]=.82+.18*aoS[i];}
+  cover[i]=Math.max(smooth(-.01,.02,dP),o.boots!=null?smooth(-.01,.02,dB):0,o.shirt!=null?smooth(-.01,.02,dS):0,(o.vest??o.jacket)!=null?smooth(-.01,.02,dV):0);
   col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
  // cloth hides the anatomy underneath: Laplacian-smooth the covered surface and shade it with the smoothed normals
  const I=g.index.array,nb=Array.from({length:n},()=>new Set());for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2];nb[a].add(b).add(c);nb[b].add(a).add(c);nb[c].add(a).add(b);}
  let A=Float32Array.from(P.array),B=new Float32Array(A.length);
  for(let it=0;it<6;it++){for(let i=0;i<n;i++){const k=cover[i];if(k<=0){B[i*3]=A[i*3];B[i*3+1]=A[i*3+1];B[i*3+2]=A[i*3+2];continue;}let x=0,y=0,z=0;for(const j of nb[i]){x+=A[j*3];y+=A[j*3+1];z+=A[j*3+2];}const m=nb[i].size||1;
    B[i*3]=A[i*3]+(x/m-A[i*3])*.6*k;B[i*3+1]=A[i*3+1]+(y/m-A[i*3+1])*.6*k;B[i*3+2]=A[i*3+2]+(z/m-A[i*3+2])*.6*k;}[A,B]=[B,A];}
+ // a boot is one smooth shell: each foot's vertices are pushed onto a rounded box (a superellipse) that wraps the foot,
+ // so toes and the gaps between them vanish while skinning stays as it was; the ankle blends into it
+ for(const sd of[1,-1]){let x0=1e9,x1=-1e9,y0=1e9,z0=1e9,z1=-1e9;const y1=ankY+.02;
+  for(let i=0;i<n;i++)if(foot[i]&&Math.sign(A[i*3])===sd){const x=A[i*3],y=A[i*3+1],z=A[i*3+2];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);z0=Math.min(z0,z);z1=Math.max(z1,z);}
+  if(x1<x0)continue;const cx=(x0+x1)/2,cz=(z0+z1)/2+.004,hx=(x1-x0)/2+.004,hz=(z1-z0)/2+.008,cy=y0+(y1-y0)*.36,hy=(y1-y0)*.75;
+  for(let i=0;i<n;i++){if(!foot[i]||Math.sign(A[i*3])!==sd)continue;const x=A[i*3],y=A[i*3+1],z=A[i*3+2];
+   const u=(x-cx)/hx,v=(y-cy)/hy,w=(z-cz)/hz;// toe box tapers: narrower and lower at the front
+   const fr=Math.max(0,w),ux=u/(1-.18*fr),vy=v<0?v:v/(1-.45*fr);const r=Math.pow(ux**4+Math.abs(vy)**3+w**4,1/4)||1;
+   const k=smooth(ankY+.03,ankY-.035,y);const tx=cx+(x-cx)/r,ty=Math.max(y0-.004,cy+(y-cy)/r),tz=cz+(z-cz)/r;
+   A[i*3]=x+(tx-x)*k;A[i*3+1]=y+(ty-y)*k;A[i*3+2]=z+(tz-z)*k;if(A[i*3+1]<y0+.014)ao[i]*=.42;}}
  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(A,3));sg.setIndex(g.index);sg.computeVertexNormals();
  const off=new Float32Array(n*3);for(let i=0;i<n*3;i++)off[i]=A[i]-P.array[i];
  g.setAttribute('cOff',new THREE.BufferAttribute(off,3));g.setAttribute('cNrm',sg.attributes.normal);
@@ -85,7 +96,7 @@ function clothMat(o){const has=k=>o[k]!=null,cols=[o.pants??0x2e3440,o.shirt??0,
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uOn:{value:on},uOn2:{value:on2},uC:{value:cols},uPuff:{value:PUFF}});
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 hem;attribute vec2 hem2;attribute float aoc;attribute vec3 cOff;attribute vec3 cNrm;varying vec4 vHem;varying vec2 vHem2;varying float vAo;uniform vec4 uOn;uniform vec2 uOn2;uniform float uPuff[6];')
    .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
-    vec4 k=smoothstep(-.012,.012,hem)*uOn;vec2 k2=smoothstep(-.01,.01,hem2)*uOn2;float kc=max(max(k.x,k.y),k2.y);objectNormal=normalize(mix(objectNormal,cNrm,kc));`)
+    vec4 k=smoothstep(-.012,.012,hem)*uOn;vec2 k2=smoothstep(-.01,.01,hem2)*uOn2;float kc=max(max(max(k.x,k.y),k.z),k2.y);objectNormal=normalize(mix(objectNormal,cNrm,kc));`)
    .replace('#include <begin_vertex>',`#include <begin_vertex>
     vHem=hem;vHem2=hem2;vAo=aoc;float pf=max(max(max(k.x*uPuff[0],k.y*uPuff[1]),max(k.z*uPuff[2],k.w*uPuff[3])),max(k2.x*uPuff[4],k2.y*uPuff[5]));transformed+=cOff*kc+normalize(objectNormal)*pf;`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vHem;varying vec2 vHem2;varying float vAo;uniform vec4 uOn;uniform vec2 uOn2;uniform vec3 uC[6];float clothK=0.;')
@@ -95,7 +106,7 @@ function clothMat(o){const has=k=>o[k]!=null,cols=[o.pants??0x2e3440,o.shirt??0,
      clothK=max(max(max(k.x,k.y),max(k.z,k.w)),max(k2.x,k2.y));diffuseColor.rgb=c*mix(vAo,mix(1.,vAo,.45),clothK);}`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.86,clothK);')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.sheenColor*=1.-clothK;');if(o.shade)o.shade(sh);};
- m.customProgramCacheKey=()=>'human-cloth2'+(o.shadeKey||'');return m;}
+ m.customProgramCacheKey=()=>'human-cloth3'+(o.shadeKey||'');return m;}
 // a game's own lighting tweak (o.shade(shader), with o.shadeKey naming it) also reaches the eyes and hair
 const shaded=(m,o,k)=>{if(o.shade){m.onBeforeCompile=o.shade;m.customProgramCacheKey=()=>k+o.shadeKey;}return m;};
 

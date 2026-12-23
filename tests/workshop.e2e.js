@@ -47,5 +47,13 @@ ok(pp.has&&pp.n>=1&&pp.peek>=1,'passport stamp');
 await p.click('#pp-open');await p.waitForTimeout(400);ok(await p.locator('#pp-grid li.on').count()>=1,'stamp in the passport dialog');
 await p.click('#pp-regions button[data-c="CLASSICS"]').catch(()=>{});await p.waitForTimeout(300);
 await (await p.$('#passport')).screenshot({path:'/tmp/ws-passport.png'});
+// Grand Tour: locked until every region has a stamp, then NIGHT MAIL opens and plays without errors
+await p.evaluate(()=>{const d=document.getElementById('passport');if(d.open)d.close();localStorage.removeItem('pxd_secret');});
+ok(await p.evaluate(()=>A.openSecret())===false,'secret cabinet should be locked');
+await p.evaluate(()=>{const pp={};for(const c of ['SPORTS','CLASSICS','VERSUS','RETRO 3D','BOARD','PUZZLE','ACTION','CARDS','SIM','PARTY'])pp[A.games.find(g=>g.cat===c).id]=Date.now();localStorage.setItem('pxd_passport',JSON.stringify(pp));});
+ok(await p.evaluate(()=>A.grandTour().open&&!A.games.some(g=>g.id==='nightmail')),'tour complete and the secret stays off the shelves');
+const soak=await p.evaluate(()=>{const gm=A.secretGame;let g=gm.make(),overs=0,bad=0,hold={};for(let f=0;f<5000;f++){A.t++;if(f%8===0)hold={u:Math.random()<.4,d:Math.random()<.4,a:Math.random()<.2};A._set(0,hold);g.update();g.draw();if(!isFinite(g.score))bad++;if(g.over){overs++;g=gm.make();}}A._set(0,{});return{overs,bad};});
+console.log('night mail soak',JSON.stringify(soak));ok(soak.bad===0,'night mail score NaN');
+ok(await p.evaluate(()=>A.openSecret()&&A._e.cur.id==='nightmail'),'night mail opens');
 ok(!errs.length,'page errors: '+errs.slice(0,4).join(' | '));
 console.log(bad.length?'FAIL '+bad.join('; '):'workshop and passport checks passed');await b.close();process.exit(bad.length?1:0);})();

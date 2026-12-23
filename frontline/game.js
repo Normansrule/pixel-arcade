@@ -85,7 +85,7 @@ function makeActor(o){const L=G.level;let x=o.x,z=o.z;if(!o.y&&!L.free(x,z)){con
  if(!a.isPlayer){a.rig=new Rig(o.vip?'vip':a.team===0?'ally':'enemy',Math.random(),o.weapon);a.rig.root.position.copy(a.pos);a.rig.root.rotation.y=a.yaw;scene.add(a.rig.root);a.ai=newBrain(o.role||'tdm',o);a.ai.baseYaw=a.yaw;if(o.fol)a.ai.fol=o.fol;}
  G.actors.push(a);return a;}
 G.spawnBot=o=>makeActor({nades:1,...o});
-function removeActor(a){if(a.rig)scene.remove(a.rig.root);const i=G.actors.indexOf(a);if(i>=0)G.actors.splice(i,1);}
+function removeActor(a){if(a.rig){scene.remove(a.rig.root);a.rig.dispose&&a.rig.dispose();a.rig.mesh.geometry.dispose();}const i=G.actors.indexOf(a);if(i>=0)G.actors.splice(i,1);}
 G.removeActor=removeActor;
 function clearActors(){for(const a of G.actors.slice())removeActor(a);G.actors=[];G.player=null;}
 G.pickWeapon=(team,role)=>{const r=Math.random();if(role==='hunt')return r<.4?'shotgun':r<.75?'smg':'ar';if(team===1)return r<.42?'ar':r<.68?'smg':r<.8?'lmg':r<.9?'shotgun':'sniper';return r<.5?'ar':r<.75?'smg':r<.88?'lmg':'shotgun';};

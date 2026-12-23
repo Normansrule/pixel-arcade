@@ -54,6 +54,9 @@ function card() {
   $('pp-next').textContent = d.next ? `${d.next[0] - d.count} more stamp${d.next[0] - d.count === 1 ? '' : 's'} to ${d.next[1]}` : 'Every rank earned';
   $('pp-visas').textContent = d.regions.filter(r => r.visa).length + ' of ' + d.regions.length;
   const latest = Object.entries(d.got).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, t]) => [A.games.find(g => g.id === id), t]).filter(x => x[0]);
+  if (A.grandTour) { const t = A.grandTour();
+    $('pp-tour').innerHTML = t.open ? `<b>Grand Tour complete.</b> The secret cabinet is open.<button type="button" class="btn pp-secret" data-secret>Play Night Mail</button>`
+      : `<b>Grand Tour:</b> ${t.n} of ${t.total} regions. A stamp in every region unlocks a secret cabinet.<span class="pp-dots">${t.legs.map(l => `<i class="${l.done ? 'on' : ''}" style="--ink:${regionOf(l.c)[0]}" title="${esc(regionOf(l.c)[1])}"></i>`).join('')}</span>`; }
   $('pp-mini').innerHTML = d.regions.map(r => { const [ink, place] = regionOf(r.c); return `<li style="--ink:${ink}"><span>${esc(place)}</span><b>${r.n}/${r.total}</b><i><i style="width:${(r.total ? r.n / r.total * 100 : 0).toFixed(1)}%"></i></i></li>`; }).join('');
   $('pp-peek').innerHTML = latest.length ? latest.map(([g, t]) => `<li title="${esc(tc(g.name))}">${stamp(g, t, 74)}</li>`).join('') : '<li class="ph">Finish a round of any game for your first stamp</li>';
 }
@@ -67,6 +70,9 @@ function book() {
     + `<div><dt>Issued</dt><dd>${d.first ? fmt(d.first) : 'TODAY'}</dd></div>`
     + `<div><dt>Stamps</dt><dd>${d.count} / ${d.total}</dd></div></dl>`
     + `<p class="pp-mrz" aria-hidden="true">P&lt;ARC${esc((user || 'PLAYERONE').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14).padEnd(14, '<'))}&lt;&lt;${String(d.count).padStart(4, '0')}&lt;${esc(d.rank[1].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8).padEnd(8, '<'))}</p>`;
+  if (A.grandTour) { const t = A.grandTour();
+    $('pp-gt').innerHTML = `<p class="pp-k">The Grand Tour · ${t.n} of ${t.total}</p>` + (t.open ? `<div class="pp-sealed open"><b>Secret cabinet</b><span>NIGHT MAIL: fly the last mail plane over all ten regions.</span><button type="button" class="btn yc-go" data-secret>Play Night Mail</button></div>`
+      : `<ol class="pp-legs">${t.legs.map(l => `<li class="${l.done ? 'on' : ''}" style="--ink:${regionOf(l.c)[0]}"><span>${esc(regionOf(l.c)[1])}</span>${l.done ? `<small>${esc(tc(l.game.name))}</small>` : `<button type="button" data-id="${esc(l.game.id)}">Try ${esc(tc(l.game.name))}</button>`}</li>`).join('')}</ol><div class="pp-sealed"><b>Sealed page</b><span>Stamp every region to open a secret cabinet.</span></div>`); }
   $('pp-regions').innerHTML = d.regions.map(r => { const [ink, place] = regionOf(r.c), pct = r.total ? r.n / r.total * 100 : 0;
     return `<li><button type="button" data-c="${esc(r.c)}" aria-pressed="${r.c === tab}" style="--ink:${ink}"><span class="pp-rn"><b>${esc(place)}</b><small>${esc(tc(r.c))}</small></span>`
       + `<span class="pp-rc">${r.seal ? '<i class="seal" title="Every game stamped"></i>' : r.visa ? '<i class="visa" title="Visa issued"></i>' : ''}${r.n}/${r.total}</span><span class="pp-rb"><i style="width:${pct.toFixed(1)}%"></i></span></button></li>`; }).join('');
@@ -81,6 +87,8 @@ function book() {
 function openBook() { book(); const dl = $('passport'); if (dl.showModal && !dl.open) dl.showModal(); else dl.setAttribute('open', ''); }
 $('pp-open').onclick = openBook;
 $('pp-close').onclick = () => $('passport').close();
+document.addEventListener('click', e => { const b = e.target.closest('[data-secret]'); if (!b) return; const d = $('passport'); if (d.open) d.close(); A.openSecret && A.openSecret(); });
+$('pp-gt').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; const g = A.games.find(x => x.id === b.dataset.id); if (!g) return; $('passport').close(); if (g.href) location.href = g.href; else A.open(g); };
 $('pp-regions').onclick = e => { const b = e.target.closest('button[data-c]'); if (!b) return; tab = b.dataset.c; book(); };
 $('pp-grid').onclick = e => { const b = e.target.closest('button[data-id]'); if (!b) return; const g = A.games.find(x => x.id === b.dataset.id); if (!g) return; $('passport').close(); if (g.href) location.href = g.href; else A.open(g); };
 addEventListener('pageshow', card); document.addEventListener('visibilitychange', () => { if (!document.hidden) card(); });

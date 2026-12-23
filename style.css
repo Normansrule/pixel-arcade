@@ -1630,3 +1630,23 @@ html[data-pxp-theme=brass]{--signal:#e0a92a;--signal-text:#f0c45a}
 .pp-mini b{font:700 11px/1.4 var(--mono);color:var(--ink)}
 .pp-mini li>i{grid-column:1/-1;height:4px;border-radius:9px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
 .pp-mini li>i>i{display:block;height:100%;background:var(--ink);filter:brightness(1.3);border-radius:inherit;min-width:2px}
+.pp-tour{font-size:13.5px;color:var(--ink-2);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.pp-tour b{color:var(--ink)}
+.pp-dots{display:flex;gap:5px;width:100%}
+.pp-dots i{width:16px;height:16px;border-radius:50%;border:1.5px dashed var(--ink);opacity:.45;filter:brightness(1.3)}
+.pp-dots i.on{background:var(--ink);border-style:solid;opacity:1}
+.pp-secret{margin-left:auto;background:linear-gradient(90deg,#c8901a,#ffe27a);color:#1a1000;border:0}
+.pp-gt{margin-top:var(--s4)}
+.pp-legs{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.pp-legs li{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.pp-legs li::before{content:'';width:12px;height:12px;border-radius:50%;flex:0 0 auto;border:1.5px dashed var(--ink);filter:brightness(1.3)}
+.pp-legs li.on::before{background:var(--ink);border-style:solid}
+.pp-legs li span{font-weight:700}
+.pp-legs small{margin-left:auto;color:var(--ink-3);font-size:11.5px;text-align:right}
+.pp-legs button{margin-left:auto;border:0;background:none;color:var(--signal-text,#ff7a3d);font:700 11.5px/1.2 var(--text);cursor:pointer;text-align:right;padding:2px 0}
+.pp-legs button:hover{text-decoration:underline}
+.pp-sealed{margin-top:10px;padding:14px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--ink) 25%,transparent);display:grid;gap:4px;font-size:13px;color:var(--ink-3);text-align:center}
+.pp-sealed b{font:400 20px/1 var(--display,'Anton'),Impact,sans-serif;text-transform:uppercase;color:var(--ink-2)}
+.pp-sealed.open{border:0;background:radial-gradient(120% 140% at 50% 0,rgba(255,200,60,.25),transparent 70%),color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink-2)}
+.pp-sealed.open b{color:#ffcf3f}
+.pp-sealed .btn{justify-self:center;margin-top:6px}

@@ -4,6 +4,12 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48` and `round49`)
 
+### Round 49, batch 5 (v166): the Grand Tour, a secret game, and realistic soldiers
+- GRAND TOUR: a light campaign in the arcade passport. Finish one round in each of the ten regions (sports, classics, versus, retro 3D, board, puzzle, action, cards, sim and party). The passport card shows the tour as ten dots, and the passport book lists each leg with a TRY button that opens a game you have not stamped yet.
+- NIGHT MAIL, the secret game, unlocks when the tour is done. Fly a mail biplane through the night over all ten regions, each with its own skyline. Drop parcels on houses with their flag up, grab loose letters, refill the bag at post offices, and dodge storms and geese. It has 150 seconds, three lives, combo scoring and a results screen. It stays out of the game list until it is earned, and the passport (or #nightmail) opens it after that.
+- FRONTLINE OPS and IRON VANGUARD soldiers are now realistic skinned people, with faces, hair, women and men, six skin tones, and uniforms with plate carriers, pouches, radios, helmets, gloves and knee pads. The guest in Frontline Ops wears a civilian shirt and trousers. Weapons, aiming and hit boxes follow each person's own arm length and height.
+- Boots on every realistic person are now one smooth shell with a dark sole, so toes no longer show through.
+
 ### Round 49, batch 4 (v165): Crate Workshop puzzle editor and the arcade passport
 - CRATE WORKSHOP (workshop/, also a card in Your arcade): draw your own Crate Pusher rooms up to 14 by 10 with walls, floor, bays, crates and the worker; drag to paint, right click to erase, undo and redo, and one press to wrap a room in walls.
 - A room check lists what is missing (worker, crates matching bays, walls closed all round), and a built-in solver proves the room can be beaten, with the fewest pushes where it can search that far. WATCH SOLUTION plays the solver's answer step by step, and TEST lets you play the room right on the page.

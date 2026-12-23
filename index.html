@@ -275,6 +275,7 @@
           <p class="bk-txt">A stamp for every game you finish a round of, a visa for every region you explore. <b id="pp-n">0</b> of <span id="pp-total">0</span> stamped, <span id="pp-visas">0</span> visas. <span id="pp-next"></span>.</p>
           <ul class="pp-peek" id="pp-peek" aria-label="Latest stamps"></ul>
           <ul class="pp-mini" id="pp-mini" aria-label="Regions"></ul>
+          <div class="pp-tour" id="pp-tour"></div>
           <div class="yc-acts"><button type="button" class="btn yc-go" id="pp-open">Open the passport</button></div>
         </div>
       </article>
@@ -329,7 +330,7 @@
     <dialog class="troom pp-d" id="passport" aria-labelledby="pp-dh">
       <header><h2 id="pp-dh">Arcade passport</h2><button type="button" class="btn" id="pp-close" aria-label="Close the passport">Close</button></header>
       <div class="pp-book">
-        <aside class="pp-left"><div class="pp-id" id="pp-id"></div><p class="pp-k">Regions</p><ul class="pp-regions" id="pp-regions"></ul></aside>
+        <aside class="pp-left"><div class="pp-id" id="pp-id"></div><div class="pp-gt" id="pp-gt"></div><p class="pp-k">Regions</p><ul class="pp-regions" id="pp-regions"></ul></aside>
         <section class="pp-right"><h3 class="pp-page-h" id="pp-page-h"></h3><ul class="pp-grid" id="pp-grid"></ul></section>
       </div>
     </dialog>
@@ -629,6 +630,7 @@
 <script src="js/album.js"></script>
 <script src="js/albumui.js"></script>
 <script src="js/prizes.js"></script>
+<script src="js/secret.js"></script>
 <script src="js/passport.js"></script>
 <script src="js/workshoproom.js"></script>
 <script src="vendor/qrcode.js"></script>

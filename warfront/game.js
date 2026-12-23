@@ -85,7 +85,7 @@ function makeActor(o){const cls=o.cls||'assault',w=WEAPONS[o.weapon||CLASSES[cls
   nades:1,rpg:0,rpgT:0,veh:null,seat:-1,spotT:0,far:false,spawnT:0,atHQ:false,inWater:false,repairing:0,lowAmmo:false,stats:{kills:0,deaths:0,score:0,assists:0,revives:0,caps:0,shots:0,hits:0,heads:0,vkills:0},dmgBy:new Map(),respawnT:0,deadT:0,squad:o.squad,lod:0,lodAcc:0};
  if(!a.isPlayer){a.rig=new Rig(a.team===0?'ally':'enemy',Math.random(),cls);a.rig.root.visible=false;scene.add(a.rig.root);a.ai=newBrain({squad:o.squad});a.ai.leader=!!o.leader;a.leader=!!o.leader;}
  G.actors.push(a);return a;}
-function clearActors(){for(const a of G.actors)if(a.rig){scene.remove(a.rig.root);a.rig.mesh.geometry.dispose();}G.actors=[];G.player=P=null;}
+function clearActors(){for(const a of G.actors)if(a.rig){scene.remove(a.rig.root);a.rig.mesh.geometry.dispose();a.rig.dispose&&a.rig.dispose();}G.actors=[];G.player=P=null;}
 function fillArmy(withPlayer){clearActors();for(let t=0;t<2;t++){const names=NAMES[t].slice().sort(()=>Math.random()-.5);let ni=0;
  for(let sq=0;sq<4;sq++)for(let m=0;m<4;m++){const squad=t*4+sq;if(withPlayer&&t===0&&sq===0&&m===0){P=G.player=makeActor({player:true,team:0,cls:G.cls,weapon:opt.wsel[G.cls],name:'YOU',squad});continue;}
   const cls=CLS[(m+sq)%4];makeActor({team:t,cls,weapon:CLASSES[cls].prim[Math.random()<.75?0:1],name:names[ni++],squad,leader:m===0&&!(withPlayer&&t===0&&sq===0)});}}}
