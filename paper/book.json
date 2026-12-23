@@ -1,0 +1,37 @@
+{
+ "pages": 128,
+ "puzzles": 56,
+ "games": 602,
+ "sections": [
+  {
+   "key": "A",
+   "name": "Pencil puzzles",
+   "page": 3
+  },
+  {
+   "key": "B",
+   "name": "Paper duels",
+   "page": 25
+  },
+  {
+   "key": "C",
+   "name": "Cut-out boards",
+   "page": 36
+  },
+  {
+   "key": "D",
+   "name": "Colour and create",
+   "page": 51
+  },
+  {
+   "key": "E",
+   "name": "The catalogue",
+   "page": 57
+  },
+  {
+   "key": "F",
+   "name": "Answers",
+   "page": 121
+  }
+ ]
+}

@@ -13,11 +13,13 @@ self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith((async () => {
-    const hit = await caches.match(r, { ignoreSearch: u.pathname.endsWith('/') || u.pathname.endsWith('.html') });
+    // exact match first; then the same file without its ?v= cache-buster; a folder URL (kart/) is the cached kart/index.html
+    const hit = await caches.match(r) || await caches.match(r, { ignoreSearch: true })
+      || (u.pathname.endsWith('/') ? await caches.match(u.pathname + 'index.html', { ignoreSearch: true }) : undefined);
     const net = fetch(r).then(async res => {
       if (res.ok && res.type === 'basic') { const c = await caches.open(hit && (await caches.open(SHELL).then(s => s.match(r))) ? SHELL : RUNTIME); c.put(r, res.clone()); }
       return res;
-    }).catch(() => hit || (r.mode === 'navigate' ? caches.match('./') : Response.error()));
+    }).catch(async () => hit || (r.mode === 'navigate' ? (await caches.match('./')) || (await caches.match('index.html', { ignoreSearch: true })) : Response.error()));
     return hit || net;
   })());
 });

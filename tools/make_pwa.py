@@ -7,11 +7,14 @@ SKIP_DIRS = {'.git', '.github', 'dist', 'desktop', 'node_modules', '__pycache__'
 SKIP_EXT = {'.py', '.sh', '.md', '.mjs', '.orig', '.bak', '.log'}
 SKIP_FILES = {'.git', 'sw.js', 'LICENSE', '.nojekyll', '.gitignore'}
 files = []
+# README-only images are skipped, except the few the docs site itself shows
+import re
+DOCS_USES = set('docs/' + m for m in re.findall(r'(?:src|href)="(readme/[^"]+)"', open(os.path.join(ROOT, 'docs', 'index.html')).read())) if os.path.exists(os.path.join(ROOT, 'docs', 'index.html')) else set()
 for d, dirs, fs in os.walk(ROOT):
     dirs[:] = sorted(x for x in dirs if x not in SKIP_DIRS)
     for f in sorted(fs):
         rel = os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, '/')
-        if f in SKIP_FILES or os.path.splitext(f)[1] in SKIP_EXT or rel.startswith(('games/_template', 'games/index.json', 'docs/readme/', 'docs/QUALITY')) or (rel.startswith('docs/') and rel.count('/') == 1 and rel.endswith('.png')):
+        if f in SKIP_FILES or os.path.splitext(f)[1] in SKIP_EXT or (rel.startswith(('games/_template', 'games/index.json', 'docs/readme/', 'docs/QUALITY')) and rel not in DOCS_USES) or (rel.startswith('docs/') and rel.count('/') == 1 and rel.endswith('.png')):
             continue
         files.append(rel)
 # full-size docs/*.png screenshots are for the README only; the hub uses docs/cards/*.jpg

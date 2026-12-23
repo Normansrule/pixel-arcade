@@ -670,6 +670,17 @@ body.playing{overflow:hidden}body.playing #cab{display:flex}body.playing main,bo
 .any-facts{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:64px 0 0;padding:0}
 .any-facts li{padding:16px 18px;border-radius:12px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f3f1ec}
 .any-facts b{display:block;font-size:15px;margin-bottom:4px}.any-facts span{font-size:13px;line-height:1.5;opacity:.75}
+.any-keep{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;margin:14px 0 0}
+.keep-card{position:relative;display:flex;flex-direction:column;gap:8px;padding:20px 22px;border-radius:12px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);color:#f3f1ec;text-decoration:none}
+.keep-card b{font-size:17px}.keep-card>span,.keep-txt>span:not(.btn){font-size:13.5px;line-height:1.5;opacity:.78}
+.keep-btn{align-self:flex-start;margin-top:auto;background:var(--signal,#ff4d00);color:#0a0a0c}.keep-btn:hover{background:#ff6a26}
+.keep-btn[aria-busy=true]{opacity:.8;cursor:progress}
+.keep-paper{flex-direction:row;align-items:stretch;gap:18px;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.keep-paper:hover,.keep-paper:focus-visible{transform:translateY(-3px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 18px 40px rgba(0,0,0,.35)}
+.keep-paper img{width:118px;aspect-ratio:182/255;object-fit:cover;border-radius:4px;box-shadow:0 10px 24px rgba(0,0,0,.5);transform:rotate(-3deg)}
+.keep-txt{display:flex;flex-direction:column;gap:8px}
+@media (max-width:760px){.any-keep{grid-template-columns:1fr}.keep-paper img{width:84px}}
+@media (prefers-reduced-motion:reduce){.keep-paper{transition:none}.keep-paper:hover{transform:none}}
 .any-facts kbd{font-size:11px;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.14)}
 @media (max-width:760px){.devices{height:clamp(240px,70vw,380px)}.laptop{width:84%}.tablet{width:40%;left:0}.phone{width:22%;right:4%}.dev figcaption span{display:none}.any-facts{grid-template-columns:1fr;margin-top:56px}}
 @media (prefers-reduced-motion:reduce){.any-bg i{animation:none}.dev{transition:none}}

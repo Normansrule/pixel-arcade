@@ -2,7 +2,12 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branches `round45`, `round46` and `round47`)
+## Unreleased (on branches `round45`, `round46`, `round47` and `round48`)
+
+### Round 48, batch 1 (v156): offline everywhere, and the Paper Edition
+- PAPER EDITION ([`paper/`](paper/)): a printable 128-page book that keeps the arcade playable with no computer. 56 pencil puzzles made from the arcade's puzzle cabinets (Sudoku, Nonogram, Bridges, Math Grid, Skyscrapers, Light Up, Queens, Binary Grid, Mine Field, Code Breaker, Word Guess, Word Search, square and round mazes, brain warm-ups, colour-by-number pixel art), each generated from a fixed seed and checked by a solver to have exactly one answer; paper duels (Dots and Boxes, Tic Tac Toe and Ultimate, Four in a Row, Gomoku, Hex, Sea Battle, Hangman, Grid Racer, Nim, Yacht and Pig score pads); cut-out boards and pieces (chess and checkers, Morris, Fox and Geese, Hnefatafl, Go, Snakes and Ladders, Ludo, Backgammon, Mancala, a double-six domino set, dice nets and a 54-card deck); a catalogue of all 602 games with tick boxes; an answer key. PDFs for A4 and US Letter. Rebuild with `node tools/paper/build.js && node tools/paper/pdf.js`.
+- Offline: 3D worlds opened offline now load themselves instead of falling back to the hub (folder URLs such as `kart/` map to the cached `kart/index.html`, and files requested with a `?v=` cache-buster match the cached copy). The docs site's two images are now cached too. New `tests/offline.e2e.js` saves everything, cuts the network and opens the hub, canvas games, the docs, the Paper Edition and every 3D world: all pass.
+- Hub: the Play anywhere section has two new cards, "Save every game offline" (with live progress) and the Paper Edition. Footer link to the Paper Edition. Desktop app 1.7.7.
 
 ### Round 47, batch 7 (v155): lanterns, voxel beasts, ships and a showcase
 - LANTERN STREET: a cosy dusk overhaul with Blender-built kids, costumes, neighbours and shadow creatures (`tools/blender/lanternkit.py` -> `js/chars3d/lantern.js`). Seven neighbours and five favours, twelve cardboard parts for four costumes with hero forms and field powers, timed multi-ring battles, a treat economy, four districts that relight in a wave, and the Grand Snuffer on the loft roof. New `tests/lanternstreet.test.mjs`.
