@@ -18,6 +18,9 @@ import {SMAAPass} from '../vendor/jsm/postprocessing/SMAAPass.js';
 import {ShaderPass} from '../vendor/jsm/postprocessing/ShaderPass.js';
 import {FullScreenQuad} from '../vendor/jsm/postprocessing/Pass.js';
 import {GTAOPass} from '../vendor/jsm/postprocessing/GTAOPass.js';
+import './access.js'; // accessibility pack: colour filters, calm mode, key remapping, bigger text
+import './rumble.js'; // controller rumble driven by the game's own sound
+import './photo.js'; // F4 photo mode in every world that uses cinematic()
 
 const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 
@@ -299,12 +302,14 @@ const renderers=new Set();
 // sun (THREE.Vector3 towards the sun; default: the scene's main directional light), sunColor, ca (chromatic fringe).
 export function cinematic(renderer,scene,camera,o={}){
  renderers.add(renderer);
+ // accessibility: calm mode (less flashing) drops grain, colour fringing and lens streaks and softens bloom
+ if(window.PXAccess&&PXAccess.get().calm&&!o.__calm){o={...o,__calm:true,grain:0,ca:0,bloom:(o.bloom??.55)*.6,lens:o.lens?{...o.lens,flare:0}:o.lens};}
  const tmId=TM_IDS[o.toneMap]||1;
  const q=o.quality??quality();
  const freeGrade=o.look!==0&&(o.saturation??1.1)>=1&&tmId!==2;
  renderer.toneMapping=tmId===2?THREE.AgXToneMapping:q===0&&freeGrade?THREE.CustomToneMapping:THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=o.exposure??1;renderer.outputColorSpace=THREE.SRGBColorSpace;
- if(q===0){return{render:()=>renderer.render(scene,camera),setSize:()=>{},setLens:()=>{},grade:null,q};}
+ if(q===0){return photoReg({render:()=>renderer.render(scene,camera),setSize:()=>{},setLens:()=>{},grade:null,q},renderer,scene,camera,o,true);}
  const size=renderer.getSize(new THREE.Vector2()),pr=renderer.getPixelRatio();
  const caps=renderer.capabilities;const depthOK=caps.isWebGL2&&!caps.logarithmicDepthBuffer&&o.depthFX!==false;
  let rt;if(depthOK){rt=new THREE.WebGLRenderTarget(size.x*pr,size.y*pr,{type:THREE.HalfFloatType});rt.depthTexture=new THREE.DepthTexture(size.x*pr,size.y*pr);rt.texture.name='EffectComposer.rt1';}
@@ -329,13 +334,16 @@ export function cinematic(renderer,scene,camera,o={}){
    U.uSunOn.value=on?Math.min(1,(1.25-Math.max(Math.abs(_sv.x),Math.abs(_sv.y)))*2.5)*(p.sunPower??1):0;}
   else if(p.sun===null)U.uSunOn.value=0;};
  if(o.sun)sp.sunDir=new THREE.Vector3().copy(o.sun);
- return{q,bloom,ao,grade,lens,sharp,smaa,depth:sp,setLens,composer:comp,
+ return photoReg({q,bloom,ao,grade,lens,sharp,smaa,depth:sp,setLens,composer:comp,
   render:()=>{
    G.time.value=(performance.now()-t0)/1000%100;G.toneMappingExposure.value=renderer.toneMappingExposure;
    if(renderer.toneMapping!==tmSeen){tmSeen=renderer.toneMapping;const m=tmSeen===THREE.NoToneMapping?0:tmSeen===THREE.AgXToneMapping?2:tmId===3?3:1;if(grade.material.defines.TM!==m){grade.material.defines.TM=m;grade.material.needsUpdate=true;}}
    comp.render();},
-  setSize:(w,h)=>{comp.setSize(w,h);bloom.setSize(w,h);if(smaa)smaa.setSize(w*pr,h*pr);if(ao)ao.setSize(w,h);G.uAsp.value=w/Math.max(1,h);if(lens)lens.uniforms.uAsp.value=w/Math.max(1,h);sharp.uniforms.uPx.value.set(1/(w*pr),1/(h*pr));}};
+  setSize:(w,h)=>{comp.setSize(w,h);bloom.setSize(w,h);if(smaa)smaa.setSize(w*pr,h*pr);if(ao)ao.setSize(w,h);G.uAsp.value=w/Math.max(1,h);if(lens)lens.uniforms.uAsp.value=w/Math.max(1,h);sharp.uniforms.uPx.value.set(1/(w*pr),1/(h*pr));}},renderer,scene,camera,o,false,size);
 }
+// photo mode (js/photo.js) needs to know each post stack, its camera and size; it makes its own full-size stack when the
+// game's one is a split-screen half.
+function photoReg(inst,renderer,scene,camera,o,plain,size){if(!o.__photo&&window.__pxRegisterCine)window.__pxRegisterCine({inst,renderer,scene,camera,w:plain?null:size.x,h:plain?null:size.y,make:cam=>cinematic(renderer,scene,cam,{...o,__photo:true})});return inst;}
 
 // G cycles graphics quality (ultra -> medium -> low); rebuild(q) recreates the post stack.
 // Also: F3 shows a performance overlay (FPS, quality, draw calls, triangles), and if the frame rate

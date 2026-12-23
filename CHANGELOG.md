@@ -2,7 +2,16 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branches `round45`, `round46`, `round47` and `round48`)
+## Unreleased (on branches `round45`, `round46`, `round47`, `round48` and `round49`)
+
+### Round 49, batch 1 (v162): photo mode, accessibility pack, QR save backup, rumble and the prize counter
+- PHOTO MODE in all 60 3D worlds: press F4 or the camera button. The world freezes (game clock, timers and sound stop, so no time passes), the HUD hides and a free camera takes over: WASD or arrows to fly, drag to look, wheel or pinch to zoom, Q and E for height, Shift for speed. Eight filters (Natural, Vivid, Golden, Cool, Noir, Vintage, Dream, Neon), exposure, zoom, tilt, vignette, letterbox, a rule-of-thirds grid and an arcade stamp. Pads work too (sticks fly and look, A shoots, B exits, bumpers change filter). Pictures save as full-resolution JPEGs to a new PHOTO ALBUM on the front page (kept on the device, up to 60), with download and delete.
+- ACCESSIBILITY (new button in the top bar and a footer link): colour help for red-green and blue-yellow colour blindness (daltonize filters on every game canvas, 2D and 3D), greyscale high contrast and stronger colours; calm mode (less shake, softer glow, no film grain, lens streaks or page animations); bigger text on the arcade pages and 3D world screens; and key changes that work in every game (press J to act as Space, and so on).
+- CONTROLLER RUMBLE in every game: pads shake on hits, crashes, explosions and wins, felt from the game's own bass thumps and from screen shake, with Off, Normal and Strong, and an optional phone buzz on touch screens.
+- SAVE BACKUP AS QR CODES: the save is compressed into a few QR codes that cycle on screen. Scan them with another device's camera app (each code opens the arcade and keeps its part) or with the new in-arcade scanner; once all parts are in, it restores. Very large items like built worlds stay in the file backup.
+- PRIZE COUNTER: spend tokens on seven cabinet frames for the game screen (woodgrain, carbon, chrome, candy stripe, neon tube, gold leaf), seven cartridge finishes for the whole shelf (arctic, jet, atomic purple, glow in the dark, rainbow, gold) and six accent themes for the arcade. Spending never lowers your level.
+- CRITTER KART: a new end-to-end test plays a full two-player split-screen Grand Prix (all four races, standings and podium) and a one-player cup's second race; both pass.
+- New tests: tests/kart.e2e.js, tests/photo.e2e.js, tests/access.e2e.js, tests/prizes.e2e.js.
 
 ### Round 48, batch 6 (v161): realistic people in Long Shot, Silent Contract and Wild Quest
 - LONG SHOT: every guest, guard, worker and target in all six missions is now a realistic skinned person. Suits, uniforms and coats are drawn as jackets with an open V over the shirt (light jackets get a dark shirt so the lapels read), trousers that match a jacket are shaded darker, dresses and coats have skirts, and hats, glasses, ties, scarves, medals, epaulettes, buns and ponytails sit on each person's own head and chest. Briefcases, drinks, phones, clipboards, skis and poles are held in the hand. Targets are drawn at full detail; crowds use the light version. Hit zones, the ragdoll and seated drivers were refitted to the new bodies, and shots land and knock people down exactly as before.

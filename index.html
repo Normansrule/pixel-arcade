@@ -14,6 +14,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="og:description" content="603 original browser games, 59 full-3D worlds and a 2D/3D game builder. Free, open source, plays offline as an app.">
+<script src="js/access.js"></script>
+<script src="js/rumble.js"></script>
 <script>try{const t=localStorage.getItem('pxd_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -100,6 +102,7 @@
   <a class="btn ghost buildlink" href="builder/"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Build</a>
   <a class="btn ghost docslink" href="docs/"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h6"/></svg>Docs</a>
   <button class="btn ghost" id="installBtn" type="button" title="Install Pixel Arcade as an app" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Install</button>
+  <button class="ico" id="accessBtn" type="button" title="Accessibility" aria-label="Accessibility settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v4.5M12 14.5l-3.5 6M12 14.5l3.5 6"/></svg></button>
   <button class="ico" id="themeBtn" type="button" aria-label="Switch to dark mode"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   <button class="profile" id="profile" type="button" aria-label="Player profile"></button>
   <a class="ico gh" href="https://github.com/Normansrule/pixel-arcade" target="_blank" rel="noopener" aria-label="Source on GitHub"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.22.48-2.69-1.07-2.69-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
@@ -217,7 +220,7 @@
   </section>
 
   <section class="sect you" id="you" aria-labelledby="you-h">
-    <header class="sec-head"><h2 id="you-h">Your arcade</h2><p>A new challenge every day, a medal for every game, and your progress saved to a file you can take anywhere.</p></header>
+    <header class="sec-head"><h2 id="you-h">Your arcade</h2><p>A new challenge every day, a medal for every game, photos from the 3D worlds, prizes to spend your tokens on, and your progress saved to a file or QR codes you can take anywhere.</p></header>
     <div class="you-grid">
       <article class="yc daily" aria-labelledby="dc-h">
         <div class="dc-art"><img id="dc-img" src="docs/thumbs/snake.jpg" alt="" width="320" height="240"><span class="dc-tag">Daily Challenge</span></div>
@@ -244,10 +247,64 @@
         <p class="yc-k">Save backup</p>
         <h3 id="bk-h">Take your progress anywhere</h3>
         <p class="bk-txt">Scores, medals, tokens, unlocks and settings, saved to one small file. Load it on another browser, phone or the desktop app to carry on where you left off.</p>
-        <div class="yc-acts"><button type="button" class="btn yc-go" id="bk-save">Save to a file</button><button type="button" class="btn" id="bk-load">Load a save</button><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
+        <div class="yc-acts"><button type="button" class="btn yc-go" id="bk-save">Save to a file</button><button type="button" class="btn" id="bk-load">Load a save</button><button type="button" class="btn" id="bk-qr">Show as QR codes</button><button type="button" class="btn" id="bk-scan">Scan QR codes</button><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
         <p class="bk-msg" id="bk-msg" aria-live="polite"></p>
       </article>
+      <article class="yc album" aria-labelledby="al-h">
+        <div class="al-txt">
+          <p class="yc-k">Photo album</p>
+          <h3 id="al-h"><span id="al-count">0</span> pictures</h3>
+          <p class="bk-txt">Press <kbd>F4</kbd> or the camera button in any 3D world. The game freezes, the screen is yours: fly the camera, pick a filter, frame the shot. Pictures stay on this device.</p>
+          <div class="yc-acts"><button type="button" class="btn yc-go" id="al-open">Open the album</button></div>
+        </div>
+        <ul class="al-peek" id="al-peek" aria-label="Latest pictures"></ul>
+      </article>
+      <article class="yc prize" aria-labelledby="pz-h">
+        <div class="pz-head">
+          <div><p class="yc-k">Prize counter</p><h3 id="pz-h"><span id="pz-bal">0</span> tokens to spend</h3><p class="bk-txt">Every game pays tokens. Trade them for a new cabinet, a new shelf of cartridges or a new colour for the whole arcade. Spending never lowers your level (<span id="pz-earned">0</span> tokens earned so far).</p></div>
+          <div class="pz-tabs" id="pz-tabs" role="tablist" aria-label="Prize shelves"><button type="button" role="tab" data-k="cab">Cabinets</button><button type="button" role="tab" data-k="cart">Cartridges</button><button type="button" role="tab" data-k="theme">Themes</button></div>
+        </div>
+        <ul class="pz-grid" id="pz-grid" role="tabpanel" aria-labelledby="pz-h"></ul>
+        <p class="bk-msg" id="pz-msg" aria-live="polite"></p>
+      </article>
     </div>
+    <dialog class="troom qr-d" id="qrsave" aria-labelledby="qr-h">
+      <header><h2 id="qr-h">Save as QR codes</h2><button type="button" class="btn" id="qr-close" aria-label="Close">Close</button></header>
+      <div class="qr-v" id="qr-showv"><div class="qr-frame"><canvas id="qr-canvas" width="560" height="560" role="img" aria-label="QR code with part of your save"></canvas></div>
+        <div class="qr-side"><p class="qr-part" id="qr-part"></p><div class="qr-dots" id="qr-dots" aria-hidden="true"></div>
+          <div class="yc-acts"><button type="button" class="btn" id="qr-prev">Previous</button><button type="button" class="btn" id="qr-play">Pause</button><button type="button" class="btn" id="qr-next">Next</button></div>
+          <p class="bk-txt" id="qr-info"></p></div></div>
+      <div class="qr-v" id="qr-scanv" hidden><div class="qr-frame cam"><video id="qr-video" playsinline muted></video></div>
+        <div class="qr-side"><p class="qr-part">Reading codes</p><div class="qr-dots" id="qr-got" aria-hidden="true"></div><p class="bk-txt" id="qr-scanmsg" aria-live="polite"></p>
+          <div class="yc-acts"><button type="button" class="btn" id="qr-cam">Use this camera</button></div></div></div>
+      <div class="qr-v conf" id="qr-confv" hidden><p class="bk-txt" id="qr-ask" aria-live="polite"></p><div class="yc-acts"><button type="button" class="btn yc-go" id="qr-yes">Restore</button><button type="button" class="btn" id="qr-no">Cancel</button></div></div>
+    </dialog>
+    <dialog class="troom access-d" id="access" aria-labelledby="ax-h">
+      <header><h2 id="ax-h">Accessibility</h2><button type="button" class="btn" id="ax-reset">Reset all</button><button type="button" class="btn" id="ax-close" aria-label="Close accessibility settings">Close</button></header>
+      <div class="ax-body">
+        <section class="ax-sec" aria-labelledby="ax-cvd-h"><h3 id="ax-cvd-h">Colour help</h3><p>Shifts the colours of every game so the ones you mix up look different. Works in all games and 3D worlds.</p>
+          <div class="ax-opts" role="radiogroup" aria-labelledby="ax-cvd-h" id="ax-cvd"></div></section>
+        <section class="ax-sec" aria-labelledby="ax-calm-h"><h3 id="ax-calm-h">Less flashing and shaking</h3><p>Smaller screen shake, softer glow, no film grain or lens streaks, and no page animations.</p>
+          <label class="ax-sw"><input type="checkbox" id="ax-calm"><span>Calm mode</span></label></section>
+        <section class="ax-sec" aria-labelledby="ax-text-h"><h3 id="ax-text-h">Text size</h3><p>Bigger text on the arcade pages and on the 3D world screens.</p>
+          <div class="ax-opts" role="radiogroup" aria-labelledby="ax-text-h" id="ax-text"></div></section>
+        <section class="ax-sec" aria-labelledby="ax-rb-h"><h3 id="ax-rb-h">Controller rumble</h3><p>Pads shake on hits, crashes and wins, in every game. Phones can buzz instead.</p>
+          <div class="ax-opts" role="radiogroup" aria-labelledby="ax-rb-h" id="ax-rumble"></div>
+          <label class="ax-sw"><input type="checkbox" id="ax-buzz"><span>Phone buzz on touch screens</span></label>
+          <div class="yc-acts"><button type="button" class="btn" id="ax-rtest">Test rumble</button><span class="ax-msg" id="ax-rmsg" aria-live="polite"></span></div></section>
+        <section class="ax-sec ax-keys" aria-labelledby="ax-keys-h"><h3 id="ax-keys-h">Change keys</h3><p>Pick a game key, then press the key you would rather use. The old key keeps working too. Works in every game.</p>
+          <ul id="ax-maps"></ul>
+          <div class="ax-add"><label><span>Game key</span><select id="ax-from"></select></label><button type="button" class="btn yc-go" id="ax-listen">Press a new key</button></div>
+          <p class="ax-msg" id="ax-msg" aria-live="polite"></p></section>
+        <section class="ax-sec ax-try" aria-labelledby="ax-try-h"><h3 id="ax-try-h">Preview</h3><div class="ax-sw8" id="ax-sw8" aria-hidden="true"><canvas width="320" height="90" id="ax-prev"></canvas></div><p>Red, green, blue, yellow, orange and purple as a game draws them, with your colour help on.</p></section>
+      </div>
+    </dialog>
+    <dialog class="troom album-d" id="album" aria-labelledby="ad-h">
+      <header><h2 id="ad-h">Photo album</h2><button type="button" class="btn" id="al-clear">Delete all</button><button type="button" class="btn" id="al-close" aria-label="Close the album">Close</button></header>
+      <p class="al-empty" id="al-empty" hidden>No pictures yet. Open any 3D world, press F4 and take one.</p>
+      <ul class="al-grid" id="al-grid"></ul>
+      <div class="al-view" id="al-view" hidden><img id="al-big" alt=""><div class="al-vbar"><span id="al-cap"></span><button type="button" class="btn yc-go" id="al-dl">Download</button><button type="button" class="btn" id="al-del">Delete</button><button type="button" class="btn" id="al-back">Back</button></div></div>
+    </dialog>
     <dialog class="troom" id="troom" aria-labelledby="tr-h">
       <header><h2 id="tr-h">Trophy room</h2><label><span class="vh">Category</span><select id="tr-cat"><option value="ALL">Every category</option></select></label><button type="button" class="btn" id="tr-close" aria-label="Close the trophy room">Close</button></header>
       <ul class="tr-grid" id="tr-grid"></ul>
@@ -419,7 +476,7 @@
   <footer class="foot">
     <div class="sign"><p class="mark">Pixel Arcade<i></i></p><p class="credits"><span class="free">Free play</span> <span class="cr"><b data-stat="games">600</b> games</span><span class="dot"> · </span><span class="cr"><b data-stat="worlds">56</b> worlds</span><span class="dot"> · </span><span class="cr">open source, MIT</span></p></div>
     <ul class="keys" aria-label="Controls"><li><kbd>Arrows</kbd> move</li><li><kbd>Space</kbd> or click: A</li><li><kbd>X</kbd> or right-click: B</li><li><kbd>P</kbd> pause</li><li><kbd>Esc</kbd> back to the lobby</li><li><kbd>/</kbd> search</li></ul>
-    <nav class="links" aria-label="More"><a href="docs/"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h6"/></svg>Docs</a><a href="builder/"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Build a game</a><a href="#" id="netBtn" title="Play a friend anywhere"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>Play a friend</a><a href="#" id="tourBtn" title="Host or join a tournament with an invite link"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>Tournaments</a><a href="#" id="offlineBtn" title="Download every game so the arcade works with no internet"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save all offline</a><a href="paper/" title="A printable book of the arcade: play with no computer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Paper Edition</a><a href="https://github.com/Normansrule/pixel-arcade/releases" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Desktop app</a></nav>
+    <nav class="links" aria-label="More"><a href="docs/"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h6"/></svg>Docs</a><a href="builder/"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Build a game</a><a href="#" id="netBtn" title="Play a friend anywhere"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>Play a friend</a><a href="#" id="tourBtn" title="Host or join a tournament with an invite link"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>Tournaments</a><a href="#" id="offlineBtn" title="Download every game so the arcade works with no internet"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save all offline</a><a href="#" data-open-access title="Colour help, calm mode, bigger text and key changes"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v4.5M12 14.5l-3.5 6M12 14.5l3.5 6"/></svg>Accessibility</a><a href="paper/" title="A printable book of the arcade: play with no computer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Paper Edition</a><a href="https://github.com/Normansrule/pixel-arcade/releases" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Desktop app</a></nav>
     <p class="fine"><span>No installs, no accounts, no trackers. Every game is original and made for this arcade.</span><a href="#top">Back to top<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></a></p>
   </footer>
 </main>
@@ -444,7 +501,7 @@
     <button id="gfx" type="button" title="Graphics (G)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l3-4 3 3 2-2 3 3"/></svg><span>GFX high</span></button>
     <button id="fs" type="button" title="Fullscreen" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full</span></button>
   </div>
-  <div class="tube"><div class="crt"><canvas id="scr" width="320" height="240"></canvas><canvas id="bloom" width="160" height="120" aria-hidden="true"></canvas></div></div>
+  <div class="tube"><div class="crt"><div class="cabskin" aria-hidden="true"></div><canvas id="scr" width="320" height="240"></canvas><canvas id="bloom" width="160" height="120" aria-hidden="true"></canvas></div></div>
   <div class="pad" aria-hidden="true">
     <div class="dp"><span></span><button data-k="u" type="button"><i></i></button><span></span><button data-k="l" type="button"><i></i></button><span class="hub"></span><button data-k="r" type="button"><i></i></button><span></span><button data-k="d" type="button"><i></i></button><span></span></div>
     <div class="ab"><button data-k="b" type="button">B</button><button data-k="a" type="button">A</button></div>
@@ -541,6 +598,12 @@
 <script src="js/hubnav.js"></script>
 <script src="js/medalpar.js"></script>
 <script src="js/trophies.js"></script>
+<script src="js/album.js"></script>
+<script src="js/albumui.js"></script>
+<script src="js/prizes.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/qrsave.js"></script>
+<script src="js/accessui.js"></script>
 <script src="vendor/anime.umd.min.js"></script>
 <script src="js/motion.js"></script>
 <script src="js/fx.js"></script>
