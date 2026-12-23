@@ -2,7 +2,11 @@
 
 Release numbers follow the commit history on GitHub. Numbers that are missing from the list (v2, v6, v9, v11, v17, v18, v20, v21, v24) were working builds whose changes shipped in the next listed release.
 
-## Unreleased (on branches `round45`, `round46`, `round47`, `round48` and `round49`)
+## Unreleased (on branches `round45`, `round46`, `round47`, `round48`, `round49` and `round50`)
+
+### Round 50, batch 1 (v170): a real coin drops into a real cabinet, solid asteroids in Voidwing
+- LOADING SCREEN: the flat cartoon coin is gone. A brass arcade token, modelled and rendered in Blender (reeded edge, raised rim, struck PIXEL ARCADE / GOOD FOR ONE PLAY lettering, a pixel joystick in the field, worn metal), flies in out of focus from in front of the camera, spins, turns edge-on and drops into the coin slot of an upright cabinet. The cabinet is a full Blender render seen flat-on like a 2D machine: laminated sides with orange T-molding, a backlit marquee, a CRT bezel, a two-player control panel and a brushed-steel coin door with lit "1 PLAY" buttons. The lamp flashes, the screen powers on with CREDIT 1, the camera pulls back to the whole machine while the loading bar runs on its screen, and then dives into the screen as the arcade appears. Any key or click still skips it; calm mode shows the machine without the flight.
+- VOIDWING: asteroids and capital-ship hulls are now solid. Flying into a rock at speed crashes and explodes the ship right at its surface ("CRASHED INTO ASTEROID"); the collision follows each rock's real lumpy shape instead of a smaller sphere, and the ship's path is checked every step so it can never pass through, even on boost. A slow glancing touch still just scrapes and pushes you off. CPU pilots steer around each rock's full size.
 
 ### Round 49, batch 8 (v169): rounder arena crowds, fresh hub pictures, survey of every 3D world
 - COURT KINGS: the arena and street crowds are no longer stacks of boxes. Each fan now has a tapered torso with sloped shoulders, a round head on a neck and round arms, and the standing street crowd has two legs. They still cheer, jump and wave in their own shirt, skin and hair colours.

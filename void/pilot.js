@@ -54,7 +54,7 @@ export const hostile=(a,b)=>a.team!==b.team;
 // look ahead for rocks / capital hulls / the arena edge; returns an avoidance direction or null
 function avoid(s,W,out){const look=Math.max(140,s.sp*2.2),f=s.v.lengthSq()>1?_w.copy(s.v).normalize():s.fwd(_w);let best=null,bd=1e9;
  const check=(c,r)=>{const rel=_l.subVectors(c,s.p),t=rel.dot(f);if(t<-r||t>look+r)return;const perp=rel.addScaledVector(f,-t),d=perp.length();if(d<r+s.c.rad*3&&t<bd){bd=t;best={perp:perp.clone(),d,r};}};
- for(let k=0;k<=look;k+=120){const pp=_v.copy(s.p).addScaledVector(f,k);for(const a of W.rocks.near(pp))check(a.p,a.r);}
+ for(let k=0;k<=look;k+=120){const pp=_v.copy(s.p).addScaledVector(f,k);for(const a of W.rocks.near(pp))check(a.p,a.bound||a.r);}
  for(const cp of W.caps){if(cp.dead)continue;if(cp.p.distanceTo(s.p)>cp.L*.7+look)continue;for(const h of cp.hullS){const c=new V(h[0],h[1],h[2]).applyQuaternion(cp.q).add(cp.p);check(c,h[3]+6);}}
  if(!best)return null;const away=best.d>.5?best.perp.multiplyScalar(-1/best.d):s.up(new V());return out.copy(f).multiplyScalar(.3).add(away).normalize();}
 export function think(s,W,dt){const ai=s.ai,k=s.ctrl,S=SKILL[ai.skill],c=s.c;ai.t-=dt;ai.mt=(ai.mt||0)-dt;k.fire=k.sec=k.cm=false;

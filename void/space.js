@@ -101,8 +101,9 @@ function rockGeo(seed,det){const g=new THREE.IcosahedronGeometry(1,det);const p=
 export class Asteroids{constructor(scene,map,q){this.scene=scene;this.list=[];this.meshes=[];const r=rng(map.seed*31+5);const n=Math.round(map.rocks*[.55,.8,1][q]);
   const mat=new THREE.MeshStandardMaterial({map:rockTex(map.seed),roughness:.93,metalness:.05,color:0xffffff});mat.map.repeat.set(2,2);
   const det=q>=2?4:q?3:2;const geos=[0,1,2,3].map(i=>rockGeo(i*1.7+map.seed,det));const per=[[],[],[],[]];
+  this.tabs=geos.map(radTable);this.tmax=this.tabs.map(t=>t.max);
   const add=(p,rad,big)=>{const v=r()*4|0;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(r()*TAU,r()*TAU,r()*TAU));const spin=new V(r()-.5,r()-.5,r()-.5).normalize().multiplyScalar((.02+r()*.06)*(big?.3:1));
-   const tint=new C().setHSL(.07+r()*.05,.12+r()*.12,.32+r()*.22);this.list.push({p,r:rad*.82,rad,v,q,spin,tint});per[v].push(this.list.length-1);};
+   const tint=new C().setHSL(.07+r()*.05,.12+r()*.12,.32+r()*.22);this.list.push({p,r:rad*.82,rad,v,q,spin,tint,bound:rad*this.tmax[v]});per[v].push(this.list.length-1);};
   // belt across the middle of the battlefield + big cover rocks + clusters
   for(let i=0;i<n;i++){let p;if(map.belt){const x=(r()*2-1)*4200,z=(r()*2-1)*(900+r()*500),y=(r()*2-1)*(380+Math.abs(x)*.12);p=new V(x,y,z);}
    else{const c=[[-1400,200,-300],[1600,-300,500],[200,500,1300],[-500,-400,-1500],[2600,200,-1400],[-2700,-100,1200]][i%6];p=new V(c[0]+(r()*2-1)*650,c[1]+(r()*2-1)*420,c[2]+(r()*2-1)*650);}
@@ -114,10 +115,19 @@ export class Asteroids{constructor(scene,map,q){this.scene=scene;this.list=[];th
    ids.forEach((id,k)=>{const a=this.list[id];a.mesh=m;a.k=k;dummy.position.copy(a.p);dummy.quaternion.copy(a.q);dummy.scale.setScalar(a.rad);dummy.updateMatrix();m.setMatrixAt(k,dummy.matrix);m.setColorAt(k,a.tint);});
    m.instanceColor.needsUpdate=true;m.frustumCulled=false;scene.add(m);this.meshes.push(m);}
   // spatial hash for collision queries
-  this.cell=260;this.grid=new Map();this.list.forEach((a,i)=>{const c=this.cell,r0=Math.ceil(a.rad/c);const X=Math.floor(a.p.x/c),Y=Math.floor(a.p.y/c),Z=Math.floor(a.p.z/c);
+  this.cell=260;this.grid=new Map();this.list.forEach((a,i)=>{const c=this.cell,r0=Math.ceil((a.bound+30)/c);const X=Math.floor(a.p.x/c),Y=Math.floor(a.p.y/c),Z=Math.floor(a.p.z/c);
    for(let x=X-r0;x<=X+r0;x++)for(let y=Y-r0;y<=Y+r0;y++)for(let z=Z-r0;z<=Z+r0;z++){const k=x+','+y+','+z;let l=this.grid.get(k);if(!l)this.grid.set(k,l=[]);l.push(a);}});
   this._d=dummy;this.spinT=0;}
  near(p){return this.grid.get(Math.floor(p.x/this.cell)+','+Math.floor(p.y/this.cell)+','+Math.floor(p.z/this.cell))||EMPTY;}
+ // distance from the rock's centre to its real surface in the direction of world point p (the shape is the
+ // displaced, stretched icosphere itself, looked up in a direction table built from its vertices)
+ surf(a,p){_lp.subVectors(p,a.p).applyQuaternion(_qi.copy(a.q).invert());const l=_lp.length()||1e-6;return {l,R:a.rad*lookR(this.tabs[a.v],_lp.x/l,_lp.y/l,_lp.z/l)};}
+ // solid-body contact for a sphere (ship hull) moving from p0 to p1: sub-steps the path so fast ships can never
+ // tunnel through a rock; returns the first contact {a, point (centre at contact), n (outward), depth} or null
+ sweep(p0,p1,rad){const d=p0.distanceTo(p1),n=Math.max(1,Math.ceil(d/Math.max(1,rad*.5)));
+  for(let i=1;i<=n;i++){_sp2.lerpVectors(p0,p1,i/n);for(const a of this.near(_sp2)){if(_sp2.distanceToSquared(a.p)>(a.bound+rad)*(a.bound+rad))continue;
+    const s=this.surf(a,_sp2);if(s.l<s.R+rad){_sp3.lerpVectors(p0,p1,Math.max(0,(i-1)/n));const n2=_sp2.clone().sub(a.p).normalize();return{a,point:_sp3.clone(),n:n2,depth:s.R+rad-s.l};}}}
+  return null;}
  // first asteroid hit by a segment a->b (returns {a,t})
  seg(ax,ay,az,bx,by,bz){const l=this.grid.get(Math.floor(bx/this.cell)+','+Math.floor(by/this.cell)+','+Math.floor(bz/this.cell));if(!l)return null;
   for(const r of l){const dx=r.p.x-ax,dy=r.p.y-ay,dz=r.p.z-az,sx=bx-ax,sy=by-ay,sz=bz-az,sl=sx*sx+sy*sy+sz*sz||1;let t=(dx*sx+dy*sy+dz*sz)/sl;t=t<0?0:t>1?1:t;const ex=ax+sx*t-r.p.x,ey=ay+sy*t-r.p.y,ez=az+sz*t-r.p.z;if(ex*ex+ey*ey+ez*ez<r.r*r.r)return{a:r,t};}return null;}
@@ -125,7 +135,17 @@ export class Asteroids{constructor(scene,map,q){this.scene=scene;this.list=[];th
   this.spinT+=dt;const n=this.list.length,d=this._d,dirty=new Set();const step=Math.ceil(n/6);const s0=(this.si=(this.si||0)+1)%6;
   for(let i=s0*step;i<Math.min(n,(s0+1)*step);i++){const a=this.list[i];if(a.rad>50)continue;a.q.multiply(_qs.setFromAxisAngle(_ax.copy(a.spin).normalize(),a.spin.length()*dt*6));d.position.copy(a.p);d.quaternion.copy(a.q);d.scale.setScalar(a.rad);d.updateMatrix();a.mesh.setMatrixAt(a.k,d.matrix);dirty.add(a.mesh);}
   for(const m of dirty)m.instanceMatrix.needsUpdate=true;}}
-const EMPTY=[],_qs=new THREE.Quaternion(),_ax=new V();
+const EMPTY=[],_qs=new THREE.Quaternion(),_ax=new V(),_lp=new V(),_qi=new THREE.Quaternion(),_sp2=new V(),_sp3=new V();
+// direction table of a rock shape: the largest vertex radius per (longitude, latitude) cell, widened by one cell so
+// the hull meets the visible surface (never the inside of a bump)
+const TN=40,TM=20;
+function radTable(g){const p=g.attributes.position,T=new Float32Array(TN*TM);
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),l=Math.hypot(x,y,z);const c=cellOf(x/l,y/l,z/l);if(l>T[c])T[c]=l;}
+ for(let pass=0;pass<4;pass++)for(let j=0;j<TM;j++)for(let i=0;i<TN;i++){const c=j*TN+i;if(T[c])continue;let m=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const jj=Math.min(TM-1,Math.max(0,j+dj)),ii=(i+di+TN)%TN;m=Math.max(m,T[jj*TN+ii]);}T[c]=m;}
+ const D=new Float32Array(TN*TM);let mx=0;for(let j=0;j<TM;j++)for(let i=0;i<TN;i++){let m=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const jj=Math.min(TM-1,Math.max(0,j+dj)),ii=(i+di+TN)%TN;m=Math.max(m,T[jj*TN+ii]);}D[j*TN+i]=m;mx=Math.max(mx,m);}
+ D.max=mx;return D;}
+function cellOf(x,y,z){const i=Math.min(TN-1,Math.floor((Math.atan2(z,x)/TAU+.5)*TN)),j=Math.min(TM-1,Math.floor(Math.acos(Math.max(-1,Math.min(1,y)))/Math.PI*TM));return j*TN+i;}
+function lookR(T,x,y,z){return T[cellOf(x,y,z)];}
 
 /* ================= speed dust: short streaks wrapping around the camera ================= */
 export class Dust{constructor(scene,n=700){this.n=n;this.box=360;this.base=new Float32Array(n*3);for(let i=0;i<n*3;i++)this.base[i]=Math.random()*this.box;

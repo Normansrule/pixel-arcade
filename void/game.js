@@ -220,15 +220,23 @@ function capTurrets(dt){for(const cp of G.caps){if(cp.dead)continue;const enemyT
 
 /* ================= simulation step ================= */
 const _n=new V();
-function collide(s,dt){if(!s.alive)return;s.bumpT=(s.bumpT||0)-dt;
- for(const a of env.rocks.near(s.p)){const d=s.p.distanceTo(a.p),rr=a.r+s.c.rad*.7;if(d<rr){_n.subVectors(s.p,a.p).divideScalar(d||1);s.p.addScaledVector(_n,rr-d+.1);bump(s,_n,a.p);}}
- for(const cp of G.caps){if(cp.dead&&cp.sinkT>4)continue;const h=cp.collide(s.p,s.c.rad*.7);if(h){s.p.addScaledVector(h.n,h.depth+.1);bump(s,h.n,null);}}}
+// Solid bodies: asteroids and capital hulls are hard surfaces. The hull sphere is swept along this step's path so a
+// fast ship can never pass through; hitting one at speed is a crash (the ship explodes on the spot), only a slow
+// glancing touch scrapes off with damage.
+const CRASH_VN=14;
+function collide(s,dt){if(!s.alive)return;s.bumpT=(s.bumpT||0)-dt;const rad=s.c.rad*.7,p0=s.pp||s.p;
+ const h=env.rocks.sweep(p0,s.p,rad);
+ if(h){const vn=-s.v.dot(h.n);if(vn>CRASH_VN){s.p.copy(h.point);crash(s,h.n,'ASTEROID');return;}s.p.addScaledVector(h.n,h.depth+.1);bump(s,h.n,h.a.p);}
+ for(const cp of G.caps){if(cp.dead&&cp.sinkT>4)continue;const c=cp.collide(s.p,rad);if(c){const vn=-s.v.dot(c.n);if(vn>CRASH_VN*1.4){s.p.addScaledVector(c.n,c.depth*.5);crash(s,c.n,'HULL');return;}s.p.addScaledVector(c.n,c.depth+.1);bump(s,c.n,null);}}}
+function crash(s,n,what){if(s.human&&G.attract)return bump(s,n,null);if(near(s.p,1400))fx.hitSpark(s.p.clone().addScaledVector(n,-s.c.rad*.6),null);
+ if(s.human){shake=1.4;dmgFlash=1;toast('CRASHED INTO '+what,true);}s.shield=0;s.hull=0;killShip(s,s.lastHitBy&&G.time-s.lastHitT<6?s.lastHitBy:null);
+ if(near(s.p,1400))fx.explode(s.p,s.c.rad/3.2,{vel:s.v.clone().multiplyScalar(.15),mat:s.mesh.userData.hull.material});s.v.set(0,0,0);}
 function bump(s,n,src){const vn=s.v.dot(n);if(vn<0){s.v.addScaledVector(n,-vn*1.6);s.sp=s.v.length()*.6;s.v.multiplyScalar(.6);}if(s.bumpT>0)return;s.bumpT=.6;const d=12+Math.max(0,-vn)*.35;
  if(s.human){shake=1;snd.play('hullHit');toast('COLLISION',true);}if(near(s.p,800))fx.hitSpark(s.p.clone().addScaledVector(n,-s.c.rad),null);const sh=s.shield;s.shield=0;hurtShip(s,d+sh*0,null,null);s.shield=Math.max(0,sh-d);if(!s.human&&s.ai){s.ai.extend=1.2;s.ai.extDir=n.clone();}}
 function sim(dt){G.time+=dt;W.time=G.time;supply.step(dt,G.ships,(s,got)=>{if(s.human&&!G.attract){snd.play('ui');toast('SUPPLY CANISTER · '+got);}});const P=G.app==='play'?readPad():null;if(P&&P.e.start)pause(true);
  for(let i=G.ev.length-1;i>=0;i--){const e=G.ev[i];e.t-=dt;if(e.t<=0){G.ev.splice(i,1);e.fn();}}
  for(const s of G.ships){if(!s.alive)continue;if(s.human){if(G.app==='play'&&!G.result)playerInput(s,dt,P);else{s.ctrl.fire=s.ctrl.sec=s.ctrl.cm=false;}}else think(s,W,dt);
-  fly(s,dt);weapons(s,dt);collide(s,dt);if(s.human)playerLock(s,dt);
+  (s.pp||(s.pp=new V())).copy(s.p);fly(s,dt);weapons(s,dt);collide(s,dt);if(s.human)playerLock(s,dt);
   if(s.hull<s.maxHull*.35&&near(s.p,2500)){s.smokeAcc+=dt;while(s.smokeAcc>.05){s.smokeAcc-=.05;const e=s.mesh.userData.eng[0];fx.smokePuff(_g.copy(e).applyQuaternion(s.q).add(s.p),s.v,.8,s.c.rad/6);if(s.hull<s.maxHull*.2)fx.firePuff(_g,s.v,s.c.rad/6);}}}
  for(const c of G.caps)c.update(dt,G);capTurrets(dt);
  bolts.update(dt,W,fx,onBolt);missiles.update(dt,W,onMissile);if(env.rocks)env.rocks.update(dt);
@@ -361,3 +369,4 @@ window.VOIDWING={get state(){return G.app;},G,W,opts,step:frame,render,start(o={
  target:t=>{G.target=t;},selectTarget:()=>G.player&&selectTarget(G.player),cycleSub:()=>G.player&&cycleSub(G.player),get lockK(){return G.lockK;},
  killAll(team=1){for(const s of G.ships)if(s.alive&&s.team===team)killShip(s,G.player);},killCap,killSub,win:()=>endMatch('win','TEST'),lose:()=>endMatch('lose','TEST'),
  setQuality:applyQuality,get gfx(){return gfx;},toggleCam:()=>{camMode=camMode==='cockpit'?'chase':'cockpit';},get camMode(){return camMode;},setCam:m=>{camMode=m;},scene,R,cam,fx,bolts,missiles,env,THREE,menuFocus:f=>{menuFocus=f;menuSwitch=99;menuCamT=0;}};
+window.__VW={G,env,start,sim,DT};   // test hook (tests/void.e2e.js)

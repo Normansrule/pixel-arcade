@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fSLcwd6l6/P+7AaH9ta28MZ1HC/tVY2aCeuYd3EEDj0=' 'sha256-Gf5ycrHIud18zyBe5tVd7gCXLK1GT/nTI2bCCFb6vlA=' 'sha256-xOBXlNXc4zyKT3nwDzQZaLdH/wPXz+NEsmG7AE21qsY=' 'sha256-aRFUXzNdy1EsLFLNvvv9MS+Rzmio8JIs377eDXj/d6U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://github.com https://avatars.githubusercontent.com; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' https://api.github.com wss://0.peerjs.com https://0.peerjs.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fSLcwd6l6/P+7AaH9ta28MZ1HC/tVY2aCeuYd3EEDj0=' 'sha256-Y10n3uQYZBZt0Czvvm2gL2ZJFoUqOIhhGmxb63SG9pk=' 'sha256-xOBXlNXc4zyKT3nwDzQZaLdH/wPXz+NEsmG7AE21qsY=' 'sha256-aRFUXzNdy1EsLFLNvvv9MS+Rzmio8JIs377eDXj/d6U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://github.com https://avatars.githubusercontent.com; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' https://api.github.com wss://0.peerjs.com https://0.peerjs.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pixel Arcade</title>
 <meta name="description" content="603 original browser games and 59 full-3D worlds. Play solo, against the CPU, or two players on one keyboard.">
@@ -21,74 +21,152 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="shell.css">
 <style>
-/* Boot screen: covers the first seconds while the scripts, fonts and the 3D arcade room load and warm up their
-   shaders, so the intro is already smooth when it is revealed. Inline so it paints before anything else loads. */
-#boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 40%,#161b2b 0%,#0b0d14 62%,#05060a 100%);color:#eceae3;
- font:500 13px/1.2 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;transition:opacity .5s cubic-bezier(.23,1,.32,1);overflow:hidden}
-#boot::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
-#boot::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 60% at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
-#boot .bt-bx{position:relative;z-index:1;display:grid;justify-items:center;gap:22px;width:min(420px,80vw);transform-origin:50% 50%}
-#boot .bt-coin{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#ffc83a 40%,#c47a0c 75%);box-shadow:inset 0 0 0 4px #e09a1a,inset 0 0 0 6px #ffd560,0 0 28px rgba(255,170,40,.45);
- display:grid;place-items:center;color:#8a4f00;font:700 18px/1 'JetBrains Mono',monospace;animation:bcoin 1.1s linear infinite}
-@keyframes bcoin{0%,100%{transform:scaleX(1)}25%{transform:scaleX(.15)}50%{transform:scaleX(-1)}75%{transform:scaleX(.15)}}
-#boot .bt-mk{margin:0;font:400 clamp(2.6rem,9vw,4.6rem)/.9 Anton,Impact,sans-serif;letter-spacing:.02em;color:#f4f2ec;text-shadow:0 0 24px rgba(255,77,0,.35),0 10px 30px rgba(0,0,0,.6);white-space:nowrap}
+/* Boot screen: a brass token, rendered in Blender (tools/blender/bootkit_coin.py), spins in and drops into the coin
+   slot of a modelled upright cabinet (tools/blender/bootkit_cab.py, seen flat-on like a 2D machine). The coin lamp
+   flashes, the CRT powers on, the camera pulls back to the whole machine and the loading bar runs on its screen;
+   when everything is warm the camera dives into the screen and the arcade appears. Inline so it paints first. */
+#boot{position:fixed;inset:0;z-index:9999;background:radial-gradient(110% 80% at 50% 45%,#191c2a 0%,#0b0c13 60%,#040407 100%);color:#eceae3;
+ font:500 13px/1.2 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;transition:opacity .45s cubic-bezier(.23,1,.32,1);overflow:hidden}
+#boot::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(75% 65% at 50% 48%,transparent 50%,rgba(0,0,0,.6));z-index:3}
+#boot .bt-floor{position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(#0000,rgba(255,110,40,.05) 40%,rgba(0,0,0,.4));pointer-events:none}
+#boot .bt-stage{position:absolute;left:0;top:0;transform-origin:0 0;aspect-ratio:9/16;will-change:transform;opacity:0;transition:opacity .35s}
+#boot.rdy .bt-stage{opacity:1}
+#boot .bt-stage>img{position:absolute;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#boot .bt-cab{inset:0;width:100%;height:100%}
+#boot .bt-door{left:33.5%;top:60.5%;width:33%;height:25%}
+#boot .bt-lamp{position:absolute;width:9%;height:4.4%;margin:-2.2% 0 0 -4.5%;border-radius:40%;background:radial-gradient(closest-side,rgba(255,170,70,.95),rgba(255,90,10,.45) 55%,transparent);
+ mix-blend-mode:screen;opacity:.25;animation:blamp 1.6s ease-in-out infinite alternate}
+#boot .bt-lamp.hit{animation:bhit .7s ease-out}
+@keyframes blamp{to{opacity:.55}}
+@keyframes bhit{0%{opacity:1;transform:scale(1.6)}100%{opacity:.4;transform:scale(1)}}
+#boot .bt-coin{position:absolute;left:0;top:0;width:2.29%;aspect-ratio:1;margin:-1.145% 0 0 -1.145%;background:url(img/boot/coin.webp) 0 0/1800% 100% no-repeat;
+ will-change:transform,background-position;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));display:none}
+#boot .bt-scr{position:absolute;left:28%;top:26.22%;width:44%;height:18.81%;container-type:size;overflow:hidden;border-radius:6% / 8%;
+ background:radial-gradient(120% 120% at 50% 40%,#0d1b24 0%,#050a0e 70%,#020304 100%);box-shadow:inset 0 0 6cqw rgba(0,0,0,.9)}
+#boot .bt-crt{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:4cqh;padding:0 8cqw;transform:scaleY(.004);filter:brightness(6);opacity:0}
+#boot.on .bt-crt{animation:bon .55s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes bon{0%{opacity:1;transform:scale(.6,.004);filter:brightness(8)}40%{transform:scale(1,.004);filter:brightness(6)}100%{opacity:1;transform:none;filter:none}}
+#boot .bt-scr::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 1px,transparent 1px 3px)}
+#boot .bt-scr::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(90% 70% at 30% 18%,rgba(255,255,255,.07),transparent 60%),radial-gradient(closest-side,transparent 70%,rgba(0,0,0,.55))}
+#boot .bt-mk{margin:0;font:400 15cqh/.9 Anton,Impact,sans-serif;letter-spacing:.02em;color:#f4f2ec;text-shadow:0 0 3cqh rgba(255,77,0,.6),0 0 1cqh rgba(255,255,255,.4);white-space:nowrap}
 #boot .bt-mk b{color:#ff4d00;font-weight:400}
-#boot .bt-bar{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;width:100%;height:24px;padding:4px;border:2px solid rgba(238,240,246,.35);border-radius:4px;box-sizing:border-box}
-#boot .bt-bar i{background:rgba(238,240,246,.07);border-radius:1px;transition:background .12s,box-shadow .12s}
-#boot .bt-bar i.on{background:#ff4d00;box-shadow:0 0 8px rgba(255,77,0,.7)}
-#boot .bt-bar i.on:nth-child(n+15){background:#ffb020;box-shadow:0 0 8px rgba(255,176,32,.7)}
-#boot .bt-st{display:flex;justify-content:space-between;width:100%;color:#9aa0b0}
+#boot .bt-bar{display:grid;grid-template-columns:repeat(20,1fr);gap:.8cqw;width:100%;height:8cqh;padding:1cqw;border:.5cqw solid rgba(238,240,246,.5);border-radius:.6cqw;box-sizing:border-box}
+#boot .bt-bar i{background:rgba(238,240,246,.08);transition:background .12s,box-shadow .12s}
+#boot .bt-bar i.on{background:#ff4d00;box-shadow:0 0 1.4cqw rgba(255,77,0,.8)}
+#boot .bt-bar i.on:nth-child(n+15){background:#ffb020;box-shadow:0 0 1.4cqw rgba(255,176,32,.8)}
+#boot .bt-st{display:flex;justify-content:space-between;width:100%;color:#9fb4c0;font-size:5.6cqh;letter-spacing:.12em}
 #boot .bt-st b{color:#eceae3;font-weight:500}
+#boot .bt-cr{position:absolute;right:5cqw;bottom:4cqh;font-size:5cqh;color:#ffd38a;text-shadow:0 0 1.5cqh rgba(255,170,60,.7)}
+#boot .bt-cr b{font-weight:700}
 #boot.ok .bt-st span{color:#ff8a52;animation:bblink .5s steps(1) infinite}
 @keyframes bblink{50%{opacity:0}}
+#boot .bt-hint{position:absolute;left:0;right:0;bottom:3.2vh;z-index:4;text-align:center;color:rgba(236,234,227,.42);font-size:11px;letter-spacing:.22em}
 #boot.out{opacity:0;pointer-events:none}
-#boot.out .bt-bx{animation:bcrt .45s cubic-bezier(.7,0,.84,0) forwards}
-@keyframes bcrt{0%{transform:scale(1,1);filter:brightness(1)}55%{transform:scale(1.04,.012);filter:brightness(3)}100%{transform:scale(0,.012);filter:brightness(4)}}
-@media (prefers-reduced-motion:reduce){#boot .bt-coin,#boot.ok .bt-st span{animation:none}#boot.out .bt-bx{animation:none}}
+#boot.noimg .bt-stage>img,#boot.noimg .bt-lamp,#boot.noimg .bt-coin{display:none}
+#boot.noimg .bt-scr{left:10%;width:80%;top:38%;height:24%}
+@media (prefers-reduced-motion:reduce){#boot .bt-lamp,#boot.ok .bt-st span{animation:none}#boot.on .bt-crt{animation:none;opacity:1;transform:none;filter:none}}
 </style>
 </head>
 <body>
-<div id="boot" role="status" aria-label="Loading Pixel Arcade"><div class="bt-bx" aria-hidden="true">
- <div class="bt-coin">¢</div>
- <p class="bt-mk">Pixel <b>Arcade</b></p>
- <div class="bt-bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
- <div class="bt-st"><span>Loading cartridges</span><b>0%</b></div>
-</div></div>
+<div id="boot" role="status" aria-label="Loading Pixel Arcade"><div class="bt-floor"></div>
+ <div class="bt-stage" aria-hidden="true">
+  <img class="bt-cab" src="img/boot/cab.webp" alt="" width="1080" height="1920" decoding="async" fetchpriority="high">
+  <img class="bt-door" src="img/boot/door.webp" alt="" decoding="async" fetchpriority="high">
+  <i class="bt-lamp" style="left:43.84%;top:70.16%"></i><i class="bt-lamp" style="left:56.16%;top:70.16%"></i>
+  <div class="bt-scr"><div class="bt-crt">
+   <p class="bt-mk">Pixel <b>Arcade</b></p>
+   <div class="bt-bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+   <div class="bt-st"><span>Loading cartridges</span><b>0%</b></div>
+   <div class="bt-cr">Credit <b>0</b></div>
+  </div></div>
+  <i class="bt-coin"></i>
+ </div>
+ <p class="bt-hint" aria-hidden="true">Press any key to skip</p>
+</div>
 <script>
-/* Boot progress. Real milestones (scripts parsed, fonts, page loaded, 3D room textures, shader warm-up) set a
-   target; the bar eases toward it and creeps a little between milestones so it never looks stuck. js/intro.js
-   reports its own stages through PA_BOOT. Skipped for deep links to a game (index.html#id) and for automated
-   browsers (add ?boot to see it there). Any key or click skips it; it never stays longer than 8 s. */
+/* Boot progress + the coin-drop animation. Real milestones (scripts parsed, fonts, page loaded, 3D room textures,
+   shader warm-up) set a target; the bar eases toward it and creeps a little between milestones so it never looks
+   stuck. js/intro.js reports its own stages through PA_BOOT. Skipped for deep links to a game (index.html#id) and
+   for automated browsers (add ?boot to see it there). Any key or click skips it; it never stays longer than 9 s.
+   Stage fractions (screen, slot, lamps, door crop) come from tools/blender/bootkit_cab.py's cab.json. */
 (function(){
  var el=document.getElementById('boot');if(!el)return;
  var q=location.search,auto=navigator.webdriver&&!/[?&]boot\b/.test(q);
  if((location.hash.length>1&&location.hash!=='#top')||auto){el.remove();window.PA_BOOT={set:function(){},wait:function(){},done:function(){}};return;}
- var cells=el.querySelectorAll('.bt-bar i'),pct=el.querySelector('.bt-st b'),lab=el.querySelector('.bt-st span'),
-  t0=performance.now(),MIN=1100,MAX=8000,shown=0,target=6,need={page:1},fin=0,lit=-1;
+ var $=function(s){return el.querySelector(s);},stage=$('.bt-stage'),coin=$('.bt-coin'),lamps=el.querySelectorAll('.bt-lamp'),
+  cells=el.querySelectorAll('.bt-bar i'),pct=$('.bt-st b'),lab=$('.bt-st span'),cr=$('.bt-cr b'),
+  calm=matchMedia('(prefers-reduced-motion: reduce)').matches,
+  t0=performance.now(),MIN=calm?1100:3300,MAX=9000,shown=0,target=6,need={page:1},fin=0,lit=-1,
+  SLOT=[.4384,.6735],SCR=[.28,.2622,.72,.4503],FOC=[.47,.675],ZIN=8,
+  W=0,H=0,anim=null,a0=0,cam={s:calm?1:ZIN,x:calm?.5:FOC[0],y:calm?.5:FOC[1]},credits=0,phase=calm?3:0,tp=0;
+ // --- camera: keep stage point (x, y) at the viewport centre at scale s
+ var fit=function(){var vw=innerWidth,vh=innerHeight;H=Math.min(vh*1.02,vw*16/9*1.45);W=H*9/16;stage.style.width=W+'px';stage.style.height=H+'px';};
+ var place=function(){var vw=innerWidth,vh=innerHeight;
+  stage.style.transform='translate('+(vw/2-cam.x*W*cam.s).toFixed(2)+'px,'+(vh/2-cam.y*H*cam.s).toFixed(2)+'px) scale('+cam.s.toFixed(4)+')';};
+ var tween=function(to,ms,ease){anim={f:{s:cam.s,x:cam.x,y:cam.y},t:to,ms:ms,e:ease,st:performance.now()};};
+ var io=function(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;},ei=function(t){return t*t*t;};
+ // --- the coin's flight: a falling arc that ends edge-on in the slot (frame 9 of 18 is the edge)
+ var FLY=1150,INS=380;
+ var coinAt=function(t){
+  var p=Math.min(1,t/FLY),e=1-Math.pow(1-p,2.2),u=1-e,
+   x=u*u*(SLOT[0]+.045)+2*u*e*(SLOT[0]+.022)+e*e*SLOT[0],
+   y=u*u*(SLOT[1]+.05)+2*u*e*(SLOT[1]-.032)+e*e*SLOT[1],
+   sc=1+6*Math.pow(u,1.6),spin=Math.floor((1-e)*34),f=((9-spin)%18+18)%18,roll=(1-e)*-30;
+  coin.style.filter='blur('+(Math.max(0,sc-1.6)*.45).toFixed(2)+'px) drop-shadow(0 '+(2+sc*3).toFixed(1)+'px '+(2+sc*3).toFixed(1)+'px rgba(0,0,0,.5))';
+  if(t>FLY){var k=Math.max(0,Math.min(1,(t-FLY-120)/(INS-120)));sc=1-.12*k;coin.style.filter='brightness('+(1-.75*k)+') drop-shadow(0 2px 2px rgba(0,0,0,.5))';coin.style.opacity=1-k*k;}
+  coin.style.transform='translate('+(x*W).toFixed(2)+'px,'+(y*H).toFixed(2)+'px) rotate('+roll.toFixed(1)+'deg) scale('+sc.toFixed(3)+')';
+  coin.style.backgroundPosition=(f*100/17).toFixed(3)+'% 0';};
+ var insert=function(){credits++;cr.textContent=credits;
+  for(var i=0;i<lamps.length;i++){lamps[i].classList.remove('hit');void lamps[i].offsetWidth;}lamps[0].classList.add('hit');
+  el.classList.add('on');};
+ // --- the loop: progress bar + animation phases (0 waiting for art, 1 flight, 2 pull back, 3 loading, 4 dive in)
  var draw=function(){
   var now=performance.now(),dt=Math.min(.25,(now-(draw.l||now))/1000);draw.l=now;
-  if(!fin&&shown>=target-.5)target=Math.min(target+2.5*dt,94);        // gentle creep between milestones
+  if(!fin&&shown>=target-.5)target=Math.min(target+2.5*dt,94);
   shown+=(target-shown)*(1-Math.exp(-(fin?14:5)*dt));
   var v=Math.min(100,Math.round(shown)),n=Math.round(v/5);
   if(n!==lit){for(var i=0;i<cells.length;i++)cells[i].className=i<n?'on':'';lit=n;}
   pct.textContent=v+'%';
+  if(phase===1){var t=now-tp;coinAt(t);
+   if(t>FLY&&!insert.d){insert.d=1;insert();}
+   if(t>FLY+INS){coin.style.display='none';phase=2;tween({s:1,x:.5,y:.5},1250,io);}}
+  if(anim){var k=Math.min(1,(now-anim.st)/anim.ms),e=anim.e(k);
+   cam.s=anim.f.s+(anim.t.s-anim.f.s)*e;cam.x=anim.f.x+(anim.t.x-anim.f.x)*e;cam.y=anim.f.y+(anim.t.y-anim.f.y)*e;place();
+   if(k>=1){anim=null;if(phase===2)phase=3;}}
   var ready=!Object.keys(need).length;
-  if((ready&&now-t0>MIN)||now-t0>MAX){fin=1;target=100;}
+  if((ready&&now-t0>MIN&&phase>=3)||now-t0>MAX){fin=1;target=100;}
   if(fin&&v>=100){end();return;}
   requestAnimationFrame(draw);};
- var end=function(){if(el.classList.contains('ok'))return;el.classList.add('ok');lab.textContent='Insert coin';
-  setTimeout(function(){el.classList.add('out');setTimeout(function(){el.remove();},600);},380);};
+ var end=function(){if(el.classList.contains('ok'))return;el.classList.add('ok','on');lab.textContent='Press start';
+  if(!credits){credits=1;cr.textContent=1;}
+  var go=function(){el.classList.add('out');setTimeout(function(){el.remove();},500);};
+  if(calm||el.classList.contains('noimg')){setTimeout(go,380);return;}
+  // dive into the CRT: the screen grows to fill the view, then the arcade fades in behind it
+  setTimeout(function(){var s=Math.max(innerWidth/((SCR[2]-SCR[0])*W),innerHeight/((SCR[3]-SCR[1])*H))*1.08;
+   anim={f:{s:cam.s,x:cam.x,y:cam.y},t:{s:s,x:(SCR[0]+SCR[2])/2,y:(SCR[1]+SCR[3])/2},ms:650,e:ei,st:performance.now()};
+   var d=function(){if(!anim)return;var k=Math.min(1,(performance.now()-anim.st)/anim.ms),e=anim.e(k);
+    cam.s=anim.f.s+(anim.t.s-anim.f.s)*e;cam.x=anim.f.x+(anim.t.x-anim.f.x)*e;cam.y=anim.f.y+(anim.t.y-anim.f.y)*e;place();
+    if(k<1)requestAnimationFrame(d);};d();setTimeout(go,420);},420);};
+ // --- start once the cabinet art has decoded (it is local and small); plain screen if it fails
+ var imgs=el.querySelectorAll('.bt-stage>img'),start=function(){if(start.d)return;start.d=1;fit();place();el.classList.add('rdy');
+  if(calm||el.classList.contains('noimg')){phase=3;el.classList.add('on');return;}
+  coin.style.display='block';phase=1;tp=performance.now();coinAt(0);};
+ var dec=function(im){return im.decode?im.decode():new Promise(function(r,j){im.complete?r():(im.onload=r,im.onerror=j);});};
+ Promise.all([dec(imgs[0]),dec(imgs[1])]).then(start,function(){el.classList.add('noimg');start();});
+ setTimeout(function(){if(!start.d){el.classList.add('noimg');start();}},1600);
+ addEventListener('resize',function(){fit();place();});
  window.PA_BOOT={
-  set:function(p,text){if(p>target)target=p;if(text)lab.textContent=text;},
+  set:function(p,text){if(p>target)target=p;if(text&&!fin)lab.textContent=text;},
   wait:function(k){need[k]=1;},                                         // hold the screen until done(k)
   done:function(k){delete need[k];}};
- var skip=function(){fin=1;target=100;shown=100;};
+ var skip=function(){fin=1;target=100;shown=100;phase=Math.max(phase,3);anim=null;coin.style.display='none';
+  if(!start.d)start();cam={s:1,x:.5,y:.5};place();el.classList.add('on');};
  addEventListener('keydown',skip,{once:true});el.addEventListener('pointerdown',skip);
  document.addEventListener('DOMContentLoaded',function(){PA_BOOT.set(40,'Stocking the shelf');});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){PA_BOOT.set(52);});
  addEventListener('load',function(){PA_BOOT.set(66,'Powering up the cabinets');PA_BOOT.done('page');});
- requestAnimationFrame(draw);
- setTimeout(function(){fin=1;shown=100;end();},MAX+1500);   // even if a busy main thread starves the animation
+ fit();place();requestAnimationFrame(draw);
+ setTimeout(function(){fin=1;shown=100;end();},MAX+2000);   // even if a busy main thread starves the animation
 })();
 </script>
 <a class="skip" href="#library">Skip to the library</a>
