@@ -155,7 +155,7 @@ export function animRig(r,st,dt,time){if(r.head3)r.head3.update(dt);const sm=1-M
  R.neck.rotation.x=k(R.neck.rotation.x,nkX-(st.aim?p*.45:0),sm);R.hips.rotation.y=R.tw*.85;{const cy=-(R.hips.rotation.y+R.spine.rotation.y)+(st.twist||0);R.aim.rotation.y=cy;R.neck.rotation.y=k(R.neck.rotation.y,cy*.8+nkY,sm);}
  R.aim.rotation.x=k(R.aim.rotation.x,-p-R.spine.rotation.x+(st.fire||0)*-.2,sm);
  if(R.tail)R.tail.rotation.x=k(R.tail.rotation.x,tailX+Math.sin(time*2.3)*.03,sm2);
- R.body.rotation.x=k(R.body.rotation.x,bodyX,st.dead||P==='carried'||P==='draped'?Math.min(1,sm*1.5):sm2);R.body.rotation.z=k(R.body.rotation.z,bodyZ,sm2);R.body.position.y=k(R.body.position.y,lift,sm);}
+ R.body.rotation.x=k(R.body.rotation.x,bodyX,st.dead||P==='carried'||P==='draped'?Math.min(1,sm*1.5):sm2);R.body.rotation.z=k(R.body.rotation.z,bodyZ,sm2);R.body.position.y=k(R.body.position.y,lift,sm);if(R.human)R.human.sync();}
 
 /* ---------------- the horse ---------------- */
 export const COATS=[{c:0x6a3a1e,m:0x1a1210,l:0x1e1612,n:'BAY',blaze:1},{c:0x8e4a22,m:0x6a3a1a,l:0x7a4020,n:'CHESTNUT',blaze:1,sock:1},{c:0x2a2420,m:0x141210,l:0x1a1614,n:'BLACK'},{c:0xc8c0b4,m:0xe8e4dc,l:0x8a8680,n:'GREY',dapple:1},{c:0xc8a060,m:0xf0e6c8,l:0xa88050,n:'PALOMINO',blaze:1},{c:0x5a4a3e,m:0x2a2018,l:0x2a2018,n:'DUN'}];

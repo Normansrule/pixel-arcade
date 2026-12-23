@@ -4,6 +4,11 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47` and `round48`)
 
+### Round 48, batch 5 (v160): realistic people, starting with DUSTWATER
+- NEW HUMAN KIT: `tools/blender/humankit.py` builds realistic skinned people from the MakeHuman base mesh, morph targets and game-rig skin weights shipped in the MPFB2 project (released under CC0 1.0, so they can ship with the arcade; none of MPFB2's program code is used). Two adult bodies (a man and a woman), a 19-bone skeleton named like the arcade's own rigs, arms lowered to hang at the sides, ambient occlusion baked in Blender, and a full-detail and a light version for crowds (`js/chars3d/human.js`).
+- `js/human3d.js` dresses them in the browser: shirts, waistcoats, trousers, boots, gloves and belts are drawn with crisp hem lines (computed per pixel from distances to each hem), puffed off the skin and smoothed so cloth hides the anatomy underneath. Short hair is grown from the scalp with a soft hairline around the brow and ears; eyes have glossy irises and lashes; lips and brows are tinted. Any segment rig can drive one (`link` + `sync`).
+- DUSTWATER: every rider, outlaw and townsperson is now one of these people, still wearing the sculpted hats, bandana masks, moustaches, dusters, ponchos, skirts and gunbelts. Gun hands, holsters and aiming line up with the new bodies. New `tests/humans.test.mjs` (in CI). Desktop app 1.8.1.
+
 ### Round 48, batch 4 (v159): KINDLEWILD, a creature-collecting survival world
 - KINDLEWILD ([`kindle/`](kindle/)): a new 3D open world, the arcade's 59th. Wash up on a 300 metre volcanic island with six biomes (meadow, forest, highland, beach, ash fields and the smoking crater), punch trees and rocks for wood, stone, fibre and ore, then craft axes, picks, a spear, healing salve and Bond Stones.
 - 16 original Kindlings across six elements (ember, tide, leaf, stone, frost, storm) with element matchups, tempers (shy ones flee, calm ones fight back, fierce ones charge), levels and a Kindledex. Weaken one and throw a Bond Stone: it wobbles, then joins your party of four or breaks free. Your partner follows, fights with melee and an element skill, and helps chop and mine.

@@ -7,7 +7,7 @@
 // four-beat transverse gallop with a suspension phase, cross-faded by speed; the neck pumps, the head nods, the jaw chews.
 import * as THREE from '../vendor/three.module.min.js';
 import {WEST} from '../js/chars3d/west.js';
-import {makeHead} from '../js/head3d.js';
+import {makeHuman,humanHeight,humanBone} from '../js/human3d.js';
 import {cl,lerp} from './util.js';
 
 const raw=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
@@ -55,21 +55,34 @@ function riderPal(o){const coat=o.coat||o.vest||0x4a3a2a,F=OUTFITS[outfitOf(o)];
 const piv=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
 function add(parent,name,pal,key,mat,mirror=false){const m=new THREE.Mesh(partGeo(name,pal,mirror,key),mat);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 let rid=0;
+// Riders and townsfolk are realistic skinned people (js/human3d.js, from the MakeHuman base mesh) wearing the sculpted cast's
+// outer layers: hats, masks, vests, coats, ponchos, skirts and the gunbelt. Shirt, trousers, boots and gloves are painted on
+// the skin mesh. The joint pivots are moved onto the person's own joints, so animRig, hold and muzzleWorld work unchanged.
 export function makeRig(o,mat){const M=castMats(),cm=mat&&mat.isMaterial&&!mat.userData.legacy?M.cloth:M.cloth,F=OUTFITS[outfitOf(o)],pal=riderPal(o),key='r'+(rid++);
  const root=new THREE.Group(),body=piv(root,0,0,0),hips=piv(body,0,.95,0);const r={root,body,hips,o,mat:M.gear,outfit:outfitOf(o)};
- add(hips,F.nobelt?'rHips':'rHips',pal,key,cm);
- if(F.nobelt){/* town clothes: the gunbelt slots are re-coloured to trousers */}
- for(const s of[-1,1]){const th=piv(hips,s*.1,-.06,0);add(th,F.thigh,pal,key,cm,s<0);const kn=piv(th,0,-.44,0);add(kn,F.shin,pal,key,cm,s<0);r[s<0?'thR':'thL']=th;r[s<0?'knR':'knL']=kn;}
- const sp=piv(hips,0,.08,0);r.spine=sp;add(sp,F.torso,pal,key,cm);if(F.over)add(sp,F.over,pal,key,cm);
- if(F.badge){const b=add(sp,'rBadge',pal,key,M.gear);b.position.set(.1,.31,.158);b.rotation.x=-.12;}
- if(F.tail){const tail=piv(hips,0,.05,0);const t=add(tail,F.tail,pal,key,cm);t.position.y=-.05;t.scale.y=Math.max(.6,o.coatLen||1);r.tail=tail;}
- if(F.skirt)add(hips,F.skirt,pal,key,cm);
+ const fem=!!(F.skirt||o.dress),bodyK=fem?'f':'m',over=F.over&&F.over!=='rPoncho';
+ const IR=[0x5a3a1e,0x3a6a8a,0x4a6a3a,0x4a3a2a][(o.skin>>4)%4];const hatted=!F.nohat&&o.hat!==0;
+ const hu=makeHuman({body:bodyK,lod:o.npc?'lo':'hi',skin:o.skin,hair:o.hair,hairStyle:'crop',iris:IR,shirt:over?(o.coat||o.vest||0x4a3a2a):o.shirt,sleeve:'long',
+  vest:(F.torso==='rTorsoVest'||F.torso==='rTorsoWaist')&&!over?o.vest:null,pants:o.pants,boots:o.boot,bootH:F.shin==='rShinShoe'?humanBone(fem?'f':'m','footL').h[1]+.05:undefined,gloves:o.glove??null});
+ body.add(hu.root);r.human=hu;
+ // the cast's gunbelt and pelvis sit lower on the real body's hips
+ {const hp=add(hips,'rHips',pal,key,cm);hp.position.y=-.075;hp.scale.set(.93,1,.9);}
+ for(const s of[-1,1]){const th=piv(hips,s*.1,-.06,0);const kn=piv(th,0,-.44,0);r[s<0?'thR':'thL']=th;r[s<0?'knR':'knL']=kn;}
+ const sp=piv(hips,0,.08,0);r.spine=sp;
+ const fit=g=>{g.scale.set(.98,1,.98);g.position.y=-.03;return g;};
+ if(F.over&&F.over!=='rDuster')fit(add(sp,F.over,pal,key,cm));
+ if(F.badge){const b=add(sp,'rBadge',pal,key,M.gear);b.position.set(.09,.27,.15);b.rotation.x=-.12;}
+ if(F.tail){const tail=piv(hips,0,.05,0);const t=add(tail,F.tail,pal,key,cm);t.position.y=-.1;t.scale.set(.88,Math.max(.6,o.coatLen||1),.88);r.tail=tail;}
+ if(F.skirt){const k=add(hips,F.skirt,pal,key,cm);k.position.y=-.06;k.scale.set(.92,1,.92);}
  const nk=piv(sp,0,.53,0);r.neck=nk;
- if(!F.nohat&&o.hat!==0)add(nk,o.hatK||F.hat,pal,key,cm);if(o.mask&&o.kerch)add(nk,'rMask',pal,key,cm);if(o.stache)add(nk,'rStache',pal,key,cm);
- {const IR=[0x5a3a1e,0x3a6a8a,0x4a6a3a,0x4a3a2a][(o.skin>>4)%4];const hatted=!F.nohat&&o.hat!==0;const hs=hatted?(o.long?'long':'crop'):o.long?'long':F.skirt||o.dress?'bun':'crop';
-  r.head3=makeHead({skin:o.skin,hair:o.hair,hs,iris:IR,acc:o.kerch||0xd8c8a0,lo:!!o.npc});r.head3.g.scale.setScalar(.148);r.head3.g.position.set(0,.174,.006);nk.add(r.head3.g);if(hatted&&r.head3.hair)r.head3.hair.scale.set(1,.9,1);}
- for(const s of[-1,1]){const sh=piv(sp,s*.235,.43,0);add(sh,'rUArm',pal,key,cm,s<0);const el=piv(sh,0,-.3,0);add(el,'rFArm',pal,key,cm,s<0);r[s<0?'shR':'shL']=sh;r[s<0?'elR':'elL']=el;}
- r.handR=piv(r.elR,0,-.31,0);r.handL=piv(r.elL,0,-.31,0);r.holster=piv(hips,-.21,-.06,.06);
+ // hat, mask and moustache were placed for the cast's head: lift them to this head's crown
+ const H=bodyK,crown=humanHeight(H),neckY=humanBone(H,'neck').h[1],hg=new THREE.Group();hg.position.set(0,crown-neckY-.322,humanBone(H,'head').h[2]-humanBone(H,'neck').h[2]+.012);
+ hg.scale.setScalar(fem?.9:.95);nk.add(hg);
+ if(hatted)add(hg,o.hatK||F.hat,pal,key,cm);if(o.mask&&o.kerch){const m=add(hg,'rMask',pal,key,cm);m.position.set(0,.03,.004);m.scale.set(.86,.9,.95);}if(o.stache){const m=add(hg,'rStache',pal,key,cm);m.position.set(0,.028,-.012);}
+ for(const s of[-1,1]){const sh=piv(sp,s*.235,.43,0);const el=piv(sh,0,-.3,0);r[s<0?'shR':'shL']=sh;r[s<0?'elR':'elL']=el;}
+ r.handR=piv(r.elR,0,-.31,0);r.handL=piv(r.elL,0,-.31,0);
+ hu.link({hips,spine:sp,neck:nk,armL:r.shL,armR:r.shR,foreL:r.elL,foreR:r.elR,handL:r.handL,handR:r.handR,legL:r.thL,legR:r.thR,kneeL:r.knL,kneeR:r.knR});
+ r.holster=piv(hips,-.21,-.06,.06);
  r.aim=piv(sp,-.16,.37,.1);r.aim.rotation.order='YXZ';r.held={};r.heldKey='';r.ph=0;r.die=0;r.tw=0;r.lean=0;r.hit=0;return r;}
 
 /* ---------- horses ---------- */
