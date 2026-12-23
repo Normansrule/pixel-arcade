@@ -12,6 +12,7 @@ import {addRound,bestScore,saveBest} from '../js/kit3d/score.js';
 import {controls,gamepad,deadzone} from '../js/kit3d/input.js';
 import {stored,pickers,postButton} from '../js/kit3d/ui.js';
 import {LiveReflections} from '../js/kit3d/reflect.js';
+import * as GS from '../js/kit3d/ghostshare.js';
 
 const V=THREE.Vector3,$=id=>document.getElementById(id),cl=(v,a,b)=>v<a?a:v>b?b:v,TAU=Math.PI*2,rnd=(a=1)=>Math.random()*a;
 const DT=1/120,GHZ=20;
@@ -54,7 +55,14 @@ function loadLevel(i){LI=i;LV=LEVELS[i];if(WLD){LR.detach(WLD.reflect);WLD.dispo
  if(dCur!==LV.district){if(DS)DS.dispose();DS=setupDistrict(LV.district,Rr,scene);dCur=LV.district;fxStack=null;vmScene.environment=DS.env;
   vmHemi.color.set([0xfff4e8,0xb8b0ff,0xffe0cc,0xffc8a0][dCur]);vmHemi.groundColor.set([0x6a6258,0x201828,0x5a4a68,0x4a3040][dCur]);vmKey.color.set([0xfff2de,0xff8ad8,0xffc49a,0xffa050][dCur]);vmKey.intensity=[1.7,1.2,1.6,1.9][dCur];}
  WLD=buildLevel(LV,Rr,scene,LV.district);LR.attach(WLD.reflect);LR.setQuality(gfx>=2?1:0);if(DS.clouds)DS.clouds.position.y=LV.killY-5;rivalPath=makePath(LV);parts.clear();Rr.shadowMap.needsUpdate=true;
- let g=null;try{g=JSON.parse(localStorage.getItem('runline_ghost_'+LV.id));}catch(e){}ghost=g&&g.d&&g.d.length>10?g:null;}
+ let g=null;try{g=JSON.parse(localStorage.getItem('runline_ghost_'+LV.id));}catch(e){}ghost=g&&g.d&&g.d.length>10?g:null;if(friendG&&friendG.id===LV.id)ghost={...friendG.rec,who:friendG.name};}
+// shared ghosts (#ghost= links): a friend's best run on one course, raced in Time Trial
+let friendG=null;const GH_SC=[100,100,100,100,1];
+function ghostPayload(){let g=null;try{g=JSON.parse(localStorage.getItem('runline_ghost_'+LV.id));}catch(e){}if(!g||!g.d||g.d.length<=10)return null;
+ return{g:'runline',id:LV.id,t:g.t,name:GS.who()||'RUNNER',f:GS.packCols(g.d,GH_SC)};}
+async function ghostFromLink(){const o=await GS.fromHash('runline');if(!o||!Array.isArray(o.f))return false;const i=LEVELS.findIndex(l=>l.id===o.id);if(i<0)return false;
+ friendG={id:o.id,name:GS.cleanName(o.name,'FRIEND'),rec:{t:+o.t,d:GS.unpackCols(o.f,GH_SC)}};opt.mode=1;saveOpt();if(seg.sync)seg.sync();
+ if(LI===i&&WLD)ghost={...friendG.rec,who:friendG.name};startLevel(i,{noLock:true});GS.banner(`RACING A FRIEND'S GHOST · ${friendG.name} · ${fmt(friendG.rec.t)}`);return true;}
 // densified rival route with gold-pace timestamps
 function makePath(L){const R=L.route,pts=[];let T=0;const add=(x,y,z,tag,side)=>{pts.push({x,y,z,tag,side,tm:T});};
  add(...R[0].p,'r',0);
@@ -108,12 +116,13 @@ function finishRun(){run.done=true;app='done';unlock();document.body.classList.r
  const nx=MEDALS.map((M,k)=>`<span class="dot" style="background:${M.c}"></span>${fmt(LV[M.k])}`).reverse().join('&nbsp;&nbsp;');
  $('dstats').innerHTML=`<tr><td>Medal times</td><td>${nx}</td></tr><tr><td>Personal best</td><td>${nb?'<span class="g">NEW · '+fmt(t)+'</span>'+(prev?' (was '+fmt(prev.t)+')':''):fmt(prev.t)+' <span class="r">+'+(t-prev.t).toFixed(2)+'</span>'}</td></tr>
   <tr><td>Orbs · resets</td><td>${run.orbs}/${WLD.orbs.length} · ${run.deaths}</td></tr><tr><td>Score · session total</td><td><b>${sc}</b> · ${sess.score} pts</td></tr>`;
+ $('dghost').hidden=!ghostPayload();
  $('dnext').hidden=!(LI<LEVELS.length-1&&unlocked(LI+1));showScr('done');}
 function caughtRun(){snd.play('caught');setFlash(.8,'#ffd21a');shake=Math.max(shake,.7);run.caught=true;failRun('caught');replay={caught:true,p:P.pos.clone(),yaw:P.yaw,t:0,a:P.yaw+1.2};}
 function failRun(why){app='done';unlock();document.body.classList.remove('playing');snd.play('fail');lastResult={fail:true,why:why||'time'};replay={d:run.rec.slice(),t:0,a:rnd(TAU)};const md=$('dmedal');md.className='medal none';md.style.background='';md.innerHTML=why==='caught'?'<b>CAUGHT</b>':'<b>TIME UP</b>';$('dstars').innerHTML='';
  if(why==='caught'){$('deye').textContent=`${LV.name} · CAUGHT BY SECURITY`;$('dtime').textContent=fmt(run.t);$('dsub').innerHTML='<span class="r">Security ran you down. Keep your speed up — swings, zips and slides keep momentum.</span>';}
  else{$('deye').textContent=`${LV.name} · PAR CLOCK EXPIRED`;$('dtime').textContent=fmt(LV.par);$('dsub').innerHTML='<span class="r">The par clock ran out before the finish. Find a faster line.</span>';}
- $('dstats').innerHTML=`<tr><td>Checkpoints reached</td><td>${run.cp+1}/${WLD.cps.length}</td></tr><tr><td>Bronze needs</td><td>${fmt(LV.bronze)}</td></tr>`;$('dnext').hidden=true;showScr('done');}
+ $('dghost').hidden=true;$('dstats').innerHTML=`<tr><td>Checkpoints reached</td><td>${run.cp+1}/${WLD.cps.length}</td></tr><tr><td>Bronze needs</td><td>${fmt(LV.bronze)}</td></tr>`;$('dnext').hidden=true;showScr('done');}
 function endSession(){if(app==='over')return;if(!sess)newSession();unlock();app='over';document.body.classList.remove('playing');snd.music(0,false);snd.play('finish');$('hud').hidden=true;
  const rows=LEVELS.map((L,i)=>{const s=sess.lv[L.id];if(!s)return'';return`<tr><td>${String(i+1).padStart(2,'0')} · ${L.name}</td><td>${fmt(s.t)}</td><td>${s.medal>=0?`<span class="dot" style="background:${MEDALS[s.medal].c}"></span>${MEDALS[s.medal].n}`:'—'}</td><td>${s.beat?'<span class="g">BEAT</span>':'<span class="r">LOST</span>'}</td><td>${s.score}</td></tr>`;}).join('');
  $('ostats').innerHTML=`<tr><th>COURSE</th><th>BEST</th><th>MEDAL</th><th>RIVAL</th><th>PTS</th></tr>`+(rows||'<tr><td colspan="5">No course finished this session.</td></tr>');
@@ -315,7 +324,7 @@ function visuals(dt){
   else rivalFig.g.visible=false;}
  // personal-best ghost (always on in time trial)
  if(ghost&&(opt.ghost||opt.mode===1)&&app!=='menu'&&opt.mode!==2){const d=ghost.d,n=d.length/5;const fi=cl((started?rt:0)*GHZ,0,n-1.001),i=Math.floor(fi),u=fi-i,o=i*5,o2=Math.min(n-1,i+1)*5;
-  ghostFig.g.visible=true;ghostFig.g.position.set(d[o]+(d[o2]-d[o])*u,d[o+1]+(d[o2+1]-d[o+1])*u,d[o+2]+(d[o2+2]-d[o+2])*u);ghostFig.g.rotation.y=d[o+3];const sc=d[o+4],gs=Math.hypot(d[o2]-d[o],d[o2+2]-d[o+2])*GHZ;
+  ghostFig.setLabel(ghost.who?('◆ '+ghost.who).slice(0,14):'YOUR BEST');ghostFig.g.visible=true;ghostFig.g.position.set(d[o]+(d[o2]-d[o])*u,d[o+1]+(d[o2+1]-d[o+1])*u,d[o+2]+(d[o2+2]-d[o+2])*u);ghostFig.g.rotation.y=d[o+3];const sc=d[o+4],gs=Math.hypot(d[o2]-d[o],d[o2+2]-d[o+2])*GHZ;
   ghostFig.pose(!started?'idle':Math.abs(sc)===2?'w':STN[sc]||'r',started?gs:0,(d[o2+1]-d[o+1])*GHZ,Math.sign(sc)||1,dt,time);const near=ghostFig.g.position.distanceTo(cam.position);ghostFig.fade(cl((near-1.2)/4,0,1));
   if(opt.mode===1&&started){// live delta: where was the ghost when it stood where you stand now
    let bi=-1,bd=1e9;const c0=Math.max(0,Math.floor(rt*GHZ)-120),c1=Math.min(n,Math.floor(rt*GHZ)+120);for(let k=c0;k<c1;k++){const q=k*5,dd=(d[q]-P.pos.x)**2+(d[q+1]-P.pos.y)**2*.3+(d[q+2]-P.pos.z)**2;if(dd<bd){bd=dd;bi=k;}}
@@ -361,7 +370,7 @@ function hud(dt){if(!run)return;setTxt('timer',fmt(run.t));const left=LV.par-run
  let nxt=-1;for(let k=3;k>=0;k--){if(run.t<=LV[MEDALS[k].k]){nxt=k;break;}}if(nxt>=0){$('tg'+nxt).className='next';$('tt'+nxt).className='next';}
  const d=run.delta;
  if(opt.mode===2){const g=chaseGap();if(run.started&&chase&&chase.alarm){setTxt('rivald',`SECURITY ${g<1.2?'ON YOU':'BEHIND'} · ${Math.max(0,g).toFixed(1)}s`);$('rivald').className=g<1.6?'bh warn':'ah';}else setTxt('rivald',`SECURITY ${TIERS[opt.tier].n} · ${chase?chase.list.length:0} GUARDS`);$('danger').style.opacity=run.started?cl((2.2-g)/2.2,0,1)*.85:0;}
- else if(opt.mode===1){if(!ghost)setTxt('rivald','NO GHOST YET · SET A TIME');else if(run.started&&d!=null){setTxt('rivald',`GHOST ${d>=0?'BEHIND YOU':'AHEAD'} · ${Math.abs(d).toFixed(1)}s`);$('rivald').className=d>=0?'ah':'bh';}else setTxt('rivald','GHOST · YOUR BEST '+fmt(ghost.t));}
+ else if(opt.mode===1){if(!ghost)setTxt('rivald','NO GHOST YET · SET A TIME');else if(run.started&&d!=null){setTxt('rivald',`GHOST ${d>=0?'BEHIND YOU':'AHEAD'} · ${Math.abs(d).toFixed(1)}s`);$('rivald').className=d>=0?'ah':'bh';}else setTxt('rivald',ghost.who?'GHOST · '+ghost.who+' '+fmt(ghost.t):'GHOST · YOUR BEST '+fmt(ghost.t));}
  else if(run.started&&d!=null){setTxt('rivald',`${TIERS[opt.tier].who} ${d<=0?'BEHIND YOU':'AHEAD'} · ${Math.abs(d).toFixed(1)}s`);$('rivald').className=d<=0?'ah':'bh';}else setTxt('rivald',`RIVAL ${TIERS[opt.tier].who} · ${TIERS[opt.tier].n}`);
  if(opt.mode!==2)$('danger').style.opacity=0;
  const kmh=Math.round(P.hs*3.6);setTxt('kmh',String(kmh));$('spdbar').firstChild.style.width=cl(kmh/90*100,0,100)+'%';
@@ -389,7 +398,7 @@ const pick=pickers(opt,saveOpt),seg=(id,key,cb)=>pick(id,key,true,v=>{snd.play('
 seg('o-sess','sess');seg('o-tier','tier');seg('o-mode','mode',v=>{$('modeh').textContent=MODES[v].d;});seg('o-cam','cam');$('modeh').textContent=MODES[opt.mode].d;seg('o-ghost','ghost');seg('o-sens','sens');seg('o-fov','fov');seg('o-vision','vision');seg('o-vol','vol',v=>snd.setVol(v));seg('o-mus','mus',v=>snd.setMusic(v));
 $('go').onclick=()=>{snd.init();newSession();toSelect();};$('endsess').onclick=()=>endSession();$('selmenu').onclick=toMenu;
 $('resume').onclick=()=>pause(false);$('prestart').onclick=()=>{pause(false);resetRun();};$('plevels').onclick=()=>toSelect();
-$('dnext').onclick=()=>startLevel(LI+1);$('dretry').onclick=()=>startLevel(LI);$('dlevels').onclick=()=>toSelect();
+$('dnext').onclick=()=>startLevel(LI+1);GS.shareButton($('dghost'),ghostPayload,o=>`Beat my ${fmt(o.t)} ghost on ${LEVELS.find(l=>l.id===o.id).name} in Runline`);$('dretry').onclick=()=>startLevel(LI);$('dlevels').onclick=()=>toSelect();
 $('again').onclick=()=>{newSession();toSelect();};$('omenu').onclick=toMenu;
 postButton($('post'),'runline',()=>{const a=lastAward||{};
  const m=a.medals||[0,0,0,0];return[a.pts||0,`Game: Runline\nScore: ${a.pts||0}\nMode: ${a.mode||'race'} · Difficulty ${a.tier||''} · Session ${a.len||''} min\nCourses finished: ${a.courses||0} · Stars ${a.stars||0} · Medals P${m[3]} G${m[2]} S${m[1]} B${m[0]} · Wins: ${a.rivals||0}`];});
@@ -398,12 +407,12 @@ postButton($('post'),'runline',()=>{const a=lastAward||{};
 let last=performance.now();
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;try{step(dt);render();}catch(e){console.error(e);}requestAnimationFrame(loop);}
 async function boot(){try{await Promise.race([Promise.all([document.fonts.load("400 80px Anton"),document.fonts.load("700 30px 'JetBrains Mono'")]),new Promise(r=>setTimeout(r,1500))]);}catch(e){}
- toMenu();requestAnimationFrame(loop);}
+ toMenu();requestAnimationFrame(loop);ghostFromLink();addEventListener('hashchange',()=>{if(location.hash.includes('ghost='))ghostFromLink();});}
 boot();
 
 /* ================= test hooks ================= */
 window.RUNLINE={get state(){return app;},get app(){return app;},step,render,start:(o={})=>{if(o.sess)opt.sess=o.sess;if(o.tier!=null)opt.tier=o.tier;if(o.mode!=null)opt.mode=o.mode;if(o.cam!=null)opt.cam=o.cam;newSession();startLevel(o.level??0,{noLock:true});},startLevel:(i)=>startLevel(i,{noLock:true}),
- toMenu,toSelect,endSession,resetRun,respawn,pause,P,MV,get LV(){return LV;},get LI(){return LI;},LEVELS,get W(){return WLD;},get run(){return run;},get sess(){return sess;},get prog(){return prog;},get ghost(){return ghost;},get rivalPath(){return rivalPath;},get lastResult(){return lastResult;},
+ toMenu,toSelect,endSession,resetRun,respawn,pause,P,MV,get LV(){return LV;},get LI(){return LI;},LEVELS,get W(){return WLD;},get run(){return run;},get sess(){return sess;},get prog(){return prog;},ghostPayload,ghostFromLink,get friend(){return friendG;},get ghost(){return ghost;},get rivalPath(){return rivalPath;},get lastResult(){return lastResult;},
  setClock(s){if(sess)sess.left=s;},setPar(s){if(LV)LV.par=s;},setRunTime(t){if(run){run.t=t;run.started=true;}},unlockAll(){unlockAll=true;},autopilot(on=true){AP.on=on;},AP,keys,edge,input:{jump(){edge.jump=true;},slide(){edge.slide=true;},dash(){edge.dash=true;},grap(){edge.grap=true;}},
  teleport(x,y,z,yaw){P.reset(new V(x,y,z),yaw??P.yaw);},finish(){const f=WLD.finish;P.reset(f.p.clone().add(new V(0,.2,0)),f.yaw);run.started=true;},setQuality:applyQuality,get gfx(){return gfx;},scene,cam,R:Rr,snd,parts,setVision,opt,
  rival:()=>rivalFig,ghostFig:()=>ghostFig,heroFig:()=>heroFig,tierTime,MODES,setMode(m){opt.mode=m;seg.sync();},setCam,get chase(){return chase;},get replay(){return replay;},chaseGap,

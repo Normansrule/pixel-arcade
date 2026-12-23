@@ -18,6 +18,7 @@ import {V,cl,lerp,wrapA,ORD,fmtT,fmtClock,textSprite,sstep} from './util.js';
 import {addRound,bestScore,saveBest} from '../js/kit3d/score.js';
 import {controls,deadzone,playerPad} from '../js/kit3d/input.js';
 import {postButton} from '../js/kit3d/ui.js';
+import * as GS from '../js/kit3d/ghostshare.js';
 
 const $=id=>document.getElementById(id);
 const DT=1/60,LIMIT=180,BOSS_LIMIT=165,INTRO=5;
@@ -100,7 +101,7 @@ function startRace(id,o={}){const t=trackById(id)||TRACKS[0];snd.init();raceMode
  raceT=0;limit=t.boss?BOSS_LIMIT:LIMIT;clock=limit;introT=0;cdT=3;endT=0;finishOrder=[];startPress=[];phase='intro';app='race';
  hud.setViews(views.length,views.map(v=>v.r));document.body.classList.add('playing');$('hud').classList.toggle('splitmode',views.length>1);
  show('hud');snd.engines(views.length);snd.startMusic(T.key);
- const sub=raceMode==='gp'?`${CUPS[gp.cup].n} · RACE ${gp.idx+1}/4 · ${curCC.n}`:raceMode==='tt'?`TIME TRIAL · ${curCC.n}${ghost?' · GHOST '+fmtT(ghost.t):''}`:(t.boss?'BOSS RACE · ':'')+(coinsOn?'SILVER COIN CHALLENGE · ':'')+VEHN[t.veh]+' · '+t.laps+' LAPS · '+curCC.n;
+ const sub=raceMode==='gp'?`${CUPS[gp.cup].n} · RACE ${gp.idx+1}/4 · ${curCC.n}`:raceMode==='tt'?`TIME TRIAL · ${curCC.n}${ghost?' · '+(ghost.who?ghost.who+"'S ":'')+'GHOST '+fmtT(ghost.t):''}`:(t.boss?'BOSS RACE · ':'')+(coinsOn?'SILVER COIN CHALLENGE · ':'')+VEHN[t.veh]+' · '+t.laps+' LAPS · '+curCC.n;
  banner(t.n,sub,INTRO-.4);}
 function show(which){for(const id of['menu','hud','hubhud','over','pause'])$(id).hidden=id!==which&&!(which==='pause'&&id==='hud');$('keys').hidden=which!=='menu';}
 
@@ -117,6 +118,7 @@ function cupEnd(){const st=gpStandings(),cup=CUPS[gp.cup];const me=st.findIndex(
  // podium scene on the last track
  podium(st.slice(0,3));snd.play(trophy===1?'cup':trophy?'win':'lose');
  $('oeye').textContent=cup.n+' · '+CC[gp.cc].n+' · FINAL STANDINGS';
+ $('gshare').hidden=true;
  $('ores').textContent=trophy===1?'GOLD TROPHY!':trophy===2?'SILVER TROPHY!':trophy===3?'BRONZE TROPHY!':ORD(me)+' OVERALL';$('ores').style.color=['#ff6a4a','#ffd23a','#e8eef8','#ffaa6a'][trophy];
  $('orew').textContent=trophy?'You stood on the podium of the '+cup.n+'.':'Finish in the top three to win a trophy.';
  $('otab').innerHTML='<tr><th>#</th><th>RACER</th>'+cup.tracks.map((t,i)=>`<th>R${i+1}</th>`).join('')+'<th>TOTAL</th></tr>'+st.map((e,k)=>`<tr class="${e.human>=0?'me':''}"><td>${k+1}</td><td><i style="background:#${e.d.kc.toString(16).padStart(6,'0')}"></i>${e.d.n}${e.human>=0?' (P'+(e.human+1)+')':''}</td>${gp.hist.map(h=>`<td>${h[e.key]??'—'}</td>`).join('')}${'<td>—</td>'.repeat(4-gp.hist.length)}<td><b>${gp.pts[e.key]}</b></td></tr>`).join('');
@@ -133,9 +135,17 @@ let podCenter=new V(),podYaw=0;
 
 /* ================= time-trial ghost ================= */
 const gKey=t=>'pxd_critterkart_ghost_'+t.id+'_'+curCC.n;
-function loadGhost(t){ghost=null;let d=null;try{d=JSON.parse(localStorage.getItem(gKey(t)));}catch(e){}if(!d||!d.fr||!d.fr.length)return;
- const g=ghostify(makeVehicle(t.veh,DRIVERS[d.d%8]||DRIVERS[0]));scene.add(g);ghost={g,fr:d.fr,t:d.t,laps:d.laps||[],d:d.d};}
-function saveGhost(me){if(!me.fin)return;if(ghost&&ghost.t<=me.fin)return false;const laps=[];let s=0;for(const l of me.lapTimes){s+=l;laps.push(+s.toFixed(3));}
+function loadGhost(t){ghost=null;let d=null,who='';if(friendG&&friendG.id===t.id&&friendG.cc===curCC.n){d=friendG.rec;who=friendG.name;}else try{d=JSON.parse(localStorage.getItem(gKey(t)));}catch(e){}if(!d||!d.fr||!d.fr.length)return;
+ const g=ghostify(makeVehicle(t.veh,DRIVERS[d.d%8]||DRIVERS[0]));scene.add(g);ghost={g,fr:d.fr,t:d.t,laps:d.laps||[],d:d.d,who};}
+// shared ghosts: a friend's run arrives in the link (#ghost=...) and is raced in Time Trial
+let friendG=null;const GH_SC=[100,100,100,1000,1000,1000];
+function ghostPayload(){if(!def)return null;let d=null;try{d=JSON.parse(localStorage.getItem(gKey(def)));}catch(e){}if(!d||!d.fr||!d.fr.length)return null;
+ return{g:'kart',id:def.id,cc:curCC.n,t:d.t,d:d.d,laps:d.laps,name:GS.who()||(DRIVERS[d.d%8]||DRIVERS[0]).n,f:GS.packCols(d.fr.flat(),GH_SC)};}
+async function ghostFromLink(){const o=await GS.fromHash('kart');if(!o||!trackById(o.id)||!Array.isArray(o.f))return false;
+ const flat=GS.unpackCols(o.f,GH_SC),fr=[];for(let i=0;i+5<flat.length;i+=6)fr.push(flat.slice(i,i+6));
+ const cc=Math.max(0,CC.findIndex(c=>c.n===o.cc));friendG={id:o.id,cc:CC[cc].n,name:GS.cleanName(o.name,'FRIEND'),rec:{fr,t:+o.t,laps:o.laps||[],d:o.d|0}};
+ opt.mode='tt';opt.track=o.id;opt.cc=cc;opt.humans=1;startRace(o.id,{mode:'tt',humans:1,cc});GS.banner(`RACING A FRIEND'S GHOST · ${friendG.name} · ${fmtT(friendG.rec.t)}`);return true;}
+function saveGhost(me){if(!me.fin)return;let own=null;try{own=JSON.parse(localStorage.getItem(gKey(def)));}catch(e){}if(own&&own.t<=me.fin)return false;const laps=[];let s=0;for(const l of me.lapTimes){s+=l;laps.push(+s.toFixed(3));}
  try{localStorage.setItem(gKey(def),JSON.stringify({t:me.fin,d:opt.picks[0],laps,fr:rec}));}catch(e){return false;}return true;}
 function poseGhost(){if(!ghost)return;const fr=ghost.fr,k=Math.max(0,raceT*20),i=Math.min(fr.length-2,Math.floor(k)),f=Math.min(1,k-i);if(i<0)return;const a=fr[i],b=fr[i+1]||a;
  ghost.g.position.set(lerp(a[0],b[0],f),lerp(a[1],b[1],f),lerp(a[2],b[2],f));ghost.g.rotation.set(-a[4],a[3]+wrapA(b[3]-a[3])*f,a[5],'YXZ');ghost.g.visible=raceT*20<fr.length;}
@@ -234,7 +244,8 @@ function endRace(timeUp){phase='done';const ord=ranks();
   else if(coinsOn){if(me.coins>=8){if(!save.coins[t.id]){save.coins[t.id]=1;newBalloon=true;rew.push('SILVER COIN CHALLENGE COMPLETE! +1 BALLOON');}}else rew.push('WON — BUT ONLY '+me.coins+'/8 SILVER COINS');}
   else if(!save.won[t.id]){save.won[t.id]=1;newBalloon=true;rew.push('+1 BALLOON!');}else rew.push('1ST PLACE AGAIN!');}
  else if(raceMode==='adventure'&&finished)rew.push(def.boss?(WORLDS[def.w].boss.n+' WINS THIS TIME. TRY AGAIN!'):'FINISH 1ST TO WIN THE BALLOON');
- if(raceMode==='tt'&&finished){const nb=saveGhost(me);rew.push(nb?(ghost?'NEW RECORD! GHOST SAVED — BEAT IT NEXT TIME':'GHOST SAVED — RACE IT NEXT TIME'):'GHOST TIME '+fmtT(ghost.t)+' · '+((me.fin-ghost.t)>=0?'+':'')+(me.fin-ghost.t).toFixed(2));}
+ if(raceMode==='tt'&&finished){const nb=saveGhost(me);if(ghost&&ghost.who)rew.push((me.fin<ghost.t?'YOU BEAT '+ghost.who+"'S GHOST":ghost.who+"'S GHOST WINS")+' · '+((me.fin-ghost.t)>=0?'+':'')+(me.fin-ghost.t).toFixed(2));
+ rew.push(nb?(ghost&&!ghost.who?'NEW RECORD! GHOST SAVED — BEAT IT NEXT TIME':'GHOST SAVED — SHARE IT OR RACE IT NEXT TIME'):ghost&&ghost.who?'YOUR BEST STAYS SAVED':'GHOST TIME '+fmtT(ghost.t)+' · '+((me.fin-ghost.t)>=0?'+':'')+(me.fin-ghost.t).toFixed(2));}
  if(finished&&(!save.best[def.id]||me.fin<save.best[def.id])){if(save.best[def.id])rew.push('TRACK RECORD!');save.best[def.id]=me.fin;}
  save.driver=opt.picks[0];save.diff=opt.diff;writeSave(save);
  if(newBalloon){snd.play('balloon');if(Object.keys(save.boss).length===4&&def.boss)rew.push('ISLAND CHAMPION — ALL FOUR BOSSES BEATEN!');}
@@ -245,6 +256,7 @@ function endRace(timeUp){phase='done';const ord=ranks();
  const os=$('ostand');os.hidden=!(raceMode==='gp'&&gp);if(raceMode==='gp'&&gp){const st=gpStandings();os.innerHTML=`<p>CUP STANDINGS · AFTER RACE ${gp.idx+1} OF 4</p><ol>`+st.map((e,k)=>{const was=before.indexOf(e.key),mv=gp.idx===0?0:was-k;
    return `<li class="${e.human>=0?'me':''}"><i style="background:#${e.d.kc.toString(16).padStart(6,'0')}"></i><span>${e.d.n}</span><b>${gp.pts[e.key]}</b><em class="${mv>0?'up':mv<0?'dn':''}">${mv>0?'▲'+mv:mv<0?'▼'+(-mv):'–'}</em></li>`;}).join('')+'</ol>';}
  $('oeye').textContent=(timeUp?'TIME UP · ':'')+def.n+' · '+(raceMode==='gp'?CUPS[gp.cup].n+' RACE '+(gp.idx+1)+'/4':raceMode==='tt'?'TIME TRIAL':WORLDS[def.w].n)+' · '+curCC.n;
+ $('gshare').hidden=!(raceMode==='tt'&&ghostPayload());
  $('ores').textContent=raceMode==='tt'?(finished?fmtT(me.fin):'TIME UP'):finished?(place===1?'1ST PLACE!':ORD(place)+' PLACE'):'TIME UP';$('ores').style.color=finished&&(place===1||raceMode==='tt')?'#ffd23a':finished?'#fff':'#ff6a4a';
  $('orew').textContent=rew.join(' · ')||(finished?(raceMode==='gp'?'+'+me.gpAdd+' CUP POINTS':''):'The race clock ran out before you crossed the line.');
  const lapsDone=r=>r.fin?'—':'LAP '+Math.max(1,Math.min(def.laps,r.lap));
@@ -325,7 +337,7 @@ function frame(dt){if(app!=='paused')fx.update(dt);
   if(app==='race'){updateRaceHud(dt);views.forEach((v,k)=>snd.engine(k,Math.abs(v.r.v),v.r.veh,phase!=='intro',v.r.drift.on?v.r.drift.lvl+1:0,v.r.zipT>0));}
   if(app==='hub'){hud.update(views,{n:1,laps:1,hub:true,t:time,raceT:0,coinsOn:false});snd.engine(0,Math.abs(views[0].r.v),'kart',true,views[0].r.drift.on?1:0,views[0].r.zipT>0);}}
  else if(app==='menu'){W&&W.update(dt,null);menuCam(dt);}}
-function updateRaceHud(dt){const tag=raceMode==='gp'&&gp?`${CUPS[gp.cup].n} · ${gp.idx+1}/4`:raceMode==='tt'?'TIME TRIAL'+(ghost?' · GHOST '+fmtT(ghost.t):''):curCC.n+' · '+curDiff.n;
+function updateRaceHud(dt){const tag=raceMode==='gp'&&gp?`${CUPS[gp.cup].n} · ${gp.idx+1}/4`:raceMode==='tt'?'TIME TRIAL'+(ghost?' · '+(ghost.who?ghost.who+"'S ":'')+'GHOST '+fmtT(ghost.t):''):curCC.n+' · '+curDiff.n;
  hud.update(views,{n:racers.length,laps:def.laps,t:time,raceT,coinsOn,tag,noItems:raceMode==='tt'&&!views[0].r.item,delta:r=>r.delta||'',speedFx:r=>phase==='go'&&!r.fin&&r.rescueT<=0?Math.max(r.zipT>0||r.frenzyT>0?.75:0,cl((Math.abs(r.v)-27)/10,0,.6)):0});
  const cl_=$('clock');cl_.querySelector('b').textContent=fmtClock(clock);cl_.classList.toggle('low',clock<20&&phase==='go');
  const cd=$('cd');if(phase==='count'){cd.textContent=Math.ceil(cdT);cd.className='';cd.style.opacity=1;cd.style.transform=`scale(${1+(cdT%1)*.4})`;}else if(phase==='go'&&raceT<.9){cd.textContent='GO!';cd.className='go';cd.style.opacity=1-raceT;cd.style.transform=`scale(${1+raceT})`;}else cd.style.opacity=0;
@@ -394,10 +406,11 @@ $('again').onclick=()=>{document.body.classList.remove('podium');if(app==='podiu
 $('d-go').onclick=()=>enterDoor(nearDoor);
 postButton($('post'),ID,()=>{const a=lastAward||{};
  return[a.pts||0,`Game: Critter Kart\nPoints: ${a.pts||0}\nTrack: ${a.track||''} (${a.veh||''})\nPlace: ${a.place?ORD(a.place):''}${a.time?' · '+fmtT(a.time):''}\nDriver: ${a.driver||''} · ${a.mode||''}${a.split?' split-screen':''} · ${a.cc||''} · CPU ${a.diff||''}`];});
+GS.shareButton($('gshare'),ghostPayload,o=>`Beat my ${fmtT(o.t)} ghost on ${trackById(o.id).n} in Critter Kart`);
 addEventListener('keydown',e=>{if((app==='results'||app==='podium')&&!$('over').hidden&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();$('cont').click();}});
 
 /* ================= loop ================= */
-toMenu();
+toMenu();ghostFromLink();addEventListener('hashchange',()=>{if(location.hash.includes('ghost='))ghostFromLink();});
 let last=performance.now();function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(app!=='paused'){acc+=dt;let n=0;while(acc>=DT&&n<4){step(DT);acc-=DT;n++;}if(n===4)acc=0;}frame(dt);render();requestAnimationFrame(loop);}requestAnimationFrame(loop);
 
 /* ================= test hooks ================= */
@@ -410,6 +423,6 @@ window.KART={get state(){return app==='race'?phase:app;},get app(){return app;},
  forceFinish(order){/* order: array of racer indices, finishing in that order now */order.forEach((k,j)=>{const r=racers[k];if(!r.fin){r.fin=Math.max(.01,raceT-(order.length-j)*.05);r.lap=def.laps+1;finishOrder.push(r);r.finPlace=finishOrder.length;}});ranks();},
  warp(k,prog){const r=racers[k];const lap=Math.floor(prog),f=prog-lap;place(C,r,f*C.B.n,0);r.lap=lap;r.half=true;r.f=r.q.prog;r.prog=r.lap+r.f;r.v=25;},
  endNow(timeUp=false){endRace(timeUp);},get save(){return save;},resetSave(){save={won:{},coins:{},boss:{},best:{},cups:{},driver:0,diff:1};writeSave(save);},giveBalloons(n){for(let k=0;k<n;k++)save.won['x'+k]=1;writeSave(save);},
- get C(){return C;},get W(){return W;},get items(){return items;},get hazards(){return haz;},get gp(){return gp;},get ghost(){return ghost;},get award(){return lastAward;},get mode(){return raceMode;},get cc(){return curCC;},
+ get C(){return C;},get W(){return W;},get items(){return items;},get hazards(){return haz;},get gp(){return gp;},get ghost(){return ghost;},ghostPayload,ghostFromLink,get friend(){return friendG;},get award(){return lastAward;},get mode(){return raceMode;},get cc(){return curCC;},
  get standings(){return gp?gpStandings().map(e=>({n:e.d.n,key:e.key,pts:gp.pts[e.key],human:e.human})):null;},rigs:()=>racers.map(r=>!!(r.g.userData.crit&&r.g.userData.crit.userData.rig)),
  setQuality:applyQuality,scene,R,cam:()=>views[0]?views[0].cam:mainCam,keys,edge,TRACKS,CUPS,get coinsOn(){return coinsOn;},nearDoor:()=>nearDoor,opt};

@@ -4,6 +4,11 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48` and `round49`)
 
+### Round 49, batch 2 (v163): shareable ghost replays
+- SHARE GHOST in Critter Kart, Kart Grand Prix and Runline: after a Time Trial, the results screen has a SHARE GHOST button that copies a link (or opens the phone share sheet). The whole run travels inside the link: frames are rounded to centimetres, stored as small changes from frame to frame and compressed, so a 3-lap kart ghost is about 3 KB of text. Nothing is uploaded.
+- Opening a ghost link starts a Time Trial on the same track and engine class against your friend's ghost, labelled with their arcade name (HUD, ghost tag and a banner). Beating it shows on the results; a friend's ghost never replaces your own saved best.
+- New shared module js/kit3d/ghostshare.js and test tests/ghostshare.e2e.js (share, open in a fresh browser, frames match to the centimetre, for all three games).
+
 ### Round 49, batch 1 (v162): photo mode, accessibility pack, QR save backup, rumble and the prize counter
 - PHOTO MODE in all 60 3D worlds: press F4 or the camera button. The world freezes (game clock, timers and sound stop, so no time passes), the HUD hides and a free camera takes over: WASD or arrows to fly, drag to look, wheel or pinch to zoom, Q and E for height, Shift for speed. Eight filters (Natural, Vivid, Golden, Cool, Noir, Vintage, Dream, Neon), exposure, zoom, tilt, vignette, letterbox, a rule-of-thirds grid and an arcade stamp. Pads work too (sticks fly and look, A shoots, B exits, bumpers change filter). Pictures save as full-resolution JPEGs to a new PHOTO ALBUM on the front page (kept on the device, up to 60), with download and delete.
 - ACCESSIBILITY (new button in the top bar and a footer link): colour help for red-green and blue-yellow colour blindness (daltonize filters on every game canvas, 2D and 3D), greyscale high contrast and stronger colours; calm mode (less shake, softer glow, no film grain, lens streaks or page animations); bigger text on the arcade pages and 3D world screens; and key changes that work in every game (press J to act as Space, and so on).

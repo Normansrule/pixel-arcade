@@ -14,6 +14,7 @@ import {V,cl,lerp,wrapA,Particles,Skids,icon,rng} from './util.js';
 import {addRound,bestScore,saveBest} from '../js/kit3d/score.js';
 import {controls,deadzone,playerPad} from '../js/kit3d/input.js';
 import {postButton,toast} from '../js/kit3d/ui.js';
+import * as GS from '../js/kit3d/ghostshare.js';
 import {ShaderPass} from '../vendor/jsm/postprocessing/ShaderPass.js';
 
 const $=id=>document.getElementById(id),rnd=(a=1)=>Math.random()*a;
@@ -301,9 +302,9 @@ function showResults(){app='results';$('hud').hidden=true;document.body.classLis
   html='<tr><th>#</th><th>DRIVER</th><th>BALLOONS</th><th>POPS</th></tr>'+list.map(k=>`<tr class="${k.human>=0?'me':''}"><td>${k.place}</td><td><i style="background:${k.color}"></i>${k.name}</td><td>${k.balloons}</td><td>${k.pops}</td></tr>`).join('');}
  else{const d=COURSES[courseIdx];eye=`${d.n} · ${opt.mode==='gp'?CUPS[gp.cup].n+' RACE '+gp.race+'/4':opt.mode==='tt'?'TIME TRIAL':'VS RACE'} · ${CC[opt.cc].n}`;const p2=karts.find(k=>k.human===1);title=me.dnf?'DNF':opt.mode==='tt'?fmt(me.finished)+(medalFor(me.finished)>=0?' · '+MEDALS[medalFor(me.finished)][0]:''):p2?`P1 ${ORD(me.place).toUpperCase()} · P2 ${p2.dnf?'DNF':ORD(p2.place).toUpperCase()}`:ORD(me.place).toUpperCase()+' PLACE';
   html=`<tr><th>#</th><th>DRIVER</th><th>TIME</th>${gp?'<th>PTS</th><th>TOTAL</th>':''}</tr>`+list.map(k=>`<tr class="${k.human>=0?'me':''}"><td>${k.dnf?'—':k.place}</td><td><i style="background:${k.color}"></i>${k.name}</td><td>${k.dnf?'DNF':fmt(k.finished)}</td>${gp?`<td>+${gp.last[k.id]}</td><td>${gp.pts[k.id]}</td>`:''}</tr>`).join('');
-  if(opt.mode==='tt'){html=`<tr><th>LAP</th><th>TIME</th></tr>`+me.lapTimes.map((t,i)=>`<tr class="me"><td>${i+1}</td><td>${fmt(t)}</td></tr>`).join('')+`<tr><td>BEST</td><td>${ghostBest()?fmt(ghostBest()):'—'}</td></tr>`;}}
+  if(opt.mode==='tt'){html=`<tr><th>LAP</th><th>TIME</th></tr>`+me.lapTimes.map((t,i)=>`<tr class="me"><td>${i+1}</td><td>${fmt(t)}</td></tr>`).join('')+`<tr><td>BEST</td><td>${ghostBest()?fmt(ghostBest()):'—'}</td></tr>`+(ghost&&ghost.who?`<tr><td>${ghost.who}'S GHOST</td><td>${fmt(ghost.t)} · ${me.finished<ghost.t?'BEATEN!':'STILL AHEAD'}</td></tr>`:'');}}
  $('reye').textContent=eye;$('rtitle').textContent=title;$('rtitle').style.color=me.place===1&&!me.dnf?'#ffd23a':'';$('rtable').innerHTML=html;
- const next=gp&&gp.race<4;$('rnext').textContent=gp?(next?'NEXT RACE':'TROPHY CEREMONY'):'RACE AGAIN';$('rstand').hidden=!gp;$('rpost').hidden=!!gp;$('rtok').textContent='';
+ const next=gp&&gp.race<4;$('rnext').textContent=gp?(next?'NEXT RACE':'TROPHY CEREMONY'):'RACE AGAIN';$('rstand').hidden=!gp;$('rpost').hidden=!!gp;$('rghost').hidden=!(opt.mode==='tt'&&!A&&ghostPayload());$('rtok').textContent='';
  if(!gp){const pts=scoreFor(me);const tok=award(pts,me.place===1&&!me.dnf);$('rtok').textContent=`${pts} PTS · +${tok} TOKENS · BEST ${best()}`;}
  $('results').hidden=false;$('standings').hidden=true;}
 function showStandings(){const list=karts.slice().sort((a,b)=>gp.pts[b.id]-gp.pts[a.id]);$('stitle').textContent=CUPS[gp.cup].n;
@@ -445,7 +446,14 @@ function bestCup(c){let out=null;for(let cc=2;cc>=0;cc--){try{const v=localStora
 /* ================= ghost (time trial) ================= */
 function ghostKey(){return'pxd_kartgp_ghost_'+COURSES[opt.track].id+'_'+opt.cc;}
 function ghostBest(){try{const g=JSON.parse(localStorage.getItem(ghostKey()));return g?g.t:0;}catch(e){return 0;}}
-function loadGhost(){if(ghost){scene.remove(ghost.m);ghost=null;}try{const g=JSON.parse(localStorage.getItem(ghostKey()));if(!g||!g.f)return;const m=ghostify(makeRacer(CHARS[g.ch],g.parts));scene.add(m);ghost={...g,m};}catch(e){}}
+function loadGhost(){if(ghost){scene.remove(ghost.m);ghost=null;}try{const fr=friendG&&friendG.id===COURSES[opt.track].id&&friendG.cc===opt.cc;const g=fr?friendG.rec:JSON.parse(localStorage.getItem(ghostKey()));if(!g||!g.f)return;const m=ghostify(makeRacer(CHARS[g.ch]||CHARS[0],g.parts||{}));scene.add(m);ghost={...g,m,who:fr?friendG.name:''};}catch(e){}}
+// shared ghosts (#ghost= links): race a friend's Time Trial run
+let friendG=null;const GH_SC=[100,100,100,1000];
+function ghostPayload(){let g=null;try{g=JSON.parse(localStorage.getItem(ghostKey()));}catch(e){}if(!g||!g.f||!g.f.length)return null;
+ return{g:'gp',id:COURSES[opt.track].id,cc:opt.cc,t:g.t,ch:g.ch,parts:g.parts,name:GS.who()||(CHARS[g.ch]||CHARS[0]).n,f:GS.packCols(g.f,GH_SC)};}
+async function ghostFromLink(){const o=await GS.fromHash('gp');if(!o||!Array.isArray(o.f))return false;const i=COURSES.findIndex(c=>c.id===o.id);if(i<0)return false;
+ const cc=cl(o.cc|0,0,CC.length-1);friendG={id:o.id,cc,name:GS.cleanName(o.name,'FRIEND'),rec:{t:+o.t,ch:o.ch|0,parts:o.parts||{},f:GS.unpackCols(o.f,GH_SC)}};
+ startEvent({mode:'tt',track:i,cc,players:1});GS.banner(`RACING A FRIEND'S GHOST · ${friendG.name} · ${fmt(friendG.rec.t)}`);return true;}
 function saveGhost(t){const best=ghostBest();if(best&&best<=t)return;try{localStorage.setItem(ghostKey(),JSON.stringify({t,ch:opt.picks[0].ch,parts:{body:opt.picks[0].body,wheels:opt.picks[0].wheels,glider:opt.picks[0].glider},f:ghostRec}));msg(karts[0],'NEW RECORD!','final',3);}catch(e){}}
 function ghostVis(){const g=ghost,n=g.f.length/4;if(app!=='race'&&app!=='intro'||phase==='countdown'){g.m.visible=app==='race'||app==='intro';if(n){g.m.position.set(g.f[0],g.f[1],g.f[2]);g.m.rotation.y=g.f[3];}return;}
  const fi=Math.min(n-1.001,raceT*20),i=Math.floor(fi),f=fi-i;if(i>=n-1){g.m.visible=false;return;}g.m.visible=true;const o=i*4,o2=o+4;g.m.position.set(lerp(g.f[o],g.f[o2],f),lerp(g.f[o+1],g.f[o2+1],f),lerp(g.f[o+2],g.f[o2+2],f));g.m.rotation.y=g.f[o+3]+wrapA(g.f[o2+3]-g.f[o+3])*f;}
@@ -512,16 +520,16 @@ $('rnext').onclick=()=>{snd.play('uigo');nextFromResults();};$('rmenu').onclick=
 $('pmenu').onclick=toMenu;$('pagain').onclick=()=>{startEvent();};$('resume').onclick=()=>pause(false);$('restart').onclick=()=>{$('pause').hidden=true;if(gp)gp.race=Math.max(0,gp.race);startRace();};$('quit').onclick=toMenu;
 const post=()=>{const a=lastAward||{};
  return[a.pts||0,`Game: Kart Grand Prix\nPoints: ${a.pts||0}\nMode: ${({gp:'Grand Prix',vs:'VS race',tt:'Time trial',battle:'Balloon battle'})[a.mode]||''} · ${a.cc||''}\nCourse: ${a.track||''}\nPlace: ${a.place||''}`];};
-postButton($('rpost'),ID,post);postButton($('ppost'),ID,post);
+postButton($('rpost'),ID,post);GS.shareButton($('rghost'),ghostPayload,o=>`Beat my ${fmt(o.t)} ghost on ${COURSES.find(c=>c.id===o.id).n} in Kart Grand Prix`);postButton($('ppost'),ID,post);
 canvas.addEventListener('pointerdown',()=>{edge.click=true;});
 
 /* ================= loop ================= */
-console.time&&0;const _t0=performance.now();toMenu();window.__kgpBoot=performance.now()-_t0;
+console.time&&0;const _t0=performance.now();toMenu();ghostFromLink();addEventListener('hashchange',()=>{if(location.hash.includes('ghost='))ghostFromLink();});window.__kgpBoot=performance.now()-_t0;
 let last=performance.now(),manual=!!window.__KGP_MANUAL;function loop(now){if(manual)return;const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;step(dt);render();requestAnimationFrame(loop);}requestAnimationFrame(loop);
 
 /* ================= test hooks ================= */
 window.KARTGP={get state(){return app==='race'?phase:app;},get app(){return app;},get phase(){return phase;},step,render,start:startEvent,startRace,toMenu,
- get karts(){return karts;},get course(){return C;},get world(){return W;},get raceT(){return raceT;},get clock(){return clock;},setClock(s){clock=s;},get opt(){return opt;},get gp(){return gp;},get items(){return items;},
+ get karts(){return karts;},get course(){return C;},get world(){return W;},get raceT(){return raceT;},get clock(){return clock;},setClock(s){clock=s;},get opt(){return opt;},ghostPayload,ghostFromLink,get friend(){return friendG;},get ghost(){return ghost;},get gp(){return gp;},get items(){return items;},
  skipIntro(){if(app==='intro'){app='race';$('skip').hidden=true;$('card').classList.remove('on');bannerT=0;}},manual(on=true){manual=on;if(!on){last=performance.now();requestAnimationFrame(loop);}},
  autopilot(i,on=true){autopilot[i]=on;},setQuality:applyQuality,
  // put a racer at a fraction of a lap (e.g. 2.97 = nearly finished) to script wins and losses
