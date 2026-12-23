@@ -4,6 +4,14 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48`, `round49` and `round50`)
 
+### Round 50, batch 3 (v172): SWITCHUP, a colour-and-number card game at a real table
+- NEW GAME, SWITCHUP (`deck/`), Uno-style: a 108-card deck in four colours (crimson, amber, jade, cobalt). Match the colour or the number; BLOCK skips the next player, TURN reverses play, +2 makes them draw, PRISM picks the colour, PRISM +4 piles on four. A +4 can be challenged: caught bluffing, its player draws four; lose the challenge and you draw six.
+- LAST CARD: down to one card, call it before anyone notices. Forget and a rival can catch you for two; catch a rival who forgot and they draw two.
+- House rules you can switch on: stacking +2 on +2 and +4 on +4, 7 swaps hands and 0 passes every hand along, jump in with an identical card out of turn, draw until you can play.
+- Up to three computer rivals at EASY, NORMAL or HARD. Hard players remember which colours you had to draw on, choose colours you lack, hold their +4 for the moment you are close, and challenge +4s they think are bluffs.
+- The table is 3D: wool baize under a hanging lamp, a lacquered walnut rim, a real draw stack that shrinks, cards with printed faces, coated stock and gold-foil backs, dealt one at a time and played in arcs. A glowing ring shows the current colour and direction. Hands score what the others hold; first to 200 or 500, or the most points when the clock runs out. Results screen with full standings.
+- Tests: `node tests/switchup.test.mjs` (1,800 simulated hands under every rule mix, challenges, catches, stacking, CPU strength) and `node tests/switchup.e2e.js` (deal, your moves, a full match, the clock).
+
 ### Round 50, batch 2 (v171): VANTAGE, a strike-fighter flight sim
 - NEW GAME, VANTAGE (`jet/`): an F-16-style strike-fighter sim over the archipelago. Three new jets modelled in Blender: the KESTREL F-7 single-engine multirole fighter (chin intake, cropped delta, bubble canopy), the LANCET X-3 twin-engine air-superiority fighter (twin canted fins) and the WARDEN A-9 armoured ground-attack jet (straight wing, rear engine pods, nose cannon). Moving ailerons, tailerons and rudders, landing gear, nine hardpoints each.
 - HANGAR: pick a jet, then load each pylon pair yourself or take a preset (air sweep, SEAD, anti-ship, close support and more). Heat-seeking and radar missiles, ground-attack and sea-skimming anti-ship missiles, laser-guided and free-fall bombs, rocket pods, drop tanks and a jammer pod, each a 3D store on the wing. Weight and drag slow the jet and cut its turn rate; the panel shows kilograms, fuel and thrust left.

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Switchup · Pixel Arcade</title>
+<meta name="description" content="Switchup: a colour-and-number card game at a real 3D card table. Block, turn, +2, prism wilds and +4 challenges against up to three computer players. Call LAST CARD or get caught.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="top"><div id="cur"><i>COLOUR</i><b id="swatch">—</b></div><div id="dirw"><i>PLAY</i><b id="dir">↻</b></div><div id="clock">10:00</div></div>
+  <div id="seats"></div>
+  <div id="banner"><b id="bt"></b><span id="bs"></span></div>
+  <div id="status"></div>
+  <div id="acts"><button id="b-draw" class="go" hidden>DRAW</button><button id="b-last" class="lc" hidden>LAST CARD!</button><button id="b-catch" class="ct" hidden>CATCH!</button><button id="b-chal" class="ghost" hidden>CHALLENGE +4</button></div>
+  <div id="tally" hidden></div>
+  <div id="picker" hidden><p id="pk-t">CHOOSE A COLOUR</p><div id="pk-b"></div></div>
+</div>
+<div id="menu">
+  <p class="eye">[ PIXEL ARCADE ] FULL 3D · CARD TABLE</p>
+  <h1>SWITCH<br>UP<em>.</em></h1>
+  <p class="how">Match the colour or the number. BLOCK skips the next player, TURN reverses play, +2 makes them draw, PRISM picks the colour and PRISM +4 piles on four (they can challenge it). Down to one card? Call <b>LAST CARD</b> before someone catches you. Empty your hand to score what the others still hold.</p>
+  <div class="opts">
+    <label>TABLE</label><div class="seg" id="o-cpus"></div>
+    <label>RIVALS</label><div class="seg" id="o-diff"></div>
+    <label>PLAY TO</label><div class="seg" id="o-target"></div>
+    <label>CLOCK</label><div class="seg" id="o-clock"></div>
+    <label>HOUSE RULES</label><div class="seg sm" id="o-rules"><button id="r-stack">STACK +2 / +4</button><button id="r-seven0">7 SWAPS · 0 PASSES</button><button id="r-jumpIn">JUMP IN</button><button id="r-drawPlay">DRAW TILL YOU PLAY</button></div>
+  </div>
+  <p class="prof" id="best"></p>
+  <div class="row"><button id="go" class="go">DEAL ME IN</button></div>
+</div>
+<div class="card" id="keys">
+  <h3>HOW TO PLAY<em>.</em></h3>
+  <table>
+    <tr><td>Play a card</td><td><kbd>Click</kbd> or <kbd>←</kbd><kbd>→</kbd> + <kbd>Enter</kbd></td></tr>
+    <tr><td>Draw · keep the drawn card</td><td><kbd>Click deck</kbd> <kbd>D</kbd></td></tr>
+    <tr><td>Call LAST CARD</td><td><kbd>L</kbd></td></tr>
+    <tr><td>Catch a rival who forgot</td><td><kbd>C</kbd></td></tr>
+    <tr><td>Challenge a +4</td><td><kbd>H</kbd></td></tr>
+    <tr><td>Pick a colour</td><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></td></tr>
+  </table>
+  <p>Scoring: numbers count their face value, BLOCK / TURN / +2 count 20, PRISM cards 50. A challenged +4 is legal only if its player had no card of the old colour; caught bluffing, they draw four. Lose a challenge and you draw six.</p>
+</div>
+<div id="over" hidden>
+  <p class="eye" id="o-eye">MATCH OVER</p>
+  <p class="res" id="o-res">TABLE CHAMPION</p>
+  <table id="stats"><tbody id="o-stats"></tbody></table>
+  <p class="tok" id="o-tok"></p>
+  <div class="row"><button id="again" class="go">DEAL AGAIN</button><button id="o-menu" class="ghost">MENU</button><button id="o-post" class="ghost">POST SCORE</button></div>
+</div>
+<a class="back" href="../">← ARCADE</a>
+<script type="module" src="game.js"></script>
+</body>
+</html>
