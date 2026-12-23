@@ -4,6 +4,19 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48`, `round49` and `round50`)
 
+### Round 50, batch 7 (v176): ten more new cabinets (new games 21 to 30)
+- New pack `games/tidewater.js`, all with a round clock and a results screen:
+  - LIFEGUARD: swimmers in trouble wave for help with a countdown ring; sprint the sand, swim against the rip currents and jellyfish, tow them in.
+  - BARISTA: pull the shot, steam the milk, foam it; stop each pour in the green and serve the drink on the ticket before patience runs out.
+  - CLOCKMAKER: set clocks to the tag ("11:30", "QUARTER TO SEVEN"); the hour hand is geared to the minute hand, and later clocks have Roman or blank faces.
+  - FIREWATCH: spot smoke from the lookout and send the water bomber; the fire spreads tree to tree with the wind, which shifts.
+  - CARRIER PIGEON: flap and glide over the city to each glowing tower window; seeds refill energy, hawks dive at you.
+  - TRAPEZE: let go at the right moment, flip in the air and finish before the swinging catcher grabs you.
+  - GEYSER HOP: climb a canyon on geysers that erupt in turn while the hot water rises below.
+  - STONE SKIPPER (versus, three CPU levels): stop the angle and power needles; low and fast skips most, ducks get in the way. Five throws each.
+  - TIMBER TOWER (versus, three CPU levels): pull a block out while fighting the wobble, stack it on top; topple the tower and you lose.
+  - BEACHCOMBER: sweep a metal detector along the beach, follow the quickening beeps and dig before the tide covers the find.
+
 ### Round 50, batch 6 (v175): ten more new cabinets (new games 11 to 20) and a crash test for Night Drive
 - New pack `games/crossroads.js`, all with a round clock and a results screen:
   - METRO LINES: lay three coloured lines between stations with limited track; trains shuttle riders to a station of the shape they want. Let a platform overflow and the game ends.

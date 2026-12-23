@@ -79,7 +79,8 @@
   "games/seasons.js",
   "games/stories.js",
   "games/afterglow.js",
-  "games/crossroads.js"
+  "games/crossroads.js",
+  "games/tidewater.js"
  ],
  "after": [
   "js/online/safe.js",
