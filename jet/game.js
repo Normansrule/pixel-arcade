@@ -100,7 +100,7 @@ function driveVehicle(t,dt){if(t.delay>0){t.delay-=dt;}else{const n=t.path[t.pi+
  if(t.mesh.userData.dish)t.mesh.userData.dish.rotation.z+=dt*2;if(t.p.distanceToSquared(cam.position)<4e6&&t.delay<=0&&Math.random()<dt*6)fx.alpha.emit(t.p.x+rs(1.5),t.p.y+.6,t.p.z+rs(1.5),rs(.5),1+rnd(1),rs(.5),.62,.56,.45,2,6,2.2,{drag:.8,a:.45});}
 function removeSite(t){t.dead=true;scene.remove(t.mesh);}
 const callsignAlly=()=>ALLY_NAMES[G.planes.filter(p=>p.team===0&&!p.human).length%3];
-Object.assign(G,{spawnPlane,addSite,addShip,carrier,addRaft,removeRaft,addVehicle,removeSite,props:[],addProp(m){scene.add(m);G.props.push(m);},dropBomb:pl=>ord.dropBomb(pl),bombImpact,
+Object.assign(G,{solidBoxes:()=>({islandBox,mastBox,hullBox}),spawnPlane,addSite,addShip,carrier,addRaft,removeRaft,addVehicle,removeSite,props:[],addProp(m){scene.add(m);G.props.push(m);},dropBomb:pl=>ord.dropBomb(pl),bombImpact,
  skillFor:d=>cl(opts.diff+d,0,2),diffSkill:d=>cl(opts.diff+d,0,2),
  startAt(pos,dir){G.spawnPos=pos.clone();G.spawnDir=dir.clone().normalize();const pl=spawnPlane(opts.plane,G.ffa?-1:0,pos,dir,AC[opts.plane].vmax*.72,{human:true,name:'YOU'});G.player=pl;resetRig(pl);},
  allies(n,type){for(let i=0;i<n;i++){const p=G.spawnPos.clone().add(new V((i?1:-1)*160,-40-i*20,140+i*60).applyAxisAngle(new V(0,1,0),Math.atan2(-G.spawnDir.x,-G.spawnDir.z)));spawnPlane(type,0,p,G.spawnDir,AC[type].vmax*.72,{skill:1,name:callsignAlly()});}},
@@ -354,9 +354,36 @@ function collide(pl,dt){if(!pl.alive||pl.landed)return;const p=pl.p,ud=pl.mesh.u
  if(p.y<W.AIRFIELD.y+gh+.4&&p.y>W.AIRFIELD.y-4){const r=W.onRunway(p.x,p.z);if(r){if(pl.s.float){crash(pl,false);if(pl.human)toast('FLOATS — LAND ON THE WATER',true);return;}touchField(pl);return;}}
  // seaplane on the water
  if(pl.s.float&&p.y<(ud.float||2.5)+.6&&W.hAt(p.x,p.z)<-1){touchWater(pl);return;}
+ // solid world: sweep the path flown this step so a fast jet never passes through a hillside, a building, a ship hull or
+ // the carrier island. It crashes and explodes at the first point of contact, on the surface.
+ {const hit=sweepSolid(pl,dt);if(hit){p.copy(hit.p);if(pl.human&&hit.what)toast(hit.what,true);crash(pl,hit.water);return;}}
  if(p.y<1.2){crash(pl,true);return;}
  if(p.y<1500){const h=W.height(p.x,p.z);if(p.y<h+1.2){crash(pl,false);return;}}
  if(carrier.target){const l=deckLocal(p);if(Math.abs(l.x)<20&&Math.abs(l.z)<150&&p.y<W.DECK_Y-1){crash(pl,false);}}}
+// ---- solid bodies for flight: local bounding boxes of buildings, ships and the carrier island, tested along the swept path
+const _qi=new Qt(),_sa=new V(),_sb=new V(),_ss=new V(),_sl=new V(),_inv=new THREE.Matrix4(),_cm=new THREE.Matrix4();
+function localBoxes(obj,pick){obj.updateMatrixWorld(true);_inv.copy(obj.matrixWorld).invert();const out=new THREE.Box3();let any=false;
+ obj.traverse(o=>{if(!o.isMesh||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();_cm.multiplyMatrices(_inv,o.matrixWorld);const b=o.geometry.boundingBox.clone().applyMatrix4(_cm);if(pick&&!pick(b))return;out.union(b);any=true;});return any?out:null;}
+// carrier island + mast and the hull below the deck, in the carrier's local frame (from the Blender ship kit's measurements)
+const islandBox=new THREE.Box3(new V(18,W.DECK_Y-.5,5),new V(26.8,W.DECK_Y+23.5,43)),mastBox=new THREE.Box3(new V(20,W.DECK_Y+21,14.5),new V(24.5,W.DECK_Y+37.5,19.5)),hullBox=new THREE.Box3(new V(-30,-9,-150),new V(28,W.DECK_Y-.5,150));
+function carrierBoxes(){}
+function solidAt(s,pl){// returns a label when point s is inside something solid
+ for(const t of G.sites){if(t.dead||t.carrier)continue;const dx=s.x-t.p.x,dz=s.z-t.p.z,rr=(t.r||12)*3+40;if(dx*dx+dz*dz>rr*rr)continue;
+  if(!t.lbox||t.vehicle&&!t.lboxV){t.lbox=localBoxes(t.mesh)||false;t.lboxV=true;}if(!t.lbox)continue;_sl.copy(s).sub(t.mesh.position).applyQuaternion(_qi.copy(t.mesh.quaternion).invert()).divide(t.mesh.scale);if(t.lbox.containsPoint(_sl))return t.ship?'HIT '+(t.label||'A SHIP'):'CRASHED INTO '+(t.label||'A BUILDING');}
+ if(carrier.mesh.visible){const dx=s.x-carrier.p.x,dz=s.z-carrier.p.z;if(dx*dx+dz*dz<250*250){_sl.copy(s).sub(carrier.mesh.position).applyQuaternion(_qi.copy(carrier.mesh.quaternion).invert());
+  if(islandBox.containsPoint(_sl)||mastBox.containsPoint(_sl))return 'HIT THE CARRIER ISLAND';if(hullBox.containsPoint(_sl))return 'HIT THE CARRIER HULL';}}
+ return null;}
+function sweepSolid(pl,dt){const ud=pl.mesh.userData;_sb.copy(pl.p);_sa.copy(pl.p).addScaledVector(pl.v,-dt);const len=_sa.distanceTo(_sb),n=Math.max(1,Math.ceil(len/1.5));
+ const half=(pl.s.rad||9)*.48,clear=1.0;
+ for(let i=1;i<=n;i++){_ss.lerpVectors(_sa,_sb,i/n);
+  const h=W.height(_ss.x,_ss.z);if(h>0&&_ss.y<h+clear){const q=_ss.clone();q.y=h+.3;return{p:q,water:false,what:'CRASHED INTO THE GROUND'};}
+  if(_ss.y<.8&&h<=0){const q=_ss.clone();q.y=.5;return{p:q,water:true,what:null};}
+  if(_ss.y<400){const w=solidAt(_ss,pl);if(w){// back off to just outside the surface
+    const q=_ss.clone();const step=_sb.clone().sub(_sa).divideScalar(n*4);for(let k=0;k<4&&solidAt(q,pl);k++)q.sub(step);return{p:q,water:false,what:w};}}}
+ // wingtips: a banked jet low over a ridge catches a wing first
+ if(_sb.y<h0(_sb)+half+4){const r=pl.right(new V());for(const sd of[-1,1]){const tip=_sb.clone().addScaledVector(r,sd*half);const th=W.height(tip.x,tip.z);if(th>0&&tip.y<th){return{p:_sb.clone(),water:false,what:'WINGTIP STRIKE'};}}}
+ return null;}
+const h0=v=>Math.max(0,W.height(v.x,v.z));
 // landing attitude + speed check shared by the deck, the runway and the water
 function landOK(pl,vmax,vsink){const up=pl.up(_u),f=pl.fwd(_f);const roll=Math.abs(Math.asin(cl(pl.right(_r).y,-1,1))),pitch=Math.asin(cl(f.y,-1,1));return pl.sp<vmax&&pl.v.y>-vsink&&roll<.45&&pitch>-.2&&pitch<.45&&up.y>.7&&!pl.doomed;}
 function touchField(pl){const s=pl.s,ok=pl.gear&&landOK(pl,s.kind==='prop'?110:140,12);

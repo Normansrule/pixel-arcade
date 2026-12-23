@@ -4,6 +4,10 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48`, `round49` and `round50`)
 
+### Round 50, batch 4 (v173): solid world in the flight games
+- SKY LANCERS and VANTAGE: the ground, buildings, ships and the carrier are now solid. Each step the path a plane flew is checked in short slices, so even at full speed on a slow frame a jet can no longer pass through a hillside, a hangar, a radar, a bunker, a destroyer's hull or the carrier's island and mast. It crashes and explodes at the point of contact, right on the surface ("CRASHED INTO HANGAR", "HIT THE CARRIER ISLAND"). A banked jet skimming a ridge can catch a wingtip.
+- Test: `node tests/flight-solid.e2e.js` (both games: mountain, hangar, ship and carrier island at 1.3x top speed with long frames; never inside, explodes within a few metres of the surface).
+
 ### Round 50, batch 3 (v172): SWITCHUP, a colour-and-number card game at a real table
 - NEW GAME, SWITCHUP (`deck/`), Uno-style: a 108-card deck in four colours (crimson, amber, jade, cobalt). Match the colour or the number; BLOCK skips the next player, TURN reverses play, +2 makes them draw, PRISM picks the colour, PRISM +4 piles on four. A +4 can be challenged: caught bluffing, its player draws four; lose the challenge and you draw six.
 - LAST CARD: down to one card, call it before anyone notices. Forget and a rival can catch you for two; catch a rival who forgot and they draw two.
