@@ -4,6 +4,20 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48`, `round49` and `round50`)
 
+### Round 50, batch 6 (v175): ten more new cabinets (new games 11 to 20) and a crash test for Night Drive
+- New pack `games/crossroads.js`, all with a round clock and a results screen:
+  - METRO LINES: lay three coloured lines between stations with limited track; trains shuttle riders to a station of the shape they want. Let a platform overflow and the game ends.
+  - GLASSBLOWER: keep the pipe turning with alternating taps, blow, shape the piece and reheat it before it cracks; graded against the order.
+  - CANAL LOCKS: boats wait above and below. Fill or drain the chamber; gates only open when the water is level.
+  - LOOM: lift the warp threads, throw the shuttle and weave four patterned cloths row by row.
+  - TETHERBALL (versus, three CPU levels): hit the ball as it passes and wind the rope all the way round your way.
+  - ZIPLINE: let go, fly and grab the next cable through a sunset canyon; brake before the end stop.
+  - CARTOGRAPHER: map an unknown island on parchment. Hills are slow but show more, rivers need the ford; flag landmarks and get back to the boat.
+  - TELEGRAPH: tap words in Morse code on a brass key, printed onto paper tape.
+  - AVALANCHE PATROL: snow builds on four slopes; set off controlled slides while no skier is below, before one lets go by itself.
+  - ICEBREAKER: ram a channel through pack ice to each port; thick ice needs a run-up, the channel refreezes and fuel runs out.
+- NIGHT DRIVE: the car's move is now checked in short slices against solids, so a very slow frame at top speed cannot skip a lamp post or tree. New test `node tests/drive-solid.e2e.js` drives into lamp posts, trees, highway pillars and buildings at 1.3x top speed: the car stops at every one.
+
 ### Round 50, batch 5 (v174): ten new cabinets (the first 10 of the 50)
 - New pack `games/afterglow.js`, all with a round clock, a results screen and (for the versus ones) three CPU levels:
   - GRAVITY PUTT: nine holes of golf round planets. Every planet pulls the ball, a pink one pushes it away; a dotted line previews the first stretch of the shot. Birdies, eagles, holes in one.

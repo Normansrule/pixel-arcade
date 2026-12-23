@@ -262,7 +262,7 @@ A.add({id:'kitefight',name:'KITE FIGHT',cat:'VERSUS',vs:1,time:120,tags:'kite fi
   for(let i=0;i<2;i++){const b=base[i],q=K[i];c.strokeStyle=i?'#3a6ad8':'#d83a3a';c.lineWidth=q.pull?1.4:.9;c.beginPath();c.moveTo(b.x,b.y);c.quadraticCurveTo((b.x+q.x)/2+wind*20,(b.y+q.y)/2+30,q.x,q.y);c.stroke();
    X.disc(b.x,b.y-6,3,'#f2c29a');X.rr(b.x-3,b.y-3,6,8,1,i?'#3a6ad8':'#d83a3a');kite(q.x,q.y,q.a,i?'#4a8aff':'#ff5a4a',c);}
   for(const f of falls){c.globalAlpha=.7;kite(f.x,f.y,f.a,f.c?'#4a8aff':'#ff5a4a',c);c.globalAlpha=1;}
-  T('P1 '+cuts[0],8,6,'#ff5a4a',2);T((A.cpu?'CPU ':'P2 ')+cuts[1],W-8,6,'#4a8aff',2,'r');T('WIND '+(wind>0?'→':'←'),160,6,'#6a4a3a',1,'c');fx.draw();};
+  T('P1 '+cuts[0],8,6,'#ff5a4a',2);T((A.cpu?'CPU ':'P2 ')+cuts[1],W-8,6,'#4a8aff',2,'r');T('WIND '+(wind>0?'>>':'<<'),160,6,'#6a4a3a',1,'c');fx.draw();};
  g.timeUp=()=>tu(cuts[0],cuts[1]);
  return g;}});
 

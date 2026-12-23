@@ -78,7 +78,8 @@
   "games/townsfolk.js",
   "games/seasons.js",
   "games/stories.js",
-  "games/afterglow.js"
+  "games/afterglow.js",
+  "games/crossroads.js"
  ],
  "after": [
   "js/online/safe.js",

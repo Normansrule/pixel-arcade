@@ -113,7 +113,7 @@ export class Car{
  get speed(){return Math.hypot(this.vx,this.vz);}
  get fwdSpeed(){return this.vx*Math.sin(this.a)+this.vz*Math.cos(this.a);}
  place(x,z,a,city,y=.5){this.x=x;this.z=z;this.a=a;this.vx=this.vz=this.vy=this.w=0;this.y=city?city.heightAt(x,z,y):0;this.onGround=true;this.air=0;}
- step(inp,dt,city,opt={}){const S=this.spec,c=this;this.hits.length=0;const sa=Math.sin(c.a),ca=Math.cos(c.a);let vf=c.vx*sa+c.vz*ca,vr=c.vx*ca-c.vz*sa;
+ step(inp,dt,city,opt={}){const S=this.spec,c=this;this.hits.length=0;const sx0=c.x,sz0=c.z;const sa=Math.sin(c.a),ca=Math.cos(c.a);let vf=c.vx*sa+c.vz*ca,vr=c.vx*ca-c.vz*sa;
   const dmgK=1-Math.min(.45,c.dmg/220);const surfGrip=opt.grip??1;const wet=opt.wet||0;
   if(c.onGround){const top=S.max*dmgK*(c.nitroOn?1.22:1)*(opt.topK||1);
    if(inp.thr>0){if(vf<-.5)vf+=S.brake*inp.thr*dt;else{const k=1-Math.max(0,vf)/top;vf+=S.acc*inp.thr*Math.max(k<0?k*2:.06,k)*(c.nitroOn?1.5:1)*dt;}}
@@ -140,8 +140,11 @@ export class Car{
   if(c.onGround){if(g<c.y-.7){c.onGround=false;c.vy=c.rampVy*1.2;c.air=0;}else{const rv=(g-c.y)/Math.max(dt,1e-3);c.rampVy=c.rampVy*.6+rv*.4;c.y=g;c.vy=0;}}
   else{c.vy-=21*dt;c.y+=c.vy*dt;c.air+=dt;const g2=city.heightAt(c.x,c.z,c.y+.6);if(c.y<=g2){c.lastImpact=-c.vy;c.y=g2;c.vy=0;c.onGround=true;c.landed=c.air;c.rampVy=0;}}
   c.water=city.baseGround(c.x,c.z)<-.5&&c.y<-.3?1:0;
-  // solids: two circles along the body
-  const L=(c.model&&c.model.userData.L||4.5)*.3,r=1.05;for(const off of[L,-L]){const px=c.x+sb*off,pz=c.z+cb*off;for(const s of city.near(px,pz)){if(s.y0>c.y+1.6||s.y1<c.y+.2)continue;
+  // solids: two circles along the body. Swept first: at speed a car moves ~1.5 m a step, enough to cross a lamp post
+  // or a tree trunk inside one step, so walk the move in 0.35 m slices and stop at the first slice that touches a solid.
+  const L=(c.model&&c.model.userData.L||4.5)*.3,r=1.05;
+  {const mx=c.x-sx0,mz=c.z-sz0,md=Math.hypot(mx,mz);if(md>.35){const n=Math.ceil(md/.35),hit=(x,z)=>{for(const off of[L,-L]){const px=x+sb*off,pz=z+cb*off;for(const s of city.near(px,pz)){if(s.y0>c.y+1.6||s.y1<c.y+.2)continue;if(Math.hypot(px-cl(px,s.x0,s.x1),pz-cl(pz,s.z0,s.z1))<r)return true;}}return false;};
+   for(let k=1;k<n;k++){const x=sx0+mx*k/n,z=sz0+mz*k/n;if(hit(x,z)){c.x=x;c.z=z;break;}}}}for(const off of[L,-L]){const px=c.x+sb*off,pz=c.z+cb*off;for(const s of city.near(px,pz)){if(s.y0>c.y+1.6||s.y1<c.y+.2)continue;
     const qx=cl(px,s.x0,s.x1),qz=cl(pz,s.z0,s.z1);let dx=px-qx,dz=pz-qz,d=Math.hypot(dx,dz);if(d>=r)continue;if(d<1e-4){const ex=[px-s.x0,s.x1-px,pz-s.z0,s.z1-pz];const m=Math.min(...ex);const k=ex.indexOf(m);dx=k===0?-1:k===1?1:0;dz=k===2?-1:k===3?1:0;d=0;}else{dx/=d;dz/=d;}
     const pen=r-d;c.x+=dx*pen;c.z+=dz*pen;const vn=c.vx*dx+c.vz*dz;if(vn<0){c.vx-=1.3*vn*dx;c.vz-=1.3*vn*dz;c.vx*=.8;c.vz*=.8;c.w+=(off>0?1:-1)*vn*.02*(Math.random()<.5?1:-1);c.hits.push({imp:-vn,n:[dx,dz],kind:s.kind,x:px,z:pz,solid:s});}}}
   // visuals
