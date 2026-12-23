@@ -4,6 +4,12 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48`, `round49` and `round50`)
 
+### Round 50, batch 8 (v177): a full-3D cabinet shell, and STONE SKIPPER rebuilt in it
+- New `play/` shell for full-3D cabinets: a physical sky that also lights the scene, reflective water, soft sun shadows, film-style post-processing and realistic skinned people; one menu (opponent, difficulty, clock), how-to card, pause, results screen, best scores, score posting and gamepad support shared by every game in it.
+- STONE SKIPPER now lives there (`play/?g=stoneskipper`): a lake at golden hour with a pebble beach, reeds, a jetty, a conifer ridge and hazy mountains reflected in the water, and ducks you must not hit. Pick from three stones of different flatness, aim into the wind, stop the tilt and power needles; the skip physics rewards about 20 degrees of tilt and a low, fast throw, and a steep or slow stone digs in. The thrower winds up and releases with a side-arm throw; a chase camera follows the stone and its rings spread on the water. Versus CPU (three levels) or 2 players, five throws each.
+- The flat canvas version is retired; the hub card points to the 3D game.
+- New test `tests/play.e2e.js` plays whole matches on every CPU level and checks the scene renders.
+
 ### Round 50, batch 7 (v176): ten more new cabinets (new games 21 to 30)
 - New pack `games/tidewater.js`, all with a round clock and a results screen:
   - LIFEGUARD: swimmers in trouble wave for help with a countdown ring; sprint the sand, swim against the rip currents and jellyfish, tow them in.

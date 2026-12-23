@@ -177,34 +177,6 @@ A.add({id:'geyserhop',name:'GEYSER HOP',cat:'ACTION',time:180,tags:'geyser climb
   T(top+' M',160,8,'#fff',2,'c');T('SCORE '+g.score,W-6,8,'#ffe07a',1,'r');fx.draw();};
  return g;}});
 
-/* ================= STONE SKIPPER ================= */
-// take turns skipping stones across the lake: stop the angle and power needles, then count the skips
-A.add({id:'stoneskipper',name:'STONE SKIPPER',cat:'VERSUS',vs:1,time:180,tags:'stone skipping lake throw angle power turns',how:'A STOPS THE ANGLE, THEN A STOPS THE POWER. LOW AND FAST SKIPS MOST. FIVE THROWS EACH.',make(){
- const g={over:null,score:0},fx=X.fx();let turn=0,phase='angle',ang=0,pow=0,needle=0,tot=[0,0],throws=[0,0],stone=null,t=0,wait=0,ripples=[],ducks=[{x:200,y:150}];
- const throwIt=()=>{const a=(5+ang*40)*Math.PI/180,v=3+pow*4;stone={x:30,y:150,h:12,vx:Math.cos(a)*v,vh:Math.sin(a)*v,skips:0};S('blip');};
- g.update=()=>{t++;for(const r of ripples)r.t++;ripples=ripples.filter(r=>r.t<50);for(const d of ducks){d.x+=Math.sin(t*.01)*.2;}
-  if(wait){wait--;if(!wait){turn=1-turn;if(turn===0&&throws[0]>=5&&throws[1]>=5){g.over=tot[0]===tot[1]?'DRAW':A.win(tot[0]>tot[1]?0:1);return;}phase='angle';}return;}
-  if(stone){const s=stone;s.x+=s.vx;s.vh-=.25;s.h+=s.vh;
-   if(s.h<=0){const steep=Math.abs(s.vh)>Math.abs(s.vx)*.9;if(!steep&&s.vx>.7){s.skips++;s.h=0;s.vh=Math.abs(s.vh)*.55;s.vx*=.76;ripples.push({x:s.x,y:150,t:0});S('tick');}else{ripples.push({x:s.x,y:150,t:0,big:1});S('hit');
-    throws[turn]++;tot[turn]+=s.skips;fx.pop(s.x,120,s.skips+' SKIP'+(s.skips===1?'':'S'),turn?'#8ab8ff':'#ff8a6a');if(s.skips>=8){fx.pop(160,90,'AMAZING!','#ffe07a');S('win');}stone=null;wait=60;}}
-   for(const d of ducks)if(stone&&Math.abs(s.x-d.x)<6&&s.h<4){fx.pop(d.x,d.y-12,'QUACK!','#fff');S('hit');throws[turn]++;tot[turn]+=s.skips;stone=null;wait=60;d.x=150+rnd(130);}
-   if(stone&&s.x>W+10){throws[turn]++;tot[turn]+=s.skips;fx.pop(W-40,120,s.skips+' TO THE FAR BANK!','#ffe07a');stone=null;wait=60;}
-   g.score=tot[0];return;}
-  needle=(Math.sin(t*(phase==='angle'?.05:.08))+1)/2;const human=turn===0||!A.cpu;let press=human?A.hit(turn).a:false;
-  if(!human){const goal=phase==='angle'?.15:.95;if(Math.abs(needle-goal)<.06+(1-A.ai)*.25&&Math.random()<.2+A.ai*.3)press=true;}
-  if(press){if(phase==='angle'){ang=needle;phase='power';S('tick');}else{pow=needle;throwIt();}}};
- g.draw=()=>{const c=A.c;X.cache('ss_bg',()=>{const c=A.c;X.sky(['#e8a86a','#f8d8a8'],100);X.glow(240,100,80,'#fff0c0',.5);X.hills(100,14,'#5a7a5a',0,.02,4);X.hills(108,8,'#3a5a3a',10,.04,6);X.vg(0,110,W,H-110,['#4a7aa8','#2a5a88','#1a3a5a']);X.vg(0,H-30,70,30,['#8a7a5a','#6a5a3a']);});
-  for(let i=0;i<6;i++){c.fillStyle='rgba(255,230,180,.12)';c.fillRect(200+Math.sin(t*.03+i)*20,116+i*8,60-i*6,1);}
-  for(const r of ripples){c.strokeStyle=`rgba(255,255,255,${.6*(1-r.t/50)})`;c.lineWidth=1;c.beginPath();c.ellipse(r.x,r.y,r.t*.5*(r.big?1.6:1),r.t*.15,0,0,TAU);c.stroke();}
-  for(const d of ducks){X.ell(d.x,d.y,5,3,'#f2ead8');X.disc(d.x-4,d.y-3,2,'#2a6a3a');X.poly([[d.x-6,d.y-3],[d.x-9,d.y-2],[d.x-6,d.y-2]],'#ffb03a');}
-  if(stone){X.shadow(stone.x,150,3,1,.4);X.ell(stone.x,150-stone.h,3,1.6,'#6a6a72');}
-  const who=turn?'#4a8aff':'#ff6a4a';X.rr(18,H-56,6,10,2,who);X.disc(21,H-60,3,'#f2c29a');
-  if(!stone&&!wait){X.panel(80,180,160,46);T((turn?A.cpu?'CPU':'P2':'P1')+' - '+(phase==='angle'?'ANGLE':'POWER'),160,184,who,1,'c');X.meter(90,198,140,6,needle,phase==='angle'?'#8ad8ff':'#ffcf3a');
-   if(phase==='angle'){c.fillStyle='rgba(159,232,168,.6)';c.fillRect(90,206,140*.3,3);}else{c.fillStyle='rgba(159,232,168,.6)';c.fillRect(90+140*.75,206,140*.25,3);}T('GREEN IS BEST',160,214,'#cde',1,'c');}
-  T('P1 '+tot[0]+' ('+throws[0]+'/5)',8,8,'#ff6a4a',1);T((A.cpu?'CPU ':'P2 ')+tot[1]+' ('+throws[1]+'/5)',W-8,8,'#4a8aff',1,'r');fx.draw();};
- g.timeUp=()=>tu(tot[0],tot[1]);
- return g;}});
-
 /* ================= TIMBER TOWER ================= */
 // take turns sliding a block out of the tower and stacking it on top; pull steadily, the one who topples it loses
 A.add({id:'timbertower',name:'TIMBER TOWER',cat:'VERSUS',vs:1,time:180,tags:'block tower stacking pull wobble steady hands turns',how:'UP/DOWN/LEFT/RIGHT PICK A BLOCK, HOLD A TO PULL, LEFT/RIGHT FIGHT THE WOBBLE.',make(){

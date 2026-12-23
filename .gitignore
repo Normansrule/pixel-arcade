@@ -4,3 +4,4 @@ desktop/release/
 dist/
 __pycache__/
 *.orig.js
+tests/.*

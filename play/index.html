@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Arcade · Play</title>
+<meta name="description" content="Full-3D arcade cabinets from Pixel Arcade: real lighting, real water, real people.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="loading"><b>LOADING</b><i></i></div>
+<div id="hud" hidden>
+  <div id="top"><div id="panels"></div><div id="clock">3:00</div></div>
+  <div id="banner"><b id="bt"></b><span id="bs"></span></div>
+  <div id="pops"></div>
+  <div id="hint"></div>
+</div>
+<div id="menu">
+  <p class="eye" id="eye">[ PIXEL ARCADE ] FULL 3D</p>
+  <h1 id="title">PLAY<em>.</em></h1>
+  <p class="how" id="how"></p>
+  <div class="opts">
+    <label id="l-mode">OPPONENT</label><div class="seg" id="o-mode"></div>
+    <label id="l-diff">DIFFICULTY</label><div class="seg" id="o-diff"></div>
+    <label>CLOCK</label><div class="seg" id="o-clock"></div>
+  </div>
+  <p class="prof" id="best"></p>
+  <div class="row"><button id="go" class="go">PLAY</button></div>
+</div>
+<div class="card" id="keys">
+  <h3>HOW TO PLAY<em>.</em></h3>
+  <table id="keys-t"></table>
+  <p id="keys-p"></p>
+  <p>G changes graphics quality · Esc pauses</p>
+</div>
+<div id="pause" hidden><p class="res">PAUSED</p><div class="row"><button id="resume" class="go">RESUME</button><button id="quit" class="ghost">END ROUND</button></div></div>
+<div id="over" hidden>
+  <p class="eye" id="o-eye">RESULTS</p>
+  <p class="res" id="o-res">WELL PLAYED</p>
+  <table id="stats"><tbody id="o-stats"></tbody></table>
+  <p class="tok" id="o-tok"></p>
+  <div class="row"><button id="again" class="go">PLAY AGAIN</button><button id="o-menu" class="ghost">MENU</button><button id="o-post" class="ghost">POST SCORE</button></div>
+</div>
+<a class="back" href="../">← ARCADE</a>
+<script type="module" src="shell.js"></script>
+</body>
+</html>

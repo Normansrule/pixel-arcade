@@ -6,7 +6,7 @@
 
 # PIXEL ARCADE.
 
-### 635 original games · 61 full-3D worlds · a 2D + 3D game builder · zero installs
+### 635 original games · 62 full-3D worlds · a 2D + 3D game builder · zero installs
 
 <a href="https://normansrule.github.io/pixel-arcade/"><img src="docs/readme/btn-play.svg" width="250" alt="Play now in your browser"></a>
 <a href="https://github.com/Normansrule/pixel-arcade/releases"><img src="docs/readme/btn-app.svg" width="250" alt="Desktop app for Windows, macOS and Linux"></a>
@@ -19,13 +19,13 @@
 ![offline](https://img.shields.io/badge/works-offline-f2f2f2?style=flat-square)
 ![installable](https://img.shields.io/badge/installable-app-f2f2f2?style=flat-square)
 
-**[Play](#-play-in-10-seconds)** · **[Features](#-what-you-get)** · **[3D worlds](#-61-full-3d-worlds)** · **[Cabinets](#-574-arcade-cabinets)** · **[New packs](#-four-new-packs)** · **[Graphics](#-showroom-finish)** · **[Screens](#-six-screens-one-arcade)** · **[Sound](#-real-sound)** · **[Progress](#-progress)** · **[Builder](#-build-your-own)** · **[Get the app](#-play-anywhere)** · **[Develop](#-develop)** · **[Docs](https://normansrule.github.io/pixel-arcade/docs/)**
+**[Play](#-play-in-10-seconds)** · **[Features](#-what-you-get)** · **[3D worlds](#-62-full-3d-worlds)** · **[Cabinets](#-573-arcade-cabinets)** · **[New packs](#-four-new-packs)** · **[Graphics](#-showroom-finish)** · **[Screens](#-six-screens-one-arcade)** · **[Sound](#-real-sound)** · **[Progress](#-progress)** · **[Builder](#-build-your-own)** · **[Get the app](#-play-anywhere)** · **[Develop](#-develop)** · **[Docs](https://normansrule.github.io/pixel-arcade/docs/)**
 
 </div>
 
 ---
 
-Pixel Arcade is a free, open-source arcade that runs in your web browser: hundreds of short, original games, including 61 full-3D (three-dimensional) worlds, that you can start in a couple of seconds and finish in a few minutes. It's for anyone who wants a quick game without installing anything or owning a gaming PC (personal computer): on a school laptop, an old desktop, a phone on the bus, or a family computer where two people share one keyboard. Every game has a round timer and a results screen, most can be played against the computer at three difficulty levels, and the whole arcade can be saved for offline play or installed as an app.
+Pixel Arcade is a free, open-source arcade that runs in your web browser: hundreds of short, original games, including 62 full-3D (three-dimensional) worlds, that you can start in a couple of seconds and finish in a few minutes. It's for anyone who wants a quick game without installing anything or owning a gaming PC (personal computer): on a school laptop, an old desktop, a phone on the bus, or a family computer where two people share one keyboard. Every game has a round timer and a results screen, most can be played against the computer at three difficulty levels, and the whole arcade can be saved for offline play or installed as an app.
 
 ## ⚡ Play in 10 seconds
 
@@ -47,9 +47,9 @@ Can't decide? Hit **Surprise me** on the front page (or the dice in the top bar)
 
 ## ✨ What you get
 
-<img src="docs/readme/bento.webp" width="100%" alt="The feature grid: 61 full-3D worlds, 574 arcade cabinets, a round clock on every game, easy/normal/hard CPU, light on hardware, a 2D + 3D builder, online play with room codes, and every platform it runs on">
+<img src="docs/readme/bento.webp" width="100%" alt="The feature grid: 62 full-3D worlds, 573 arcade cabinets, a round clock on every game, easy/normal/hard CPU, light on hardware, a 2D + 3D builder, online play with room codes, and every platform it runs on">
 
-- **635 original games.** 574 arcade cabinets (classics, sports, board games, puzzles, cards, party games, sims) plus 61 full-3D worlds. Every name and level is our own; search the hub for a classic you know and it finds the game it inspired.
+- **635 original games.** 573 arcade cabinets (classics, sports, board games, puzzles, cards, party games, sims) plus 62 full-3D worlds. Every name and level is our own; search the hub for a classic you know and it finds the game it inspired.
 - **Quick rounds.** Each game has a time limit and a results screen, so a session takes minutes, not evenings.
 - **A real opponent.** The CPU (central processing unit, so the computer player) comes in easy, normal and hard, and board games use proper search, not random moves. Or play a friend on the same keyboard.
 - **Light on hardware.** The cabinets draw on a small 320×240 screen and scale it up; the 3D worlds have three graphics levels (press **G**). Nothing to download before you play.
@@ -60,7 +60,7 @@ Can't decide? Hit **Surprise me** on the front page (or the dice in the top bar)
 - **Real sound, six screens.** 76 recorded CC0 sound effects play in every cabinet (press **X** for retro beeps), and **V** redraws any game on a curved arcade tube, a dithered handheld, an eight-colour micro, a photocopy or ASCII art.
 - **Make your own.** A 2D (two-dimensional) and 3D game builder runs in the same browser tab and can publish straight into the arcade.
 - **Play a friend in one tap, and host tournaments.** Press **Play a friend** on any game and share the invite link: your friend opens it, joins by themselves and the game starts. **Tournaments** work like chess sites: pick a game and a format (Arena, Swiss, Round robin or Knockout), share one invite link, and the lobby pairs players, keeps live standings and ends on a podium, with no paid server (the host's browser runs it).
-- **Online play, anywhere.** Make a room, send your friend the link or the 6-character code (or a QR (Quick Response) code), and play over the internet: all 574 cabinets and all 56 3D worlds: the 2-player cabinets head to head, the solo ones as live score duels on the same level and clock, and the 3D worlds as round-by-round score duels, with chat. Play as a guest with a nickname; there are no accounts. Every message is checked against a strict schema and rate limited ([docs/ONLINE.md](docs/ONLINE.md)).
+- **Online play, anywhere.** Make a room, send your friend the link or the 6-character code (or a QR (Quick Response) code), and play over the internet: all 573 cabinets and all 56 3D worlds: the 2-player cabinets head to head, the solo ones as live score duels on the same level and clock, and the 3D worlds as round-by-round score duels, with chat. Play as a guest with a nickname; there are no accounts. Every message is checked against a strict schema and rate limited ([docs/ONLINE.md](docs/ONLINE.md)).
 
 ## 📸 The front page
 
@@ -81,123 +81,124 @@ Can't decide? Hit **Surprise me** on the front page (or the dice in the top bar)
 </tr>
 </table>
 
-## 🌍 61 full-3D worlds
+## 🌍 62 full-3D worlds
 
 Real-time 3D in the browser: shadows, ambient occlusion, bloom, filmic colour, and **G** to switch quality. Every one is an **original game** inspired by a classic; search the hub for the inspiration's name (*gta*, *call of duty*, *tarkov*, *minecraft*, *mario kart*…).
 
-<img src="docs/readme/worlds.jpg" alt="61 full-3D worlds">
+<img src="docs/readme/worlds.jpg" alt="62 full-3D worlds">
 
 <p align="center"><img src="docs/readme/reel.gif" width="720" alt="A reel of the full-3D games"></p>
 
 <!-- gen:worlds (generated by tools/gen_docs.py) -->
 <table>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/play/?g=stoneskipper"><img src="docs/cards/stoneskipper.jpg" alt="Stone Skipper"></a><br><b>Stone Skipper</b><br><sub>Full 3D lakeside-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/deck/"><img src="docs/cards/switchup.jpg" alt="Switchup"></a><br><b>Switchup</b><br><sub>Uno-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/jet/"><img src="docs/cards/vantage.jpg" alt="Vantage"></a><br><b>Vantage</b><br><sub>Strike fighter sim-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/kindle/"><img src="docs/cards/kindlewild.jpg" alt="Kindlewild"></a><br><b>Kindlewild</b><br><sub>Palworld-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/kindle/"><img src="docs/cards/kindlewild.jpg" alt="Kindlewild"></a><br><b>Kindlewild</b><br><sub>Palworld-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/summit/"><img src="docs/cards/summitrush.jpg" alt="Summit Rush"></a><br><b>Summit Rush</b><br><sub>SSX-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/surf/"><img src="docs/cards/swellguard.jpg" alt="Swell Guard"></a><br><b>Swell Guard</b><br><sub>Tony Hawk's Pro Surfer-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/festival/"><img src="docs/cards/lanternstreet.jpg" alt="Lantern Street"></a><br><b>Lantern Street</b><br><sub>Costume Quest-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/festival/"><img src="docs/cards/lanternstreet.jpg" alt="Lantern Street"></a><br><b>Lantern Street</b><br><sub>Costume Quest-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/critters/"><img src="docs/cards/harborpals.jpg" alt="Harbor Pals"></a><br><b>Harbor Pals</b><br><sub>Pokemon-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/shadow/"><img src="docs/cards/silentcontract.jpg" alt="Silent Contract"></a><br><b>Silent Contract</b><br><sub>Hitman-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/west/"><img src="docs/cards/dustwater.jpg" alt="Dustwater"></a><br><b>Dustwater</b><br><sub>Red Dead Redemption 2-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/west/"><img src="docs/cards/dustwater.jpg" alt="Dustwater"></a><br><b>Dustwater</b><br><sub>Red Dead Redemption 2-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/manor/"><img src="docs/cards/hollowmanor.jpg" alt="Hollow Manor"></a><br><b>Hollow Manor</b><br><sub>Resident Evil 7-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/rts/"><img src="docs/cards/shardwar.jpg" alt="Shardwar"></a><br><b>Shardwar</b><br><sub>StarCraft II-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/moba/"><img src="docs/cards/aeonfall.jpg" alt="Aeonfall"></a><br><b>Aeonfall</b><br><sub>League of Legends-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/moba/"><img src="docs/cards/aeonfall.jpg" alt="Aeonfall"></a><br><b>Aeonfall</b><br><sub>League of Legends-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/heist/"><img src="docs/cards/halcyonheist.jpg" alt="Halcyon Heist"></a><br><b>Halcyon Heist</b><br><sub>Payday 2-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/dropzone/"><img src="docs/cards/dropzone.jpg" alt="Dropzone"></a><br><b>Dropzone</b><br><sub>Warzone-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/looter/"><img src="docs/cards/starwarden.jpg" alt="Starwarden"></a><br><b>Starwarden</b><br><sub>Destiny-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/looter/"><img src="docs/cards/starwarden.jpg" alt="Starwarden"></a><br><b>Starwarden</b><br><sub>Destiny-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/campaign/"><img src="docs/cards/starfall.jpg" alt="Starfall Vanguard"></a><br><b>Starfall Vanguard</b><br><sub>Halo-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/titans/"><img src="docs/cards/hardfall.jpg" alt="Hardfall"></a><br><b>Hardfall</b><br><sub>Titanfall-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/extract/"><img src="docs/cards/exfil.jpg" alt="Exfil"></a><br><b>Exfil</b><br><sub>Escape from Tarkov-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/extract/"><img src="docs/cards/exfil.jpg" alt="Exfil"></a><br><b>Exfil</b><br><sub>Escape from Tarkov-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/parkour/"><img src="docs/cards/runline.jpg" alt="Runline"></a><br><b>Runline</b><br><sub>Mirror's Edge-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/drift/"><img src="docs/cards/sideways.jpg" alt="Sideways"></a><br><b>Sideways</b><br><sub>Drift Hunters-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/arena/"><img src="docs/cards/novaarena.jpg" alt="Nova Arena"></a><br><b>Nova Arena</b><br><sub>Halo-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/arena/"><img src="docs/cards/novaarena.jpg" alt="Nova Arena"></a><br><b>Nova Arena</b><br><sub>Halo-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/sky/"><img src="docs/cards/skylancers.jpg" alt="Sky Lancers"></a><br><b>Sky Lancers</b><br><sub>War Thunder-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/tanks/"><img src="docs/cards/ironclad.jpg" alt="Ironclad"></a><br><b>Ironclad</b><br><sub>World of Tanks-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/zombies/"><img src="docs/cards/nightfall.jpg" alt="Nightfall"></a><br><b>Nightfall</b><br><sub>CoD Zombies-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/zombies/"><img src="docs/cards/nightfall.jpg" alt="Nightfall"></a><br><b>Nightfall</b><br><sub>CoD Zombies-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/abyss/"><img src="docs/cards/abyss.jpg" alt="Abyss Diver"></a><br><b>Abyss Diver</b><br><sub>Subnautica-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/quest/"><img src="docs/cards/wildquest.jpg" alt="Wild Quest"></a><br><b>Wild Quest</b><br><sub>Zelda: BotW-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/royale/"><img src="docs/cards/stormroyale.jpg" alt="Storm Royale"></a><br><b>Storm Royale</b><br><sub>Fortnite-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/royale/"><img src="docs/cards/stormroyale.jpg" alt="Storm Royale"></a><br><b>Storm Royale</b><br><sub>Fortnite-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/gp/"><img src="docs/cards/kartgp.jpg" alt="Kart Grand Prix"></a><br><b>Kart Grand Prix</b><br><sub>Mario Kart-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/frontline/"><img src="docs/cards/frontline.jpg" alt="Frontline Ops"></a><br><b>Frontline Ops</b><br><sub>Call of Duty-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/siege/"><img src="docs/cards/fortbreach.jpg" alt="Fortress Breach"></a><br><b>Fortress Breach</b><br><sub>Rainbow Six Siege-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/siege/"><img src="docs/cards/fortbreach.jpg" alt="Fortress Breach"></a><br><b>Fortress Breach</b><br><sub>Rainbow Six Siege-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/orbit/"><img src="docs/cards/orbitlab.jpg" alt="Orbit Lab"></a><br><b>Orbit Lab</b><br><sub>Kerbal Space Program-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/breach/"><img src="docs/cards/breachpoint.jpg" alt="Breach Point"></a><br><b>Breach Point</b><br><sub>CS:GO-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/monsters/"><img src="docs/cards/blockbeasts.jpg" alt="Block Beasts"></a><br><b>Block Beasts</b><br><sub>Pokémon / Pixelmon-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/monsters/"><img src="docs/cards/blockbeasts.jpg" alt="Block Beasts"></a><br><b>Block Beasts</b><br><sub>Pokémon / Pixelmon-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/pets/"><img src="docs/cards/pets.jpg" alt="Pet Brawl"></a><br><b>Pet Brawl</b><br><sub>Super Auto Pets-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/kart/"><img src="docs/cards/kart.jpg" alt="Critter Kart"></a><br><b>Critter Kart</b><br><sub>Diddy Kong Racing-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/strike/"><img src="docs/cards/strike3d.jpg" alt="Strike Zone"></a><br><b>Strike Zone</b><br><sub>Krunker-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/strike/"><img src="docs/cards/strike3d.jpg" alt="Strike Zone"></a><br><b>Strike Zone</b><br><sub>Krunker-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/voxel/"><img src="docs/cards/voxel.jpg" alt="Cubeholm"></a><br><b>Cubeholm</b><br><sub>Minecraft-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/pressagain/"><img src="docs/cards/pressagain.jpg" alt="Press Again"></a><br><b>Press Again</b><br><sub>Time-travel platformer-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/rivertown/"><img src="docs/cards/rivertown.jpg" alt="Rivertown"></a><br><b>Rivertown</b><br><sub>City builder-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/rivertown/"><img src="docs/cards/rivertown.jpg" alt="Rivertown"></a><br><b>Rivertown</b><br><sub>City builder-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/courier/"><img src="docs/cards/tidewaycourier.jpg" alt="Tideway Courier"></a><br><b>Tideway Courier</b><br><sub>Mario Kart 8-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/rescue/"><img src="docs/cards/beaconrescue.jpg" alt="Beacon Rescue"></a><br><b>Beacon Rescue</b><br><sub>Portal 2-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/links/"><img src="docs/cards/fairwaylegends.jpg" alt="Fairway Legends"></a><br><b>Fairway Legends</b><br><sub>PGA Tour 2K-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/links/"><img src="docs/cards/fairwaylegends.jpg" alt="Fairway Legends"></a><br><b>Fairway Legends</b><br><sub>PGA Tour 2K-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/bastion/"><img src="docs/cards/bastionline.jpg" alt="Bastion Line"></a><br><b>Bastion Line</b><br><sub>Bloons TD 6-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/hoops/"><img src="docs/cards/courtkings.jpg" alt="Court Kings"></a><br><b>Court Kings</b><br><sub>NBA 2K-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/fight/"><img src="docs/cards/tempestfist.jpg" alt="Tempest Fist"></a><br><b>Tempest Fist</b><br><sub>Tekken-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/fight/"><img src="docs/cards/tempestfist.jpg" alt="Tempest Fist"></a><br><b>Tempest Fist</b><br><sub>Tekken-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/ashen/"><img src="docs/cards/ashen.jpg" alt="Ashen Vigil"></a><br><b>Ashen Vigil</b><br><sub>Dark Souls-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/void/"><img src="docs/cards/voidwing.jpg" alt="Voidwing"></a><br><b>Voidwing</b><br><sub>Star Wars: Squadrons-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/heroes/"><img src="docs/cards/zenith.jpg" alt="Zenith Protocol"></a><br><b>Zenith Protocol</b><br><sub>Overwatch-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/heroes/"><img src="docs/cards/zenith.jpg" alt="Zenith Protocol"></a><br><b>Zenith Protocol</b><br><sub>Overwatch-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/warfront/"><img src="docs/cards/warfront.jpg" alt="Iron Vanguard"></a><br><b>Iron Vanguard</b><br><sub>Battlefield-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/ink/"><img src="docs/cards/glossriot.jpg" alt="Gloss Riot"></a><br><b>Gloss Riot</b><br><sub>Splatoon-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/scope/"><img src="docs/cards/longshot.jpg" alt="Long Shot"></a><br><b>Long Shot</b><br><sub>Sniper Elite-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/scope/"><img src="docs/cards/longshot.jpg" alt="Long Shot"></a><br><b>Long Shot</b><br><sub>Sniper Elite-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/bow/"><img src="docs/cards/longbowkeep.jpg" alt="Longbow Keep"></a><br><b>Longbow Keep</b><br><sub>Narrow One-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/city/"><img src="docs/cards/neonbay.jpg" alt="Neon Bay"></a><br><b>Neon Bay</b><br><sub>GTA-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/suspects/"><img src="docs/cards/suspects.jpg" alt="Starship Suspects"></a><br><b>Starship Suspects</b><br><sub>Among Us-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/suspects/"><img src="docs/cards/suspects.jpg" alt="Starship Suspects"></a><br><b>Starship Suspects</b><br><sub>Among Us-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/brawl/"><img src="docs/cards/platformbrawl.jpg" alt="Platform Brawl"></a><br><b>Platform Brawl</b><br><sub>Smash Bros-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/rocket/"><img src="docs/cards/rocket.jpg" alt="Rocket Arena"></a><br><b>Rocket Arena</b><br><sub>Rocket League-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/skate/"><img src="docs/cards/skatecity.jpg" alt="Skate City"></a><br><b>Skate City</b><br><sub>Tony Hawk-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/skate/"><img src="docs/cards/skatecity.jpg" alt="Skate City"></a><br><b>Skate City</b><br><sub>Tony Hawk-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/striker/"><img src="docs/cards/striker.jpg" alt="Striker 11"></a><br><b>Striker 11</b><br><sub>FIFA-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/tumble/"><img src="docs/cards/tumble.jpg" alt="Tumble Royale"></a><br><b>Tumble Royale</b><br><sub>Fall Guys-style</sub></td>
-<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/plaza/"><img src="docs/cards/penguinplaza.jpg" alt="Penguin Plaza"></a><br><b>Penguin Plaza</b><br><sub>Club Penguin-style</sub></td>
 </tr>
 <tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/plaza/"><img src="docs/cards/penguinplaza.jpg" alt="Penguin Plaza"></a><br><b>Penguin Plaza</b><br><sub>Club Penguin-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/drive/"><img src="docs/cards/drive.jpg" alt="Night Drive"></a><br><b>Night Drive</b><br><sub>Crazy Taxi-style</sub></td>
 </tr>
 </table>
 <!-- /gen:worlds -->
 
-## 🕹️ 574 arcade cabinets
+## 🕹️ 573 arcade cabinets
 
 <p align="center"><img src="docs/readme/cabinets-reel.webp" width="640" alt="A reel of twelve cabinets on the Arcade screen: Block Drop, Munch Maze, Invader Wave, Neon Fighters, Xenoshift, Melon Drop, Lighthouse Keeper, Night Market, Bubble Pop, Pinball, Heat Run and Yeti Escape, each on a curved tube with scanlines and glow"></p>
 
@@ -206,7 +207,7 @@ Real-time 3D in the browser: shadows, ambient occlusion, bloom, filmic colour, a
 Classic arcade, sports, board games with real CPU search, puzzles, cards, party games and sims, all drawn in HD (high definition) with particles, screen shake and plenty of juice. Play the CPU at three difficulties, or grab a friend for 2-player.
 
 <!-- gen:cats (generated by tools/gen_docs.py) -->
-![CLASSICS](https://img.shields.io/badge/CLASSICS-115-1a1a1a?style=flat-square&labelColor=2443ff) ![PUZZLE](https://img.shields.io/badge/PUZZLE-92-1a1a1a?style=flat-square&labelColor=2443ff) ![SPORTS](https://img.shields.io/badge/SPORTS-73-1a1a1a?style=flat-square&labelColor=2443ff) ![ACTION](https://img.shields.io/badge/ACTION-67-1a1a1a?style=flat-square&labelColor=2443ff) ![VERSUS](https://img.shields.io/badge/VERSUS-66-1a1a1a?style=flat-square&labelColor=2443ff) ![RETRO 3D](https://img.shields.io/badge/RETRO_3D-40-1a1a1a?style=flat-square&labelColor=2443ff) ![SIM](https://img.shields.io/badge/SIM-40-1a1a1a?style=flat-square&labelColor=2443ff) ![BOARD](https://img.shields.io/badge/BOARD-36-1a1a1a?style=flat-square&labelColor=2443ff) ![PARTY](https://img.shields.io/badge/PARTY-24-1a1a1a?style=flat-square&labelColor=2443ff) ![CARDS](https://img.shields.io/badge/CARDS-21-1a1a1a?style=flat-square&labelColor=2443ff)
+![CLASSICS](https://img.shields.io/badge/CLASSICS-115-1a1a1a?style=flat-square&labelColor=2443ff) ![PUZZLE](https://img.shields.io/badge/PUZZLE-92-1a1a1a?style=flat-square&labelColor=2443ff) ![SPORTS](https://img.shields.io/badge/SPORTS-73-1a1a1a?style=flat-square&labelColor=2443ff) ![ACTION](https://img.shields.io/badge/ACTION-67-1a1a1a?style=flat-square&labelColor=2443ff) ![VERSUS](https://img.shields.io/badge/VERSUS-65-1a1a1a?style=flat-square&labelColor=2443ff) ![RETRO 3D](https://img.shields.io/badge/RETRO_3D-40-1a1a1a?style=flat-square&labelColor=2443ff) ![SIM](https://img.shields.io/badge/SIM-40-1a1a1a?style=flat-square&labelColor=2443ff) ![BOARD](https://img.shields.io/badge/BOARD-36-1a1a1a?style=flat-square&labelColor=2443ff) ![PARTY](https://img.shields.io/badge/PARTY-24-1a1a1a?style=flat-square&labelColor=2443ff) ![CARDS](https://img.shields.io/badge/CARDS-21-1a1a1a?style=flat-square&labelColor=2443ff)
 <!-- /gen:cats -->
 
 **[See every game →](docs/GAMES.md)**
@@ -271,7 +272,7 @@ Every one of the 50+ full-3D worlds now goes through the same finishing pass, th
 
 <img src="docs/readme/arcade-screen.jpg" width="100%" alt="Three cabinets split down the middle: on the left the clean picture, on the right the new Arcade screen with a curved tube, scanlines, phosphor glow and rounded glass corners">
 
-Press **V** in any of the 574 cabinets to change how the screen is drawn. The game keeps running; only the picture changes, and the clock, cards and menus stay sharp on top.
+Press **V** in any of the 573 cabinets to change how the screen is drawn. The game keeps running; only the picture changes, and the clock, cards and menus stay sharp on top.
 
 | Screen | What it does | Cost per frame |
 |---|---|---|
@@ -290,7 +291,7 @@ Pocket, 8-colour, Print and ASCII work on a 320×240 copy of the frame, so their
 
 The arcade now ships **76 recorded sound effects** (560 KB, stored in [`sfx/`](sfx/), so they work offline). They are free CC0 (public domain) sounds by [Kenney](https://kenney.nl), credited in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-- **All 574 cabinets.** Each of the ten sound names a game can call (`hit`, `coin`, `boom` …) has a pool of 3 to 6 takes. Every call picks a different take and nudges its pitch, so a hundred coins in a row never sound copied. Press **X** for the original synth beeps (**Retro**).
+- **All 573 cabinets.** Each of the ten sound names a game can call (`hit`, `coin`, `boom` …) has a pool of 3 to 6 takes. Every call picks a different take and nudges its pitch, so a hundred coins in a row never sound copied. Press **X** for the original synth beeps (**Retro**).
 - **11 3D worlds.** Gunfire, footsteps, landings and explosions in the shooters; a metal clang in Rocket Arena that grows with impact speed; crashes in the kart and driving games. The recorded take plays on top of each world's own synthesized sound, from the same position in 3D (three-dimensional) space.
 - **The hub.** A clunk when a cartridge goes into the console, ticks on the 3-2-1 countdown, a soft tick when you hover a cartridge.
 
@@ -299,13 +300,13 @@ The arcade now ships **76 recorded sound effects** (560 KB, stored in [`sfx/`](s
 Where the arcade is heading: every release, and which 3D worlds have had the realism pass (physically based materials, real lighting, detailed models and effects, plus deeper gameplay). Generated by `tools/gen_docs.py` from the game registry and [`docs/progress.json`](docs/progress.json), so the counts can't go stale.
 
 <!-- gen:progress (generated by tools/gen_docs.py) -->
-![latest](https://img.shields.io/badge/latest-v108-2443ff?style=flat-square) ![realism](https://img.shields.io/badge/realism_pass-14%2F61_worlds-f2f2f2?style=flat-square)
+![latest](https://img.shields.io/badge/latest-v108-2443ff?style=flat-square) ![realism](https://img.shields.io/badge/realism_pass-14%2F62_worlds-f2f2f2?style=flat-square)
 
-**`█████░░░░░░░░░░░░░░░` 14 of 61 full-3D worlds have had the realism pass (23%).**
+**`█████░░░░░░░░░░░░░░░` 14 of 62 full-3D worlds have had the realism pass (23%).**
 
 | Release | Date | Branch | Games | 3D | What it added |
 |---|---|---|---|---|---|
-| **v108** | 26 Nov 2026 | `round36` | 635 | 61 | Hub interface pass: a new Now showing section with two drifting film reels of cabinets (each frame shows the game, its number and its story; drag the reels or pick a frame to play), editorial section numbers on every main heading, and sections that fold gently into place as you scroll. |
+| **v108** | 26 Nov 2026 | `round36` | 635 | 62 | Hub interface pass: a new Now showing section with two drifting film reels of cabinets (each frame shows the game, its number and its story; drag the reels or pick a frame to play), editorial section numbers on every main heading, and sections that fold gently into place as you scroll. |
 | **v107** | 26 Nov 2026 | `round36` | 600 | 56 | Six more scenes repainted: Leaf Pile (an autumn treeline, a picket fence, pumpkins and a wheelbarrow), Turf Tag (sun-dappled turf under overhanging trees), Pool Shark (a polished wood rail, felt nap, lamp light and pearl diamonds), Table Tennis (a parquet sports hall with court barriers), Chimney Sweep (a dusk sky, a cathedral and clock tower, brick walls and chimney pots) and Dino Dig (desert mesas, a roped excavation pit, a tent and a bucket). |
 | **v106** | 26 Nov 2026 | `round36` | 600 | 56 | Round 36 opens with five scenes rebuilt: Path Link (a living town map with fields, a river, curbed roads and a delivery van that drives each finished route), Snow Rescue (snowy peaks, a pine treeline and a sunset sky), Pig Chase (plank barns, a farmhouse, hay bales and a mud wallow that slows runners), Sky Joust (a castle skyline with lit windows and torch-lit floating ledges) and Court Tennis (tiered stands, sponsor boards and an umpire chair). |
 | **v105** | 24 Nov 2026 | `round35` | 600 | 56 | Four more audit scenes repainted: Ludo Race (a tea house table with a lace cloth, a teapot and a cup), Sandcastle (a surf line, a sailboat, a palm, shells, a beach umbrella and towel), Balloon Crossing (hazy mountain ranges, clouds and birds) and Bus Stop (a morning sun and distant snowy mountains). |
@@ -386,7 +387,7 @@ Where the arcade is heading: every release, and which 3D worlds have had the rea
 
 </details>
 
-<details><summary><b>Realism pass by world</b> (14 done · 47 to do)</summary>
+<details><summary><b>Realism pass by world</b> (14 done · 48 to do)</summary>
 
 | World | Style | Realism pass |
 |---|---|---|
@@ -443,6 +444,7 @@ Where the arcade is heading: every release, and which 3D worlds have had the rea
 | [Starfall Vanguard](https://normansrule.github.io/pixel-arcade/campaign/) | Halo | ○ to do |
 | [Starship Suspects](https://normansrule.github.io/pixel-arcade/suspects/) | Among Us | ○ to do |
 | [Starwarden](https://normansrule.github.io/pixel-arcade/looter/) | Destiny | ○ to do |
+| [Stone Skipper](https://normansrule.github.io/pixel-arcade/play/?g=stoneskipper) | Full 3D lakeside | ○ to do |
 | [Strike Zone](https://normansrule.github.io/pixel-arcade/strike/) | Krunker | ○ to do |
 | [Switchup](https://normansrule.github.io/pixel-arcade/deck/) | Uno | ○ to do |
 | [Tempest Fist](https://normansrule.github.io/pixel-arcade/fight/) | Tekken | ○ to do |
