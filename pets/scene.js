@@ -22,7 +22,7 @@ function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;
 /** a pet's rig: summons may borrow another pet's geometry with their own palette */
 export function petRig(id,o={}){const b=petById(id)||{t:1};return new PetRig(b.rig||id,{pal:b.pal,...o});}
 export function foodRig(id,o={}){return new PetRig('food_'+id,o);}
-export function displayScale(id){const b=petById(id)||{t:1},R=PET_RIGS[b.rig||id]||PET_RIGS.mouse;const want=(1.5+.1*((b.t||1)-1))*(b.token?.86:1)*(b.big||1);return want/R.h;}
+export function displayScale(id){const b=petById(id)||{t:1},R=PET_RIGS[b.rig||id]||PET_RIGS.mouse;const want=(1.68+.1*((b.t||1)-1))*(b.token?.86:1)*(b.big||1);return want/R.h;}
 /* ---------- particles ---------- */
 class Puffs{constructor(scene,n=900,add=false){this.n=n;this.i=0;this.p=new Float32Array(n*3);this.v=new Float32Array(n*3);this.c=new Float32Array(n*4);this.oc=new Float32Array(n*3);this.s=new Float32Array(n);this.os=new Float32Array(n);this.life=new Float32Array(n);this.max=new Float32Array(n);this.g=new Float32Array(n);
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(this.p,3));geo.setAttribute('pc',new THREE.BufferAttribute(this.c,4));geo.setAttribute('size',new THREE.BufferAttribute(this.s,1));this.geo=geo;this.U={uScale:{value:400}};

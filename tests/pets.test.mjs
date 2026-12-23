@@ -20,7 +20,9 @@ for(const [name,R] of Object.entries(PET_RIGS)){
 for(const [k,d] of Object.entries(PET_GEO)){const nv=b64len(d.p)/6;
  if(!(nv>0)||nv!==Math.floor(nv)||nv!==d.n)fail(k+' positions');if(b64len(d.a)!==nv)fail(k+' ao');if(b64len(d.s)!==nv)fail(k+' slots');
  const idx=new Uint16Array(Uint8Array.from(Buffer.from(d.i,'base64')).buffer);if(idx.length%3||idx.some(i=>i>=nv))fail(k+' indices');
- if(Uint8Array.from(Buffer.from(d.s,'base64')).some(s=>s>7))fail(k+' slot range');}
+ if(Uint8Array.from(Buffer.from(d.s,'base64')).some(s=>s>7))fail(k+' slot range');
+ if(d.f&&b64len(d.f)!==nv)fail(k+' fur mask');}
+for(const [name,R] of Object.entries(PET_RIGS))if(!name.startsWith('food_')&&!((R.fur??0)>=0&&(R.fur??0)<.06))fail(name+' fur length');
 if(PETS.length!==66)fail('roster size '+PETS.length);
 for(const t of[1,2,3,4,5,6])if(PETS.filter(p=>p.t===t).length<8)fail('tier '+t+' is thin');
 

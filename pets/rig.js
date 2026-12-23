@@ -8,21 +8,66 @@ export {PET_RIGS};
 const raw=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
 const GEO=new Map();
 function geo(name,pal,glowSlot=4){const key=name+'|'+pal.join(',');if(GEO.has(key))return GEO.get(key);
- const d=PET_GEO[name],n=d.n,q=new Int16Array(raw(d.p).buffer),Ab=raw(d.a),S=raw(d.s),I=new Uint16Array(raw(d.i).buffer);
- const P=new Float32Array(n*3),C=new Float32Array(n*3),G=new Float32Array(n),cols=pal.map(c=>new THREE.Color(c));
+ const d=PET_GEO[name],n=d.n,q=new Int16Array(raw(d.p).buffer),Ab=raw(d.a),S=raw(d.s),I=new Uint16Array(raw(d.i).buffer),F=d.f?raw(d.f):null;
+ const P=new Float32Array(n*3),C=new Float32Array(n*3),G=new Float32Array(n),Fu=new Float32Array(n),Gl=new Float32Array(n),cols=pal.map(c=>new THREE.Color(c));
  for(let i=0;i<n;i++){for(let k=0;k<3;k++)P[i*3+k]=d.lo[k]+(q[i*3+k]+32768)/65535*(d.hi[k]-d.lo[k]);
   const s=S[i],c=cols[s]||cols[0],ao=.3+.7*Math.pow(Ab[i]/255,.9),gl=s===glowSlot?1:0,a=gl?1:ao;
-  C[i*3]=c.r*a;C[i*3+1]=c.g*a;C[i*3+2]=c.b*a;G[i]=gl;}
+  C[i*3]=c.r*a;C[i*3+1]=c.g*a;C[i*3+2]=c.b*a;G[i]=gl;Fu[i]=F&&F[i]&&FURRY[s]?1:0;Gl[i]=s===3&&!(F&&F[i])?1:0;}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));
- g.setAttribute('aGlow',new THREE.BufferAttribute(G,1));g.setIndex(new THREE.BufferAttribute(I,1));g.computeVertexNormals();g.computeBoundingSphere();GEO.set(key,g);return g;}
+ g.setAttribute('aGlow',new THREE.BufferAttribute(G,1));g.setAttribute('aGloss',new THREE.BufferAttribute(Gl,1));g.setIndex(new THREE.BufferAttribute(I,1));g.computeVertexNormals();smoothNormals(g,I,n,3);g.computeBoundingSphere();
+ g.userData.fur=Fu;GEO.set(key,g);return g;}
+// Sculpted parts come from a voxel remesh, so their faces keep faint stair steps; averaging each normal with its
+// neighbours a few times shades them as the smooth surfaces they are meant to be (the shape itself is untouched).
+function smoothNormals(g,I,n,it){const N=g.attributes.normal.array;let A=new Float32Array(N);
+ for(let k=0;k<it;k++){const B=new Float32Array(A);for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3;
+   for(let j=0;j<3;j++){const s=A[a+j]+A[b+j]+A[c+j];B[a+j]+=s;B[b+j]+=s;B[c+j]+=s;}}
+  for(let i=0;i<n;i++){const x=B[i*3],y=B[i*3+1],z=B[i*3+2],l=Math.hypot(x,y,z)||1;B[i*3]=x/l;B[i*3+1]=y/l;B[i*3+2]=z/l;}A=B;}
+ N.set(A);g.attributes.normal.needsUpdate=true;}
+/* Fur: the furry skin of a part is drawn again as stacked shells pushed out along the normals; each shell keeps only the
+   strands that reach its height, so the coat reads as soft fluff. Only fused organic masses carry fur, and only in the
+   base, belly, accent, dark and extra palette slots (no fur on noses, horns, glows, blush or claws). */
+const FURRY=[1,1,1,1,0,0,0,1],SHELLS=9,FGEO=new Map();
+function furGeo(name,pal){const key=name+'|'+pal.join(',');if(FGEO.has(key))return FGEO.get(key);const b=geo(name,pal),F=b.userData.fur,I=b.index.array;
+ const tri=[];for(let t=0;t<I.length;t+=3)if(F[I[t]]+F[I[t+1]]+F[I[t+2]]>=2)tri.push(I[t],I[t+1],I[t+2]);
+ if(!tri.length){FGEO.set(key,null);return null;}
+ const used=[...new Set(tri)],map=new Map(used.map((v,i)=>[v,i])),nv=used.length,P=b.attributes.position.array,N=b.attributes.normal.array,C=b.attributes.color.array;
+ const tp=new Float32Array(nv*SHELLS*3),tn=new Float32Array(nv*SHELLS*3),tc=new Float32Array(nv*SHELLS*3),tl=new Float32Array(nv*SHELLS),ti=new Uint32Array(tri.length*SHELLS);
+ for(let L=0;L<SHELLS;L++){const o=L*nv;for(let i=0;i<nv;i++){const v=used[i];for(let k=0;k<3;k++){tp[(o+i)*3+k]=P[v*3+k];tn[(o+i)*3+k]=N[v*3+k];tc[(o+i)*3+k]=C[v*3+k];}tl[o+i]=(L+1)/SHELLS*(F[v]?1:.25);}
+  for(let t=0;t<tri.length;t++)ti[L*tri.length+t]=o+map.get(tri[t]);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(tp,3));g.setAttribute('normal',new THREE.BufferAttribute(tn,3));
+ g.setAttribute('color',new THREE.BufferAttribute(tc,3));g.setAttribute('aLayer',new THREE.BufferAttribute(tl,1));g.setIndex(new THREE.BufferAttribute(ti,1));g.computeBoundingSphere();
+ g.boundingSphere.radius+=.05;FGEO.set(key,g);return g;}
+// the fur material shares the body material's uniforms, so hit flashes, level-up shimmer and fainting reach the coat too
+function furMat(U,len,dens){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,envMapIntensity:.35});
+ const FU={uFurLen:{value:len},uFurD:{value:dens}};m.userData.U=U;
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,FU);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aLayer;uniform float uFurLen,uFurD;varying float vL;varying vec3 vFP;varying vec3 vWP;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvL=aLayer;vFP=position*uFurD;transformed+=objectNormal*aLayer*uFurLen;transformed.y-=aLayer*aLayer*uFurLen*.45;')
+   .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform float uFlash,uGold,uT,uDis;uniform vec3 uFlashC,uRim;varying float vL;varying vec3 vFP;varying vec3 vWP;
+float fh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}`)
+   .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+// strands thinner than a couple of pixels only sparkle, so far away the coat turns into a soft, even fuzz
+float lodK=smoothstep(.8,1.8,length(fwidth(vFP)));
+{vec3 c=floor(vFP),f=fract(vFP)-.5;float h=fh(c),h2=fh(c+17.3);vec2 off=vec2(h2-.5,fh(c+41.1)-.5)*.5;
+ float r=length(f.xz+off*(1.-vL))+length(f.y)*.25;float len=.45+.55*h;
+ if(lodK<.5){if(vL>len||r>.62*(1.-vL/len))discard;}else if(vL>.25+.3*h)discard;}`)
+   .replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( diffuse*mix(mix(.74,1.1,vL),1.,lodK), opacity );')
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+{float fr=1.-abs(dot(normal,normalize(vViewPosition)));totalEmissiveRadiance+=uRim*pow(fr,2.)*vL*1.2+uFlashC*uFlash;
+ if(uGold>0.){float b=smoothstep(.0,.12,.12-abs(fract(vWP.y*1.4-uT*1.6)-.5));totalEmissiveRadiance+=vec3(1.,.8,.3)*uGold*(.35+b*1.6);}}`)
+   .replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(uDis>0.){float n=fract(sin(dot(floor(gl_FragCoord.xy*.5),vec2(12.9898,78.233)))*43758.5453);if(n<uDis)discard;}');};
+ m.customProgramCacheKey=()=>'pb-fur';return m;}
 
 // one material per rig: hit flash, level-up shimmer, glow strength, a soft rim light and a dissolve for fainting
 export function petMat(o={}){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:o.r??.58,metalness:0,envMapIntensity:.55});
  const U={uFlash:{value:0},uFlashC:{value:new THREE.Color(1,1,1)},uGlow:{value:o.glow??0},uRim:{value:new THREE.Color(o.rim??0x6a5060)},uDis:{value:0},uGold:{value:0},uT:{value:0}};m.userData.U=U;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aGlow;varying float vGlow;varying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=aGlow;')
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aGlow,aGloss;varying float vGlow,vGloss;varying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=aGlow;vGloss=aGloss;')
    .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uFlash,uGlow,uDis,uGold,uT;uniform vec3 uFlashC,uRim;varying float vGlow;varying vec3 vWP;')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uFlash,uGlow,uDis,uGold,uT;uniform vec3 uFlashC,uRim;varying float vGlow,vGloss;varying vec3 vWP;')
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.16,vGloss);')
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 {float fr=1.-abs(dot(normal,normalize(vViewPosition)));totalEmissiveRadiance+=uRim*pow(fr,2.4)+vColor.rgb*vGlow*uGlow+uFlashC*uFlash;
  if(uGold>0.){float b=smoothstep(.0,.12,.12-abs(fract(vWP.y*1.4-uT*1.6)-.5));totalEmissiveRadiance+=vec3(1.,.8,.3)*uGold*(.35+b*1.6)*(.4+fr);}}`)
@@ -30,19 +75,26 @@ export function petMat(o={}){const m=new THREE.MeshStandardMaterial({vertexColor
  m.customProgramCacheKey=()=>'pb-pet';return m;}
 
 /* ---------------- eyes ---------------- */
-let EYE_T=null;
-function eyeTex(){if(EYE_T)return EYE_T;const W=256,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
- x.fillStyle='#fbfbf6';x.fillRect(0,0,W,H);
- // +z of a three.js sphere sits at u=.25, v=.5: a big dark chibi iris with a warm sheen, two catchlights
- const cx=W*.25,cy=H*.5,R=H*.42;const g=x.createRadialGradient(cx,cy+R*.35,R*.1,cx,cy,R);g.addColorStop(0,'#5a3a2a');g.addColorStop(.55,'#1c1218');g.addColorStop(1,'#09070c');
+const EYE_T=new Map();
+/* a glossy eye: a coloured iris with fibres and a dark limbal ring around a big pupil, a warm sheen and two catchlights.
+   iris: the species colour (warm brown by default; amber for cats and foxes, green, blue or gold for others). */
+function eyeTex(iris=0x6a4026){if(EYE_T.has(iris))return EYE_T.get(iris);const W=256,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#f4efe6';x.fillRect(0,0,W,H);
+ // +z of a three.js sphere sits at u=.25, v=.5
+ const cx=W*.25,cy=H*.5,R=H*.4,col=new THREE.Color(iris),hex=k=>'#'+col.clone().multiplyScalar(k).getHexString();
+ const g=x.createRadialGradient(cx,cy,R*.2,cx,cy,R);g.addColorStop(0,hex(1.25));g.addColorStop(.6,hex(1));g.addColorStop(.86,hex(.62));g.addColorStop(1,'#120c0c');
  x.fillStyle=g;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
- x.fillStyle='rgba(255,255,255,.97)';x.beginPath();x.ellipse(cx-R*.3,cy-R*.36,R*.3,R*.24,-.5,0,7);x.fill();x.beginPath();x.arc(cx+R*.32,cy+R*.3,R*.12,0,7);x.fill();
- x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(cx+R*.1,cy+R*.55,R*.35,R*.12,0,0,7);x.fill();
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return EYE_T=t;}
+ x.strokeStyle='rgba(0,0,0,.22)';x.lineWidth=1.2;for(let k=0;k<64;k++){const a=k/64*Math.PI*2,r0=R*(.5+.05*Math.sin(k*7)),r1=R*(.82+.1*Math.sin(k*3));x.beginPath();x.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);x.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);x.stroke();}
+ x.strokeStyle='rgba(255,240,210,.16)';for(let k=0;k<40;k++){const a=k/40*Math.PI*2+.07,r0=R*.55,r1=R*.75;x.beginPath();x.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);x.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);x.stroke();}
+ const pg=x.createRadialGradient(cx,cy,0,cx,cy,R*.52);pg.addColorStop(0,'#030204');pg.addColorStop(.85,'#07050a');pg.addColorStop(1,'rgba(7,5,10,0)');x.fillStyle=pg;x.beginPath();x.arc(cx,cy,R*.52,0,7);x.fill();
+ x.fillStyle='rgba(255,255,255,.96)';x.beginPath();x.ellipse(cx-R*.32,cy-R*.34,R*.24,R*.19,-.5,0,7);x.fill();x.beginPath();x.arc(cx+R*.3,cy+R*.32,R*.09,0,7);x.fill();
+ x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(cx+R*.05,cy+R*.6,R*.4,R*.12,0,0,7);x.fill();
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;EYE_T.set(iris,t);return t;}
 const EYE_G=new THREE.SphereGeometry(1,22,14),LID_G=new THREE.SphereGeometry(1.1,20,10,0,Math.PI*2,0,Math.PI*.5);
-let EYE_M=null;
-function makeEye(r,lidCol){const g=new THREE.Group();
- const ball=new THREE.Mesh(EYE_G,EYE_M||(EYE_M=new THREE.MeshStandardMaterial({map:eyeTex(),roughness:.06,metalness:0,emissive:0x141010,envMapIntensity:1.2})));ball.scale.setScalar(r);g.add(ball);
+const EYE_M=new Map();
+function makeEye(r,lidCol,iris){const g=new THREE.Group();iris=iris??0x6a4026;
+ if(!EYE_M.has(iris))EYE_M.set(iris,new THREE.MeshStandardMaterial({map:eyeTex(iris),roughness:.05,metalness:0,emissive:0x141010,envMapIntensity:1.2}));
+ const ball=new THREE.Mesh(EYE_G,EYE_M.get(iris));ball.scale.setScalar(r);g.add(ball);
  const lidP=new THREE.Group();g.add(lidP);const lid=new THREE.Mesh(LID_G,new THREE.MeshStandardMaterial({color:lidCol,roughness:.62}));lid.scale.setScalar(r);lidP.add(lid);lidP.visible=false;
  return{g,ball,lidP,lid,r};}
 
@@ -56,9 +108,10 @@ export class PetRig{
   this.mat=petMat({glow:R.glow||0});this.nodes={};this.parts=[];this.meshes=[];
   for(const n of R.nodes){const g=new THREE.Group();g.position.fromArray(n.at);g.rotation.set(n.rot[0],n.rot[1],n.rot[2]);
    if(n.m)g.scale.x=-1;const mesh=new THREE.Mesh(geo(n.g,pal),this.mat);mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);this.meshes.push(mesh);
+   if(R.fur>0&&o.fur!==false){const fg=furGeo(n.g,pal);if(fg){if(!this.furM)this.furM=furMat(this.mat.userData.U,R.fur*.62,1/(R.fur*.17));const fm=new THREE.Mesh(fg,this.furM);fm.receiveShadow=true;g.add(fm);}}
    (n.p?this.nodes[n.p].g:this.rig).add(g);const s=n.m?-1:1;
    this.nodes[n.id]={g,mesh,role:n.r,s,rest:{p:g.position.clone(),r:g.rotation.clone(),sc:g.scale.clone()},id:n.id,i:this.parts.length};this.parts.push(this.nodes[n.id]);}
-  this.eyes=[];for(const e of R.eyes){const host=this.nodes[e.n];if(!host)continue;const E=makeEye(e.r,pal[0]);E.g.position.fromArray(e.at);
+  this.eyes=[];for(const e of R.eyes){const host=this.nodes[e.n];if(!host)continue;const E=makeEye(e.r,pal[0],R.iris);E.g.position.fromArray(e.at);
    E.g.lookAt(E.g.position.clone().add(new THREE.Vector3().fromArray(e.d)));host.g.add(E.g);this.eyes.push(E);}
   this.h=R.h*this.scale;this.fly=(R.fly||0);this.t=Math.random()*10;this.phase=0;this.mode='idle';this.mt=0;this.mdur=0;this.blink=2+Math.random()*3;this.bl=0;
   this.speed=0;this.flash=0;this.flashC=new THREE.Color(1,1,1);this.wob=0;this.fade=1;this.gold=0;this.excite=0;}
@@ -115,6 +168,6 @@ export class PetRig{
   const bk=this.bl>0?Math.sin((1-this.bl/.15)*Math.PI):0,cl=Math.max(lid,bk,squint*.55);
   for(const E of this.eyes){E.lidP.rotation.x=-1.6+cl*3.0;E.lidP.visible=cl>.02;E.g.scale.y=squint?1-.25*squint:1;E.ball.rotation.y=Math.sin(t*.8)*.22*(1-walk);E.ball.rotation.x=Math.sin(t*.5)*.08;}}
  setFade(f){this.fade=f;}
- dispose(){this.mat.dispose();for(const E of this.eyes){E.lid.material.dispose();}}
+ dispose(){this.mat.dispose();if(this.furM)this.furM.dispose();for(const E of this.eyes){E.lid.material.dispose();}}
 }
 function sm(a,b,x){const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);}

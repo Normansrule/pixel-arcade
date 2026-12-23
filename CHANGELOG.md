@@ -4,6 +4,12 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47` and `round48`)
 
+### Round 48, batch 3 (v158): Pet Brawl's pets, rebuilt cute and lifelike
+- PET BRAWL: all 66 pets and their summons are rebuilt in Blender (`tools/blender/petkit.py` -> `js/chars3d/pets.js`). Four-legged pets now have a real body shape (chest, waist, haunches, shoulders and thighs), longer legs that taper through the knee to padded paws with toes, hind legs that bend at the hock, fuller cheeks, proper muzzles with whisker pads and a chin, a little mouth, and whiskers on cats, foxes, wolves and other whiskered pets. Foxes and wolves have long snouts.
+- Soft fur: furry pets are drawn with stacked fur shells (`pets/rig.js`), with a fur length set per species (long wool on the yak, sheep and mammoth, short coats on the cow and otter, none on scaly or bare-skinned pets). Far away the coat turns into an even fuzz instead of sparkling. Birds get soft down; the bee is fuzzy.
+- Eyes have species colours (green for the kitten, amber for the fox, lion and owls, violet for the unicorn) with iris fibres, a big pupil and two catchlights. Noses are glossy.
+- Birds, bugs, reptiles, sea pets and the rest have 2.2 times the detail, smooth wings and fins, and chunkier jointed bug legs; shading is smoothed so no facets show. Pets stand a little larger on the table. New cover card. `tests/pets.test.mjs` checks the fur data. Desktop app 1.7.9.
+
 ### Round 48, batch 2 (v157): medals, a Daily Challenge and save backups
 - TROPHY CABINET: every one of the 602 games now awards a bronze, silver or gold medal. Score games use bronze for finishing a round and silver and gold targets set by measuring each game's own bot (`tools/medalpar.js` -> `js/medalpar.js`, 384 games); versus games give silver for beating the Normal CPU and gold for Hard; 3D worlds give bronze for a round, silver after three rounds and gold after three new personal bests. A "GOLD MEDAL!" banner shows on the results screen. The hub shows medal counts, a completion bar and a shelf of your latest trophies; the trophy room lists every game with its medal and targets, filtered by category.
 - DAILY CHALLENGE: one solo game a day, the same for every player, with its random numbers seeded from the date so everyone gets the same layout. Best score of the day, gold target, day streak, a countdown to the next challenge and a leaderboard of today's posted scores (separate from normal play).

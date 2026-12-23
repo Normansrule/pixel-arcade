@@ -121,7 +121,7 @@ def fin(outline, thick, sub=2, bend=None):
     me = bpy.data.meshes.new('fin'); me.from_pydata([B(p) for p in outline], [], [list(range(len(outline)))])
     ob = bpy.data.objects.new('fin', me); bpy.context.scene.collection.objects.link(ob)
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    if sub: bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=sub, use_grid_fill=True)
+    if sub: bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=sub + 1, use_grid_fill=True)
     if bend:
         for v in bm.verts: v.co = B(bend(A(v.co)))
     bm.to_mesh(me); bm.free()
@@ -167,18 +167,41 @@ def mirror_x(ob):
     bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.reverse_faces(bm, faces=bm.faces[:]); bm.to_mesh(ob.data); bm.free()
     return ob
 
+# fur length (rig units, grown as shells in pets/rig.js) and iris colours. Mammals default to .02 and warm brown.
+FUR = {'piglet': .006, 'hippo': 0, 'rhino': 0, 'pangolin': 0, 'dragon': 0, 'bat': .012, 'cow': .01, 'unicorn': .012, 'camel': .014,
+       'moose': .016, 'mammoth': .038, 'yak': .04, 'sheep': .03, 'lamb': .03, 'bison': .032, 'polarbear': .03, 'panda': .028, 'sheepdog': .034,
+       'capybara': .014, 'otter': .012, 'beaver': .016, 'leopard': .014, 'tiger': .016, 'lion': .02, 'hedgehog': .016, 'ram': .028,
+       'skunk': .028, 'redpanda': .028, 'fox': .024, 'wolf': .026, 'kitten': .024, 'bunny': .026, 'squirrel': .024, 'mouse': .014,
+       'meerkat': .014, 'badger': .02,
+       'duckling': .016, 'owlet': .02, 'snowowl': .02, 'heron': .008, 'parrot': .008, 'toucan': .008, 'penguin': .01, 'gobbler': .012,
+       'eagle': .012, 'phoenix': .01, 'bee': .014, 'monkey': .022, 'gorilla': .026}
+IRIS = {'kitten': 0x7a9a3a, 'fox': 0xb8782a, 'wolf': 0x9a8a5a, 'leopard': 0xb89a3a, 'tiger': 0xc8902a, 'lion': 0xa8782a, 'owlet': 0xe8a020, 'snowowl': 0xe8b820,
+        'eagle': 0xd8a838, 'husky': 0x6a9ac8, 'polarbear': 0x3a2418, 'panda': 0x2a1a14, 'dragon': 0xd8a020, 'unicorn': 0x7a5aa8, 'redpanda': 0x4a2a1a,
+        'frog': 0xc8a030, 'gecko': 0xa88a30, 'chameleon': 0xb89a30, 'croc': 0xa8a030, 'python': 0xb8a030, 'axolotl': 0x2a1a1a}
+
 PARTS = {}    # geometry name -> object
 RIGS = {}     # rig name -> Rig
 SHARED = {}   # cache key -> geometry name (legs, ears and feet shared between species)
 
-def tag(ob, slot):
+def tag(ob, slot, fur=None):
+    if 'fur' not in ob.data.attributes:
+        fa = ob.data.attributes.new('fur', 'INT', 'POINT')
+        for d in fa.data: d.value = 0
+    if fur is not None:
+        for i, d in enumerate(ob.data.attributes['fur'].data):
+            d.value = (1 if fur(A(ob.data.vertices[i].co)) else 0) if callable(fur) else fur
     at = ob.data.attributes.new('slot', 'INT', 'POINT')
     for i, d in enumerate(at.data):
         d.value = slot(A(ob.data.vertices[i].co)) if callable(slot) else slot
     return ob
 
+DETAIL = 2.2   # round 48: every older part keeps 2.2x its old triangle budget (smoother silhouettes, no facets)
 def part(name, pieces, tris=400, sym=True):
     """pieces: [(slot, object)]; slot is a palette index or fn(p) -> index evaluated per vertex (authoring axes)."""
+    if tris < 1000: tris = int(tris * DETAIL)
+    for slot, ob in pieces:           # coarse primitives are subdivided first, so decimating keeps smooth curves
+        if len(ob.data.polygons) < 700 and 'fur' not in ob.data.attributes:
+            m = ob.modifiers.new('ss', 'SUBSURF'); m.levels = 1; apply_mods(ob)
     obs = [tag(ob, slot) for slot, ob in pieces]
     o = joinall(obs); o.name = name
     dec(o, tris, sym)
@@ -188,8 +211,10 @@ def part(name, pieces, tris=400, sym=True):
 def organic(name, pieces, slot, tris=400, voxel=.013, smooth=4, extra=(), sym=True, xt=150):
     """fuse pieces into one organic mass coloured by slot(p); extra [(slot, object)] are hard pieces kept separate
     (all decimated together to tris + at most xt more for the hard pieces)."""
+    if tris < 1000: tris, voxel, smooth = int(tris * DETAIL), voxel * .8, smooth + 6
     o = fuse(pieces, voxel, smooth)
     dec(o, tris, sym)
+    tag(o, lambda p: 0, fur=1); o.data.attributes.remove(o.data.attributes['slot'])
     return part(name, [(slot, o)] + list(extra), tris=tris + min(xt, sum(tri_count(e[1]) for e in extra)), sym=sym)
 
 def shared(key, build):
@@ -201,16 +226,19 @@ def pack(ob):
     P = [A(v.co) for v in me.vertices]
     ao = [c.color[0] for c in me.color_attributes['ao'].data]
     sl = [d.value for d in me.attributes['slot'].data]
+    fu = [d.value for d in me.attributes['fur'].data] if 'fur' in me.attributes else [0] * len(P)
     I = [i for t in me.loop_triangles for i in t.vertices]
     lo = [min(p[i] for p in P) for i in range(3)]; hi = [max(p[i] for p in P) for i in range(3)]
     q = [int(round((p[i] - lo[i]) / max(1e-6, hi[i] - lo[i]) * 65535)) - 32768 for p in P for i in range(3)]
     return {'n': len(P), 'lo': [round(v, 4) for v in lo], 'hi': [round(v, 4) for v in hi], 'p': K.b64('h', q),
-            'a': K.b64('B', [max(0, min(255, int(a * 255))) for a in ao]), 's': K.b64('B', sl), 'i': K.b64('H', I)}
+            'a': K.b64('B', [max(0, min(255, int(a * 255))) for a in ao]), 's': K.b64('B', sl), 'f': K.b64('B', [255 if f else 0 for f in fu]), 'i': K.b64('H', I)}
 
 # ---------------------------------------------------------------- rigs
 class Rig:
     """nodes: id -> {geo, parent, at, role, mirror}; eyes cast onto a node's surface."""
     def __init__(s, name, pal, height, **kw):
+        if 'fur' not in kw and name in FUR: kw['fur'] = FUR[name]
+        if 'iris' not in kw and name in IRIS: kw['iris'] = IRIS[name]
         s.name = name; s.nodes = []; s.eyes = []; s.pal = pal; s.h = height; s.meta = kw
         RIGS[name] = s
     def node(s, id, geo, parent=None, at=(0, 0, 0), role='', mirror=False, rot=(0, 0, 0)):
@@ -242,18 +270,31 @@ class Rig:
         return o
 
 # ================================================================ shared limbs
-def leg_geo(L, th, foot=BELLY, toes=0, hoof=False):
-    """a stubby chibi leg from the hip pivot down to the ground with a soft paw (or a hoof)."""
-    key = ('leg', round(L, 3), round(th, 3), foot, toes, hoof)
+def leg_geo(L, th, foot=BELLY, toes=0, hoof=False, hind=False):
+    """a leg from the hip pivot down to the ground: a full upper leg tapering through the knee to a slim ankle, then a
+    rounded paw with four toe pads (or a hoof). Hind legs bend back at the hock like a real animal's."""
+    key = ('leg', round(L, 3), round(th, 3), foot, toes, hoof, hind)
     def build():
         name = 'leg%d' % len(SHARED)
-        pieces = [tube([(0, 0, 0), (0, -L * .55, .005), (0, -L + th * .5, .015)], [th * 1.05, th * .9, th * .95]),
-                  sph((0, -L + th * .45, th * .25), (th * 1.05, th * .5, th * 1.25))]
+        y0 = -L + th * .42
+        if hind:
+            pts = [(0, 0, 0), (0, -L * .34, th * .55), (0, -L * .62, -th * .55), (0, y0 + th * .25, -th * .05), (0, y0, th * .05)]
+            rad = [th * 1.3, th * .95, th * .7, th * .62, th * .6]
+        else:
+            pts = [(0, 0, 0), (0, -L * .42, -th * .08), (0, -L * .75, th * .02), (0, y0, th * .12)]
+            rad = [th * 1.15, th * .82, th * .64, th * .62]
+        pieces = [tube(pts, rad, sub=2)]
+        if hoof:
+            pieces.append(cyl((0, -L + th * .5, th * .1), (0, -L + .004, th * .16), th * .66, th * .78, seg=14))
+        else:
+            pieces.append(sph((0, -L + th * .4, th * .32), (th * .86, th * .42, th * 1.02)))
+            for dx in (-.45, -.15, .15, .45):
+                pieces.append(sph((dx * th * 1.25, -L + th * .36, th * (1.0 - abs(dx) * .35)), (th * .3, th * .3, th * .32), seg=10, rings=6))
         ex = []
         if toes:
             ex = [(HORN, cone((dx * th * .55, -L + th * .3, th * 1.2), (0, -.4, 1), th * .22, th * .45, seg=6)) for dx in (-1, 0, 1)]
         slot = (lambda p: foot if p.y < -L + th * (1.0 if hoof else .85) else BASE)
-        return organic(name, pieces, slot, tris=110, voxel=max(.006, th * .14), extra=ex)
+        return organic(name, pieces, slot, tris=260, voxel=max(.004, th * .1), smooth=5, extra=ex)
     return shared(key, build)
 
 def ear_geo(kind, er, inner=BLUSH, tip=None):
@@ -279,7 +320,8 @@ def ear_geo(kind, er, inner=BLUSH, tip=None):
         else:                     # tiny nub
             ob = sph((0, er * .4, 0), (er * .6, er * .55, er * .35))
             sl = lambda p: BASE
-        return part(name, [(sl, ob)], tris=90)
+        tag(ob, lambda p: 0, fur=lambda p: (sl(p) if callable(sl) else sl) == BASE); ob.data.attributes.remove(ob.data.attributes['slot'])
+        return part(name, [(sl, ob)], tris=320)
     return shared(key, build)
 
 # ================================================================ chibi mammals
@@ -335,9 +377,9 @@ def mammal(id, pal, body=(.21, .18, .24), head=.27, leg=.11, lth=.06, snout='muz
            earEl=58, earAz=0, earTilt=20, tail='long', tl=1.0, pat=(), feat=None, eye=None, eyeYaw=30, eyePitch=8,
            hslot=None, bslot=None, foot=BELLY, upright=0, tslot=None, tth=1.0, inner=BLUSH, etip=None, hoof=False, **meta):
     feat = feat or {}
-    bw, bh, bl = body; hr = head
+    bw, bh, bl = body; hr = head * .86; er = er * .92
     if upright: bh, bl = body[2], body[1]
-    L = leg
+    L = leg * (1.0 if upright else 1.55)
     hipY = -bh * .5
     bodyY = L * .75 + bh
     legLen = bodyY + hipY
@@ -356,7 +398,13 @@ def mammal(id, pal, body=(.21, .18, .24), head=.27, leg=.11, lth=.06, snout='muz
     if upright:
         bpcs.append(sph((0, 0, 0), (bw, bh, bl), fn=lambda p: Vector((p.x * (1 + .12 * sm(0, -1, p.y)), p.y, p.z * (1 + .1 * sm(0, -1, p.y))))))
     else:
-        bpcs.append(sph((0, 0, 0), (bw, bh, bl), fn=lambda p: Vector((p.x, p.y * (1 - .1 * sm(0, 1, p.z)), p.z))))
+        bpcs += [sph((0, -bh * .02, 0), (bw * .9, bh * .86, bl * .78)),
+                 sph((0, bh * .06, bl * .36), (bw * .98, bh * .96, bl * .6)),                 # chest
+                 sph((0, bh * .02, -bl * .4), (bw * .96, bh * .9, bl * .58)),                 # rump
+                 sph((0, bh * .42, bl * .55), (bw * .66, bh * .55, bl * .42))]                # neck and ruff
+        for sg in (1, -1):
+            bpcs.append(sph((sg * bw * .5, -bh * .18, bl * .48), (bw * .4, bh * .58, bl * .36)))  # shoulders
+            bpcs.append(sph((sg * bw * .52, -bh * .12, -bl * .46), (bw * .46, bh * .68, bl * .44)))  # thighs
     bex = []
     if feat.get('hump'):
         n = feat['hump']
@@ -397,7 +445,7 @@ def mammal(id, pal, body=(.21, .18, .24), head=.27, leg=.11, lth=.06, snout='muz
         for k in range(5):
             z = bl * (.6 - k * .32)
             bex.append((HORN, cone((0, bh * .92 - abs(z) * .12, z), (0, 1, -.35), .05 - k * .004, .14 - k * .01, seg=6)))
-    bname = organic(id + 'Body', bpcs, bslot or bdefault, tris=320 if not feat.get('wool') else 440, voxel=.012, extra=bex, xt=260 if feat.get('quills') or feat.get('plates') else 120)
+    bname = organic(id + 'Body', bpcs, bslot or bdefault, tris=1100 if not feat.get('wool') else 1400, voxel=.008, smooth=14, extra=bex, xt=260 if feat.get('quills') or feat.get('plates') else 120)
     # ---------- head
     def hdefault(p):
         q = p - hc
@@ -416,11 +464,34 @@ def mammal(id, pal, body=(.21, .18, .24), head=.27, leg=.11, lth=.06, snout='muz
     hpcs = [sph(hc, (hr * 1.06, hr * .96, hr * .98), fn=lambda p: Vector((p.x * (1 + .06 * sm(0, -1, p.y)), p.y, p.z)))]
     hex_ = []
     snz = hc.z + hr * .78; sny = hc.y - hr * .28
+    if snout == 'long': sn *= 1.55
+    # the skull: a little flatter in front and fuller in the lower cheeks than a ball
+    bpy.data.objects.remove(hpcs[0], do_unlink=True)
+    hpcs[0] = sph(hc, (hr * 1.04, hr * .94, hr * .92), fn=lambda p: Vector((p.x * (1 + .1 * sm(.2, -1, p.y)), p.y * (1 - .06 * sm(.3, 1, p.z)), p.z * (1 - .1 * sm(.4, 1, p.z)))))
+    for sg in (1, -1): hpcs.append(sph((sg * hr * .5, hc.y - hr * .28, hc.z + hr * .32), (hr * .42, hr * .36, hr * .4)))   # cheeks
+    pads = snout in ('muzzle', 'button', 'long')
+    if pads:   # soft whisker pads and a little chin give the muzzle real structure
+        for sg in (1, -1): hpcs.append(sph((sg * hr * .13, sny - hr * .02, snz + (sn * .55 if snout == 'long' else 0)), (hr * .17, hr * .14, hr * .15)))
+        hpcs.append(sph((0, sny - hr * .16, snz - hr * .1 + (sn * .4 if snout == 'long' else 0)), (hr * .15, hr * .08, hr * .12)))
+    if feat.get('whiskers', snout in ('button', 'long') and FUR.get(id, .02) > 0):
+        wz = snz + (sn * .55 if snout == 'long' else 0)
+        for sg in (1, -1):
+            for k, (dy, dz) in enumerate(((.05, .0), (-.02, .02), (-.09, .0))):
+                a = Vector((sg * hr * .2, sny + hr * dy, wz + hr * .02))
+                hex_.append((HORN, tube([tuple(a), tuple(a + Vector((sg * hr * .32, hr * (dy * 1.6 + .03), hr * (dz - .08)))),
+                                         tuple(a + Vector((sg * hr * .62, hr * (dy * 3.2 + .0), hr * (dz - .22))))], [hr * .012, hr * .009, hr * .005], sub=1)))
+    if pads:   # a mouth: a short line down from the nose that parts into two curves
+        mz = snz + (sn * .62 if snout == 'long' else sn * .55 if snout == 'muzzle' else hr * .1)
+        top = Vector((0, sny + hr * .02, mz + hr * .04)); mid = Vector((0, sny - hr * .07, mz + hr * .05))
+        hex_.append((DARK, tube([tuple(top), tuple(mid)], [hr * .016, hr * .014], sub=1)))
+        for sg in (1, -1):
+            hex_.append((DARK, tube([tuple(mid), tuple(mid + Vector((sg * hr * .07, -hr * .035, -hr * .015))), tuple(mid + Vector((sg * hr * .14, -hr * .005, -hr * .045)))],
+                                    [hr * .014, hr * .013, hr * .009], sub=1)))
     if snout == 'muzzle':
         hpcs.append(sph((0, sny, snz), (hr * .4, hr * .28, max(.05, sn))))
         hex_.append((DARK, sph((0, sny + hr * .12, snz + sn * .9), (hr * .13, hr * .09, hr * .08))))
-    elif snout == 'button':      # cat / mouse: small cheek puffs and a tiny nose
-        for s in (1, -1): hpcs.append(sph((s * hr * .16, sny + hr * .02, snz - hr * .06), (hr * .2, hr * .15, hr * .15)))
+    elif snout == 'button':      # cat / mouse: whisker puffs and a small nose
+        for s in (1, -1): hpcs.append(sph((s * hr * .15, sny + hr * .01, snz - hr * .02), (hr * .22, hr * .17, hr * .18)))
         hex_.append((feat.get('nose', BLUSH), sph((0, sny + hr * .15, snz + hr * .06), (hr * .09, hr * .065, hr * .06))))
     elif snout == 'long':        # fox / wolf / croc
         hpcs.append(tube([(0, sny + hr * .12, hc.z + hr * .4), (0, sny + hr * .04, snz + sn * .4), (0, sny + hr * .02, snz + sn)],
@@ -490,8 +561,8 @@ def mammal(id, pal, body=(.21, .18, .24), head=.27, leg=.11, lth=.06, snout='muz
         if mane == 'crest':      # unicorn / yak: a forelock and a ridge instead of a ring
             mpcs = [sph((0, hc.y + hr * .9, hc.z + hr * .2), (hr * .3, hr * .2, hr * .32)), sph((0, hc.y + hr * .75, hc.z - hr * .3), (hr * .26, hr * .28, hr * .4)),
                     sph((0, hc.y + hr * .35, hc.z - hr * .78), (hr * .22, hr * .3, hr * .3))]
-        mo = fuse(mpcs, .012, 3)
-        dec(mo, 300)
+        mo = fuse(mpcs, .008, 5)
+        dec(mo, 900); tag(mo, lambda p: 0, fur=1); mo.data.attributes.remove(mo.data.attributes['slot'])
         hex_.append((mc, mo))
     if feat.get('fluff'):        # cheek fluff / ruff (lion cub, red panda)
         for s in (1, -1): hpcs.append(sph((s * hr * .78, hc.y - hr * .3, hc.z + hr * .05), (hr * .3, hr * .24, hr * .26)))
@@ -505,9 +576,10 @@ def mammal(id, pal, body=(.21, .18, .24), head=.27, leg=.11, lth=.06, snout='muz
             hex_.append((ACC, cone(p0, (d + Vector((0, .1, -.7))).normalized(), hr * .16, hr * .65, seg=5)))
     if feat.get('topknot'):
         hpcs.append(sph((0, hc.y + hr * .95, hc.z + hr * .1), (hr * .18, hr * .2, hr * .18)))
-    hname = organic(id + 'Head', hpcs, hslot or hdefault, tris=420, voxel=.011, extra=hex_, xt=300 if (hz or mane or feat.get('tusks')) else 170)
+    hname = organic(id + 'Head', hpcs, hslot or hdefault, tris=2200, voxel=.007, smooth=16, extra=hex_, xt=1600 if mane else 1300 if (hz or feat.get('tusks')) else 1100)
     # ---------- assemble
     h = meta.pop('height', None) or (bodyY + bh * .55 + hr * 1.75)
+    meta.setdefault('fur', FUR.get(id, .02)); meta.setdefault('iris', IRIS.get(id, 0x6a4026))
     r = Rig(id, pal, round(h, 3), **meta)
     r.node('body', bname, None, (0, bodyY, 0), 'body')
     neck = (0, bh * .58, bl * .5) if not upright else (0, bh * .78, bl * .1)
@@ -521,6 +593,7 @@ def mammal(id, pal, body=(.21, .18, .24), head=.27, leg=.11, lth=.06, snout='muz
         r.node('ear', ear_geo(ears, er, inner, etip), 'head', tuple(at), 'ear', mirror=True,
                rot=(0, 0, -math.radians(earTilt)) if ears not in ('flop', 'horn') else (0, 0, math.radians(earTilt * .5)))
     lg = leg_geo(legLen, lth, foot, hoof=hoof)
+    lgB = leg_geo(legLen, lth, foot, hoof=hoof, hind=True) if not upright else lg
     if upright:
         r.node('leg', lg, 'body', (bw * .45, hipY, bl * .1), 'leg', mirror=True)
         arm = shared(('arm', round(lth, 3), foot), lambda: organic('arm%d' % len(SHARED), [tube([(0, 0, 0), (.02, -.08, .05), (.02, -.14, .08)], [lth * .85, lth * .75, lth * .8])],
@@ -528,7 +601,7 @@ def mammal(id, pal, body=(.21, .18, .24), head=.27, leg=.11, lth=.06, snout='muz
         r.node('arm', arm, 'body', (bw * .72, bh * .25, bl * .55), 'arm', mirror=True)
     else:
         r.node('legF', lg, 'body', (bw * .55, hipY, bl * .5), 'legF', mirror=True)
-        r.node('legB', lg, 'body', (bw * .55, hipY, -bl * .5), 'legB', mirror=True)
+        r.node('legB', lgB, 'body', (bw * .55, hipY, -bl * .5), 'legB', mirror=True)
     if tail and tail != 'none':
         tg = tailgeo(id + 'Tail', tail, tl, tslot, tth)
         r.node('tail', tg, 'body', (0, bh * (.05 if tail not in ('lizard', 'flat') else -.2), -bl * .9), 'tail')
@@ -536,7 +609,7 @@ def mammal(id, pal, body=(.21, .18, .24), head=.27, leg=.11, lth=.06, snout='muz
         wk = feat['wings']
         wg = wing_geo(id + 'Wing', wk, bw)
         r.node('wing', wg, 'body', (bw * .55, bh * .55, bl * .05), 'wing', mirror=True)
-    ey = eye or hr * .25
+    ey = (eye * .86 if eye else hr * .215)
     r.eye('head', tuple(hc), eyeYaw, eyePitch, ey)
     return r
 
@@ -773,8 +846,9 @@ def bug_leg(L, th=.022, kind='thin'):
         if kind == 'hop':       # a cricket's big folded jumping leg
             pcs = [tube([(0, 0, 0), (.06, .1, -.08), (.09, .02, -.2), (.1, -L + .01, -.16)], [th * 1.6, th * 1.4, th, th * .8])]
         else:
-            pcs = [tube([(0, 0, 0), (L * .45, L * .25, 0), (L * .62, -L + .015, .02)], [th, th * .9, th * .8])]
-        return part(name, [(DARK, fuse(pcs, .007, 2))], tris=90)
+            pcs = [tube([(0, 0, 0), (L * .45, L * .25, 0), (L * .62, -L + .03, .02)], [th * 1.5, th * 1.25, th * 1.0]),
+                   sph((L * .45, L * .25, 0), th * 1.45), sph((L * .64, -L + .02, .035), (th * 1.3, th * .8, th * 1.6))]
+        return part(name, [(DARK, fuse(pcs, .005, 6))], tris=90)
     return shared(('gleg', round(L, 3), round(th, 3), kind), build)
 
 def bug(id, pal, body=(.16, .14, .22), head=.21, wings='clear', stripes=False, glow=False, mand=False, hop=False, shell=False, sting=False, legL=.12, fly=0.0, **meta):
