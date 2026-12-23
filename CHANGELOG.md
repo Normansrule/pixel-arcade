@@ -4,6 +4,19 @@ Release numbers follow the commit history on GitHub. Numbers that are missing fr
 
 ## Unreleased (on branches `round45`, `round46`, `round47`, `round48`, `round49` and `round50`)
 
+### Round 50, batch 5 (v174): ten new cabinets (the first 10 of the 50)
+- New pack `games/afterglow.js`, all with a round clock, a results screen and (for the versus ones) three CPU levels:
+  - GRAVITY PUTT: nine holes of golf round planets. Every planet pulls the ball, a pink one pushes it away; a dotted line previews the first stretch of the shot. Birdies, eagles, holes in one.
+  - SWITCHYARD: trains roll in faster and faster; flip three sets of points so each reaches the platform of its colour. Gold express trains score more, three wrong platforms close the depot.
+  - MAGNET MINER: a crane magnet that you flip between north and south. Opposite charges cling, like charges fly away, and the spiked mines are attracted too.
+  - LANTERN FERRY: a night river with a drifting current and floating logs. Stop gently at a dock to board passengers, land them at the dock with their lantern colour.
+  - SEARCHLIGHT: a night heist. Sweeping searchlights and patrolling guards with torches; crates block their line of sight, guards hear you run nearby, so creep.
+  - DOMINO CHAIN: lay dominoes and corner tiles from GO to the bell, then push. Each level is built from a real path, so it can always be solved.
+  - RIVER ROWERS (versus): stroke as the oars reach the catch, keep your stamina, dodge the buoys; first over 1,000 metres.
+  - KITE FIGHT (versus): fighter kites over a sunset city. Cross the other string while you are pulling harder and yours cuts it; first to three cuts.
+  - HIGH WIRE: walk the wire between towers. The walker balances like a real inverted pendulum: wind gusts and pigeons landing on the pole tip you over.
+  - SKYLINE CRANE: drop floors from a swinging hook onto a tower that sways more as it grows; perfect drops chain bonuses and fill it with residents.
+
 ### Round 50, batch 4 (v173): solid world in the flight games
 - SKY LANCERS and VANTAGE: the ground, buildings, ships and the carrier are now solid. Each step the path a plane flew is checked in short slices, so even at full speed on a slow frame a jet can no longer pass through a hillside, a hangar, a radar, a bunker, a destroyer's hull or the carrier's island and mast. It crashes and explodes at the point of contact, right on the surface ("CRASHED INTO HANGAR", "HIT THE CARRIER ISLAND"). A banked jet skimming a ridge can catch a wingtip.
 - Test: `node tests/flight-solid.e2e.js` (both games: mountain, hangar, ship and carrier island at 1.3x top speed with long frames; never inside, explodes within a few metres of the surface).

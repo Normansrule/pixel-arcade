@@ -136,7 +136,7 @@ const CRATES=[['#######','#     #','# .$@ #','#     #','#######'],['########','#
  ['#######','#. $  #','# ### #','# $ . #','#  @  #','#######'],['#######','#.    #','# #$# #','#. $@ #','#######'],['########','#   #  #','# $ . $#','#.$@$ .#','#  .   #','########']];
 A.CRATES=CRATES;
 /* ---- CRATE PUSHER (rebuilt round 23: lamp-lit warehouse, raised walls, wooden crates, undo) ---- */
-A.add({id:'crates',name:'CRATE PUSHER',cat:'PUZZLE',low:1,tags:'sokoban box pushing warehouse level editor workshop share codes',how:'PUSH EVERY CRATE ONTO A YELLOW BAY. A UNDOES A MOVE, B RESETS THE ROOM. BUILD YOUR OWN IN THE CRATE WORKSHOP.',make(){
+A.add({id:'crates',name:'CRATE PUSHER',cat:'PUZZLE',low:1,tags:'sokoban box pushing warehouse level editor workshop share codes',how:'PUSH EVERY CRATE ONTO A YELLOW BAY. A UNDOES, B RESETS. BUILD ROOMS IN THE WORKSHOP.',make(){
  // round 49: a room from the Crate Workshop (workshop/) arrives as this.custom = {rooms:[[rows]], name, by, id}
  const cu=this&&this.custom&&Array.isArray(this.custom.rooms)&&this.custom.rooms.length?this.custom:null,ROOMS=cu?cu.rooms:CRATES;
  const g={over:null,score:0},fx=X.fx();let CS=22,WH=5;let li=0,m,p,bx,wait=0,face=1,step=0,bump=0,moves=0,pushes=0,hist=[],inside,dust=[],clr=0;for(let i=0;i<26;i++)dust.push({x:Math.random()*W,y:Math.random()*H,v:.05+Math.random()*.15,s:Math.random()*6});

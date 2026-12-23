@@ -6,7 +6,7 @@
 
 # PIXEL ARCADE.
 
-### 605 original games · 61 full-3D worlds · a 2D + 3D game builder · zero installs
+### 615 original games · 61 full-3D worlds · a 2D + 3D game builder · zero installs
 
 <a href="https://normansrule.github.io/pixel-arcade/"><img src="docs/readme/btn-play.svg" width="250" alt="Play now in your browser"></a>
 <a href="https://github.com/Normansrule/pixel-arcade/releases"><img src="docs/readme/btn-app.svg" width="250" alt="Desktop app for Windows, macOS and Linux"></a>
@@ -19,7 +19,7 @@
 ![offline](https://img.shields.io/badge/works-offline-f2f2f2?style=flat-square)
 ![installable](https://img.shields.io/badge/installable-app-f2f2f2?style=flat-square)
 
-**[Play](#-play-in-10-seconds)** · **[Features](#-what-you-get)** · **[3D worlds](#-61-full-3d-worlds)** · **[Cabinets](#-544-arcade-cabinets)** · **[New packs](#-four-new-packs)** · **[Graphics](#-showroom-finish)** · **[Screens](#-six-screens-one-arcade)** · **[Sound](#-real-sound)** · **[Progress](#-progress)** · **[Builder](#-build-your-own)** · **[Get the app](#-play-anywhere)** · **[Develop](#-develop)** · **[Docs](https://normansrule.github.io/pixel-arcade/docs/)**
+**[Play](#-play-in-10-seconds)** · **[Features](#-what-you-get)** · **[3D worlds](#-61-full-3d-worlds)** · **[Cabinets](#-554-arcade-cabinets)** · **[New packs](#-four-new-packs)** · **[Graphics](#-showroom-finish)** · **[Screens](#-six-screens-one-arcade)** · **[Sound](#-real-sound)** · **[Progress](#-progress)** · **[Builder](#-build-your-own)** · **[Get the app](#-play-anywhere)** · **[Develop](#-develop)** · **[Docs](https://normansrule.github.io/pixel-arcade/docs/)**
 
 </div>
 
@@ -47,9 +47,9 @@ Can't decide? Hit **Surprise me** on the front page (or the dice in the top bar)
 
 ## ✨ What you get
 
-<img src="docs/readme/bento.webp" width="100%" alt="The feature grid: 61 full-3D worlds, 544 arcade cabinets, a round clock on every game, easy/normal/hard CPU, light on hardware, a 2D + 3D builder, online play with room codes, and every platform it runs on">
+<img src="docs/readme/bento.webp" width="100%" alt="The feature grid: 61 full-3D worlds, 554 arcade cabinets, a round clock on every game, easy/normal/hard CPU, light on hardware, a 2D + 3D builder, online play with room codes, and every platform it runs on">
 
-- **605 original games.** 544 arcade cabinets (classics, sports, board games, puzzles, cards, party games, sims) plus 61 full-3D worlds. Every name and level is our own; search the hub for a classic you know and it finds the game it inspired.
+- **615 original games.** 554 arcade cabinets (classics, sports, board games, puzzles, cards, party games, sims) plus 61 full-3D worlds. Every name and level is our own; search the hub for a classic you know and it finds the game it inspired.
 - **Quick rounds.** Each game has a time limit and a results screen, so a session takes minutes, not evenings.
 - **A real opponent.** The CPU (central processing unit, so the computer player) comes in easy, normal and hard, and board games use proper search, not random moves. Or play a friend on the same keyboard.
 - **Light on hardware.** The cabinets draw on a small 320×240 screen and scale it up; the 3D worlds have three graphics levels (press **G**). Nothing to download before you play.
@@ -60,7 +60,7 @@ Can't decide? Hit **Surprise me** on the front page (or the dice in the top bar)
 - **Real sound, six screens.** 76 recorded CC0 sound effects play in every cabinet (press **X** for retro beeps), and **V** redraws any game on a curved arcade tube, a dithered handheld, an eight-colour micro, a photocopy or ASCII art.
 - **Make your own.** A 2D (two-dimensional) and 3D game builder runs in the same browser tab and can publish straight into the arcade.
 - **Play a friend in one tap, and host tournaments.** Press **Play a friend** on any game and share the invite link: your friend opens it, joins by themselves and the game starts. **Tournaments** work like chess sites: pick a game and a format (Arena, Swiss, Round robin or Knockout), share one invite link, and the lobby pairs players, keeps live standings and ends on a podium, with no paid server (the host's browser runs it).
-- **Online play, anywhere.** Make a room, send your friend the link or the 6-character code (or a QR (Quick Response) code), and play over the internet: all 544 cabinets and all 56 3D worlds: the 2-player cabinets head to head, the solo ones as live score duels on the same level and clock, and the 3D worlds as round-by-round score duels, with chat. Play as a guest with a nickname; there are no accounts. Every message is checked against a strict schema and rate limited ([docs/ONLINE.md](docs/ONLINE.md)).
+- **Online play, anywhere.** Make a room, send your friend the link or the 6-character code (or a QR (Quick Response) code), and play over the internet: all 554 cabinets and all 56 3D worlds: the 2-player cabinets head to head, the solo ones as live score duels on the same level and clock, and the 3D worlds as round-by-round score duels, with chat. Play as a guest with a nickname; there are no accounts. Every message is checked against a strict schema and rate limited ([docs/ONLINE.md](docs/ONLINE.md)).
 
 ## 📸 The front page
 
@@ -197,7 +197,7 @@ Real-time 3D in the browser: shadows, ambient occlusion, bloom, filmic colour, a
 </table>
 <!-- /gen:worlds -->
 
-## 🕹️ 544 arcade cabinets
+## 🕹️ 554 arcade cabinets
 
 <p align="center"><img src="docs/readme/cabinets-reel.webp" width="640" alt="A reel of twelve cabinets on the Arcade screen: Block Drop, Munch Maze, Invader Wave, Neon Fighters, Xenoshift, Melon Drop, Lighthouse Keeper, Night Market, Bubble Pop, Pinball, Heat Run and Yeti Escape, each on a curved tube with scanlines and glow"></p>
 
@@ -206,7 +206,7 @@ Real-time 3D in the browser: shadows, ambient occlusion, bloom, filmic colour, a
 Classic arcade, sports, board games with real CPU search, puzzles, cards, party games and sims, all drawn in HD (high definition) with particles, screen shake and plenty of juice. Play the CPU at three difficulties, or grab a friend for 2-player.
 
 <!-- gen:cats (generated by tools/gen_docs.py) -->
-![CLASSICS](https://img.shields.io/badge/CLASSICS-109-1a1a1a?style=flat-square&labelColor=2443ff) ![PUZZLE](https://img.shields.io/badge/PUZZLE-87-1a1a1a?style=flat-square&labelColor=2443ff) ![SPORTS](https://img.shields.io/badge/SPORTS-72-1a1a1a?style=flat-square&labelColor=2443ff) ![VERSUS](https://img.shields.io/badge/VERSUS-61-1a1a1a?style=flat-square&labelColor=2443ff) ![ACTION](https://img.shields.io/badge/ACTION-59-1a1a1a?style=flat-square&labelColor=2443ff) ![RETRO 3D](https://img.shields.io/badge/RETRO_3D-40-1a1a1a?style=flat-square&labelColor=2443ff) ![BOARD](https://img.shields.io/badge/BOARD-36-1a1a1a?style=flat-square&labelColor=2443ff) ![SIM](https://img.shields.io/badge/SIM-36-1a1a1a?style=flat-square&labelColor=2443ff) ![PARTY](https://img.shields.io/badge/PARTY-23-1a1a1a?style=flat-square&labelColor=2443ff) ![CARDS](https://img.shields.io/badge/CARDS-21-1a1a1a?style=flat-square&labelColor=2443ff)
+![CLASSICS](https://img.shields.io/badge/CLASSICS-112-1a1a1a?style=flat-square&labelColor=2443ff) ![PUZZLE](https://img.shields.io/badge/PUZZLE-89-1a1a1a?style=flat-square&labelColor=2443ff) ![SPORTS](https://img.shields.io/badge/SPORTS-73-1a1a1a?style=flat-square&labelColor=2443ff) ![VERSUS](https://img.shields.io/badge/VERSUS-63-1a1a1a?style=flat-square&labelColor=2443ff) ![ACTION](https://img.shields.io/badge/ACTION-61-1a1a1a?style=flat-square&labelColor=2443ff) ![RETRO 3D](https://img.shields.io/badge/RETRO_3D-40-1a1a1a?style=flat-square&labelColor=2443ff) ![BOARD](https://img.shields.io/badge/BOARD-36-1a1a1a?style=flat-square&labelColor=2443ff) ![SIM](https://img.shields.io/badge/SIM-36-1a1a1a?style=flat-square&labelColor=2443ff) ![PARTY](https://img.shields.io/badge/PARTY-23-1a1a1a?style=flat-square&labelColor=2443ff) ![CARDS](https://img.shields.io/badge/CARDS-21-1a1a1a?style=flat-square&labelColor=2443ff)
 <!-- /gen:cats -->
 
 **[See every game →](docs/GAMES.md)**
@@ -271,7 +271,7 @@ Every one of the 50+ full-3D worlds now goes through the same finishing pass, th
 
 <img src="docs/readme/arcade-screen.jpg" width="100%" alt="Three cabinets split down the middle: on the left the clean picture, on the right the new Arcade screen with a curved tube, scanlines, phosphor glow and rounded glass corners">
 
-Press **V** in any of the 544 cabinets to change how the screen is drawn. The game keeps running; only the picture changes, and the clock, cards and menus stay sharp on top.
+Press **V** in any of the 554 cabinets to change how the screen is drawn. The game keeps running; only the picture changes, and the clock, cards and menus stay sharp on top.
 
 | Screen | What it does | Cost per frame |
 |---|---|---|
@@ -290,7 +290,7 @@ Pocket, 8-colour, Print and ASCII work on a 320×240 copy of the frame, so their
 
 The arcade now ships **76 recorded sound effects** (560 KB, stored in [`sfx/`](sfx/), so they work offline). They are free CC0 (public domain) sounds by [Kenney](https://kenney.nl), credited in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-- **All 544 cabinets.** Each of the ten sound names a game can call (`hit`, `coin`, `boom` …) has a pool of 3 to 6 takes. Every call picks a different take and nudges its pitch, so a hundred coins in a row never sound copied. Press **X** for the original synth beeps (**Retro**).
+- **All 554 cabinets.** Each of the ten sound names a game can call (`hit`, `coin`, `boom` …) has a pool of 3 to 6 takes. Every call picks a different take and nudges its pitch, so a hundred coins in a row never sound copied. Press **X** for the original synth beeps (**Retro**).
 - **11 3D worlds.** Gunfire, footsteps, landings and explosions in the shooters; a metal clang in Rocket Arena that grows with impact speed; crashes in the kart and driving games. The recorded take plays on top of each world's own synthesized sound, from the same position in 3D (three-dimensional) space.
 - **The hub.** A clunk when a cartridge goes into the console, ticks on the 3-2-1 countdown, a soft tick when you hover a cartridge.
 
@@ -305,7 +305,7 @@ Where the arcade is heading: every release, and which 3D worlds have had the rea
 
 | Release | Date | Branch | Games | 3D | What it added |
 |---|---|---|---|---|---|
-| **v108** | 26 Nov 2026 | `round36` | 605 | 61 | Hub interface pass: a new Now showing section with two drifting film reels of cabinets (each frame shows the game, its number and its story; drag the reels or pick a frame to play), editorial section numbers on every main heading, and sections that fold gently into place as you scroll. |
+| **v108** | 26 Nov 2026 | `round36` | 615 | 61 | Hub interface pass: a new Now showing section with two drifting film reels of cabinets (each frame shows the game, its number and its story; drag the reels or pick a frame to play), editorial section numbers on every main heading, and sections that fold gently into place as you scroll. |
 | **v107** | 26 Nov 2026 | `round36` | 600 | 56 | Six more scenes repainted: Leaf Pile (an autumn treeline, a picket fence, pumpkins and a wheelbarrow), Turf Tag (sun-dappled turf under overhanging trees), Pool Shark (a polished wood rail, felt nap, lamp light and pearl diamonds), Table Tennis (a parquet sports hall with court barriers), Chimney Sweep (a dusk sky, a cathedral and clock tower, brick walls and chimney pots) and Dino Dig (desert mesas, a roped excavation pit, a tent and a bucket). |
 | **v106** | 26 Nov 2026 | `round36` | 600 | 56 | Round 36 opens with five scenes rebuilt: Path Link (a living town map with fields, a river, curbed roads and a delivery van that drives each finished route), Snow Rescue (snowy peaks, a pine treeline and a sunset sky), Pig Chase (plank barns, a farmhouse, hay bales and a mud wallow that slows runners), Sky Joust (a castle skyline with lit windows and torch-lit floating ledges) and Court Tennis (tiered stands, sponsor boards and an umpire chair). |
 | **v105** | 24 Nov 2026 | `round35` | 600 | 56 | Four more audit scenes repainted: Ludo Race (a tea house table with a lace cloth, a teapot and a cup), Sandcastle (a surf line, a sailboat, a palm, shells, a beach umbrella and towel), Balloon Crossing (hazy mountain ranges, clouds and birds) and Bus Stop (a morning sun and distant snowy mountains). |
