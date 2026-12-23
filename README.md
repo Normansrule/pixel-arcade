@@ -6,7 +6,7 @@
 
 # PIXEL ARCADE.
 
-### 635 original games · 62 full-3D worlds · a 2D + 3D game builder · zero installs
+### 638 original games · 65 full-3D worlds · a 2D + 3D game builder · zero installs
 
 <a href="https://normansrule.github.io/pixel-arcade/"><img src="docs/readme/btn-play.svg" width="250" alt="Play now in your browser"></a>
 <a href="https://github.com/Normansrule/pixel-arcade/releases"><img src="docs/readme/btn-app.svg" width="250" alt="Desktop app for Windows, macOS and Linux"></a>
@@ -19,13 +19,13 @@
 ![offline](https://img.shields.io/badge/works-offline-f2f2f2?style=flat-square)
 ![installable](https://img.shields.io/badge/installable-app-f2f2f2?style=flat-square)
 
-**[Play](#-play-in-10-seconds)** · **[Features](#-what-you-get)** · **[3D worlds](#-62-full-3d-worlds)** · **[Cabinets](#-573-arcade-cabinets)** · **[New packs](#-four-new-packs)** · **[Graphics](#-showroom-finish)** · **[Screens](#-six-screens-one-arcade)** · **[Sound](#-real-sound)** · **[Progress](#-progress)** · **[Builder](#-build-your-own)** · **[Get the app](#-play-anywhere)** · **[Develop](#-develop)** · **[Docs](https://normansrule.github.io/pixel-arcade/docs/)**
+**[Play](#-play-in-10-seconds)** · **[Features](#-what-you-get)** · **[3D worlds](#-65-full-3d-worlds)** · **[Cabinets](#-573-arcade-cabinets)** · **[New packs](#-four-new-packs)** · **[Graphics](#-showroom-finish)** · **[Screens](#-six-screens-one-arcade)** · **[Sound](#-real-sound)** · **[Progress](#-progress)** · **[Builder](#-build-your-own)** · **[Get the app](#-play-anywhere)** · **[Develop](#-develop)** · **[Docs](https://normansrule.github.io/pixel-arcade/docs/)**
 
 </div>
 
 ---
 
-Pixel Arcade is a free, open-source arcade that runs in your web browser: hundreds of short, original games, including 62 full-3D (three-dimensional) worlds, that you can start in a couple of seconds and finish in a few minutes. It's for anyone who wants a quick game without installing anything or owning a gaming PC (personal computer): on a school laptop, an old desktop, a phone on the bus, or a family computer where two people share one keyboard. Every game has a round timer and a results screen, most can be played against the computer at three difficulty levels, and the whole arcade can be saved for offline play or installed as an app.
+Pixel Arcade is a free, open-source arcade that runs in your web browser: hundreds of short, original games, including 65 full-3D (three-dimensional) worlds, that you can start in a couple of seconds and finish in a few minutes. It's for anyone who wants a quick game without installing anything or owning a gaming PC (personal computer): on a school laptop, an old desktop, a phone on the bus, or a family computer where two people share one keyboard. Every game has a round timer and a results screen, most can be played against the computer at three difficulty levels, and the whole arcade can be saved for offline play or installed as an app.
 
 ## ⚡ Play in 10 seconds
 
@@ -47,9 +47,9 @@ Can't decide? Hit **Surprise me** on the front page (or the dice in the top bar)
 
 ## ✨ What you get
 
-<img src="docs/readme/bento.webp" width="100%" alt="The feature grid: 62 full-3D worlds, 573 arcade cabinets, a round clock on every game, easy/normal/hard CPU, light on hardware, a 2D + 3D builder, online play with room codes, and every platform it runs on">
+<img src="docs/readme/bento.webp" width="100%" alt="The feature grid: 65 full-3D worlds, 573 arcade cabinets, a round clock on every game, easy/normal/hard CPU, light on hardware, a 2D + 3D builder, online play with room codes, and every platform it runs on">
 
-- **635 original games.** 573 arcade cabinets (classics, sports, board games, puzzles, cards, party games, sims) plus 62 full-3D worlds. Every name and level is our own; search the hub for a classic you know and it finds the game it inspired.
+- **638 original games.** 573 arcade cabinets (classics, sports, board games, puzzles, cards, party games, sims) plus 65 full-3D worlds. Every name and level is our own; search the hub for a classic you know and it finds the game it inspired.
 - **Quick rounds.** Each game has a time limit and a results screen, so a session takes minutes, not evenings.
 - **A real opponent.** The CPU (central processing unit, so the computer player) comes in easy, normal and hard, and board games use proper search, not random moves. Or play a friend on the same keyboard.
 - **Light on hardware.** The cabinets draw on a small 320×240 screen and scale it up; the 3D worlds have three graphics levels (press **G**). Nothing to download before you play.
@@ -81,16 +81,21 @@ Can't decide? Hit **Surprise me** on the front page (or the dice in the top bar)
 </tr>
 </table>
 
-## 🌍 62 full-3D worlds
+## 🌍 65 full-3D worlds
 
 Real-time 3D in the browser: shadows, ambient occlusion, bloom, filmic colour, and **G** to switch quality. Every one is an **original game** inspired by a classic; search the hub for the inspiration's name (*gta*, *call of duty*, *tarkov*, *minecraft*, *mario kart*…).
 
-<img src="docs/readme/worlds.jpg" alt="62 full-3D worlds">
+<img src="docs/readme/worlds.jpg" alt="65 full-3D worlds">
 
 <p align="center"><img src="docs/readme/reel.gif" width="720" alt="A reel of the full-3D games"></p>
 
 <!-- gen:worlds (generated by tools/gen_docs.py) -->
 <table>
+<tr>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/play/?g=birling"><img src="docs/cards/birling.jpg" alt="Birling"></a><br><b>Birling</b><br><sub>Full 3D log rolling-style</sub></td>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/play/?g=horseshoes"><img src="docs/cards/horseshoes.jpg" alt="Horseshoes"></a><br><b>Horseshoes</b><br><sub>Full 3D back garden-style</sub></td>
+<td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/play/?g=axehouse"><img src="docs/cards/axehouse.jpg" alt="Axe House"></a><br><b>Axe House</b><br><sub>Full 3D axe range-style</sub></td>
+</tr>
 <tr>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/play/?g=stoneskipper"><img src="docs/cards/stoneskipper.jpg" alt="Stone Skipper"></a><br><b>Stone Skipper</b><br><sub>Full 3D lakeside-style</sub></td>
 <td width="33%" align="center"><a href="https://normansrule.github.io/pixel-arcade/deck/"><img src="docs/cards/switchup.jpg" alt="Switchup"></a><br><b>Switchup</b><br><sub>Uno-style</sub></td>
@@ -300,13 +305,13 @@ The arcade now ships **76 recorded sound effects** (560 KB, stored in [`sfx/`](s
 Where the arcade is heading: every release, and which 3D worlds have had the realism pass (physically based materials, real lighting, detailed models and effects, plus deeper gameplay). Generated by `tools/gen_docs.py` from the game registry and [`docs/progress.json`](docs/progress.json), so the counts can't go stale.
 
 <!-- gen:progress (generated by tools/gen_docs.py) -->
-![latest](https://img.shields.io/badge/latest-v108-2443ff?style=flat-square) ![realism](https://img.shields.io/badge/realism_pass-14%2F62_worlds-f2f2f2?style=flat-square)
+![latest](https://img.shields.io/badge/latest-v108-2443ff?style=flat-square) ![realism](https://img.shields.io/badge/realism_pass-14%2F65_worlds-f2f2f2?style=flat-square)
 
-**`█████░░░░░░░░░░░░░░░` 14 of 62 full-3D worlds have had the realism pass (23%).**
+**`████░░░░░░░░░░░░░░░░` 14 of 65 full-3D worlds have had the realism pass (22%).**
 
 | Release | Date | Branch | Games | 3D | What it added |
 |---|---|---|---|---|---|
-| **v108** | 26 Nov 2026 | `round36` | 635 | 62 | Hub interface pass: a new Now showing section with two drifting film reels of cabinets (each frame shows the game, its number and its story; drag the reels or pick a frame to play), editorial section numbers on every main heading, and sections that fold gently into place as you scroll. |
+| **v108** | 26 Nov 2026 | `round36` | 638 | 65 | Hub interface pass: a new Now showing section with two drifting film reels of cabinets (each frame shows the game, its number and its story; drag the reels or pick a frame to play), editorial section numbers on every main heading, and sections that fold gently into place as you scroll. |
 | **v107** | 26 Nov 2026 | `round36` | 600 | 56 | Six more scenes repainted: Leaf Pile (an autumn treeline, a picket fence, pumpkins and a wheelbarrow), Turf Tag (sun-dappled turf under overhanging trees), Pool Shark (a polished wood rail, felt nap, lamp light and pearl diamonds), Table Tennis (a parquet sports hall with court barriers), Chimney Sweep (a dusk sky, a cathedral and clock tower, brick walls and chimney pots) and Dino Dig (desert mesas, a roped excavation pit, a tent and a bucket). |
 | **v106** | 26 Nov 2026 | `round36` | 600 | 56 | Round 36 opens with five scenes rebuilt: Path Link (a living town map with fields, a river, curbed roads and a delivery van that drives each finished route), Snow Rescue (snowy peaks, a pine treeline and a sunset sky), Pig Chase (plank barns, a farmhouse, hay bales and a mud wallow that slows runners), Sky Joust (a castle skyline with lit windows and torch-lit floating ledges) and Court Tennis (tiered stands, sponsor boards and an umpire chair). |
 | **v105** | 24 Nov 2026 | `round35` | 600 | 56 | Four more audit scenes repainted: Ludo Race (a tea house table with a lace cloth, a teapot and a cup), Sandcastle (a surf line, a sailboat, a palm, shells, a beach umbrella and towel), Balloon Crossing (hazy mountain ranges, clouds and birds) and Bus Stop (a morning sun and distant snowy mountains). |
@@ -387,7 +392,7 @@ Where the arcade is heading: every release, and which 3D worlds have had the rea
 
 </details>
 
-<details><summary><b>Realism pass by world</b> (14 done · 48 to do)</summary>
+<details><summary><b>Realism pass by world</b> (14 done · 51 to do)</summary>
 
 | World | Style | Realism pass |
 |---|---|---|
@@ -407,8 +412,10 @@ Where the arcade is heading: every release, and which 3D worlds have had the rea
 | [Sideways](https://normansrule.github.io/pixel-arcade/drift/) | Drift Hunters | ✅ v32 |
 | [Aeonfall](https://normansrule.github.io/pixel-arcade/moba/) | League of Legends | ○ to do |
 | [Ashen Vigil](https://normansrule.github.io/pixel-arcade/ashen/) | Dark Souls | ○ to do |
+| [Axe House](https://normansrule.github.io/pixel-arcade/play/?g=axehouse) | Full 3D axe range | ○ to do |
 | [Bastion Line](https://normansrule.github.io/pixel-arcade/bastion/) | Bloons TD 6 | ○ to do |
 | [Beacon Rescue](https://normansrule.github.io/pixel-arcade/rescue/) | Portal 2 | ○ to do |
+| [Birling](https://normansrule.github.io/pixel-arcade/play/?g=birling) | Full 3D log rolling | ○ to do |
 | [Block Beasts](https://normansrule.github.io/pixel-arcade/monsters/) | Pokémon / Pixelmon | ○ to do |
 | [Breach Point](https://normansrule.github.io/pixel-arcade/breach/) | CS:GO | ○ to do |
 | [Court Kings](https://normansrule.github.io/pixel-arcade/hoops/) | NBA 2K | ○ to do |
@@ -421,6 +428,7 @@ Where the arcade is heading: every release, and which 3D worlds have had the rea
 | [Halcyon Heist](https://normansrule.github.io/pixel-arcade/heist/) | Payday 2 | ○ to do |
 | [Hardfall](https://normansrule.github.io/pixel-arcade/titans/) | Titanfall | ○ to do |
 | [Hollow Manor](https://normansrule.github.io/pixel-arcade/manor/) | Resident Evil 7 | ○ to do |
+| [Horseshoes](https://normansrule.github.io/pixel-arcade/play/?g=horseshoes) | Full 3D back garden | ○ to do |
 | [Ironclad](https://normansrule.github.io/pixel-arcade/tanks/) | World of Tanks | ○ to do |
 | [Kindlewild](https://normansrule.github.io/pixel-arcade/kindle/) | Palworld | ○ to do |
 | [Lantern Street](https://normansrule.github.io/pixel-arcade/festival/) | Costume Quest | ○ to do |

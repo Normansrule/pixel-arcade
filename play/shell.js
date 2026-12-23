@@ -7,7 +7,7 @@ import {bindQualityKey,quality} from '../js/fx3d.js';
 import {addRound,saveBest,bestScore} from '../js/kit3d/score.js';
 import {stored,postButton} from '../js/kit3d/ui.js';
 const $=id=>document.getElementById(id);
-const GAMES={stoneskipper:'skipper.js'};
+const GAMES={stoneskipper:'skipper.js',axehouse:'axe.js',horseshoes:'horseshoes.js',birling:'birling.js'};
 const gid=new URLSearchParams(location.search).get('g')||'stoneskipper';
 
 /* ---------------- input ---------------- */
